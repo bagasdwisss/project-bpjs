@@ -11,26 +11,26 @@ export const Table = ({
   activeRowKey = null
 }) => {
   return (
-    <div className={`overflow-hidden rounded-[22px] bg-white border border-[#EAE9E4] ${className}`}>
-      <div className="overflow-x-auto overscroll-x-contain focus:outline-none focus:ring-2 focus:ring-[#121214]" tabIndex={0} role="region" aria-label="Tabel Data">
-        <table className="w-full min-w-[600px] divide-y divide-[#EAE9E4]">
-          <thead className="bg-[#FAF9F6]">
+    <div className={`overflow-hidden rounded-[20px] bg-[#121216] border border-white/[0.08] ${className}`}>
+      <div className="overflow-x-auto overscroll-x-contain focus:outline-none focus:ring-2 focus:ring-[#10B981]" tabIndex={0} role="region" aria-label="Tabel Data">
+        <table className="w-full min-w-[600px] divide-y divide-white/[0.08]">
+          <thead className="bg-[#18181D]">
             <tr>
               {columns.map((col, idx) => (
                 <th
                   key={col.key || idx}
                   scope="col"
-                  className={`px-3.5 py-3 sm:px-5 sm:py-3.5 text-left text-[11px] font-bold text-[#6E6D6A] uppercase tracking-wider ${col.className || ''}`}
+                  className={`px-3.5 py-3 sm:px-5 sm:py-3.5 text-left text-[11px] font-semibold text-[#A1A1AA] uppercase tracking-wider ${col.className || ''}`}
                 >
                   {col.header}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#F0EFEA] bg-white">
+          <tbody className="divide-y divide-white/[0.06] bg-[#121216]">
             {data.length === 0 ? (
               <tr>
-                <td colSpan={columns.length} className="px-6 py-12 text-center text-sm text-[#6E6D6A]">
+                <td colSpan={columns.length} className="px-6 py-12 text-center text-sm text-[#63636E]">
                   {emptyMessage}
                 </td>
               </tr>
@@ -45,8 +45,8 @@ export const Table = ({
                     onClick={() => onRowClick && onRowClick(row)}
                     className={`group transition-all duration-150 ${
                       isActive 
-                        ? 'bg-[#F5C6EC]/40 font-semibold text-[#121214]' 
-                        : 'hover:bg-[#FCE373]/18 text-[#121214]'
+                        ? 'bg-[#8B5CF6]/15 font-semibold text-white' 
+                        : 'hover:bg-[#18181D] text-white'
                     } ${onRowClick ? 'cursor-pointer' : ''}`}
                   >
                     {columns.map((col, cIdx) => (

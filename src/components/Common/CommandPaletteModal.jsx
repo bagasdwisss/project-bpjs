@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useContext } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import {
   Search, X, ArrowRight, Home, Users, Calendar, Clock, MapPin, Target,
@@ -173,7 +174,7 @@ export default function CommandPaletteModal() {
     }
   };
 
-  return (
+  const modalNode = (
     <div
       className="fixed inset-0 z-[99997] flex items-start justify-center pt-[10vh] px-3 sm:px-4"
       role="dialog"
@@ -181,13 +182,13 @@ export default function CommandPaletteModal() {
       aria-label="Luncurkan Navigasi Cepat"
     >
       <div
-        className="fixed inset-0 bg-[#121214]/45 backdrop-blur-xs animate-in fade-in duration-150"
+        className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] animate-in fade-in duration-150"
         onClick={() => setIsOpen(false)}
       />
 
-      <div className="relative w-full max-w-xl bg-white border-2 border-[#121214] rounded-2xl shadow-[8px_8px_0px_#121214] overflow-hidden z-10 modal-surface-enter">
-        <div className="flex items-center gap-2.5 px-4 py-3 border-b-2 border-[#121214] bg-[#FAF9F6]">
-          <Search className="w-4 h-4 text-[#121214] shrink-0" />
+      <div className="relative w-full max-w-xl bg-[#121216] text-white border border-white/[0.12] rounded-[20px] shadow-2xl overflow-hidden z-10 modal-surface-enter">
+        <div className="flex items-center gap-2.5 px-4 py-3.5 border-b border-white/[0.08] bg-[#18181D]">
+          <Search className="w-4 h-4 text-[#A78BFA] shrink-0" />
           <input
             ref={inputRef}
             type="text"
@@ -195,13 +196,13 @@ export default function CommandPaletteModal() {
             onChange={(e) => setQueryText(e.target.value)}
             onKeyDown={handleInputKeyDown}
             placeholder="Ketik nama halaman atau aksi cepat (mis. Sertifikat, Absensi, Audit)..."
-            className="flex-1 bg-transparent text-xs sm:text-sm font-bold text-[#121214] placeholder-gray-400 focus:outline-none"
+            className="flex-1 bg-transparent text-xs sm:text-sm font-medium text-white placeholder-[#63636E] focus:outline-none"
           />
           <button
             type="button"
             onClick={() => setIsOpen(false)}
             aria-label="Tutup pencarian cepat"
-            className="p-1.5 rounded-lg bg-white border border-[#121214] text-[#121214] hover:bg-[#F5C6EC] cursor-pointer"
+            className="p-1.5 rounded-lg bg-[#121216] border border-white/[0.08] text-[#A1A1AA] hover:text-white cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -209,7 +210,7 @@ export default function CommandPaletteModal() {
 
         <div className="max-h-[55vh] overflow-y-auto p-2 space-y-1">
           {filteredCommands.length === 0 ? (
-            <div className="py-10 text-center text-xs font-bold text-gray-500">
+            <div className="py-10 text-center text-xs font-medium text-[#63636E]">
               Tidak ditemukan menu atau aksi yang cocok.
             </div>
           ) : (
@@ -222,35 +223,37 @@ export default function CommandPaletteModal() {
                   type="button"
                   onMouseEnter={() => setSelectedIndex(idx)}
                   onClick={() => runCommand(cmd)}
-                  className={`w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-left transition-colors cursor-pointer border-2 ${
+                  className={`w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-left transition-colors cursor-pointer border ${
                     isSelected
-                      ? 'bg-[#FCE373] border-[#121214] shadow-[2px_2px_0px_#121214] text-[#121214]'
-                      : 'bg-transparent border-transparent hover:bg-[#F5F4F0] text-[#121214]'
+                      ? 'bg-[#8B5CF6]/20 border-[#8B5CF6]/45 text-white'
+                      : 'bg-transparent border-transparent hover:bg-[#18181D] text-[#A1A1AA]'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className={`w-8 h-8 rounded-lg border border-[#121214] flex items-center justify-center shrink-0 ${
-                      isSelected ? 'bg-white' : 'bg-[#F5F4F0]'
+                    <div className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 ${
+                      isSelected ? 'bg-[#8B5CF6] border-[#A78BFA] text-white' : 'bg-[#18181D] border-white/[0.08] text-[#A1A1AA]'
                     }`}>
-                      <Icon className="w-4 h-4 text-[#121214]" />
+                      <Icon className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-xs font-black truncate">{cmd.label}</div>
-                      <div className="text-[10px] font-bold text-gray-500">{cmd.group}</div>
+                      <div className="text-xs font-semibold text-white truncate">{cmd.label}</div>
+                      <div className="text-[10px] font-medium text-[#63636E]">{cmd.group}</div>
                     </div>
                   </div>
-                  <ArrowRight className={`w-3.5 h-3.5 shrink-0 transition-transform ${isSelected ? 'translate-x-0.5 opacity-100' : 'opacity-30'}`} />
+                  <ArrowRight className={`w-3.5 h-3.5 shrink-0 transition-transform ${isSelected ? 'translate-x-0.5 text-[#A78BFA]' : 'opacity-30'}`} />
                 </button>
               );
             })
           )}
         </div>
 
-        <div className="px-4 py-2 bg-[#FAF9F6] border-t border-[#EAE9E4] flex items-center justify-between text-[10px] font-bold text-gray-500">
+        <div className="px-4 py-2.5 bg-[#18181D] border-t border-white/[0.08] flex items-center justify-between text-[10px] font-medium text-[#63636E]">
           <span>Gunakan ↑ ↓ untuk memilih, Enter untuk membuka</span>
-          <span className="font-mono bg-white border border-[#121214] text-[#121214] px-1.5 py-0.5 rounded">Ctrl + K</span>
+          <span className="font-mono bg-[#121216] border border-white/[0.1] text-[#A1A1AA] px-1.5 py-0.5 rounded">Ctrl + K</span>
         </div>
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalNode, document.body) : modalNode;
 }

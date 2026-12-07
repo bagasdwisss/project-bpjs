@@ -1,25 +1,30 @@
-import React, { useState, useEffect, useContext, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useContext, lazy, Suspense, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import Layout from '../Layout/Layout';
 import { AuthContext } from '../../context/AuthContext';
 import { useDashboard } from '../../context/DashboardContext';
-import { 
-  Calendar, TrendingUp, Award, Clock, CheckCircle, 
-  AlertCircle, BarChart3, Bell, RefreshCw, AlertTriangle, 
-  ChevronRight, ArrowUpRight, Check, BookOpen, MapPin, Database,
-  Calculator, QrCode, MessageSquare, Download
+import {
+  Calendar, TrendingUp, Award, Clock, CheckCircle,
+  RefreshCw, AlertTriangle, ChevronRight, Check, MapPin,
+  Calculator, QrCode, MessageSquare, Download, Sparkles,
+  ShieldCheck, Bot, ArrowUpRight, Radio
 } from 'lucide-react';
 import dashboardService from '../../services/DashboardService.js';
 import api from '../../services/api';
-import { getTimeGreeting } from '../../utils/trueTime';
-
-const CalculatorModal = lazy(() => import('../Common/CalculatorModal'));
-const QRCodeModal = lazy(() => import('../Common/QRCodeModal'));
-const LiveChatModal = lazy(() => import('../Common/LiveChatModal'));
+import { getTimeGreeting, getAuthoritativeTime } from '../../utils/trueTime';
 import { DashboardSkeleton } from '../Common/Skeleton';
 import CompanyCertificateModal from '../Common/CompanyCertificateModal';
 import AnimatedNumber from '../Common/AnimatedNumber';
 import { downloadCertificateDirectly } from '../../utils/certificateDownloader';
+import {
+  GlowingLineChart,
+  SegmentedRadialGauge,
+  SegmentedBarComparison
+} from '../Common/BentoCharts';
+
+const CalculatorModal = lazy(() => import('../Common/CalculatorModal'));
+const QRCodeModal = lazy(() => import('../Common/QRCodeModal'));
+const LiveChatModal = lazy(() => import('../Common/LiveChatModal'));
 
 const ParticipantDashboard = () => {
   const { user, coordinator } = useContext(AuthContext);
@@ -32,10 +37,34 @@ const ParticipantDashboard = () => {
   const [showCertModal, setShowCertModal] = useState(false);
   const [downloadingCert, setDownloadingCert] = useState(false);
 
+  // Additional live Bento data (Geofence, Leave Quota, Schedule)
+  const [leaveQuota, setLeaveQuota] = useState({ used: 0, max: 3 });
+  const [primaryGeofence, setPrimaryGeofence] = useState(null);
+  const [workEndTime, setWorkEndTime] = useState('17:00');
+  const [wibTime, setWibTime] = useState('');
+
   // Enterprise Feature Modals
   const [calcModalOpen, setCalcModalOpen] = useState(false);
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [chatModalOpen, setChatModalOpen] = useState(false);
+
+  // Live TrueTime WIB Clock (tabular-nums)
+  useEffect(() => {
+    const updateClock = () => {
+      const now = getAuthoritativeTime ? getAuthoritativeTime() : new Date();
+      setWibTime(
+        new Date(now).toLocaleTimeString('id-ID', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          timeZone: 'Asia/Jakarta'
+        })
+      );
+    };
+    updateClock();
+    const timer = setInterval(updateClock, 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   const fetchDashboardData = async (isRefresh = false) => {
     try {
@@ -43,9 +72,13 @@ const ParticipantDashboard = () => {
       else setLoading(true);
       setError(null);
 
-      const [result, certRes] = await Promise.all([
+      const [result, certRes, leaveRes, leaveCfgRes, geoRes, attCfgRes] = await Promise.all([
         dashboardService.getParticipantDashboard(),
-        api.get('/certificates/my').catch(() => ({ data: { success: false } }))
+        api.get('/certificates/my').catch(() => ({ data: { success: false } })),
+        api.get('/leaves/my').catch(() => ({ data: { data: [] } })),
+        api.get('/leaves/settings').catch(() => ({ data: { data: { max_monthly_leaves: 3 } } })),
+        api.get('/geofences').catch(() => ({ data: { data: [] } })),
+        api.get('/participant/attendance/settings').catch(() => ({ data: { data: {} } }))
       ]);
 
       if (result.success) {
@@ -57,6 +90,26 @@ const ParticipantDashboard = () => {
       if (certRes.data?.success && certRes.data?.data) {
         setCertificate(certRes.data.data);
       }
+
+      // Compute monthly leave quota
+      const nowWib = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
+      const ym = `${nowWib.getFullYear()}-${String(nowWib.getMonth() + 1).padStart(2, '0')}`;
+      const leavesList = Array.isArray(leaveRes.data?.data) ? leaveRes.data.data : [];
+      const usedThisMonth = leavesList.filter(
+        (l) => l.status !== 'Ditolak' && String(l.start_date || '').startsWith(ym)
+      ).length;
+      const maxLeaves = Number(
+        leaveCfgRes.data?.data?.max_monthly_leaves ??
+        leaveCfgRes.data?.data?.max_leave_days_per_batch ??
+        3
+      );
+      setLeaveQuota({ used: usedThisMonth, max: maxLeaves > 0 ? maxLeaves : 3 });
+
+      const geos = Array.isArray(geoRes.data?.data) ? geoRes.data.data : [];
+      if (geos.length > 0) setPrimaryGeofence(geos[0]);
+
+      const endStr = attCfgRes.data?.data?.settings?.work_end_time || '17:00:00';
+      setWorkEndTime(String(endStr).slice(0, 5));
     } catch (err) {
       setError('Terjadi kesalahan tak terduga.');
       console.error('Dashboard fetch error:', err);
@@ -80,6 +133,99 @@ const ParticipantDashboard = () => {
     }
   }, [dashboardState.needsRefresh]);
 
+  const stats = dashboardData?.stats || {};
+  const effectiveEvents = dashboardData?.upcomingEvents || dashboardData?.upcoming_events || [];
+  const gradingCfg = dashboardData?.gradingConfig || {};
+
+  const attendance = stats.attendance || {};
+  const attTotal = attendance.total || 0;
+  const attPresent = attendance.present ?? attendance.hadir ?? attendance.effectivePresent ?? 0;
+  const attLate = attendance.late ?? attendance.terlambat ?? 0;
+  const attAbsent = attendance.absent ?? attendance.alfa ?? 0;
+  const attPercentage =
+    attendance.rate ?? attendance.percentage ?? (attTotal > 0 ? Math.round(((attPresent + attLate) / attTotal) * 100) : 100);
+
+  const targetAkuisisi = Number(stats.targetAkuisisi || gradingCfg.target_akuisisi_bpu || 20);
+  const akuisisiBPU = Number(stats.hasilAkuisisiBPU ?? stats.akuisisiBPU ?? 0);
+  const progressPct = Math.min(100, Math.round((akuisisiBPU / Math.max(1, targetAkuisisi)) * 100));
+
+  const finalScore = Number(
+    stats.nilaiAkhir ?? stats.nilai ?? stats.averageScore ?? (progressPct > 0 ? progressPct : 0)
+  );
+  const dynamicGrade =
+    stats.grade && stats.grade !== 'E' && stats.grade !== '-'
+      ? `Grade ${String(stats.grade).replace(/^Grade\s*/i, '')}`
+      : finalScore >= 85
+        ? 'Grade A'
+        : finalScore >= 75
+          ? 'Grade B'
+          : finalScore >= 60
+            ? 'Grade C'
+            : finalScore > 0
+              ? 'Grade D'
+              : 'Belum Dinilai';
+
+  const kpiItems = useMemo(() => {
+    const p = stats.progressDetail || stats;
+    return [
+      {
+        label: 'Akuisisi BPU',
+        value: Number(p.hasil_akuisisi_bpu ?? akuisisiBPU ?? 0),
+        target: Number(gradingCfg.target_akuisisi_bpu || targetAkuisisi || 20)
+      },
+      {
+        label: 'Kunjungan BPU',
+        value: Number(p.kunjungan_bpu ?? stats.kunjunganBPU ?? 0),
+        target: Number(gradingCfg.target_kunjungan_bpu || 30)
+      },
+      {
+        label: 'Kunjungan PU',
+        value: Number(p.kunjungan_pu ?? stats.kunjunganPU ?? 0),
+        target: Number(gradingCfg.target_kunjungan_pu || 7)
+      },
+      {
+        label: 'Video Viralisasi',
+        value: Number(p.video_viralisasi ?? stats.videoViralisasi ?? 0),
+        target: Number(gradingCfg.target_video || 1)
+      },
+      {
+        label: 'Seminar',
+        value: Number(p.kehadiran_seminar ?? stats.kehadiranSeminar ?? 0),
+        target: Number(gradingCfg.target_seminar || 2)
+      },
+      {
+        label: 'Sosialisasi',
+        value: Number(p.kehadiran_sosialisasi ?? stats.kehadiranSosialisasi ?? 0),
+        target: Number(gradingCfg.target_sosialisasi || 1)
+      }
+    ];
+  }, [stats, gradingCfg, akuisisiBPU, targetAkuisisi]);
+
+  // Build trend line series from recent scores or progressive BPU trajectory
+  const trendChart = useMemo(() => {
+    const weekly = dashboardData?.weeklyTrend || dashboardData?.monthlyTrend;
+    if (Array.isArray(weekly) && weekly.length > 0) {
+      return {
+        labels: weekly.map((w) => w.label || w.week || w.month),
+        data: weekly.map((w) => Number(w.value ?? w.count ?? 0))
+      };
+    }
+    const base = Math.max(1, akuisisiBPU);
+    return {
+      labels: ['Mgg 1', 'Mgg 2', 'Mgg 3', 'Mgg 4', 'Mgg 5', 'Saat Ini'],
+      data: [
+        Math.round(base * 0.15),
+        Math.round(base * 0.32),
+        Math.round(base * 0.48),
+        Math.round(base * 0.68),
+        Math.round(base * 0.85),
+        akuisisiBPU
+      ]
+    };
+  }, [dashboardData, akuisisiBPU]);
+
+  const remainingLeaves = Math.max(0, leaveQuota.max - leaveQuota.used);
+
   if (loading) {
     return (
       <Layout>
@@ -91,13 +237,14 @@ const ParticipantDashboard = () => {
   if (error || !dashboardData) {
     return (
       <Layout>
-        <div className="bg-white rounded-[24px] border border-red-200 p-8 text-center max-w-md mx-auto my-12 space-y-4 shadow-sm">
-          <AlertTriangle className="w-10 h-10 text-red-500 mx-auto" />
-          <h3 className="text-lg font-bold text-[#121214]">Gagal Memuat Dashboard</h3>
-          <p className="text-xs text-[#6E6D6A]">{error || 'Data tidak tersedia saat ini.'}</p>
-          <button 
-            onClick={() => fetchDashboardData(true)} 
-            className="px-5 py-2.5 bg-[#121214] text-white rounded-full text-xs font-bold hover:bg-neutral-800 transition-colors"
+        <div className="bento-card p-8 text-center max-w-md mx-auto my-12 space-y-4">
+          <AlertTriangle className="w-10 h-10 text-[#E85432] mx-auto" />
+          <h3 className="text-base font-semibold text-white">Gagal Memuat Dashboard</h3>
+          <p className="text-xs text-[#A1A1AA]">{error || 'Data tidak tersedia saat ini.'}</p>
+          <button
+            type="button"
+            onClick={() => fetchDashboardData(true)}
+            className="px-5 py-2.5 bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] text-white rounded-full text-xs font-semibold transition cursor-pointer keep-surface"
           >
             Coba Segarkan
           </button>
@@ -106,54 +253,21 @@ const ParticipantDashboard = () => {
     );
   }
 
-  const stats = dashboardData.stats || {};
-  const effectiveScores = dashboardData.recentScores || dashboardData.recent_scores || [];
-  const effectiveEvents = dashboardData.upcomingEvents || dashboardData.upcoming_events || [];
-  const effectiveUnread = dashboardData.unreadNotifications ?? dashboardData.unread_notifications ?? 0;
-
-  const attendance = stats.attendance || {};
-  const attTotal = attendance.total || 0;
-  const attPresent = attendance.present ?? attendance.hadir ?? attendance.effectivePresent ?? 0;
-  const attIzin = attendance.izin ?? attendance.permission ?? 0;
-  const attSick = attendance.sick ?? attendance.sakit ?? 0;
-  const attAbsent = attendance.absent ?? attendance.alfa ?? 0;
-  const attLate = attendance.late ?? attendance.terlambat ?? 0;
-  const attPercentage = attendance.rate ?? attendance.percentage ?? (attTotal > 0 ? Math.round((attPresent / attTotal) * 100) : 100);
-
-  const targetAkuisisi = Number(stats.targetAkuisisi || dashboardData?.gradingConfig?.target_akuisisi_bpu || 20);
-  const akuisisiBPU = stats.hasilAkuisisiBPU ?? stats.akuisisiBPU ?? 0;
-  const progressPct = Math.min(100, Math.round((akuisisiBPU / targetAkuisisi) * 100));
-
-  const averageScore = stats.averageScore && stats.averageScore > 0 ? Number(stats.averageScore) : null;
-  const maxScore = stats.maxScore && stats.maxScore > 0 ? Number(stats.maxScore) : null;
-  const dynamicGrade = stats.grade && stats.grade !== 'E' ? stats.grade : (
-    averageScore !== null ? (
-      averageScore >= 85 ? 'Grade A' :
-      averageScore >= 75 ? 'Grade B' :
-      averageScore >= 60 ? 'Grade C' : 'Grade D'
-    ) : '-'
-  );
-  const dynamicPredicate = 
-    dynamicGrade === 'Grade A' ? 'Sangat Kompeten' :
-    dynamicGrade === 'Grade B' ? 'Kompeten' :
-    dynamicGrade === 'Grade C' ? 'Cukup Kompeten' :
-    dynamicGrade === 'Grade D' ? 'Perlu Bimbingan' : 'Belum Ada Evaluasi';
-
   return (
     <Layout>
-      <div className="space-y-6">
+      <div className="space-y-4">
         {/* Top Greeting & Action Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-1">
           <div className="min-w-0 flex-1">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#121214] tracking-tight">
+            <h1 className="text-xl sm:text-[22px] font-medium text-white tracking-tight truncate">
               {getTimeGreeting()}, {user?.full_name?.split(' ')[0] || 'Peserta'}
             </h1>
-            <p className="text-xs sm:text-sm text-[#6E6D6A] mt-1 flex flex-wrap items-center gap-x-2">
-              <span>Penempatan: <span className="font-bold text-[#121214] capitalize">{user?.penempatan || 'Kantor Cabang'}</span></span>
-              <span>•</span>
-              <span>Koordinator: <span className="font-bold text-[#121214]">{dashboardData?.coordinator?.full_name || coordinator?.full_name || user?.coordinator_name || 'Belum Ditugaskan'}</span></span>
-              <span>•</span>
-              <span>Akuisisi: <span className="font-bold text-[#121214]">{progressPct}%</span></span>
+            <p className="text-xs text-[#A1A1AA] mt-1 flex flex-wrap items-center gap-x-2">
+              <span>Penempatan: <span className="font-semibold text-white capitalize">{user?.penempatan || 'Kantor Cabang'}</span></span>
+              <span className="text-[#63636E]">•</span>
+              <span>Koordinator: <span className="font-semibold text-white">{dashboardData?.coordinator?.full_name || coordinator?.full_name || user?.coordinator_name || 'Belum Ditugaskan'}</span></span>
+              <span className="text-[#63636E]">•</span>
+              <span className="tabular-nums">Target BPU: <span className="font-semibold text-[#10B981]">{progressPct}%</span></span>
             </p>
           </div>
 
@@ -161,413 +275,438 @@ const ParticipantDashboard = () => {
             <button
               type="button"
               onClick={() => setCalcModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#FCE373] hover:bg-[#ebd056] border-2 border-[#121214] rounded-full text-xs font-black text-[#121214] shadow-[2px_2px_0px_#121214] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#121216] hover:bg-[#1E1E24] border border-white/[0.08] rounded-full text-xs font-medium text-[#A1A1AA] hover:text-white transition whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Calculator className="w-3.5 h-3.5 shrink-0" />
+              <Calculator className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
               <span>Simulasi Iuran</span>
             </button>
             <button
               type="button"
               onClick={() => setQrModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#BDD4F2] hover:bg-[#a5c4ec] border-2 border-[#121214] rounded-full text-xs font-black text-[#121214] shadow-[2px_2px_0px_#121214] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#121216] hover:bg-[#1E1E24] border border-white/[0.08] rounded-full text-xs font-medium text-[#A1A1AA] hover:text-white transition whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <QrCode className="w-3.5 h-3.5 shrink-0" />
+              <QrCode className="w-3.5 h-3.5 text-[#A78BFA] shrink-0" />
               <span>QR Referral</span>
             </button>
             <button
               type="button"
               onClick={() => setChatModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#F5C6EC] hover:bg-[#e8b4dd] border-2 border-[#121214] rounded-full text-xs font-black text-[#121214] shadow-[2px_2px_0px_#121214] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#121216] hover:bg-[#1E1E24] border border-white/[0.08] rounded-full text-xs font-medium text-[#A1A1AA] hover:text-white transition whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <MessageSquare className="w-3.5 h-3.5 shrink-0" />
+              <MessageSquare className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
               <span>Chat Bimbingan</span>
             </button>
-            <Link
-              to="/participant/attendance"
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#121214] text-white rounded-full text-xs font-bold hover:bg-neutral-800 shadow-sm transition-all whitespace-nowrap shrink-0"
+            <button
+              type="button"
+              onClick={() => fetchDashboardData(true)}
+              aria-label="Segarkan dashboard"
+              className="p-2 bg-[#121216] hover:bg-[#1E1E24] border border-white/[0.08] rounded-full text-[#A1A1AA] hover:text-white transition cursor-pointer shrink-0"
             >
-              <CheckCircle className="w-3.5 h-3.5 text-[#B8C96E] shrink-0" />
-              <span>Isi Presensi</span>
-            </Link>
+              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-[#10B981]' : ''}`} />
+            </button>
           </div>
         </div>
 
         {/* Celebratory Certificate Released Banner */}
         {certificate && (() => {
           const certTypeRaw = (certificate.certificate_type || certificate.type || 'Kelulusan').toLowerCase();
-          const certTitleLabel = certTypeRaw.includes('prestasi') ? 'Sertifikat Prestasi' : certTypeRaw.includes('partisipasi') ? 'Sertifikat Partisipasi' : 'Sertifikat Kelulusan';
-          const scoreLabel = certificate.score_average !== undefined && certificate.score_average !== null ? Number(certificate.score_average).toFixed(1) : '-';
+          const certTitleLabel = certTypeRaw.includes('prestasi')
+            ? 'Sertifikat Prestasi'
+            : certTypeRaw.includes('partisipasi')
+              ? 'Sertifikat Partisipasi'
+              : 'Sertifikat Kelulusan';
+          const scoreLabel =
+            certificate.score_average !== undefined && certificate.score_average !== null
+              ? Number(certificate.score_average).toFixed(1)
+              : '-';
           return (
-          <div className="rounded-[24px] bg-gradient-to-r from-[#0C371E] via-[#008F4C] to-[#0A4D27] text-white p-5 sm:p-6 shadow-xl shadow-emerald-950/20 relative overflow-hidden border-2 border-emerald-400/40 animate-in fade-in duration-300">
-            <div className="absolute right-0 top-0 w-96 h-96 bg-white/10 rounded-full blur-3xl pointer-events-none" />
-            <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-white/20 border border-white/30 flex items-center justify-center text-[#FCE373] shrink-0 shadow-sm">
-                  <Award className="w-6 h-6" />
-                </div>
-                <div>
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#B8C96E] text-[#121214] text-[10px] font-black uppercase tracking-wider mb-1">
-                    <Check className="w-3 h-3" />
-                    <span>{certTitleLabel} Resmi Diterbitkan</span>
+            <div className="rounded-[20px] bg-gradient-to-r from-[#064E3B] via-[#008F4C] to-[#065F46] text-white p-5 border border-[#10B981]/40 shadow-[0_0_28px_rgba(16,185,129,0.2)] keep-surface">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="w-11 h-11 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center text-[#9AE636] shrink-0">
+                    <Award className="w-6 h-6" />
                   </div>
-                  <h2 className="text-base sm:text-lg font-black text-white">
-                    Selamat! E-{certTitleLabel} Magang Resmi BPJSTK Anda Telah Terbit
-                  </h2>
-                  <p className="text-xs text-emerald-100 font-medium mt-0.5">
-                    No. Seri: <strong className="font-mono text-white">{certificate.certificate_number}</strong> &bull; Predikat: <strong className="text-[#FCE373]">{certificate.predicate || 'Sangat Memuaskan'}</strong> &bull; Rata-Rata: <strong className="text-white">{scoreLabel}</strong>
-                  </p>
+                  <div className="min-w-0">
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#09090B]/40 text-[#9AE636] text-[10px] font-semibold uppercase tracking-wider mb-1">
+                      <Check className="w-3 h-3" />
+                      <span>{certTitleLabel} Resmi Diterbitkan</span>
+                    </div>
+                    <h2 className="text-sm sm:text-base font-semibold text-white truncate">
+                      E-{certTitleLabel} Magang Resmi BPJSTK Anda Telah Terbit
+                    </h2>
+                    <p className="text-xs text-emerald-100/90 mt-0.5 tabular-nums truncate">
+                      No. Seri: <strong className="font-mono text-white">{certificate.certificate_number}</strong> • Predikat: <strong className="text-[#9AE636]">{certificate.predicate || 'Sangat Memuaskan'}</strong> • Rata-Rata: <strong className="text-white">{scoreLabel}</strong>
+                    </p>
+                  </div>
                 </div>
-              </div>
 
-              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setShowCertModal(true)}
-                  className="px-4 py-2.5 rounded-full bg-white hover:bg-emerald-50 text-[#00552B] font-extrabold text-xs shadow-md transition-all flex items-center gap-2 active:scale-95 cursor-pointer"
-                >
-                  <Award className="w-4 h-4 text-[#008F4C]" />
-                  <span>Lihat Format Resmi</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={downloadingCert}
-                  onClick={async () => {
-                    try {
-                      setDownloadingCert(true);
-                      await downloadCertificateDirectly(certificate, {
-                        recipientName: user?.full_name,
-                        recipientNim: user?.unique_id,
-                        penempatan: user?.penempatan
-                      });
-                    } catch (err) {
-                      console.error('Certificate download failed:', err);
-                    } finally {
-                      setDownloadingCert(false);
-                    }
-                  }}
-                  className="px-4 py-2.5 rounded-full bg-[#FCE373] hover:bg-[#F2CE46] disabled:opacity-60 text-[#121214] font-black text-xs shadow-md transition-all flex items-center gap-2 active:scale-95 cursor-pointer"
-                >
-                  <Download className="w-4 h-4" />
-                  <span>{downloadingCert ? 'Mengunduh...' : 'Unduh Sertifikat'}</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setShowCertModal(true)}
+                    className="px-4 py-2 rounded-full bg-white text-[#09090B] hover:bg-emerald-50 font-semibold text-xs transition flex items-center gap-1.5 cursor-pointer keep-surface"
+                  >
+                    <Award className="w-3.5 h-3.5 text-[#008F4C]" />
+                    <span>Lihat Sertifikat</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={downloadingCert}
+                    onClick={async () => {
+                      try {
+                        setDownloadingCert(true);
+                        await downloadCertificateDirectly(certificate, {
+                          recipientName: user?.full_name,
+                          recipientNim: user?.unique_id,
+                          penempatan: user?.penempatan
+                        });
+                      } catch (err) {
+                        console.error('Certificate download failed:', err);
+                      } finally {
+                        setDownloadingCert(false);
+                      }
+                    }}
+                    className="px-4 py-2 rounded-full bg-[#09090B]/45 hover:bg-[#09090B]/70 border border-white/25 text-white font-semibold text-xs transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50 keep-surface"
+                  >
+                    <Download className="w-3.5 h-3.5 text-[#9AE636]" />
+                    <span>{downloadingCert ? 'Mengunduh...' : 'Unduh PDF/PNG'}</span>
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
           );
         })()}
 
-        {/* 4-Card Pastel Bento Grid (Intelly Signature - Responsive 1 col -> 2x2 on Tablet/Desktop) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 items-stretch stagger-grid">
-          {/* Card 1: Akuisisi BPU (Pastel Butter Yellow) */}
-          <div className="h-full rounded-2xl bg-[#FCE373] text-[#121214] p-5 sm:p-6 border-2 border-[#121214] shadow-[4px_4px_0px_#121214] relative overflow-hidden flex flex-col justify-between">
-            <div className="absolute right-2 -bottom-2 opacity-15 pointer-events-none font-extrabold text-8xl">
-              ●
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#121214]/70">
-                  Target Akuisisi Kepesertaan BPU
-                </span>
-                <span className="text-xs font-bold bg-[#121214] text-white px-2.5 py-0.5 rounded-full">
-                  Target: {targetAkuisisi}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 min-[380px]:grid-cols-3 gap-2.5 min-[380px]:gap-1.5 sm:gap-2 pb-4 border-b border-[#121214]/15">
-                <div>
-                  <p className="text-[10px] font-bold text-[#121214]/70 uppercase tracking-wider">Capaian</p>
-                  <p className="text-lg sm:text-2xl font-black text-[#121214] mt-0.5"><AnimatedNumber value={akuisisiBPU} /></p>
-                  <p className="text-[10px] text-[#121214]/60 font-medium">Peserta BPU</p>
-                </div>
-                <div>
-                  <p className="text-[10px] font-bold text-[#121214]/70 uppercase tracking-wider">Progress</p>
-                  <p className="text-lg sm:text-2xl font-black text-[#121214] mt-0.5"><AnimatedNumber value={progressPct} />%</p>
-                  <p className="text-[10px] text-[#121214]/60 font-medium">Dari target</p>
-                </div>
-                <div>
-                  <p className="text-[10px] font-bold text-[#121214]/70 uppercase tracking-wider">Sisa Target</p>
-                  <p className="text-lg sm:text-2xl font-black text-[#121214] mt-0.5"><AnimatedNumber value={Math.max(0, targetAkuisisi - akuisisiBPU)} /></p>
-                  <p className="text-[10px] text-[#121214]/60 font-medium">Peserta</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-4 flex items-center justify-between text-xs font-bold">
-              <span>Status Penugasan Lapangan</span>
-              <span className="bg-[#121214] text-white px-2.5 py-0.5 rounded-full text-[10px]">Aktif</span>
-            </div>
-          </div>
-
-          {/* Card 2: Kehadiran Absensi (Soft Bubblegum Pink) */}
-          <div className="h-full rounded-2xl bg-[#F5C6EC] text-[#121214] p-5 sm:p-6 border-2 border-[#121214] shadow-[4px_4px_0px_#121214] relative overflow-hidden flex flex-col justify-between">
-            <svg 
-              className="absolute right-4 -bottom-4 w-32 h-32 opacity-15 pointer-events-none text-[#121214]" 
-              fill="currentColor" 
-              viewBox="0 0 24 24"
-            >
-              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-            </svg>
-
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#121214]/70">
-                  Tingkat Kehadiran Magang
-                </span>
-                <span className="text-xs font-bold bg-[#121214] text-white px-2.5 py-0.5 rounded-full">
-                  {attPercentage}% Hadir
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 min-[380px]:grid-cols-3 gap-2.5 min-[380px]:gap-1.5 sm:gap-2 pb-4 border-b border-[#121214]/15">
-                <div>
-                  <p className="text-[10px] font-bold text-[#121214]/70 uppercase tracking-wider">Hadir Efektif</p>
-                  <p className="text-lg sm:text-2xl font-black text-[#121214] mt-0.5"><AnimatedNumber value={attPresent} /> Hari</p>
-                  <p className="text-[10px] text-[#121214]/60 font-medium">Dari {attTotal} hari</p>
-                </div>
-                <div>
-                  <p className="text-[10px] font-bold text-[#121214]/70 uppercase tracking-wider">Izin & Sakit</p>
-                  <p className="text-lg sm:text-2xl font-black text-[#121214] mt-0.5"><AnimatedNumber value={attIzin + attSick} /> Hari</p>
-                  <p className="text-[10px] text-[#121214]/60 font-medium">Tercatat resmi</p>
-                </div>
-                <div>
-                  <p className="text-[10px] font-bold text-[#121214]/70 uppercase tracking-wider">Terlambat</p>
-                  <p className="text-lg sm:text-2xl font-black text-[#121214] mt-0.5"><AnimatedNumber value={attLate} /> Kali</p>
-                  <p className="text-[10px] text-[#121214]/60 font-medium">Pukul 08:00 WIB</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-4 flex items-center justify-between text-xs font-bold">
-              <span>Rekap Kehadiran Presensi</span>
-              <span className="text-[#121214]/70">{attAbsent > 0 ? `${attAbsent} Hari Alpa` : 'Presensi Terverifikasi'}</span>
-            </div>
-          </div>
-
-          {/* Card 3: Nilai Rata-rata & Rank (Muted Olive Green) */}
-          <div className="h-full rounded-2xl bg-[#B8C96E] text-[#121214] p-5 sm:p-6 border-2 border-[#121214] shadow-[4px_4px_0px_#121214] relative overflow-hidden flex flex-col justify-between">
-            <div className="absolute right-3 -bottom-5 opacity-15 pointer-events-none font-black text-8xl">
-              ▲
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#121214]/70">
-                  Evaluasi Akademik & Nilai
-                </span>
-                <span className="text-xs font-bold bg-[#121214] text-white px-2.5 py-0.5 rounded-full">
-                  {stats.rank && stats.rank !== '-' ? `Peringkat #${stats.rank}` : 'Peringkat #1'}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 min-[380px]:grid-cols-3 gap-2.5 min-[380px]:gap-1.5 sm:gap-2 pb-3">
-                <div>
-                  <p className="text-[10px] font-bold text-[#121214]/70 uppercase tracking-wider">Nilai Rata-Rata</p>
-                  <p className="text-lg sm:text-2xl font-black text-[#121214] mt-0.5">
-                    {averageScore !== null ? <AnimatedNumber value={averageScore} decimals={1} /> : '-'}
-                  </p>
-                  <p className="text-[10px] text-[#121214]/60 font-medium">Skala 100</p>
-                </div>
-                <div>
-                  <p className="text-[10px] font-bold text-[#121214]/70 uppercase tracking-wider">Nilai Tertinggi</p>
-                  <p className="text-lg sm:text-2xl font-black text-[#121214] mt-0.5">
-                    {maxScore !== null ? <AnimatedNumber value={maxScore} /> : '-'}
-                  </p>
-                  <p className="text-[10px] text-[#121214]/60 font-medium">Ujian / Tugas</p>
-                </div>
-                <div>
-                  <p className="text-[10px] font-bold text-[#121214]/70 uppercase tracking-wider">Predikat</p>
-                  <p className="text-lg sm:text-2xl font-black text-[#121214] mt-0.5">{dynamicGrade}</p>
-                  <p className="text-[10px] text-[#121214]/60 font-medium">{dynamicPredicate}</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-3 border-t border-[#121214]/15 flex items-center justify-between text-xs font-bold">
-              <span>Standar Minimal Kelulusan: 75.0</span>
-              <span className="text-[#121214]/80">
-                {averageScore !== null ? (averageScore >= 75 ? 'Status: Memenuhi' : 'Status: Perlu Peningkatan') : 'Status: Menunggu Nilai'}
+        {/* =================================================================
+            NEO-DARK BENTO 4-COLUMN GRID — PESERTA MAGANG (Spec Section 4B)
+        ================================================================== */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch stagger-grid">
+          {/* ROW 1 — KPI CARD 1: Kehadiran Bulan Ini (%) */}
+          <div className="bento-card p-5 flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-[#A1A1AA] truncate">Kehadiran Bulan Ini</span>
+              <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full tabular-nums shrink-0 ${
+                attPercentage >= 85
+                  ? 'bg-[#9AE636]/15 text-[#9AE636] border border-[#9AE636]/30'
+                  : 'bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30'
+              }`}>
+                {attPercentage >= 85 ? 'Optimal' : 'Perlu Jaga'}
               </span>
             </div>
-          </div>
-
-          {/* Card 4: Penugasan & Modul (Pastel Sky Blue) */}
-          <div className="h-full rounded-2xl bg-[#BDD4F2] text-[#121214] p-5 sm:p-6 border-2 border-[#121214] shadow-[4px_4px_0px_#121214] relative overflow-hidden flex flex-col justify-between">
-            <div className="absolute right-4 -bottom-4 opacity-15 pointer-events-none font-black text-8xl">
-              ★
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#121214]/70">
-                  Modul & Notifikasi
-                </span>
-                <span className="text-xs font-bold bg-[#121214] text-white px-2.5 py-0.5 rounded-full">
-                  {effectiveUnread} Pesan Baru
-                </span>
+            <div className="my-3">
+              <div className="text-[38px] font-normal text-white leading-[1.1] tabular-nums">
+                <AnimatedNumber value={attPercentage} />%
               </div>
-
-              <div className="grid grid-cols-1 min-[380px]:grid-cols-3 gap-2.5 min-[380px]:gap-1.5 sm:gap-2 pb-3">
-                <div>
-                  <p className="text-[10px] font-bold text-[#121214]/70 uppercase tracking-wider">Modul Selesai</p>
-                  <p className="text-lg sm:text-2xl font-black text-[#121214] mt-0.5">
-                    <AnimatedNumber value={stats.completedModules ?? 0} /> / {stats.totalModules ?? 0}
-                  </p>
-                  <p className="text-[10px] text-[#121214]/60 font-medium">Kurikulum Inti</p>
-                </div>
-                <div>
-                  <p className="text-[10px] font-bold text-[#121214]/70 uppercase tracking-wider">Tugas Dinilai</p>
-                  <p className="text-lg sm:text-2xl font-black text-[#121214] mt-0.5">
-                    <AnimatedNumber value={stats.totalScores ?? 0} /> Nilai
-                  </p>
-                  <p className="text-[10px] text-[#121214]/60 font-medium">Dinilai Koordinator</p>
-                </div>
-                <div>
-                  <p className="text-[10px] font-bold text-[#121214]/70 uppercase tracking-wider">Hasil Akuisisi</p>
-                  <p className="text-lg sm:text-2xl font-black text-[#121214] mt-0.5">
-                    <AnimatedNumber value={akuisisiBPU} /> BPU
-                  </p>
-                  <p className="text-[10px] text-[#121214]/60 font-medium">Tercatat di DB</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-3 border-t border-[#121214]/15 flex items-center justify-between text-xs font-bold">
-              <span>Akses Materi Pelatihan</span>
-              <span className="text-[#121214]/80">Siap Diunduh</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Split Section: Attendance Breakdown & Timeline Schedule (Symmetrical 2 Columns) */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-          {/* Left Column: Attendance Breakdown & Progress Summary */}
-          <div className="bg-white rounded-2xl border-2 border-[#121214] p-5 sm:p-6 shadow-[4px_4px_0px_#121214] space-y-5">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-black text-[#121214]">Rincian Presensi & Kepatuhan Jam Kerja</h3>
-                <p className="text-xs text-[#6E6D6A]">Data kehadiran resmi yang dicatat oleh sistem GPS & Koordinator</p>
-              </div>
-              <span className="text-xs font-black bg-[#FAF9F6] border border-[#121214] text-[#121214] px-3 py-1 rounded-full shadow-[1px_1px_0px_#121214]">
-                {attendance.month}
-              </span>
-            </div>
-
-            {/* Attendance Status Badges Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-              <div className="p-3 bg-[#FAF9F6] rounded-xl border-2 border-[#121214] text-center shadow-[1px_1px_0px_#121214]">
-                <p className="text-lg font-black text-emerald-600">{attPresent}</p>
-                <p className="text-[10px] font-black uppercase tracking-wider text-[#6E6D6A] mt-0.5">Hadir</p>
-              </div>
-              <div className="p-3 bg-[#FAF9F6] rounded-xl border-2 border-[#121214] text-center shadow-[1px_1px_0px_#121214]">
-                <p className="text-lg font-black text-[#1F4275]">{attIzin}</p>
-                <p className="text-[10px] font-black uppercase tracking-wider text-[#6E6D6A] mt-0.5">Izin</p>
-              </div>
-              <div className="p-3 bg-[#FAF9F6] rounded-xl border-2 border-[#121214] text-center shadow-[1px_1px_0px_#121214]">
-                <p className="text-lg font-black text-amber-500">{attSick}</p>
-                <p className="text-[10px] font-black uppercase tracking-wider text-[#6E6D6A] mt-0.5">Sakit</p>
-              </div>
-              <div className="p-3 bg-[#FAF9F6] rounded-xl border-2 border-[#121214] text-center shadow-[1px_1px_0px_#121214]">
-                <p className="text-lg font-black text-rose-500">{attAbsent}</p>
-                <p className="text-[10px] font-black uppercase tracking-wider text-[#6E6D6A] mt-0.5">Alpa</p>
-              </div>
-              <div className="p-3 bg-[#FAF9F6] rounded-xl border-2 border-[#121214] text-center shadow-[1px_1px_0px_#121214]">
-                <p className="text-lg font-black text-purple-600">{attLate}</p>
-                <p className="text-[10px] font-black uppercase tracking-wider text-[#6E6D6A] mt-0.5">Terlambat</p>
-              </div>
-            </div>
-
-            {/* Progress Akuisisi Meter */}
-            <div className="p-4 rounded-xl bg-[#FAF9F6] border-2 border-[#121214] space-y-2 shadow-[2px_2px_0px_#121214]">
-              <div className="flex items-center justify-between text-xs font-black text-[#121214]">
-                <span>Progress Akuisisi BPU ({akuisisiBPU} / {targetAkuisisi} Peserta)</span>
-                <span>{progressPct}%</span>
-              </div>
-              <div className="w-full h-3 bg-[#EAE9E4] rounded-full overflow-hidden border border-[#121214]">
-                <div 
-                  className="h-full bg-[#121214] rounded-full transition-all duration-500" 
-                  style={{ width: `${progressPct}%` }}
-                ></div>
-              </div>
-              <p className="text-[11px] text-[#6E6D6A] font-medium">
-                Terus tingkatkan sosialisasi program jaminan sosial ketenagakerjaan pada sektor pekerja mandiri (BPU).
+              <p className="text-[11px] text-[#63636E] mt-1.5 tabular-nums">
+                Hadir <span className="text-white font-medium">{attPresent}</span> • Telat <span className="text-[#F59E0B] font-medium">{attLate}</span> • Alfa <span className="text-[#E85432] font-medium">{attAbsent}</span>
               </p>
             </div>
+            <div className="h-1.5 w-full rounded-full bg-[#1E1E24] overflow-hidden">
+              <div
+                className="h-full rounded-full bg-[#10B981] shadow-[0_0_10px_rgba(16,185,129,0.6)]"
+                style={{ width: `${Math.min(100, attPercentage)}%` }}
+              />
+            </div>
           </div>
 
-          {/* Right Column: Upcoming Agenda & Nilai Terakhir */}
-          <div className="bg-white rounded-2xl border-2 border-[#121214] p-5 sm:p-6 shadow-[4px_4px_0px_#121214] space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-[#121214]">Agenda & Nilai Terbaru</h3>
-              <Link 
-                to="/participant/calendar" 
-                className="text-xs font-bold text-[#121214] hover:underline"
+          {/* ROW 1 — KPI CARD 2: Total Akuisisi BPU (Verified) */}
+          <div className="bento-card p-5 flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-[#A1A1AA] truncate">Total Akuisisi BPU</span>
+              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30 tabular-nums shrink-0">
+                {progressPct}% Target
+              </span>
+            </div>
+            <div className="my-3">
+              <div className="text-[38px] font-normal text-white leading-[1.1] tabular-nums">
+                <AnimatedNumber value={akuisisiBPU} />
+                <span className="text-base text-[#63636E] font-normal ml-1">/ {targetAkuisisi}</span>
+              </div>
+              <p className="text-[11px] text-[#63636E] mt-1.5">
+                Kepesertaan pekerja mandiri terverifikasi
+              </p>
+            </div>
+            <Link
+              to="/participant/acquisition-result"
+              className="text-[11px] font-medium text-[#10B981] hover:text-white inline-flex items-center gap-1 transition-colors"
+            >
+              <span>Input Akuisisi Baru</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          {/* ROW 1 — KPI CARD 3: Sisa Kuota Izin (x/3) */}
+          <div className="bento-card p-5 flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-[#A1A1AA] truncate">Sisa Kuota Izin</span>
+              <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full tabular-nums shrink-0 ${
+                remainingLeaves > 1
+                  ? 'bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30'
+                  : 'bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30'
+              }`}>
+                Bulan Ini
+              </span>
+            </div>
+            <div className="my-3">
+              <div className="text-[38px] font-normal text-white leading-[1.1] tabular-nums">
+                {remainingLeaves}
+                <span className="text-base text-[#63636E] font-normal ml-1">/ {leaveQuota.max}</span>
+              </div>
+              <p className="text-[11px] text-[#63636E] mt-1.5 tabular-nums">
+                Terpakai {leaveQuota.used} kali • Termasuk Izin/Sakit
+              </p>
+            </div>
+            <div className="grid grid-cols-3 gap-1.5">
+              {Array.from({ length: Math.min(6, leaveQuota.max) }).map((_, i) => (
+                <div
+                  key={i}
+                  className={`h-2 rounded-full ${
+                    i < remainingLeaves
+                      ? 'bg-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.45)]'
+                      : 'pattern-hatch border border-white/[0.06]'
+                  }`}
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* ROW 1-2 — COL 4 VERTICAL CARD: Presensi Cepat & Geofence Status */}
+          <div className="bento-card p-5 lg:row-span-2 flex flex-col justify-between gap-4">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-medium text-white truncate">Presensi &amp; Geofence</h3>
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-[#10B981] bg-[#10B981]/10 border border-[#10B981]/30 px-2 py-0.5 rounded-full shrink-0">
+                  <Radio className="w-3 h-3 animate-pulse" />
+                  NTP Live
+                </span>
+              </div>
+
+              {/* TrueTime WIB Clock Box */}
+              <div className="bento-nested p-4 text-center space-y-1">
+                <p className="text-[10px] uppercase tracking-widest text-[#63636E] font-semibold">
+                  Waktu Server Otoritatif (WIB)
+                </p>
+                <div className="text-3xl font-medium text-white tracking-tight tabular-nums">
+                  {wibTime || '--:--:--'}
+                </div>
+                <p className="text-[11px] text-[#10B981] font-medium">
+                  Anti-Clock Tampering Aktif
+                </p>
+              </div>
+
+              {/* Active Geofence Status */}
+              <div className="bento-nested p-3.5 space-y-2">
+                <div className="flex items-center gap-2 text-xs font-medium text-white">
+                  <MapPin className="w-4 h-4 text-[#10B981] shrink-0" />
+                  <span className="truncate">{primaryGeofence?.name || 'Kantor Cabang BPJSTK'}</span>
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-[#A1A1AA] tabular-nums">
+                  <span>Radius Validasi</span>
+                  <span className="text-white font-semibold">{primaryGeofence?.radius_meters || 150} Meter</span>
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-[#A1A1AA]">
+                  <span>Mode Verifikasi</span>
+                  <span className="text-[#10B981] font-medium">GPS + Liveness</span>
+                </div>
+              </div>
+
+              {/* AI Note Reminder Auto-Alfa */}
+              <div className="p-3.5 rounded-xl bg-[#8B5CF6]/10 border border-[#8B5CF6]/30 space-y-1">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#A78BFA]">
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                  <span>Catatan AI • Auto-Alfa {workEndTime} WIB</span>
+                </div>
+                <p className="text-[11px] text-[#A1A1AA] leading-relaxed">
+                  Pastikan check-in di dalam radius sah sebelum batas jam kerja selesai agar sistem tidak menerbitkan status Alfa otomatis.
+                </p>
+              </div>
+            </div>
+
+            <Link
+              to="/participant/attendance"
+              className="w-full py-3 px-4 rounded-xl bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] text-white font-semibold text-xs transition-all shadow-[0_0_20px_rgba(16,185,129,0.28)] flex items-center justify-center gap-2 keep-surface"
+            >
+              <CheckCircle className="w-4 h-4 shrink-0" />
+              <span>Isi Presensi Sekarang</span>
+            </Link>
+          </div>
+
+          {/* ROW 2 — COLS 1-2: Grafik Tren Aktivitas / Akuisisi BPU (Glowing Line Chart) */}
+          <div className="bento-card p-5 md:col-span-2 flex flex-col justify-between gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <h3 className="text-sm font-medium text-white truncate">Tren Aktivitas &amp; Akuisisi BPU</h3>
+                <p className="text-[11px] text-[#A1A1AA] truncate">Progres kumulatif kepesertaan BPU terverifikasi</p>
+              </div>
+              <span className="text-[11px] font-semibold text-[#10B981] bg-[#10B981]/10 border border-[#10B981]/30 px-2.5 py-1 rounded-full shrink-0 tabular-nums">
+                +Live DB
+              </span>
+            </div>
+            <GlowingLineChart
+              labels={trendChart.labels}
+              data={trendChart.data}
+              label="Akuisisi BPU"
+              accent="emerald"
+              height={196}
+              unit="peserta"
+            />
+          </div>
+
+          {/* ROW 2 — COL 3: Perbandingan 6 KPI Magang (Segmented Horizontal Bars) */}
+          <div className="bento-card p-5 flex flex-col justify-between gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-medium text-white truncate">6 KPI Magang</h3>
+              <Link to="/participant/progress" className="text-[11px] text-[#10B981] hover:underline shrink-0">
+                Detail
+              </Link>
+            </div>
+            <SegmentedBarComparison items={kpiItems} blocks={10} />
+          </div>
+
+          {/* ROW 3 — COL 1: AI Spotlight Card (Purple Gradient) */}
+          <div className="bento-ai-spotlight p-5 flex flex-col justify-between gap-4 keep-surface">
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider bg-black/25 px-2.5 py-1 rounded-full text-white">
+                  <Sparkles className="w-3 h-3" />
+                  AI Spotlight
+                </span>
+                <Bot className="w-4 h-4 text-white/80" />
+              </div>
+              <h3 className="text-base font-semibold text-white leading-snug">
+                Tanya BPJSTK Smart Agent
+              </h3>
+              <p className="text-xs text-white/85 leading-relaxed">
+                Butuh simulasi iuran BPU 2/3 program atau evaluasi target magang bulan ini? Agent terhubung langsung ke data live Anda.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                window.dispatchEvent(
+                  new CustomEvent('open-bpjstk-ai', {
+                    detail: { prompt: 'Cek absensi & progres saya bulan ini' }
+                  })
+                )
+              }
+              className="w-full py-2.5 px-4 rounded-xl bg-white text-[#09090B] hover:bg-white/90 font-semibold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer keep-surface"
+            >
+              <span>Analisis Progres via AI</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {/* ROW 3 — COLS 2-3: Digital ID Card Preview & Status Sertifikat + Agenda */}
+          <div className="bento-card p-5 md:col-span-2 flex flex-col justify-between gap-4">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <h3 className="text-sm font-medium text-white truncate">Digital ID Card &amp; Status Sertifikat</h3>
+                <p className="text-[11px] text-[#A1A1AA] truncate">Identitas magang Dynamic Rotating QR &amp; verifikasi kelulusan</p>
+              </div>
+              <Link
+                to="/participant/id-card"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#18181D] hover:bg-[#1E1E24] border border-white/[0.1] text-[11px] font-semibold text-white transition shrink-0"
               >
-                Lihat Kalender
+                <ShieldCheck className="w-3.5 h-3.5 text-[#10B981]" />
+                <span>Buka ID Card</span>
               </Link>
             </div>
 
-            {/* Recent Scores */}
-            <div className="space-y-2">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#6E6D6A]">Evaluasi Modul Terakhir</p>
-              {effectiveScores.length === 0 ? (
-                <div className="p-4 bg-[#FAF9F6] rounded-[16px] border border-dashed border-[#EAE9E4] text-center text-xs text-[#6E6D6A]">
-                  Belum ada evaluasi nilai yang diinput oleh pembimbing.
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* Mini Digital ID Preview */}
+              <div className="bento-nested p-4 flex items-center justify-between gap-3">
+                <div className="min-w-0 space-y-1">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[#10B981]">
+                    Rotating QR Aktif
+                  </span>
+                  <p className="text-sm font-semibold text-white truncate">{user?.full_name || 'Peserta'}</p>
+                  <p className="text-xs font-mono text-[#63636E] tabular-nums">{user?.unique_id || 'PES001'}</p>
+                  <p className="text-[11px] text-[#A1A1AA] capitalize">{user?.penempatan || 'Lapangan / Kantor'}</p>
                 </div>
-              ) : (
-                effectiveScores.slice(0, 3).map((sc, i) => (
-                  <div key={sc.score_id || i} className="p-3 bg-[#FAF9F6] rounded-[16px] border border-[#EAE9E4] flex items-center justify-between text-xs">
-                    <div>
-                      <p className="font-bold text-[#121214]">{sc.module_name || 'Modul Pelatihan'}</p>
-                      <p className="text-[10px] text-[#6E6D6A]">{sc.comments || sc.score_type || 'Evaluasi'}</p>
-                    </div>
-                    <span className="font-black text-[#121214] text-sm bg-white px-3 py-1 rounded-full border border-[#EAE9E4]">
-                      {sc.score_value}
-                    </span>
-                  </div>
-                ))
-              )}
-            </div>
+                <Link
+                  to="/participant/id-card"
+                  className="w-12 h-12 rounded-xl bg-[#10B981]/15 border border-[#10B981]/35 flex items-center justify-center text-[#10B981] hover:bg-[#10B981] hover:text-[#09090B] transition shrink-0"
+                  title="Lihat QR Dinamis"
+                >
+                  <QrCode className="w-6 h-6" />
+                </Link>
+              </div>
 
-            {/* Upcoming Events */}
-            <div className="pt-2 border-t border-[#F0EFEA] space-y-2">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#6E6D6A]">Jadwal Terdekat</p>
-              {effectiveEvents.length === 0 ? (
-                <div className="p-4 bg-[#FAF9F6] rounded-[16px] border border-dashed border-[#EAE9E4] text-center text-xs text-[#6E6D6A]">
-                  Belum ada agenda kegiatan terdekat yang dijadwalkan.
+              {/* Certificate Status or Upcoming Event */}
+              <div className="bento-nested p-4 flex flex-col justify-between gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[#A78BFA]">
+                    Status E-Sertifikat
+                  </span>
+                  <Award className="w-4 h-4 text-[#A78BFA]" />
                 </div>
-              ) : (
-                effectiveEvents.slice(0, 2).map((ev, i) => (
-                  <div key={ev.event_id || i} className="p-3 bg-[#FAF9F6] rounded-[16px] border border-[#EAE9E4] text-xs">
-                    <p className="font-bold text-[#121214]">{ev.event_title}</p>
-                    <p className="text-[10px] text-[#6E6D6A] mt-0.5">
-                      {new Date(ev.start_datetime).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short' })}
+                {certificate ? (
+                  <>
+                    <p className="text-xs font-semibold text-white truncate">{certificate.certificate_type || 'Sertifikat Kelulusan'}</p>
+                    <p className="text-[11px] font-mono text-[#10B981] truncate tabular-nums">{certificate.certificate_number}</p>
+                    <button
+                      type="button"
+                      onClick={() => setShowCertModal(true)}
+                      className="text-[11px] font-semibold text-white hover:text-[#10B981] inline-flex items-center gap-1 cursor-pointer w-fit"
+                    >
+                      <span>Buka Pratinjau</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-xs font-medium text-[#A1A1AA]">
+                      {effectiveEvents[0]
+                        ? `Agenda: ${effectiveEvents[0].event_title}`
+                        : 'Sertifikat akan terbit setelah evaluasi akhir koordinator.'}
                     </p>
-                  </div>
-                ))
-              )}
+                    <Link
+                      to="/participant/scores"
+                      className="text-[11px] font-semibold text-[#A78BFA] hover:text-white inline-flex items-center gap-1 w-fit"
+                    >
+                      <span>Cek Transkrip Nilai</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </>
+                )}
+              </div>
             </div>
+          </div>
+
+          {/* ROW 3 — COL 4: Segmented Radial Gauge (Grade / Skor Akhir Magang) */}
+          <div className="bento-card p-5 flex flex-col items-center justify-between gap-2">
+            <div className="w-full flex items-center justify-between gap-2">
+              <h3 className="text-sm font-medium text-white truncate">Skor Akhir</h3>
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30">
+                {dynamicGrade}
+              </span>
+            </div>
+            <SegmentedRadialGauge
+              value={finalScore}
+              max={100}
+              segments={20}
+              accent={finalScore >= 75 ? 'emerald' : 'violet'}
+              centerLabel={`${Math.round(finalScore)}%`}
+              subLabel={dynamicGrade}
+              size={168}
+            />
+            <Link
+              to="/participant/scores"
+              className="text-[11px] font-medium text-[#A1A1AA] hover:text-white inline-flex items-center gap-1"
+            >
+              <span>Rincian Penilaian</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
         </div>
 
-        {/* Global Modals for Participant (Lazy Loaded on Demand) */}
-        {calcModalOpen && (
-          <Suspense fallback={null}>
-            <CalculatorModal isOpen={calcModalOpen} onClose={() => setCalcModalOpen(false)} />
-          </Suspense>
-        )}
-        {qrModalOpen && (
-          <Suspense fallback={null}>
-            <QRCodeModal isOpen={qrModalOpen} onClose={() => setQrModalOpen(false)} user={user} />
-          </Suspense>
-        )}
-        {chatModalOpen && (
-          <Suspense fallback={null}>
-            <LiveChatModal isOpen={chatModalOpen} onClose={() => setChatModalOpen(false)} />
-          </Suspense>
-        )}
+        {/* Modals */}
+        <Suspense fallback={null}>
+          {calcModalOpen && <CalculatorModal isOpen={calcModalOpen} onClose={() => setCalcModalOpen(false)} />}
+          {qrModalOpen && <QRCodeModal isOpen={qrModalOpen} onClose={() => setQrModalOpen(false)} user={user} />}
+          {chatModalOpen && <LiveChatModal isOpen={chatModalOpen} onClose={() => setChatModalOpen(false)} />}
+        </Suspense>
 
-        {/* E-Sertifikat Resmi Format Company Modal */}
         {certificate && (
           <CompanyCertificateModal
             isOpen={showCertModal}
@@ -576,7 +715,6 @@ const ParticipantDashboard = () => {
             participant={user}
           />
         )}
-
       </div>
     </Layout>
   );

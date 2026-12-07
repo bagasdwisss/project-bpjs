@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useContext, useMemo } from 'react';
 import {
-  Bot, X, Send, Sparkles, Shield, Cpu, RotateCcw, Copy, Check
+  Bot, X, Send, Sparkles, Cpu, RotateCcw, Copy, Check
 } from 'lucide-react';
 import api from '../../services/api';
 import { AuthContext } from '../../context/AuthContext';
@@ -33,17 +33,17 @@ function renderInlineSegments(text) {
   const tokens = String(text || '').split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g);
   return tokens.map((tok, i) => {
     if (tok.startsWith('**') && tok.endsWith('**') && tok.length > 4) {
-      return <strong key={i} className="font-extrabold text-[#121214]">{tok.slice(2, -2)}</strong>;
+      return <strong key={i} className="font-semibold text-white">{tok.slice(2, -2)}</strong>;
     }
     if (tok.startsWith('`') && tok.endsWith('`') && tok.length > 2) {
       return (
-        <code key={i} className="px-1 py-0.5 rounded bg-[#F5F4F0] border border-[#121214]/20 font-mono text-[11px] font-bold text-[#007A43]">
+        <code key={i} className="px-1.5 py-0.5 rounded bg-[#09090B] border border-[#8B5CF6]/30 font-mono text-[11px] font-medium text-[#A78BFA] tabular-nums">
           {tok.slice(1, -1)}
         </code>
       );
     }
     if (tok.startsWith('*') && tok.endsWith('*') && tok.length > 2) {
-      return <em key={i} className="italic text-[#374151]">{tok.slice(1, -1)}</em>;
+      return <em key={i} className="italic text-[#A1A1AA]">{tok.slice(1, -1)}</em>;
     }
     return <React.Fragment key={i}>{tok}</React.Fragment>;
   });
@@ -60,7 +60,7 @@ function renderFormattedText(text) {
         const headingMatch = trimmed.match(/^#{1,3}\s+(.+)$/);
         if (headingMatch) {
           return (
-            <h5 key={idx} className="font-black text-[12px] text-[#121214] pt-0.5">
+            <h5 key={idx} className="font-semibold text-[12px] text-[#A78BFA] pt-0.5">
               {renderInlineSegments(headingMatch[1])}
             </h5>
           );
@@ -70,10 +70,10 @@ function renderFormattedText(text) {
         if (numMatch) {
           return (
             <div key={idx} className="flex items-start gap-2 pl-0.5">
-              <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] rounded-md bg-[#EBF7F0] border border-[#008F4C]/30 text-[10px] font-black text-[#007A43] shrink-0 mt-0.5">
+              <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] rounded-md bg-[#8B5CF6]/20 border border-[#8B5CF6]/35 text-[10px] font-semibold text-[#A78BFA] shrink-0 mt-0.5 tabular-nums">
                 {numMatch[1]}
               </span>
-              <span className="leading-relaxed">{renderInlineSegments(numMatch[2])}</span>
+              <span className="leading-relaxed text-[#E4E4E7]">{renderInlineSegments(numMatch[2])}</span>
             </div>
           );
         }
@@ -82,14 +82,14 @@ function renderFormattedText(text) {
         if (bulletMatch) {
           return (
             <div key={idx} className="flex items-start gap-1.5 pl-1">
-              <span className="text-[#008F4C] font-black leading-relaxed shrink-0">•</span>
-              <span className="leading-relaxed">{renderInlineSegments(bulletMatch[1])}</span>
+              <span className="text-[#10B981] font-bold leading-relaxed shrink-0">•</span>
+              <span className="leading-relaxed text-[#E4E4E7]">{renderInlineSegments(bulletMatch[1])}</span>
             </div>
           );
         }
 
         return (
-          <p key={idx} className="leading-relaxed">
+          <p key={idx} className="leading-relaxed text-[#E4E4E7]">
             {renderInlineSegments(trimmed)}
           </p>
         );
@@ -124,6 +124,7 @@ const TanyaBPJSBot = () => {
   const [inputQuestion, setInputQuestion] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [copiedIdx, setCopiedIdx] = useState(null);
+  const [hasModalOpen, setHasModalOpen] = useState(false);
   const messagesEndRef = useRef(null);
 
   const quickPrompts = ROLE_QUICK_PROMPTS[roleGroup] || ROLE_QUICK_PROMPTS.Peserta;
@@ -137,6 +138,50 @@ const TanyaBPJSBot = () => {
       scrollToBottom();
     }
   }, [messages, isOpen]);
+
+  // Allow AI Spotlight Cards anywhere in the app to launch Tanya BPJSTK AI
+  useEffect(() => {
+    const handleOpenAi = (e) => {
+      setIsOpen(true);
+      const prefill = e?.detail?.prompt;
+      if (prefill && typeof prefill === 'string') {
+        setTimeout(() => {
+          handleSend(prefill);
+        }, 120);
+      }
+    };
+    window.addEventListener('open-bpjstk-ai', handleOpenAi);
+    return () => window.removeEventListener('open-bpjstk-ai', handleOpenAi);
+  });
+
+  // Auto-hide launcher when any dialog or modal is open in the application
+  useEffect(() => {
+    const checkModal = () => {
+      if (typeof document === 'undefined') return;
+      const dialogs = document.querySelectorAll('[role="dialog"], [role="alertdialog"]');
+      let otherModalOpen = false;
+      dialogs.forEach((d) => {
+        const label = d.getAttribute('aria-label') || '';
+        if (label !== 'BPJSTK Smart Agent' && label !== 'Tanya BPJSTK AI') {
+          otherModalOpen = true;
+        }
+      });
+      if (document.body.classList.contains('modal-open') || document.body.style.overflow === 'hidden') {
+        otherModalOpen = true;
+      }
+      setHasModalOpen(otherModalOpen);
+    };
+
+    checkModal();
+    const observer = new MutationObserver(checkModal);
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['style', 'class']
+    });
+    return () => observer.disconnect();
+  }, []);
 
   const handleSend = async (questionToSend) => {
     const q = (questionToSend || inputQuestion).trim();
@@ -192,37 +237,6 @@ const TanyaBPJSBot = () => {
     setInputQuestion('');
   };
 
-  // Auto-hide launcher when any dialog or modal is open in the application
-  const [hasModalOpen, setHasModalOpen] = useState(false);
-
-  useEffect(() => {
-    const checkModal = () => {
-      if (typeof document === 'undefined') return;
-      const dialogs = document.querySelectorAll('[role="dialog"]');
-      let otherModalOpen = false;
-      dialogs.forEach((d) => {
-        const label = d.getAttribute('aria-label') || '';
-        if (label !== 'BPJSTK Smart Agent' && label !== 'Tanya BPJSTK AI') {
-          otherModalOpen = true;
-        }
-      });
-      if (document.body.classList.contains('modal-open') || document.body.style.overflow === 'hidden') {
-        otherModalOpen = true;
-      }
-      setHasModalOpen(otherModalOpen);
-    };
-
-    checkModal();
-    const observer = new MutationObserver(checkModal);
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['style', 'class']
-    });
-    return () => observer.disconnect();
-  }, []);
-
   const handleCopyAnswer = async (text, idx) => {
     if (!navigator.clipboard) return;
     await navigator.clipboard.writeText(text).catch(() => {});
@@ -232,44 +246,51 @@ const TanyaBPJSBot = () => {
 
   return (
     <>
-      {/* Floating Launcher Button (Auto-hidden when any modal/dialog is open) */}
+      {/* AI Electric Violet Floating Launcher Button (Auto-hidden when any modal is open) */}
       {!isOpen && !hasModalOpen && (
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className="fixed bottom-5 right-5 z-40 flex items-center space-x-2.5 px-4 py-2.5 bg-[#FCE373] hover:bg-[#ebd056] text-[#121214] border-2 border-[#121214] rounded-full shadow-[3px_3px_0px_#121214] hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_#121214] font-black text-xs transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0"
+          style={{
+            background: 'linear-gradient(135deg, #A78BFA 0%, #7C3AED 100%)',
+            boxShadow: '0 0 24px rgba(139, 92, 246, 0.45), 0 8px 20px rgba(0, 0, 0, 0.4)'
+          }}
+          className="fixed bottom-5 right-5 z-40 flex items-center space-x-2.5 px-4 py-2.5 text-white border border-white/25 rounded-full hover:-translate-y-0.5 hover:brightness-110 font-semibold text-xs transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 keep-surface"
           title="Tanya BPJSTK Smart Agent (Tool-Calling AI)"
         >
-          <div className="w-5 h-5 rounded-full bg-white border border-[#121214] flex items-center justify-center shrink-0">
-            <Bot className="w-3.5 h-3.5 text-[#121214]" />
+          <div className="w-6 h-6 rounded-full bg-[#09090B]/35 border border-white/25 flex items-center justify-center shrink-0">
+            <Bot className="w-3.5 h-3.5 text-white" />
           </div>
-          <span className="hidden sm:inline font-extrabold">Tanya BPJSTK AI</span>
-          <span className="w-2 h-2 rounded-full bg-emerald-500 border border-[#121214] animate-pulse shrink-0"></span>
+          <span className="hidden sm:inline font-semibold tracking-tight">Tanya BPJSTK AI</span>
+          <span className="w-2 h-2 rounded-full bg-[#9AE636] shadow-[0_0_8px_rgba(154,230,54,0.9)] animate-pulse shrink-0"></span>
         </button>
       )}
 
-      {/* Chat Window Panel */}
+      {/* Neo-Dark Obsidian Chat Window Panel */}
       {isOpen && (
         <div
-          className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom,0px))] sm:inset-x-auto sm:bottom-6 sm:right-6 z-50 w-auto sm:w-[440px] h-[min(590px,calc(100dvh-1.5rem))] max-h-[88dvh] bg-[#F5F4F0] border-2 border-[#121214] rounded-2xl shadow-[4px_4px_0px_#121214] sm:shadow-[8px_8px_0px_#121214] flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-6 duration-200"
+          className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom,0px))] sm:inset-x-auto sm:bottom-6 sm:right-6 z-50 w-auto sm:w-[440px] h-[min(590px,calc(100dvh-1.5rem))] max-h-[88dvh] bg-[#121216] border border-white/[0.12] rounded-[20px] shadow-[0_24px_60px_rgba(0,0,0,0.75),0_0_32px_rgba(139,92,246,0.2)] flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-6 duration-200"
           role="dialog"
           aria-label="BPJSTK Smart Agent"
         >
-          {/* Header */}
-          <div className="p-3 sm:p-3.5 bg-[#FCE373] border-b-2 border-[#121214] flex items-center justify-between gap-2">
+          {/* AI Violet Gradient Header */}
+          <div
+            style={{ background: 'linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%)' }}
+            className="p-3.5 border-b border-white/[0.12] flex items-center justify-between gap-2 keep-surface"
+          >
             <div className="flex items-center space-x-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-white border-2 border-[#121214] flex items-center justify-center shadow-[2px_2px_0px_#121214] shrink-0">
-                <Bot className="w-5 h-5 text-[#121214]" />
+              <div className="w-9 h-9 rounded-xl bg-[#09090B]/35 border border-white/25 flex items-center justify-center shrink-0">
+                <Bot className="w-5 h-5 text-white" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center space-x-1.5 flex-wrap">
-                  <h4 className="font-black text-sm text-[#121214]">Tanya BPJSTK AI</h4>
-                  <span className="inline-flex items-center gap-1 bg-[#B8C96E] text-[10px] font-black px-1.5 py-0.5 rounded border border-[#121214]">
+                  <h4 className="font-semibold text-sm text-white">Tanya BPJSTK AI</h4>
+                  <span className="inline-flex items-center gap-1 bg-[#09090B]/35 text-[#9AE636] text-[10px] font-semibold px-1.5 py-0.5 rounded-full border border-white/20">
                     <Cpu className="w-2.5 h-2.5" />
                     Agent Aktif
                   </span>
                 </div>
-                <p className="text-[11px] text-[#121214]/80 font-medium truncate">
+                <p className="text-[11px] text-white/80 font-normal truncate">
                   Multi-Tool Agent • Regulasi &amp; Data Live DB
                 </p>
               </div>
@@ -280,7 +301,7 @@ const TanyaBPJSBot = () => {
                 onClick={handleResetChat}
                 title="Mulai percakapan baru"
                 aria-label="Reset percakapan"
-                className="p-2 rounded-lg border-2 border-[#121214] bg-white hover:bg-[#FAF9F6] text-[#121214] shadow-[1px_1px_0px_#121214] cursor-pointer touch-target"
+                className="p-2 rounded-lg border border-white/20 bg-[#09090B]/25 hover:bg-[#09090B]/45 text-white cursor-pointer touch-target transition-colors keep-surface"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
               </button>
@@ -289,7 +310,7 @@ const TanyaBPJSBot = () => {
                 onClick={() => setIsOpen(false)}
                 title="Tutup asisten"
                 aria-label="Tutup asisten"
-                className="p-2 rounded-lg border-2 border-[#121214] bg-white hover:bg-red-50 text-[#121214] shadow-[1px_1px_0px_#121214] cursor-pointer touch-target"
+                className="p-2 rounded-lg border border-white/20 bg-[#09090B]/25 hover:bg-[#E85432] text-white cursor-pointer touch-target transition-colors keep-surface"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -297,60 +318,57 @@ const TanyaBPJSBot = () => {
           </div>
 
           {/* Role-Aware Quick Prompts Bar */}
-          <div className="p-2 bg-white border-b border-[#121214]/15 overflow-x-auto flex space-x-2 scrollbar-none">
+          <div className="p-2.5 bg-[#09090B] border-b border-white/[0.08] overflow-x-auto flex space-x-2">
             {quickPrompts.map((prompt, idx) => (
               <button
                 key={idx}
                 type="button"
                 onClick={() => handleSend(prompt)}
                 disabled={isLoading}
-                className="whitespace-nowrap px-2.5 py-1 rounded-full bg-[#F5F4F0] hover:bg-[#F5C6EC] border border-[#121214] text-[11px] font-bold text-[#121214] transition-colors flex items-center space-x-1 cursor-pointer disabled:opacity-50"
+                className="whitespace-nowrap px-3 py-1.5 rounded-full bg-[#18181D] hover:bg-[#8B5CF6]/20 border border-white/[0.08] hover:border-[#8B5CF6]/45 text-[11px] font-medium text-[#A1A1AA] hover:text-white transition-colors flex items-center space-x-1.5 cursor-pointer disabled:opacity-50"
               >
-                <Sparkles className="w-2.5 h-2.5 shrink-0" />
+                <Sparkles className="w-3 h-3 text-[#A78BFA] shrink-0" />
                 <span>{prompt}</span>
               </button>
             ))}
           </div>
 
           {/* Messages Stream */}
-          <div className="flex-1 p-3.5 overflow-y-auto space-y-3 overscroll-contain">
+          <div className="flex-1 p-4 overflow-y-auto space-y-3.5 bg-[#09090B]">
             {messages.map((msg, index) => (
               <div
                 key={index}
                 className={`flex flex-col ${msg.sender === 'user' ? 'items-end' : 'items-start'}`}
               >
-                {msg.topic && (
-                  <span className="text-[10px] font-black uppercase text-gray-500 mb-1 ml-1 flex items-center space-x-1">
-                    <Shield className="w-2.5 h-2.5 text-[#008F4C]" />
-                    <span>{msg.topic}</span>
-                  </span>
-                )}
                 <div
-                  className={`max-w-[90%] p-3 rounded-xl border-2 border-[#121214] text-xs shadow-[3px_3px_0px_#121214] ${
+                  className={`max-w-[90%] rounded-2xl p-3.5 text-xs ${
                     msg.sender === 'user'
-                      ? 'bg-[#BDD4F2] text-[#121214] font-semibold rounded-br-xs'
-                      : 'bg-white text-[#121214] rounded-bl-xs'
+                      ? 'bg-[#8B5CF6] text-white font-medium rounded-br-xs keep-surface'
+                      : 'bg-[#18181D] border border-white/[0.08] text-[#E4E4E7] rounded-bl-xs'
                   }`}
                 >
                   {msg.sender === 'user' ? (
-                    <p className="leading-relaxed whitespace-pre-line">{msg.text}</p>
+                    <p className="leading-relaxed whitespace-pre-line text-white">{msg.text}</p>
                   ) : (
                     renderFormattedText(msg.text)
                   )}
 
                   {/* Copy Answer Bar */}
                   {msg.sender === 'ai' && index > 0 && (
-                    <div className="mt-2.5 pt-2 border-t border-[#EAE9E4] flex items-center justify-end">
+                    <div className="mt-2.5 pt-2 border-t border-white/[0.08] flex items-center justify-between gap-2">
+                      <span className="text-[10px] text-[#63636E] truncate">
+                        {msg.topic || 'BPJSTK Smart Agent'}
+                      </span>
                       <button
                         type="button"
                         onClick={() => handleCopyAnswer(msg.text, index)}
-                        className="inline-flex items-center gap-1 text-[10px] font-bold text-gray-500 hover:text-[#121214] cursor-pointer"
+                        className="inline-flex items-center gap-1 text-[10px] font-medium text-[#A1A1AA] hover:text-white cursor-pointer shrink-0"
                         title="Salin jawaban"
                       >
                         {copiedIdx === index ? (
                           <>
-                            <Check className="w-3 h-3 text-[#008F4C]" />
-                            <span className="text-[#008F4C]">Tersalin</span>
+                            <Check className="w-3 h-3 text-[#10B981]" />
+                            <span className="text-[#10B981]">Tersalin</span>
                           </>
                         ) : (
                           <>
@@ -366,9 +384,9 @@ const TanyaBPJSBot = () => {
             ))}
 
             {isLoading && (
-              <div className="flex items-center space-x-2 text-xs text-gray-600 p-2.5 bg-white rounded-xl border-2 border-[#121214] w-fit shadow-[2px_2px_0px_#121214]">
-                <Bot className="w-4 h-4 animate-spin text-[#008F4C]" />
-                <span className="font-bold">Agent sedang memanggil tool &amp; menganalisis data...</span>
+              <div className="flex items-center space-x-2 text-xs text-[#A78BFA] p-2.5 bg-[#18181D] rounded-xl border border-[#8B5CF6]/35 w-fit">
+                <Bot className="w-4 h-4 animate-spin text-[#A78BFA]" />
+                <span className="font-medium">Agent sedang memanggil tool &amp; menganalisis data...</span>
               </div>
             )}
             <div ref={messagesEndRef} />
@@ -380,20 +398,20 @@ const TanyaBPJSBot = () => {
               e.preventDefault();
               handleSend();
             }}
-            className="p-3 bg-white border-t-2 border-[#121214] flex items-center space-x-2"
+            className="p-3 bg-[#121216] border-t border-white/[0.08] flex items-center space-x-2"
           >
             <input
               type="text"
               value={inputQuestion}
               onChange={(e) => setInputQuestion(e.target.value)}
               placeholder="Tanyakan regulasi, hitung BPU, atau cek status data..."
-              className="flex-1 bg-[#F5F4F0] border-2 border-[#121214] rounded-xl px-3 py-2 text-xs font-medium text-[#121214] placeholder-gray-500 focus:outline-hidden focus:bg-white"
+              className="flex-1 bg-[#18181D] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-xs font-normal text-white placeholder-[#63636E] focus:outline-none focus:border-[#8B5CF6] transition-colors"
             />
             <button
               type="submit"
               disabled={isLoading || !inputQuestion.trim()}
               aria-label="Kirim pertanyaan"
-              className="p-2.5 rounded-xl border-2 border-[#121214] bg-[#B8C96E] hover:bg-[#a6b85c] disabled:opacity-50 text-[#121214] font-black shadow-[2px_2px_0px_#121214] transition-all cursor-pointer"
+              className="p-2.5 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] disabled:opacity-40 text-white font-semibold transition-all cursor-pointer keep-surface"
             >
               <Send className="w-4 h-4" />
             </button>

@@ -1,5 +1,6 @@
-// src/components/Common/KtmScannerModal.jsx - Student ID (KTM) Scanner & Autofill Modal
+// src/components/Common/KtmScannerModal.jsx - Student ID (KTM) AI OCR Scanner & Autofill Modal (Portal)
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Camera, Upload, CheckCircle2, Sparkles, X, RefreshCw, AlertCircle } from 'lucide-react';
 import { extractKtmMetadata } from '../../utils/ktmOcrExtractor';
 
@@ -11,11 +12,17 @@ export default function KtmScannerModal({ isOpen, onClose, onAutofill }) {
 
   useEffect(() => {
     if (!isOpen) return;
+    document.body.style.overflow = 'hidden';
+    document.body.classList.add('modal-open');
     const onKey = (e) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = 'unset';
+      document.body.classList.remove('modal-open');
+      window.removeEventListener('keydown', onKey);
+    };
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
@@ -44,65 +51,70 @@ export default function KtmScannerModal({ isOpen, onClose, onAutofill }) {
     onClose();
   };
 
-  return (
+  const modalNode = (
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200 overscroll-contain"
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#09090B]/78 backdrop-blur-[8px] p-4 animate-in fade-in duration-200 overscroll-contain"
       role="dialog"
       aria-modal="true"
       aria-label="Pemindai KTM Cerdas"
       onClick={(e) => { if (e.target === e.currentTarget && !processing) onClose(); }}
     >
-      <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-md w-full max-h-[90vh] overflow-y-auto overscroll-contain">
-        {/* Modal Header */}
-        <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-emerald-500/20 flex items-center justify-center border border-emerald-500/40">
-              <Camera className="w-4 h-4 text-emerald-400" />
+      <div className="bg-[#121216] text-white rounded-[20px] shadow-2xl border border-[#8B5CF6]/35 max-w-md w-full max-h-[90vh] overflow-y-auto overscroll-contain">
+        {/* AI Electric Violet Header */}
+        <div className="bg-[#18181D] border-b border-white/[0.08] px-5 py-4 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-[#8B5CF6]/20 flex items-center justify-center border border-[#8B5CF6]/45 shrink-0">
+              <Camera className="w-4 h-4 text-[#A78BFA]" />
             </div>
-            <div>
-              <h4 className="font-bold text-sm text-white">Pemindai KTM Cerdas</h4>
-              <p className="text-[10px] text-emerald-400 font-medium">Autofill Formulir Berbasis OCR Klien</p>
+            <div className="min-w-0">
+              <h4 className="font-semibold text-sm text-white truncate">Pemindai KTM Cerdas (AI OCR)</h4>
+              <p className="text-[11px] text-[#A78BFA] font-medium truncate">Autofill Formulir Berbasis OCR Klien</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-1 rounded-lg text-slate-400 hover:text-white">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup pemindai KTM"
+            className="p-1.5 rounded-lg bg-[#1E1E24] text-[#A1A1AA] hover:text-white cursor-pointer shrink-0"
+          >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Modal Body */}
-        <div className="p-6">
+        <div className="p-5 sm:p-6">
           {!result && (
             <div className="text-center">
-              <div 
+              <div
                 onClick={() => fileInputRef.current?.click()}
-                className="border-2 border-dashed border-emerald-500/40 rounded-2xl p-8 hover:bg-emerald-50/50 cursor-pointer transition-colors flex flex-col items-center justify-center gap-3"
+                className="border-2 border-dashed border-[#8B5CF6]/40 rounded-2xl p-8 bg-[#18181D] hover:bg-[#8B5CF6]/10 cursor-pointer transition-colors flex flex-col items-center justify-center gap-3"
               >
-                <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center">
-                  <Upload className="w-6 h-6" />
+                <div className="w-12 h-12 rounded-full bg-[#8B5CF6]/20 border border-[#8B5CF6]/40 text-[#A78BFA] flex items-center justify-center">
+                  <Upload className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-slate-800">Unggah Foto Kartu Tanda Mahasiswa (KTM)</p>
-                  <p className="text-[11px] text-slate-500 mt-0.5">Mendukung format JPG, PNG, atau WebP</p>
+                  <p className="text-xs font-semibold text-white">Unggah Foto Kartu Tanda Mahasiswa (KTM)</p>
+                  <p className="text-[11px] text-[#A1A1AA] mt-0.5">Mendukung format JPG, PNG, atau WebP</p>
                 </div>
-                <input 
-                  type="file" 
-                  ref={fileInputRef} 
-                  accept="image/*" 
-                  className="hidden" 
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  accept="image/*"
+                  className="hidden"
                   onChange={handleFileUpload}
                 />
               </div>
 
               {processing && (
-                <div className="flex items-center justify-center gap-2 mt-4 text-xs font-semibold text-emerald-700">
+                <div className="flex items-center justify-center gap-2 mt-4 text-xs font-medium text-[#A78BFA]">
                   <RefreshCw className="w-4 h-4 animate-spin" />
-                  Mengekstrak data KTM via AI Canvas OCR...
+                  <span>Mengekstrak data KTM via AI Canvas OCR...</span>
                 </div>
               )}
 
               {error && (
-                <div className="mt-4 p-3 bg-red-50 text-red-700 text-xs rounded-xl flex items-center gap-2 border border-red-200">
-                  <AlertCircle className="w-4 h-4 shrink-0" />
+                <div className="mt-4 p-3 bg-[#E85432]/15 text-[#FCA5A5] text-xs rounded-xl flex items-center gap-2 border border-[#E85432]/35">
+                  <AlertCircle className="w-4 h-4 text-[#E85432] shrink-0" />
                   <span>{error}</span>
                 </div>
               )}
@@ -110,42 +122,45 @@ export default function KtmScannerModal({ isOpen, onClose, onAutofill }) {
           )}
 
           {result && (
-            <div className="space-y-3">
-              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center gap-2 text-xs font-semibold text-emerald-800">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                Data Kartu Mahasiswa Berhasil Diekstrak ({result.confidenceScore})
+            <div className="space-y-3.5">
+              <div className="p-3 bg-[#10B981]/15 border border-[#10B981]/35 rounded-xl flex items-center gap-2 text-xs font-medium text-[#6EE7B7]">
+                <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0" />
+                <span>Data Kartu Mahasiswa Berhasil Diekstrak ({result.confidenceScore})</span>
               </div>
 
-              <div className="bg-slate-50 p-4 rounded-xl space-y-2 text-xs border border-slate-200">
+              <div className="bg-[#18181D] p-4 rounded-xl space-y-2.5 text-xs border border-white/[0.08]">
                 <div>
-                  <span className="text-slate-500 block text-[10px]">NIM Mahasiswa:</span>
-                  <span className="font-mono font-bold text-slate-800 text-sm">{result.nim}</span>
+                  <span className="text-[#63636E] block text-[10px] uppercase tracking-wider">NIM Mahasiswa</span>
+                  <span className="font-mono font-semibold text-white text-sm tabular-nums">{result.nim}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block text-[10px]">Nama Mahasiswa:</span>
-                  <span className="font-bold text-slate-800">{result.fullName}</span>
+                  <span className="text-[#63636E] block text-[10px] uppercase tracking-wider">Nama Mahasiswa</span>
+                  <span className="font-semibold text-white">{result.fullName}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block text-[10px]">Institusi Kampus:</span>
-                  <span className="font-semibold text-slate-700">{result.university}</span>
+                  <span className="text-[#63636E] block text-[10px] uppercase tracking-wider">Institusi Kampus</span>
+                  <span className="font-medium text-[#A1A1AA]">{result.university}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block text-[10px]">Program Studi / Jurusan:</span>
-                  <span className="font-semibold text-slate-700">{result.major}</span>
+                  <span className="text-[#63636E] block text-[10px] uppercase tracking-wider">Program Studi / Jurusan</span>
+                  <span className="font-medium text-[#A1A1AA]">{result.major}</span>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 pt-2">
+              <div className="flex items-center gap-2.5 pt-2">
                 <button
+                  type="button"
                   onClick={handleConfirmAutofill}
-                  className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-md flex items-center justify-center gap-1.5"
+                  style={{ background: 'linear-gradient(135deg, #A78BFA 0%, #7C3AED 100%)' }}
+                  className="flex-1 py-2.5 text-white rounded-xl text-xs font-semibold transition-all shadow-[0_0_16px_rgba(139,92,246,0.35)] flex items-center justify-center gap-1.5 cursor-pointer keep-surface"
                 >
                   <Sparkles className="w-4 h-4" />
-                  Terapkan ke Formulir
+                  <span>Terapkan ke Formulir</span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => setResult(null)}
-                  className="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all"
+                  className="py-2.5 px-4 bg-[#1E1E24] hover:bg-white/10 text-[#A1A1AA] hover:text-white rounded-xl text-xs font-semibold transition-all cursor-pointer"
                 >
                   Ulangi
                 </button>
@@ -156,4 +171,6 @@ export default function KtmScannerModal({ isOpen, onClose, onAutofill }) {
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalNode, document.body) : modalNode;
 }

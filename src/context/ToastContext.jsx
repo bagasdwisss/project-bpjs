@@ -96,46 +96,50 @@ export const ToastProvider = ({ children }) => {
   return (
     <ToastContext.Provider value={{ showToast, removeToast, toast: toastHelpers, confirm }}>
       {children}
-      {/* Toast Container - Mobile friendly responsive placement */}
+      {/* Toast Container - Neo-Dark Bento AI */}
       <div className="fixed top-4 left-3 right-3 sm:left-auto sm:right-5 sm:top-5 z-[99999] flex flex-col gap-2.5 sm:max-w-md pointer-events-none">
         {toasts.map((item) => {
-          let bgClass = 'bg-[#BDD4F2] text-[#121214] shadow-[3px_3px_0px_#121214]';
+          let borderClass = 'border-[#8B5CF6]/45 bg-[#121216]';
           let IconComp = Info;
+          let iconWrap = 'bg-[#8B5CF6]/20 text-[#A78BFA] border-[#8B5CF6]/40';
           let badgeText = 'Informasi Sistem';
-          let badgeClass = 'bg-white/80 text-[#1E3A8A] border border-[#121214]';
+          let badgeClass = 'bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/35';
 
           if (item.type === 'success') {
-            bgClass = 'bg-[#B8C96E] text-[#121214] shadow-[4px_4px_0px_#121214]';
+            borderClass = 'border-[#10B981]/45 bg-[#121216]';
             IconComp = CheckCircle2;
+            iconWrap = 'bg-[#10B981]/20 text-[#10B981] border-[#10B981]/40';
             badgeText = 'Berhasil';
-            badgeClass = 'bg-white/80 text-[#3C4A11] border border-[#121214]';
+            badgeClass = 'bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/35';
           } else if (item.type === 'error' || item.type === 'danger') {
-            bgClass = 'bg-[#F5C6EC] text-[#121214] shadow-[5px_5px_0px_#121214]';
+            borderClass = 'border-[#E85432]/50 bg-[#121216]';
             IconComp = XCircle;
+            iconWrap = 'bg-[#E85432]/20 text-[#E85432] border-[#E85432]/45';
             badgeText = 'Peringatan / Gagal';
-            badgeClass = 'bg-[#BE185D] text-white border border-[#121214]';
+            badgeClass = 'bg-[#E85432]/15 text-[#FCA5A5] border border-[#E85432]/40';
           } else if (item.type === 'warning') {
-            bgClass = 'bg-[#FCE373] text-[#121214] shadow-[4px_4px_0px_#121214]';
+            borderClass = 'border-[#F59E0B]/45 bg-[#121216]';
             IconComp = AlertTriangle;
+            iconWrap = 'bg-[#F59E0B]/20 text-[#F59E0B] border-[#F59E0B]/40';
             badgeText = 'Perhatian Khusus';
-            badgeClass = 'bg-[#121214] text-[#FCE373] border border-[#121214]';
+            badgeClass = 'bg-[#F59E0B]/15 text-[#FDE68A] border border-[#F59E0B]/35';
           }
 
           return (
             <div
               key={item.id}
-              className={`pointer-events-auto relative overflow-hidden rounded-2xl border-2 border-[#121214] p-3.5 pb-4 flex items-start justify-between gap-3 transition-all duration-200 animate-in fade-in slide-in-from-top-3 ${bgClass}`}
+              className={`pointer-events-auto relative overflow-hidden rounded-[18px] border p-3.5 shadow-[0_14px_36px_rgba(0,0,0,0.65)] backdrop-blur-md flex items-start justify-between gap-3 transition-all duration-200 animate-in fade-in slide-in-from-top-3 text-white ${borderClass}`}
               role="alert"
             >
               <div className="flex items-start gap-2.5 min-w-0">
-                <div className="w-6 h-6 rounded-lg bg-[#121214] text-white flex items-center justify-center shrink-0 mt-0.5 shadow-[1px_1px_0px_#121214]">
-                  <IconComp className="w-3.5 h-3.5 text-white" />
+                <div className={`w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 mt-0.5 ${iconWrap}`}>
+                  <IconComp className="w-3.5 h-3.5" />
                 </div>
                 <div className="min-w-0">
-                  <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full inline-block mb-1 ${badgeClass}`}>
+                  <span className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full inline-block mb-1 ${badgeClass}`}>
                     {badgeText}
                   </span>
-                  <p className="text-xs font-black text-[#121214] leading-snug break-words">
+                  <p className="text-xs font-medium text-white leading-snug break-words">
                     {item.message}
                   </p>
                 </div>
@@ -144,7 +148,7 @@ export const ToastProvider = ({ children }) => {
               <button
                 type="button"
                 onClick={() => removeToast(item.id)}
-                className="p-1 rounded-lg hover:bg-black/10 active:scale-95 transition-all text-[#121214] shrink-0 mt-0.5 cursor-pointer"
+                className="p-1 rounded-lg hover:bg-white/10 active:scale-95 transition-all text-[#A1A1AA] hover:text-white shrink-0 mt-0.5 cursor-pointer"
                 aria-label="Tutup notifikasi"
               >
                 <X className="w-4 h-4" />
@@ -154,32 +158,36 @@ export const ToastProvider = ({ children }) => {
         })}
       </div>
 
-      {/* Neo-Brutalist Branded Confirmation Modal */}
+      {/* Neo-Dark Branded Confirmation Modal */}
       {confirmDialog && (
-        <div className="fixed inset-0 z-[999999] flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150" role="alertdialog" aria-modal="true" aria-label={confirmDialog.title}>
-          <div className="bg-white border-2 border-[#121214] rounded-2xl p-5 sm:p-6 shadow-[6px_6px_0px_#121214] max-w-sm sm:max-w-md w-full space-y-4 modal-surface-enter pointer-events-auto">
+        <div className="fixed inset-0 z-[999999] flex items-center justify-center p-4 bg-[#09090B]/78 backdrop-blur-[8px] animate-in fade-in duration-150" role="alertdialog" aria-modal="true" aria-label={confirmDialog.title}>
+          <div className={`bg-[#121216] text-white border rounded-[20px] p-5 sm:p-6 shadow-2xl max-w-sm sm:max-w-md w-full space-y-4 modal-surface-enter pointer-events-auto ${
+            confirmDialog.type === 'danger' || confirmDialog.type === 'error'
+              ? 'border-[#E85432]/55'
+              : 'border-white/[0.12]'
+          }`}>
             <div className="flex items-start gap-3">
               <div
-                className={`w-10 h-10 rounded-xl border-2 border-[#121214] flex items-center justify-center shrink-0 shadow-[2px_2px_0px_#121214] ${
+                className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
                   confirmDialog.type === 'danger' || confirmDialog.type === 'error'
-                    ? 'bg-[#F5C6EC]'
+                    ? 'bg-[#E85432]/15 border-[#E85432]/40 text-[#E85432]'
                     : confirmDialog.type === 'success'
-                    ? 'bg-[#B8C96E]'
+                    ? 'bg-[#10B981]/15 border-[#10B981]/40 text-[#10B981]'
                     : confirmDialog.type === 'info'
-                    ? 'bg-[#BDD4F2]'
-                    : 'bg-[#FCE373]'
+                    ? 'bg-[#8B5CF6]/15 border-[#8B5CF6]/40 text-[#A78BFA]'
+                    : 'bg-[#F59E0B]/15 border-[#F59E0B]/40 text-[#F59E0B]'
                 }`}
               >
-                <AlertTriangle className="w-5 h-5 text-[#121214]" />
+                <AlertTriangle className="w-5 h-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <span className="text-[10px] font-black uppercase tracking-wider text-[#121214]/60 block mb-0.5">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-[#63636E] block mb-0.5">
                   Konfirmasi
                 </span>
-                <h3 className="font-black text-sm sm:text-base text-[#121214] leading-snug">
+                <h3 className="font-semibold text-sm sm:text-base text-white leading-snug">
                   {confirmDialog.title}
                 </h3>
-                <p className="text-xs font-bold text-gray-600 mt-1.5 leading-relaxed">
+                <p className="text-xs text-[#A1A1AA] mt-1.5 leading-relaxed">
                   {confirmDialog.message}
                 </p>
               </div>
@@ -193,7 +201,7 @@ export const ToastProvider = ({ children }) => {
                   setConfirmDialog(null);
                   res(false);
                 }}
-                className="px-4 py-2 bg-[#FAF9F6] hover:bg-gray-100 border-2 border-[#121214] rounded-xl font-bold text-xs text-[#121214] active:scale-95 transition-transform"
+                className="px-4 py-2 bg-[#1E1E24] hover:bg-white/10 border border-white/[0.1] rounded-xl font-semibold text-xs text-[#A1A1AA] hover:text-white active:scale-95 transition cursor-pointer"
               >
                 {confirmDialog.cancelText}
               </button>
@@ -204,12 +212,12 @@ export const ToastProvider = ({ children }) => {
                   setConfirmDialog(null);
                   res(true);
                 }}
-                className={`px-4 py-2 border-2 border-[#121214] rounded-xl font-black text-xs shadow-[2px_2px_0px_#121214] active:scale-95 transition-transform text-[#121214] ${
+                className={`px-4 py-2 rounded-xl font-semibold text-xs active:scale-95 transition text-white cursor-pointer keep-surface ${
                   confirmDialog.type === 'danger' || confirmDialog.type === 'error'
-                    ? 'bg-[#F5C6EC] hover:bg-[#e4b3da]'
+                    ? 'bg-[#E85432] hover:bg-[#d64524]'
                     : confirmDialog.type === 'success'
-                    ? 'bg-[#B8C96E] hover:bg-[#a6b85c]'
-                    : 'bg-[#FCE373] hover:bg-[#ecd25b]'
+                    ? 'bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B]'
+                    : 'bg-[#8B5CF6] hover:bg-[#7C3AED]'
                 }`}
               >
                 {confirmDialog.confirmText}

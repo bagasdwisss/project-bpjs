@@ -37,7 +37,7 @@ const VerifyCertificate = () => {
   }, [certNumber]);
 
   return (
-    <div className="min-h-screen supports-[min-height:100dvh]:min-h-dvh bg-[#F5F4F0] font-sans flex flex-col justify-between p-4 sm:p-8">
+    <div className="neo-dark-app min-h-screen supports-[min-height:100dvh]:min-h-dvh bg-[#09090B] text-white font-sans flex flex-col justify-between p-4 sm:p-8">
       {/* Top Navbar */}
       <div className="max-w-4xl mx-auto w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 sm:pb-6 border-b-2 border-[#121214]">
         <div className="flex items-center space-x-3">

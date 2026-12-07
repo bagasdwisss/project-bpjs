@@ -1,12 +1,28 @@
-// src/components/Common/SecurityPinModal.jsx - Two-Person Rule & Master Security PIN Modal
-import React, { useState } from 'react';
-import { ShieldAlert, X, Lock, CheckCircle, AlertTriangle } from 'lucide-react';
+// src/components/Common/SecurityPinModal.jsx - Two-Person Rule & Master Security PIN Modal (Portal + Danger Accent)
+import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
+import { ShieldAlert, X, Lock, AlertTriangle } from 'lucide-react';
 import api from '../../services/api';
 
 const SecurityPinModal = ({ isOpen, onClose, onSuccess, title = 'Otorisasi Tindakan Berisiko Tinggi', actionDescription }) => {
   const [pin, setPin] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    document.body.style.overflow = 'hidden';
+    document.body.classList.add('modal-open');
+    const onKey = (e) => {
+      if (e.key === 'Escape' && !loading) onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = 'unset';
+      document.body.classList.remove('modal-open');
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [isOpen, loading, onClose]);
 
   if (!isOpen) return null;
 
@@ -35,51 +51,52 @@ const SecurityPinModal = ({ isOpen, onClose, onSuccess, title = 'Otorisasi Tinda
     }
   };
 
-  return (
+  const modalNode = (
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200 overscroll-contain"
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-[#09090B]/78 backdrop-blur-[8px] animate-in fade-in duration-200 overscroll-contain"
       role="dialog"
       aria-modal="true"
       aria-label={title || 'Otorisasi PIN Keamanan'}
       onClick={(e) => { if (e.target === e.currentTarget && !loading) onClose(); }}
-      onKeyDown={(e) => { if (e.key === 'Escape' && !loading) onClose(); }}
     >
-      <div className="bg-white w-full max-w-sm sm:max-w-md max-h-[88dvh] overflow-y-auto overscroll-contain rounded-2xl border-2 border-[#121214] shadow-[4px_4px_0px_#121214] sm:shadow-[6px_6px_0px_#121214]">
-        
+      {/* Danger Accent Border (--status-negative #E85432) per Neo-Dark Bento Security Spec */}
+      <div className="bg-[#121216] text-white w-full max-w-sm sm:max-w-md max-h-[88dvh] overflow-y-auto overscroll-contain rounded-[20px] border border-[#E85432]/65 shadow-[0_0_32px_rgba(232,84,50,0.22),0_20px_50px_rgba(0,0,0,0.7)]">
         {/* Header */}
-        <div className="bg-[#F5C6EC] border-b-2 border-[#121214] p-3.5 sm:p-4 flex items-center justify-between gap-2">
+        <div className="bg-[#E85432]/15 border-b border-[#E85432]/30 p-4 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            <div className="w-8 h-8 rounded-lg bg-[#121214] text-white flex items-center justify-center shrink-0">
-              <ShieldAlert className="w-4 h-4 text-[#F5C6EC]" />
+            <div className="w-9 h-9 rounded-xl bg-[#E85432]/20 border border-[#E85432]/50 text-[#E85432] flex items-center justify-center shrink-0">
+              <ShieldAlert className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h3 className="font-black text-sm text-[#121214] truncate">{title}</h3>
-              <p className="text-[10px] text-[#121214]/80 font-bold uppercase tracking-wider truncate">Aturan Kontrol Ganda (Two-Person Rule)</p>
+              <h3 className="font-semibold text-sm text-white truncate">{title}</h3>
+              <p className="text-[10px] text-[#E85432] font-semibold uppercase tracking-wider truncate">
+                Aturan Kontrol Ganda (Two-Person Rule)
+              </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup dialog keamanan"
-            className="p-1.5 rounded-lg hover:bg-black/10 text-[#121214] transition-all shrink-0 touch-target cursor-pointer"
+            className="p-1.5 rounded-lg bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] hover:text-white transition-all shrink-0 touch-target cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4">
-          <div className="bg-[#F5F4F0] p-3 rounded-xl border border-[#121214] text-xs text-gray-700 leading-relaxed font-medium">
-            <span className="font-black text-[#121214] block mb-1">Peringatan Keamanan:</span>
+        <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4">
+          <div className="bg-[#18181D] p-3.5 rounded-xl border border-[#E85432]/25 text-xs text-[#A1A1AA] leading-relaxed">
+            <span className="font-semibold text-[#E85432] block mb-1">Peringatan Keamanan:</span>
             {actionDescription || 'Tindakan ini memiliki dampak tinggi pada integritas data BPJSTK. Wajib memasukkan PIN Keamanan Master administratif untuk melanjutkan.'}
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-black text-[#121214]">
+            <label className="block text-xs font-medium text-[#A1A1AA]">
               PIN Keamanan Master (6 Digit)
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-gray-500 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Lock className="w-4 h-4 text-[#63636E] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="password"
                 maxLength={10}
@@ -87,42 +104,43 @@ const SecurityPinModal = ({ isOpen, onClose, onSuccess, title = 'Otorisasi Tinda
                 onChange={(e) => setPin(e.target.value)}
                 placeholder="••••••"
                 autoFocus
-                className="w-full pl-9 pr-3 py-2.5 rounded-xl border-2 border-[#121214] text-center font-mono font-black tracking-widest text-lg focus:outline-none focus:ring-2 focus:ring-[#F5C6EC]"
+                className="w-full pl-10 pr-3 py-2.5 rounded-xl bg-[#18181D] border border-white/[0.12] text-white text-center font-mono font-semibold tracking-widest text-lg tabular-nums focus:outline-none focus:border-[#E85432] focus:ring-2 focus:ring-[#E85432]/25"
               />
             </div>
-            <p className="text-[10px] text-gray-500 font-medium">
+            <p className="text-[11px] text-[#63636E]">
               Masukkan PIN Keamanan Master yang telah ditetapkan Administrator.
             </p>
           </div>
 
           {errorMsg && (
-            <div className="p-2.5 rounded-xl bg-rose-100 border border-rose-300 text-rose-800 text-xs font-bold flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0" />
+            <div className="p-3 rounded-xl bg-[#E85432]/15 border border-[#E85432]/40 text-[#FCA5A5] text-xs font-medium flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-[#E85432] shrink-0" />
               <span>{errorMsg}</span>
             </div>
           )}
 
-          <div className="flex items-center gap-2 pt-2">
+          <div className="flex items-center gap-2.5 pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="w-1/2 py-2.5 rounded-xl border-2 border-[#121214] font-black text-xs text-[#121214] bg-white hover:bg-gray-100 transition-all"
+              className="w-1/2 py-2.5 rounded-xl border border-white/[0.1] font-semibold text-xs text-[#A1A1AA] bg-[#1E1E24] hover:text-white transition-all cursor-pointer"
             >
               Batalkan
             </button>
             <button
               type="submit"
               disabled={loading || pin.length < 6}
-              className="w-1/2 py-2.5 rounded-xl border-2 border-[#121214] font-black text-xs text-[#121214] bg-[#F5C6EC] hover:bg-[#e7b4dc] shadow-[2px_2px_0px_#121214] active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-50 transition-all"
+              className="w-1/2 py-2.5 rounded-xl font-semibold text-xs text-white bg-[#E85432] hover:bg-[#d64524] shadow-[0_0_16px_rgba(232,84,50,0.35)] disabled:opacity-45 transition-all cursor-pointer keep-surface"
             >
               {loading ? 'Memverifikasi...' : 'Otorisasi Tindakan'}
             </button>
           </div>
         </form>
-
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalNode, document.body) : modalNode;
 };
 
 export default SecurityPinModal;

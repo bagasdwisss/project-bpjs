@@ -585,7 +585,7 @@ const Certificates = () => {
         ========================================================================== */}
         {showGenerateModal && typeof document !== 'undefined' && createPortal(
           <div
-            className="fixed inset-0 bg-[#121214]/50 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain animate-in fade-in duration-150"
+            className="neo-dark-app fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain animate-in fade-in duration-150"
             role="dialog"
             aria-modal="true"
             aria-label="Terbitkan Sertifikat Resmi"
@@ -740,7 +740,7 @@ const Certificates = () => {
         ========================================================================== */}
         {showBulkModal && typeof document !== 'undefined' && createPortal(
           <div
-            className="fixed inset-0 bg-[#121214]/50 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain animate-in fade-in duration-150"
+            className="neo-dark-app fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain animate-in fade-in duration-150"
             role="dialog"
             aria-modal="true"
             aria-label="Penerbitan Sertifikat Massal"
@@ -897,7 +897,7 @@ const Certificates = () => {
         ========================================================================== */}
         {showReissueModal && reissueTargetCert && typeof document !== 'undefined' && createPortal(
           <div
-            className="fixed inset-0 bg-[#121214]/50 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain animate-in fade-in duration-150"
+            className="neo-dark-app fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain animate-in fade-in duration-150"
             role="dialog"
             aria-modal="true"
             aria-label="Ajukan Koreksi Sertifikat"

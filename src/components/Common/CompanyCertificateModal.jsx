@@ -256,10 +256,10 @@ const CompanyCertificateModal = ({ isOpen, onClose, certificate, participant }) 
         }
       `}</style>
 
-      {/* Outer Modal Container */}
+      {/* Outer Modal Container (Certificate canvas strictly isolated in Print-Ready Light) */}
       <div 
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-[1100px] bg-white rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden border border-[#EAE9E4] print:border-none print:shadow-none print:rounded-none"
+        className="print-light-isolated relative w-full max-w-[1100px] bg-white rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden border border-white/15 print:border-none print:shadow-none print:rounded-none"
       >
         
         {/* Modal Action Bar */}
