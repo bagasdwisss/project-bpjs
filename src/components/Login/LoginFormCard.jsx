@@ -36,13 +36,16 @@ export const LoginFormCard = ({
   return (
     <div className="w-full max-w-[410px] mx-auto">
       {/* Obsidian Neo-Dark Bento Glassmorphic Login Card */}
-      <div className="bg-[#121216]/90 backdrop-blur-md rounded-[24px] p-5 sm:p-7 shadow-[0_24px_64px_rgba(0,0,0,0.75)] border border-white/[0.12] relative overflow-hidden transition-all duration-300 text-white">
+      <div className="bg-[#121216]/90 backdrop-blur-md rounded-[24px] p-5 sm:p-7 shadow-[0_24px_64px_rgba(0,0,0,0.75)] border border-white/[0.12] hover:border-white/[0.18] relative overflow-hidden transition-all duration-300 text-white">
         {/* Dual-Accent Ambient Glows (Emerald + AI Violet) */}
-        <div className="absolute -top-20 -right-20 w-44 h-44 bg-[#10B981]/15 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-20 -left-20 w-44 h-44 bg-[#8B5CF6]/15 rounded-full blur-3xl pointer-events-none" />
+        <div className="animate-orb-float absolute -top-20 -right-20 w-44 h-44 bg-[#10B981]/15 rounded-full blur-3xl pointer-events-none" />
+        <div
+          style={{ animationDelay: '3s' }}
+          className="animate-orb-float absolute -bottom-20 -left-20 w-44 h-44 bg-[#8B5CF6]/15 rounded-full blur-3xl pointer-events-none"
+        />
 
         {/* Card Header */}
-        <div className="mb-5 text-left relative z-10">
+        <div style={{ '--hero-delay': '260ms' }} className="animate-hero-field mb-5 text-left relative z-10">
           <h2 className="text-xl sm:text-2xl font-semibold text-white tracking-tight font-heading leading-tight">
             Selamat Datang
           </h2>
@@ -110,7 +113,7 @@ export const LoginFormCard = ({
           className="space-y-4 text-left relative z-10"
         >
           {/* ID Pengguna / NIK / KPJ */}
-          <div>
+          <div style={{ '--hero-delay': '340ms' }} className="animate-hero-field">
             <div className="flex items-center justify-between mb-1.5">
               <label
                 htmlFor="identifier"
@@ -146,7 +149,7 @@ export const LoginFormCard = ({
           </div>
 
           {/* Kata Sandi */}
-          <div>
+          <div style={{ '--hero-delay': '410ms' }} className="animate-hero-field">
             <div className="flex items-center justify-between mb-1.5">
               <label
                 htmlFor="password"
@@ -201,6 +204,7 @@ export const LoginFormCard = ({
           </div>
 
           {/* Primary Submit Button — Click-Triggered Traveling Arrow Sweep (No Hover Sweep) */}
+          <div style={{ '--hero-delay': '480ms' }} className="animate-hero-field">
           <button
             type="submit"
             disabled={loading}
@@ -233,10 +237,11 @@ export const LoginFormCard = ({
               />
             </div>
           </button>
+          </div>
         </form>
 
         {/* Card Footer Security Indicator */}
-        <div className="mt-5 pt-3.5 border-t border-white/[0.08] flex items-center justify-between text-[11px] text-[#63636E] font-medium relative z-10">
+        <div style={{ '--hero-delay': '540ms' }} className="animate-hero-field mt-5 pt-3.5 border-t border-white/[0.08] flex items-center justify-between text-[11px] text-[#63636E] font-medium relative z-10">
           <span className="flex items-center gap-1.5 text-[#A1A1AA]">
             <ShieldCheck className="w-3.5 h-3.5 text-[#10B981]" />
             Jaringan Aman SSL 256-Bit

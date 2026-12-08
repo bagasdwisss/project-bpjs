@@ -10,9 +10,9 @@ import PwaUpdateNudge from './components/Common/PwaUpdateNudge';
 import ChunkErrorBoundary from './components/Common/ChunkErrorBoundary';
 import lazyRetry from './utils/lazyRetry';
 import { routeLoaders } from './utils/routePrefetch';
+import Login from './components/Auth/Login';
 
-// Public Components (Lazy Loaded with Auto-Retry & Shared Hover Prefetching)
-const Login = lazyRetry(routeLoaders['/login']);
+// Public Components (Login loaded eagerly so /login has zero skeleton loading)
 const VerifyCertificate = lazyRetry(routeLoaders['/verify-certificate']);
 const DigitalBrochureCatalog = lazyRetry(routeLoaders['/participant/brochures']);
 

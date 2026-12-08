@@ -2,8 +2,7 @@
 // Centralized lazy route loaders + deduplicated hover/idle prefetching
 
 export const routeLoaders = {
-  // Public
-  '/login': () => import('../components/Auth/Login'),
+  // Public (Login is loaded eagerly in App.jsx for zero skeleton flash)
   '/verify-certificate': () => import('../components/Common/VerifyCertificate'),
 
   // Participant

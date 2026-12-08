@@ -86,7 +86,7 @@ const Login = () => {
   };
 
   if (isAuthenticated) {
-    return <PageLoader text="Memuat Halaman Portal..." />;
+    return <PageLoader variant="app" />;
   }
 
   return (
@@ -108,9 +108,9 @@ const Login = () => {
           <div className="md:col-span-6 lg:col-span-7 text-center md:text-left text-white space-y-3 sm:space-y-4 md:space-y-6">
             
             {/* Tagline Badge */}
-            <div className="inline-flex items-center gap-2 bg-white/15 backdrop-blur-md px-3 sm:px-3.5 py-1 sm:py-1.5 rounded-full border border-white/20 text-[11px] sm:text-xs font-bold text-white shadow-sm mx-auto md:mx-0">
+            <div className="animate-hero-badge inline-flex items-center gap-2 bg-white/15 backdrop-blur-md px-3 sm:px-3.5 py-1 sm:py-1.5 rounded-full border border-white/20 text-[11px] sm:text-xs font-bold text-white shadow-sm mx-auto md:mx-0 hover:bg-white/20 hover:border-white/30 transition-all duration-300">
               <span className="w-2 h-2 rounded-full bg-[#10B981] animate-ping shrink-0" />
-              <span className="truncate">Portal Resmi Layanan & Magang Terpadu</span>
+              <span className="truncate">Portal Resmi Layanan &amp; Magang Terpadu</span>
             </div>
 
             {/* MAIN HEADLINE */}
@@ -118,24 +118,33 @@ const Login = () => {
               className="text-white uppercase font-black tracking-[-0.035em] leading-[1.08] drop-shadow-md text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl"
               style={{ fontFamily: "var(--font-heading)" }}
             >
-              Kerja Keras <br className="hidden sm:inline" />
-              <span className="text-[#10B981]">Bebas Cemas</span>
+              <span className="inline-block animate-hero-headline">Kerja Keras</span>{' '}
+              <br className="hidden sm:inline" />
+              <span className="inline-block animate-hero-headline-accent text-[#10B981] drop-shadow-[0_0_24px_rgba(16,185,129,0.35)]">
+                Bebas Cemas
+              </span>
             </h1>
 
             {/* SUBHEADING */}
-            <p className="text-white/90 text-xs sm:text-sm md:text-base font-normal leading-relaxed max-w-xl mx-auto md:mx-0 drop-shadow-sm">
+            <p className="animate-hero-subheading text-white/90 text-xs sm:text-sm md:text-base font-normal leading-relaxed max-w-xl mx-auto md:mx-0 drop-shadow-sm">
               Perlindungan jaminan sosial ketenagakerjaan yang menyeluruh bagi seluruh insan pekerja Indonesia. Masuk ke portal resmi untuk mengakses layanan presensi, capaian kinerja, dan pelaporan terpadu.
             </p>
 
             {/* Trust Indicators: responsif wrap agar pas di layar 320px+ */}
             <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 sm:gap-3 pt-1">
-              <div className="flex items-center gap-1.5 sm:gap-2 bg-black/35 backdrop-blur-md border border-white/20 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full sm:rounded-2xl text-white/95 shadow-sm whitespace-nowrap shrink-0">
+              <div
+                style={{ '--hero-delay': '390ms' }}
+                className="animate-hero-pill flex items-center gap-1.5 sm:gap-2 bg-black/35 backdrop-blur-md border border-white/20 hover:border-[#10B981]/50 hover:bg-black/50 hover:-translate-y-0.5 transition-all duration-300 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full sm:rounded-2xl text-white/95 shadow-sm whitespace-nowrap shrink-0"
+              >
                 <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#10B981] shrink-0" />
                 <span className="font-semibold text-[10px] sm:text-xs">
                   Otentikasi Aman SSL<span className="hidden sm:inline"> 256-Bit</span>
                 </span>
               </div>
-              <div className="flex items-center gap-1.5 sm:gap-2 bg-black/35 backdrop-blur-md border border-white/20 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full sm:rounded-2xl text-white/95 shadow-sm whitespace-nowrap shrink-0">
+              <div
+                style={{ '--hero-delay': '470ms' }}
+                className="animate-hero-pill flex items-center gap-1.5 sm:gap-2 bg-black/35 backdrop-blur-md border border-white/20 hover:border-[#10B981]/50 hover:bg-black/50 hover:-translate-y-0.5 transition-all duration-300 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full sm:rounded-2xl text-white/95 shadow-sm whitespace-nowrap shrink-0"
+              >
                 <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#10B981] shrink-0" />
                 <span className="font-semibold text-[10px] sm:text-xs">
                   Layanan Terintegrasi<span className="hidden sm:inline"> BPJSTK</span>
