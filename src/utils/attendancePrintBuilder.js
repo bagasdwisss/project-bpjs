@@ -187,7 +187,7 @@ export function buildAttendancePrintHtml({
 <head>
   <meta charset="UTF-8" />
   <title>Rekap Presensi Anak Didik - ${escapeHtml(periodLabel)}</title>
-  <link rel="stylesheet" href="/print-attendance.css" />
+  <link rel="stylesheet" href="/assets/print-attendance.css" />
 </head>
 <body>
   <header class="kop">

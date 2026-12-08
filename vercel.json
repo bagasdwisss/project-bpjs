@@ -77,7 +77,7 @@
       "destination": "/api/index.js"
     },
     {
-      "source": "/((?!assets/|print-attendance\\.css).*)",
+      "source": "/((?!assets/).*)",
       "destination": "/index.html"
     }
   ]
