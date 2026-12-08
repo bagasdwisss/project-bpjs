@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { prefetchRoleTopRoutes } from '../../utils/routePrefetch';
 import Sidebar from './Sidebar';
 import Header from './Header';
 import BroadcastPopup from '../Common/BroadcastPopup';
@@ -13,11 +15,19 @@ const WhistleblowingModal = lazy(() => import('../Common/WhistleblowingModal'));
 
 const Layout = ({ children }) => {
   const location = useLocation();
+  const { user } = useAuth();
   const mainScrollRef = useRef(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [chatRecipientId, setChatRecipientId] = useState(null);
   const [whistleblowingOpen, setWhistleblowingOpen] = useState(false);
+
+  // Silently warm up top sibling page chunks on browser idle for instant navigation
+  useEffect(() => {
+    if (user?.role) {
+      prefetchRoleTopRoutes(user.role);
+    }
+  }, [user?.role]);
 
   useEffect(() => {
     const handleOpenChat = (e) => {

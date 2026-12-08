@@ -7,6 +7,7 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
 const api = axios.create({
   baseURL: API_BASE_URL,
+  timeout: 20000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -141,8 +142,12 @@ api.request = async function (config) {
   const method = (config.method || 'get').toLowerCase();
 
   // Any mutation (POST, PUT, DELETE, PATCH) invalidates the GET cache to guarantee freshness
+  // (skip wiping cache for passive read-receipt/dismissal endpoints)
   if (method !== 'get') {
-    requestCache.clear();
+    const isPassiveAck = config.url?.includes('/dismiss') || config.url?.includes('/mark-read');
+    if (!isPassiveAck) {
+      requestCache.clear();
+    }
     return originalRequest(config);
   }
 
@@ -153,7 +158,7 @@ api.request = async function (config) {
 
   const cacheKey = generateCacheKey(config);
   const now = Date.now();
-  const ttl = config.cacheTTL || 15000; // 15 detik default TTL
+  const ttl = config.cacheTTL || 30000; // 30 detik default TTL untuk navigasi instan antar halaman
 
   // 1. Check in-memory fresh cache
   const cached = requestCache.get(cacheKey);

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ShieldCheck, AlertCircle, Award, CheckCircle2, Lock, ArrowLeft, Building2, Calendar, FileText } from 'lucide-react';
 import api from '../../services/api';
+import { DetailCardSkeleton } from './Skeleton';
 
 const VerifyCertificate = () => {
   const { certNumber } = useParams();
@@ -61,11 +62,7 @@ const VerifyCertificate = () => {
       {/* Main Verification Card */}
       <div className="max-w-2xl mx-auto w-full my-8">
         {loading ? (
-          <div className="bg-[#121216] border border-white/[0.08] rounded-[20px] p-10 text-center space-y-3">
-            <Lock className="w-8 h-8 text-[#10B981] animate-spin mx-auto" />
-            <h3 className="font-bold text-base text-white">Memverifikasi Tanda Tangan Kriptografis...</h3>
-            <p className="text-xs text-[#A1A1AA]">Memeriksa registri pangkalan data BPJSTK</p>
-          </div>
+          <DetailCardSkeleton className="max-w-2xl" />
         ) : error ? (
           <div className="bg-[#121216] border border-[#E85432]/30 rounded-[20px] p-8 text-center space-y-4">
             <div className="w-14 h-14 rounded-2xl bg-[#E85432]/15 border border-[#E85432]/30 flex items-center justify-center mx-auto">

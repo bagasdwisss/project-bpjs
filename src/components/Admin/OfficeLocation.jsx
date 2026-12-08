@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import Layout from '../Layout/Layout';
 import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
+import { FormPageSkeleton } from '../Common/Skeleton';
 import { 
   MapPin, 
   ShieldCheck, 
@@ -89,6 +90,14 @@ const OfficeLocation = () => {
     });
     toast.info('Formulir diisi dengan koordinat resmi Kantor Cabang Medan Kota.');
   };
+
+  if (loading) {
+    return (
+      <Layout>
+        <FormPageSkeleton sections={2} fieldsPerSection={4} />
+      </Layout>
+    );
+  }
 
   return (
     <Layout>

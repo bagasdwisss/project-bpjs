@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import api from '../../services/api';
 import { generateQrDataUrl } from '../../utils/qrMatrix';
+import { DetailCardSkeleton } from '../Common/Skeleton';
 import logo from '../../assets/27102023_091008_dorong_universal.png';
 
 // Code128-B Minimal Pure JS/SVG Barcode Generator for crisp, real barcode scanning
@@ -125,12 +126,7 @@ export default function DigitalIdCard() {
   };
 
   if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center p-12 space-y-3">
-        <RefreshCw className="w-8 h-8 text-[#10B981] animate-spin" />
-        <p className="text-xs font-bold uppercase text-[#A1A1AA] tracking-wider">Memuat Kartu ID Digital...</p>
-      </div>
-    );
+    return <DetailCardSkeleton />;
   }
 
   if (error || !cardData) {

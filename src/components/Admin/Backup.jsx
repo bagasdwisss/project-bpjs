@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import Layout from '../Layout/Layout';
 import reportService from '../../services/reportService';
 import { useToast } from '../../context/ToastContext';
+import { TableSkeleton } from '../Common/Skeleton';
 import { encryptZeroKnowledgeBackup, decryptZeroKnowledgeBackup } from '../../utils/cryptoBackup';
 import { 
   Database, 
@@ -378,9 +379,8 @@ const Backup = () => {
           </div>
 
           {fetching ? (
-            <div className="p-12 text-center">
-              <div className="w-8 h-8 border-2 border-[#10B981] border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
-              <p className="text-xs font-bold text-[#A1A1AA]">Memuat riwayat backup...</p>
+            <div className="p-4">
+              <TableSkeleton rows={4} cols={4} title="Memuat riwayat backup..." />
             </div>
           ) : backups.length === 0 ? (
             <div className="p-12 text-center">

@@ -4,6 +4,7 @@ import { getJakartaNow, shiftDateStr } from './jakartaTime.js';
 
 const AUTO_ABSENCE_LOCK_KEY = 84729201;
 const LAZY_COOLDOWN_SECONDS = 180; // Throttle passive request checks to max once per 3 minutes across instances
+let lastLocalPassiveSweepAt = 0; // Fast in-memory short-circuit to avoid 3 extra DB roundtrips on warm instances
 
 /**
  * Parses configured work_days string (e.g. '1,2,3,4,5') plus allow_weekend flag.
@@ -39,6 +40,16 @@ function buildAllowedWorkDaysSet(settings) {
 export async function runAutoAbsenceCheck(options = {}) {
   const { force = false, lookbackDays = 7 } = options;
 
+  // Zero-DB-latency fast-path for passive triggers inside cooldown window
+  if (!force && lastLocalPassiveSweepAt && (Date.now() - lastLocalPassiveSweepAt) < LAZY_COOLDOWN_SECONDS * 1000) {
+    return {
+      success: true,
+      markedCount: 0,
+      skippedCooldown: true,
+      message: 'Evaluasi otomatis baru saja dijalankan.'
+    };
+  }
+
   let client;
   let lockAcquired = false;
 
@@ -66,6 +77,7 @@ export async function runAutoAbsenceCheck(options = {}) {
       if (lastRunIso) {
         const elapsedSec = (Date.now() - new Date(lastRunIso).getTime()) / 1000;
         if (!isNaN(elapsedSec) && elapsedSec >= 0 && elapsedSec < LAZY_COOLDOWN_SECONDS) {
+          lastLocalPassiveSweepAt = new Date(lastRunIso).getTime();
           return {
             success: true,
             markedCount: 0,
@@ -224,6 +236,7 @@ export async function runAutoAbsenceCheck(options = {}) {
 }
 
 async function recordSweepTimestamp(client) {
+  lastLocalPassiveSweepAt = Date.now();
   await client.query(
     `INSERT INTO system_settings (setting_key, setting_value, description, updated_at)
      VALUES ('last_auto_absence_run', $1, 'Timestamp eksekusi terakhir engine Alfa otomatis', CURRENT_TIMESTAMP)

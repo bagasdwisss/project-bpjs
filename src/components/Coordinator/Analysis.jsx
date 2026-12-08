@@ -3,6 +3,7 @@ import React, { useState, useEffect, useContext } from 'react';
 import Layout from '../Layout/Layout';
 import gradingService from '../../services/gradingService';
 import { AuthContext } from '../../context/AuthContext';
+import { ChartAnalyticsSkeleton } from '../Common/Skeleton';
 import {
   Bar,
   Pie,
@@ -22,7 +23,7 @@ import {
   Legend,
   RadialLinearScale
 } from 'chart.js';
-import'chart.js/auto';
+import 'chart.js/auto';
 import { 
   BarChart3, 
   Users, 
@@ -247,10 +248,7 @@ const Analysis = () => {
   if (loading) {
     return (
       <Layout>
-        <div className="w-full py-12 text-center">
-          <div className="w-10 h-10 border-2 border-[#10B981] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-xs font-bold text-[#A1A1AA]">Menghitung analitik peserta...</p>
-        </div>
+        <ChartAnalyticsSkeleton />
       </Layout>
     );
   }

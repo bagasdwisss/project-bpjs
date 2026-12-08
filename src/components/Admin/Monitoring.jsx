@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import Layout from '../Layout/Layout';
 import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
+import { ChartAnalyticsSkeleton } from '../Common/Skeleton';
 import { 
   Activity, Server, Users, RefreshCw, Clock, ShieldCheck, 
   Database, Cpu, AlertTriangle, Globe, BarChart3, Building,
@@ -173,6 +174,14 @@ const Monitoring = () => {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  if (loading && logs.length === 0 && !telemetry) {
+    return (
+      <Layout>
+        <ChartAnalyticsSkeleton />
+      </Layout>
+    );
+  }
 
   return (
     <Layout>

@@ -6,6 +6,7 @@ import {
   ExternalLink, Sparkles, CheckCircle, Smartphone, Info, BookOpen 
 } from 'lucide-react';
 import api from '../../services/api';
+import { BrochureGridSkeleton } from './Skeleton';
 
 const DigitalBrochureCatalog = () => {
   const [brochures, setBrochures] = useState([]);
@@ -136,10 +137,7 @@ const DigitalBrochureCatalog = () => {
 
         {/* Catalog Grid */}
         {loading ? (
-          <div className="p-12 text-center">
-            <div className="inline-block w-8 h-8 border border-white/[0.08] border-[#10B981]/30 rounded-full animate-spin"></div>
-            <p className="text-xs font-black text-white mt-2">Memuat katalog materi digital BPJSTK...</p>
-          </div>
+          <BrochureGridSkeleton count={6} />
         ) : filtered.length === 0 ? (
           <div className="bg-[#121216] rounded-2xl border border-white/[0.08] p-12 text-center">
             <BookOpen className="w-12 h-12 text-[#63636E] mx-auto mb-3" />

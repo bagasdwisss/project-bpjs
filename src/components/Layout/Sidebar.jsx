@@ -8,6 +8,7 @@ import {
   MapPin, Target, Calculator, ShieldCheck, Compass
 } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
+import { prefetchRoute } from '../../utils/routePrefetch';
 import logo from '../../assets/27102023_091008_dorong_universal.png';
 
 const Sidebar = ({ isOpen, toggleSidebar }) => {
@@ -126,6 +127,9 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
           <li key={item.path} style={fallbackDelayStyle}>
             <Link
               to={item.path}
+              onMouseEnter={() => prefetchRoute(item.path)}
+              onFocus={() => prefetchRoute(item.path)}
+              onTouchStart={() => prefetchRoute(item.path)}
               onClick={() => {
                 if (window.innerWidth < 1024) toggleSidebar();
               }}

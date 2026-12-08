@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import userService from '../../services/userService';
 import api from '../../services/api';
+import { StatRowSkeleton, ListSkeleton } from '../Common/Skeleton';
 
 const ParticipantDetails = ({ participant, onClose }) => {
   const [progressData, setProgressData] = useState(null);
@@ -150,9 +151,9 @@ const ParticipantDetails = ({ participant, onClose }) => {
         {/* Content */}
         <div className="p-4 sm:p-6 space-y-5 sm:space-y-6">
           {loading ? (
-            <div className="flex flex-col items-center justify-center py-16 space-y-2">
-              <div className="w-8 h-8 border-2 border-[#10B981] border-t-transparent rounded-full animate-spin"></div>
-              <p className="text-xs font-bold text-white">Memuat detail capaian peserta...</p>
+            <div className="space-y-4">
+              <StatRowSkeleton count={3} className="lg:grid-cols-3" />
+              <ListSkeleton items={4} />
             </div>
           ) : !progressData ? (
             <div className="text-center py-12 bg-[#18181D] rounded-[20px] border border-white/[0.08] p-6 space-y-2">

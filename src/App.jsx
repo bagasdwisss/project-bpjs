@@ -9,49 +9,50 @@ import MaintenanceOverlay from './components/Common/MaintenanceOverlay';
 import PwaUpdateNudge from './components/Common/PwaUpdateNudge';
 import ChunkErrorBoundary from './components/Common/ChunkErrorBoundary';
 import lazyRetry from './utils/lazyRetry';
+import { routeLoaders } from './utils/routePrefetch';
 
-// Public Components (Lazy Loaded with Auto-Retry on Stale Chunks)
-const Login = lazyRetry(() => import('./components/Auth/Login'));
-const VerifyCertificate = lazyRetry(() => import('./components/Common/VerifyCertificate'));
-const DigitalBrochureCatalog = lazyRetry(() => import('./components/Common/DigitalBrochureCatalog'));
+// Public Components (Lazy Loaded with Auto-Retry & Shared Hover Prefetching)
+const Login = lazyRetry(routeLoaders['/login']);
+const VerifyCertificate = lazyRetry(routeLoaders['/verify-certificate']);
+const DigitalBrochureCatalog = lazyRetry(routeLoaders['/participant/brochures']);
 
-// Participant Components (Lazy Loaded with Auto-Retry on Stale Chunks)
-const ParticipantDashboard = lazyRetry(() => import('./components/Participant/Dashboard'));
-const ParticipantAttendance = lazyRetry(() => import('./components/Participant/Attendance'));
-const ParticipantScores = lazyRetry(() => import('./components/Participant/Scores'));
-const ParticipantCalendar = lazyRetry(() => import('./components/Participant/Calendar'));
-const ParticipantProgress = lazyRetry(() => import('./components/Participant/Progress'));
-const ParticipantDocuments = lazyRetry(() => import('./components/Participant/Documents'));
-const ParticipantForum = lazyRetry(() => import('./components/Participant/Forum'));
-const ParticipantNotifications = lazyRetry(() => import('./components/Participant/Notifications'));
-const ParticipantAcquisitionResult = lazyRetry(() => import('./components/Participant/AcquisitionResult'));
-const ParticipantDigitalIdCard = lazyRetry(() => import('./pages/DigitalIdCardPage'));
+// Participant Components
+const ParticipantDashboard = lazyRetry(routeLoaders['/participant/dashboard']);
+const ParticipantAttendance = lazyRetry(routeLoaders['/participant/attendance']);
+const ParticipantScores = lazyRetry(routeLoaders['/participant/scores']);
+const ParticipantCalendar = lazyRetry(routeLoaders['/participant/calendar']);
+const ParticipantProgress = lazyRetry(routeLoaders['/participant/progress']);
+const ParticipantDocuments = lazyRetry(routeLoaders['/participant/documents']);
+const ParticipantForum = lazyRetry(routeLoaders['/participant/forum']);
+const ParticipantNotifications = lazyRetry(routeLoaders['/participant/notifications']);
+const ParticipantAcquisitionResult = lazyRetry(routeLoaders['/participant/acquisition-result']);
+const ParticipantDigitalIdCard = lazyRetry(routeLoaders['/participant/id-card']);
 
-// Coordinator Components (Lazy Loaded with Auto-Retry on Stale Chunks)
-const CoordinatorDashboard = lazyRetry(() => import('./components/Coordinator/Dashboard'));
-const CoordinatorParticipants = lazyRetry(() => import('./components/Coordinator/Participants'));
-const CoordinatorGrading = lazyRetry(() => import('./components/Coordinator/Grading'));
-const CoordinatorAnalysis = lazyRetry(() => import('./components/Coordinator/Analysis'));
-const CoordinatorTemplates = lazyRetry(() => import('./components/Coordinator/Templates'));
-const CoordinatorCertificates = lazyRetry(() => import('./components/Coordinator/Certificates'));
-const CoordinatorForum = lazyRetry(() => import('./components/Coordinator/Forum'));
-const CoordinatorReminders = lazyRetry(() => import('./components/Coordinator/Reminders'));
-const CoordinatorBpuAcquisitions = lazyRetry(() => import('./components/Coordinator/BpuAcquisitions'));
-const CoordinatorMenteeAttendance = lazyRetry(() => import('./pages/MenteeAttendancePage'));
+// Coordinator Components
+const CoordinatorDashboard = lazyRetry(routeLoaders['/coordinator/dashboard']);
+const CoordinatorParticipants = lazyRetry(routeLoaders['/coordinator/participants']);
+const CoordinatorGrading = lazyRetry(routeLoaders['/coordinator/grading']);
+const CoordinatorAnalysis = lazyRetry(routeLoaders['/coordinator/analysis']);
+const CoordinatorTemplates = lazyRetry(routeLoaders['/coordinator/templates']);
+const CoordinatorCertificates = lazyRetry(routeLoaders['/coordinator/certificates']);
+const CoordinatorForum = lazyRetry(routeLoaders['/coordinator/forum']);
+const CoordinatorReminders = lazyRetry(routeLoaders['/coordinator/reminders']);
+const CoordinatorBpuAcquisitions = lazyRetry(routeLoaders['/coordinator/bpu-acquisitions']);
+const CoordinatorMenteeAttendance = lazyRetry(routeLoaders['/coordinator/mentee-attendance']);
 
-// Admin Components (Lazy Loaded with Auto-Retry on Stale Chunks)
-const AdminDashboard = lazyRetry(() => import('./components/Admin/Dashboard'));
-const AdminUserManagement = lazyRetry(() => import('./components/Admin/UserManagement'));
-const AdminBatchManagement = lazyRetry(() => import('./components/Admin/BatchManagement'));
-const AdminReports = lazyRetry(() => import('./components/Admin/Reports'));
-const AdminImportExport = lazyRetry(() => import('./components/Admin/ImportExport'));
-const AdminMonitoring = lazyRetry(() => import('./components/Admin/Monitoring'));
-const AdminBackup = lazyRetry(() => import('./components/Admin/Backup'));
-const AdminBroadcast = lazyRetry(() => import('./components/Admin/Broadcast'));
-const AdminWorkSchedule = lazyRetry(() => import('./components/Admin/WorkSchedule'));
-const AdminOfficeLocation = lazyRetry(() => import('./components/Admin/OfficeLocation'));
-const AdminGradingSettings = lazyRetry(() => import('./components/Admin/GradingSettings'));
-const AdminBpuCalculator = lazyRetry(() => import('./components/Admin/BpuCalculatorSettings'));
+// Admin Components
+const AdminDashboard = lazyRetry(routeLoaders['/admin/dashboard']);
+const AdminUserManagement = lazyRetry(routeLoaders['/admin/users']);
+const AdminBatchManagement = lazyRetry(routeLoaders['/admin/batches']);
+const AdminReports = lazyRetry(routeLoaders['/admin/reports']);
+const AdminImportExport = lazyRetry(routeLoaders['/admin/import-export']);
+const AdminMonitoring = lazyRetry(routeLoaders['/admin/monitoring']);
+const AdminBackup = lazyRetry(routeLoaders['/admin/backup']);
+const AdminBroadcast = lazyRetry(routeLoaders['/admin/broadcast']);
+const AdminWorkSchedule = lazyRetry(routeLoaders['/admin/work-schedule']);
+const AdminOfficeLocation = lazyRetry(routeLoaders['/admin/office-location']);
+const AdminGradingSettings = lazyRetry(routeLoaders['/admin/grading-settings']);
+const AdminBpuCalculator = lazyRetry(routeLoaders['/admin/bpu-calculator']);
 
 
 function App() {

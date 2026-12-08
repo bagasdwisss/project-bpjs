@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 
 import api from '../../services/api';
+import { ChartAnalyticsSkeleton } from '../Common/Skeleton';
 
 const Progress = () => {
   const { user, coordinator } = useContext(AuthContext);
@@ -115,10 +116,7 @@ const Progress = () => {
   if (loading) {
     return (
       <Layout>
-        <div className="flex flex-col items-center justify-center min-h-[50vh] space-y-3">
-          <div className="w-10 h-10 border-3 border-[#10B981] border-t-transparent rounded-full animate-spin"></div>
-          <p className="text-xs font-bold text-white">Memuat rekapitulasi progress kamu...</p>
-        </div>
+        <ChartAnalyticsSkeleton />
       </Layout>
     );
   }

@@ -1,6 +1,7 @@
 import React, { useState, useContext, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
+import { prefetchRoute } from '../../utils/routePrefetch';
 import { Navbar } from '../Login/Navbar';
 import { LoginFormCard } from '../Login/LoginFormCard';
 import { HdWorkersAnimation } from '../Login/HdWorkersAnimation';
@@ -45,7 +46,12 @@ const Login = () => {
   const handleUniqueIdChange = (e) => {
     const value = e.target.value.toUpperCase();
     setUniqueId(value);
-    setRoleDetected(detectRole(value));
+    const detected = detectRole(value);
+    setRoleDetected(detected);
+    // Speculatively prefetch the target Dashboard chunk while the user finishes typing!
+    if (detected === 'Peserta') prefetchRoute('/participant/dashboard');
+    else if (detected === 'Koordinator') prefetchRoute('/coordinator/dashboard');
+    else if (detected === 'Administrator') prefetchRoute('/admin/dashboard');
     setFormError('');
     clearError();
   };

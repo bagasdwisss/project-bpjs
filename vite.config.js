@@ -33,6 +33,9 @@ export default defineConfig({
             if (id.includes('lucide-react')) {
               return 'vendor-icons';
             }
+            if (id.includes('chart.js') || id.includes('react-chartjs-2')) {
+              return 'vendor-charts';
+            }
             if (id.includes('jspdf') || id.includes('html2canvas') || id.includes('xlsx')) {
               return 'vendor-docs';
             }

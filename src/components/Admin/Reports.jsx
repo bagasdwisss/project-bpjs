@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import NeoDatePicker from '../Common/NeoDatePicker';
 import NeoSelect from '../Common/NeoSelect';
+import { TablePageSkeleton } from '../Common/Skeleton';
 
 const Reports = () => {
   const { toast } = useToast();
@@ -30,12 +31,14 @@ const Reports = () => {
     completionRate: 0,
     totalHours: 0
   });
+  const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [downloadingId, setDownloadingId] = useState(null);
   const [successMsg, setSuccessMsg] = useState('');
 
   const loadReportHistory = async () => {
     try {
+      setLoading(true);
       const [histRes, dashRes] = await Promise.all([
         reportService.history(),
         dashboardService.getAdminDashboard().catch(() => null)
@@ -54,6 +57,8 @@ const Reports = () => {
       }
     } catch (err) {
       console.error('Error fetching report history:', err);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -114,6 +119,14 @@ const Reports = () => {
       setDownloadingId(null);
     }
   };
+
+  if (loading && history.length === 0) {
+    return (
+      <Layout>
+        <TablePageSkeleton stats={4} rows={5} cols={4} />
+      </Layout>
+    );
+  }
 
   return (
     <Layout>

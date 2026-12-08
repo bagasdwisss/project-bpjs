@@ -7,6 +7,7 @@ import userService from '../../services/userService';
 import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import CompanyCertificateModal from '../Common/CompanyCertificateModal';
+import { TableSkeleton } from '../Common/Skeleton';
 import { downloadCertificateDirectly } from '../../utils/certificateDownloader';
 import { 
   Award, 
@@ -430,9 +431,8 @@ const Certificates = () => {
           </div>
 
           {loading ? (
-            <div className="p-12 text-center">
-              <div className="w-8 h-8 border-2 border-[#10B981] border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
-              <p className="text-xs font-bold text-[#A1A1AA]">Memuat basis data sertifikat...</p>
+            <div className="p-4">
+              <TableSkeleton rows={5} cols={6} title="Memuat basis data sertifikat..." />
             </div>
           ) : filteredCertificates.length === 0 ? (
             <div className="p-12 text-center">

@@ -6,6 +6,7 @@ import { eventService } from '../../services/eventService';
 import batchService from '../../services/batchService';
 import NeoDatePicker from '../Common/NeoDatePicker';
 import NeoSelect from '../Common/NeoSelect';
+import { CalendarSkeleton } from '../Common/Skeleton';
 import { 
   Calendar as CalendarIcon, 
   Clock, 
@@ -500,10 +501,7 @@ const Calendar = () => {
   if (loading) {
     return (
       <Layout>
-        <div className="flex flex-col items-center justify-center min-h-[50vh] space-y-3">
-          <div className="w-10 h-10 border-3 border-[#10B981] border-t-transparent rounded-full animate-spin"></div>
-          <p className="text-xs font-bold text-white">Memuat jadwal kegiatan...</p>
-        </div>
+        <CalendarSkeleton />
       </Layout>
     );
   }

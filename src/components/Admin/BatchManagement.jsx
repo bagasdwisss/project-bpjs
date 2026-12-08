@@ -6,6 +6,7 @@ import { useToast } from '../../context/ToastContext';
 import { Calendar, Users, Plus, Edit2, Trash2, UserPlus, CheckCircle, Clock, X, RotateCcw, AlertTriangle } from 'lucide-react';
 import NeoDatePicker from '../Common/NeoDatePicker';
 import NeoSelect from '../Common/NeoSelect';
+import { TableSkeleton } from '../Common/Skeleton';
 
 function AdminBatchManagement() {
   const { toast, confirm } = useToast();
@@ -261,7 +262,9 @@ function AdminBatchManagement() {
           </div>
 
           {loading ? (
-            <div className="p-12 text-center text-xs text-[#A1A1AA]">Memuat data batch...</div>
+            <div className="p-4">
+              <TableSkeleton rows={5} cols={5} title="Memuat data batch..." />
+            </div>
           ) : batches.length === 0 ? (
             <div className="p-12 text-center text-xs text-[#A1A1AA]">Belum ada batch terdaftar. Silakan buat batch baru.</div>
           ) : (

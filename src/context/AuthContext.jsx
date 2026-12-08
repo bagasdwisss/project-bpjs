@@ -18,29 +18,55 @@ export const useAuth = () => {
   return context;
 };
 
+const getInitialAuthSnapshot = () => {
+  try {
+    if (!authService.isAuthenticated()) {
+      return { user: null, coordinator: null, idleExpired: false };
+    }
+    const configuredMinutes = parseInt(localStorage.getItem('sys_inactivity_minutes') || '15', 10);
+    const timeoutMs = (configuredMinutes > 0 ? configuredMinutes : 15) * 60 * 1000;
+    const storedLastActive = parseInt(localStorage.getItem('last_active_time') || '0', 10);
+    if (storedLastActive && Date.now() - storedLastActive > timeoutMs) {
+      authService.clearAuth();
+      return { user: null, coordinator: null, idleExpired: true };
+    }
+    if (!storedLastActive) {
+      localStorage.setItem('last_active_time', Date.now().toString());
+    }
+    const currentUser = authService.getCurrentUser();
+    let cachedCoord = null;
+    try {
+      const rawCoord = sessionStorage.getItem('bpjs_cached_coordinator');
+      if (rawCoord) cachedCoord = JSON.parse(rawCoord);
+    } catch {}
+    return { user: currentUser, coordinator: cachedCoord, idleExpired: false };
+  } catch {
+    return { user: null, coordinator: null, idleExpired: false };
+  }
+};
+
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [coordinator, setCoordinator] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const initialSnapshot = React.useMemo(() => getInitialAuthSnapshot(), []);
+  const [user, setUser] = useState(initialSnapshot.user);
+  const [coordinator, setCoordinator] = useState(initialSnapshot.coordinator);
+  const [loading] = useState(false);
   const [authSubmitting, setAuthSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
-  // Load coordinator data untuk user yang sedang login
+  // Load coordinator data untuk user yang sedang login (non-blocking + cached in sessionStorage)
   const loadCoordinator = async () => {
     try {
-      console.log('Loading coordinator data...');
       const response = await userService.getCoordinator();
-      
       if (response.data.success) {
-        console.log('Coordinator data loaded:', response.data.data);
         setCoordinator(response.data.data);
+        try {
+          sessionStorage.setItem('bpjs_cached_coordinator', JSON.stringify(response.data.data));
+        } catch {}
       } else {
-        console.log('No coordinator found');
         setCoordinator(null);
       }
     } catch (error) {
-      console.error('Error loading coordinator:', error);
-      setCoordinator(null);
+      if (import.meta.env.DEV) console.error('Error loading coordinator:', error);
     }
   };
 
@@ -50,56 +76,30 @@ export const AuthProvider = ({ children }) => {
     return (configuredMinutes > 0 ? configuredMinutes : 15) * 60 * 1000;
   };
 
-  // Initialize auth state
+  // Background revalidation (0ms blocking initial render!)
   useEffect(() => {
-    const initAuth = async () => {
-      try {
-        if (authService.isAuthenticated()) {
-          // Dynamic Inactivity check: jika user tidak aktif melebihi batas waktu sebelum membuka web
-          const storedLastActive = parseInt(localStorage.getItem('last_active_time') || '0', 10);
-          const timeoutMs = getInactivityTimeoutMs();
-          if (storedLastActive && (Date.now() - storedLastActive > timeoutMs)) {
-            console.warn(`User idle for > ${timeoutMs / 60000} minutes before opening website. Redirecting to login...`);
-            authService.clearAuth();
-            setUser(null);
-            setCoordinator(null);
-            setLoading(false);
-            window.location.href = '/login?reason=idle_timeout';
-            return;
-          }
+    if (initialSnapshot.idleExpired) {
+      window.location.href = '/login?reason=idle_timeout';
+      return;
+    }
+    if (!initialSnapshot.user) return;
 
-          const currentUser = authService.getCurrentUser();
-          console.log('Current user from storage:', currentUser);
-          setUser(currentUser);
-          
-          if (!localStorage.getItem('last_active_time')) {
-            localStorage.setItem('last_active_time', Date.now().toString());
+    const tasks = [
+      api.get('/participant/attendance/settings')
+        .then((setRes) => {
+          if (setRes.data?.data?.settings?.inactivity_timeout_minutes) {
+            localStorage.setItem('sys_inactivity_minutes', setRes.data.data.settings.inactivity_timeout_minutes.toString());
           }
+        })
+        .catch(() => {})
+    ];
 
-          // Fetch dynamic timeout setting from server in background
-          try {
-            const setRes = await api.get('/participant/attendance/settings');
-            if (setRes.data?.data?.settings?.inactivity_timeout_minutes) {
-              localStorage.setItem('sys_inactivity_minutes', setRes.data.data.settings.inactivity_timeout_minutes.toString());
-            }
-          } catch (e) {
-            // Silently fallback to existing or default 15 mins
-          }
+    if (initialSnapshot.user?.role_id === 1 || initialSnapshot.user?.role === 'Peserta') {
+      tasks.push(loadCoordinator());
+    }
 
-          // Load coordinator data hanya jika user adalah peserta
-          if (currentUser?.role_id === 1 || currentUser?.role === 'Peserta') {
-            await loadCoordinator();
-          }
-        }
-      } catch (error) {
-        console.error('Auth initialization error:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    initAuth();
-  }, []);
+    Promise.all(tasks).catch(() => {});
+  }, [initialSnapshot]);
 
   // Dynamic Inactivity Auto-Logout Tracker (Zero Network Heartbeat)
   useEffect(() => {
@@ -305,12 +305,12 @@ export const AuthProvider = ({ children }) => {
           setTimeout(() => channel.close(), 200);
         } catch {}
 
-        // Update state secara synchronous
+        // Update state secara synchronous untuk instant redirect ke Dashboard
         setUser(currentUser);
         
-        // Load coordinator data setelah login berhasil hanya untuk peserta
+        // Load coordinator data secara paralel di background agar tidak menahan redirect login
         if (currentUser?.role_id === 1 || currentUser?.role === 'Peserta') {
-          await loadCoordinator();
+          loadCoordinator();
         }
         
         // Return success dengan user data untuk immediate redirect
@@ -348,6 +348,7 @@ export const AuthProvider = ({ children }) => {
       setCoordinator(null);
       setError(null);
       localStorage.removeItem('last_active_time');
+      try { sessionStorage.removeItem('bpjs_cached_coordinator'); } catch {}
     }
   };
 

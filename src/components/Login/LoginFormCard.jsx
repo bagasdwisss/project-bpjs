@@ -19,16 +19,24 @@ export const LoginFormCard = ({
   const [showPassword, setShowPassword] = useState(false);
   const [showForgotTip, setShowForgotTip] = useState(false);
   const [isClicked, setIsClicked] = useState(false);
+  const clickTimerRef = React.useRef(null);
 
-  const handleButtonClick = () => {
+  React.useEffect(() => {
+    return () => {
+      if (clickTimerRef.current) clearTimeout(clickTimerRef.current);
+    };
+  }, []);
+
+  const triggerClickAnimation = () => {
+    if (clickTimerRef.current) clearTimeout(clickTimerRef.current);
     setIsClicked(true);
-    setTimeout(() => setIsClicked(false), 850);
+    clickTimerRef.current = setTimeout(() => setIsClicked(false), 750);
   };
 
   return (
     <div className="w-full max-w-[410px] mx-auto">
       {/* Obsidian Neo-Dark Bento Glassmorphic Login Card */}
-      <div className="bg-[#121216]/90 backdrop-blur-2xl rounded-[24px] p-5 sm:p-7 shadow-[0_24px_64px_rgba(0,0,0,0.75)] border border-white/[0.12] relative overflow-hidden transition-all duration-300 text-white">
+      <div className="bg-[#121216]/90 backdrop-blur-md rounded-[24px] p-5 sm:p-7 shadow-[0_24px_64px_rgba(0,0,0,0.75)] border border-white/[0.12] relative overflow-hidden transition-all duration-300 text-white">
         {/* Dual-Accent Ambient Glows (Emerald + AI Violet) */}
         <div className="absolute -top-20 -right-20 w-44 h-44 bg-[#10B981]/15 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-20 -left-20 w-44 h-44 bg-[#8B5CF6]/15 rounded-full blur-3xl pointer-events-none" />
@@ -96,7 +104,7 @@ export const LoginFormCard = ({
 
         <form
           onSubmit={(e) => {
-            handleButtonClick();
+            triggerClickAnimation();
             handleSubmit(e);
           }}
           className="space-y-4 text-left relative z-10"
@@ -192,16 +200,17 @@ export const LoginFormCard = ({
             )}
           </div>
 
-          {/* Primary Submit Button with Traveling Arrow Sweep */}
+          {/* Primary Submit Button — Click-Triggered Traveling Arrow Sweep (No Hover Sweep) */}
           <button
             type="submit"
             disabled={loading}
-            onClick={handleButtonClick}
-            className="group relative w-full mt-2 h-12 sm:h-13 bg-[#18181D] active:scale-[0.98] disabled:opacity-80 text-white font-semibold rounded-full shadow-[0_0_24px_rgba(16,185,129,0.2)] transition-all duration-300 flex items-center justify-center overflow-hidden cursor-pointer select-none border border-[#10B981]/40"
+            onClick={triggerClickAnimation}
+            className="relative w-full mt-2 h-12 sm:h-13 bg-[#18181D] hover:bg-[#1E1E24] hover:border-[#10B981]/75 hover:shadow-[0_0_28px_rgba(16,185,129,0.28)] active:scale-[0.98] disabled:opacity-80 text-white font-semibold rounded-full shadow-[0_0_20px_rgba(16,185,129,0.16)] transition-all duration-200 flex items-center justify-center overflow-hidden cursor-pointer select-none border border-[#10B981]/40"
           >
+            {/* Emerald Sweep Fill — animates ONLY when clicked or loading */}
             <span
-              className={`absolute inset-0 bg-gradient-to-r from-[#008F4C] to-[#10B981] rounded-full transition-all duration-500 ease-out z-0 pointer-events-none ${
-                isClicked || loading ? 'w-full' : 'w-0 group-hover:w-full'
+              className={`absolute inset-y-0 left-0 bg-gradient-to-r from-[#008F4C] to-[#10B981] rounded-full transition-all duration-500 ease-out z-0 pointer-events-none ${
+                isClicked || loading ? 'w-full opacity-100' : 'w-0 opacity-0'
               }`}
             />
 
@@ -209,14 +218,19 @@ export const LoginFormCard = ({
               {loading ? 'Memverifikasi Akun...' : 'Masuk Sekarang'}
             </span>
 
+            {/* Circular Arrow — glides left-to-right ONLY when clicked or loading */}
             <div
               className={`absolute top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-500 ease-out z-10 pointer-events-none ${
                 isClicked || loading
-                  ? 'left-[calc(100%-40px)] bg-white text-[#09090B] scale-105'
-                  : 'left-2 sm:left-2.5 bg-[#10B981]/25 text-[#10B981] group-hover:left-[calc(100%-40px)] group-hover:bg-white group-hover:text-[#09090B] group-hover:scale-105'
+                  ? 'left-[calc(100%-40px)] bg-white text-[#09090B] scale-110 shadow-[0_0_16px_rgba(255,255,255,0.45)]'
+                  : 'left-2 sm:left-2.5 bg-[#10B981]/25 text-[#10B981]'
               }`}
             >
-              <ArrowRight className="w-4 h-4 transition-transform duration-300" />
+              <ArrowRight
+                className={`w-4 h-4 transition-transform duration-500 ease-out ${
+                  isClicked || loading ? 'translate-x-0.5' : ''
+                }`}
+              />
             </div>
           </button>
         </form>

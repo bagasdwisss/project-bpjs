@@ -4,6 +4,7 @@ import Layout from '../Layout/Layout';
 import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import SignatureCaptureInput from './SignatureCaptureInput';
+import { FormPageSkeleton } from '../Common/Skeleton';
 import { 
   Target, 
   Award, 
@@ -222,6 +223,14 @@ const GradingSettings = () => {
     });
     toast.info('Formulir direset ke bobot standar operasional.');
   };
+
+  if (loading || loadingInst) {
+    return (
+      <Layout>
+        <FormPageSkeleton sections={2} fieldsPerSection={6} />
+      </Layout>
+    );
+  }
 
   return (
     <Layout>

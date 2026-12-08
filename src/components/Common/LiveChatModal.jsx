@@ -14,6 +14,7 @@ import {
   UserCheck 
 } from 'lucide-react';
 import api from '../../services/api';
+import { ListSkeleton, ChatSkeleton } from './Skeleton';
 
 const LiveChatModal = ({ isOpen, onClose, defaultRecipientId = null }) => {
   const [contacts, setContacts] = useState([]);
@@ -232,7 +233,9 @@ const LiveChatModal = ({ isOpen, onClose, defaultRecipientId = null }) => {
 
             <div className="flex-1 overflow-y-auto divide-y divide-white/[0.06]">
               {loadingContacts ? (
-                <div className="p-6 text-center text-xs text-[#63636E]">Memuat kontak...</div>
+                <div className="p-2">
+                  <ListSkeleton items={4} className="border-0 bg-transparent" />
+                </div>
               ) : contacts.length === 0 ? (
                 <div className="p-6 text-center text-xs text-[#63636E] leading-relaxed">
                   Belum ada kontak yang tersedia untuk akun Anda.
@@ -309,7 +312,7 @@ const LiveChatModal = ({ isOpen, onClose, defaultRecipientId = null }) => {
 
                 <div className="flex-1 p-3 sm:p-4 overflow-y-auto space-y-3">
                   {loadingMessages ? (
-                    <div className="text-center py-10 text-xs text-[#63636E]">Memuat riwayat chat...</div>
+                    <ChatSkeleton items={4} />
                   ) : messages.length === 0 ? (
                     <div className="text-center py-12 space-y-2">
                       <div className="w-12 h-12 rounded-2xl bg-[#18181D] border border-white/[0.1] flex items-center justify-center mx-auto">

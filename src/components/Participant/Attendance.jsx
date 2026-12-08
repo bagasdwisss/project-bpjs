@@ -13,6 +13,7 @@ import api from '../../services/api';
 import CalculatorModal from '../Common/CalculatorModal';
 import QRCodeModal from '../Common/QRCodeModal';
 import NeoDatePicker from '../Common/NeoDatePicker';
+import { AttendanceSkeleton } from '../Common/Skeleton';
 import { sanitizeAndWatermarkSelfie, SensorMotionChecker } from '../../utils/photoSanitizer';
 import { saveOfflineAttendance, getOfflineAttendances, syncOfflineAttendanceQueue } from '../../utils/offlineQueue';
 import { signRequest } from '../../utils/requestSigner';
@@ -138,6 +139,7 @@ const Attendance = () => {
   const [qrModalOpen, setQrModalOpen] = useState(false);
 
   // Attendance State
+  const [initialLoading, setInitialLoading] = useState(true);
   const [loading, setLoading] = useState(false);
   const [checkingLocation, setCheckingLocation] = useState(false);
   const [notes, setNotes] = useState('');
@@ -281,14 +283,18 @@ const Attendance = () => {
   };
 
   const loadInitialData = async () => {
-    await Promise.all([
-      loadOfficeLocation(),
-      loadAttendanceSettings(),
-      loadHolidaysList(),
-      loadAttendanceData(),
-      loadLeaveSettings(),
-      loadLeaveHistory()
-    ]);
+    try {
+      await Promise.all([
+        loadOfficeLocation(),
+        loadAttendanceSettings(),
+        loadHolidaysList(),
+        loadAttendanceData(),
+        loadLeaveSettings(),
+        loadLeaveHistory()
+      ]);
+    } finally {
+      setInitialLoading(false);
+    }
   };
 
   const loadAttendanceData = async () => {
@@ -642,6 +648,14 @@ const Attendance = () => {
     if (s === 'alfa') return <span className="text-[11px] font-black bg-[#E85432]/20 text-[#FCA5A5] px-3 py-1 rounded-full border border-white/[0.08]">Alfa</span>;
     return <span className="text-[11px] font-black bg-[#1E1E24] text-[#D4D4D8] px-3 py-1 rounded-full border border-white/[0.08]">Belum Absen</span>;
   };
+
+  if (initialLoading) {
+    return (
+      <Layout>
+        <AttendanceSkeleton />
+      </Layout>
+    );
+  }
 
   return (
     <Layout>

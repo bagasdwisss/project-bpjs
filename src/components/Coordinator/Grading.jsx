@@ -4,6 +4,7 @@ import gradingService from '../../services/gradingService';
 import { AuthContext } from '../../context/AuthContext';
 import axios from 'axios';
 import { FileText, Users } from 'lucide-react';
+import { TablePageSkeleton, ListSkeleton } from '../Common/Skeleton';
 
 const Grading = () => {
   const { user } = useContext(AuthContext);
@@ -373,11 +374,7 @@ const Grading = () => {
   if (loading) {
     return (
       <Layout>
-        <div className="p-6">
-          <div className="flex justify-center items-center h-64">
-            <div className="animate-spin rounded-full h-10 w-10 border-2 border-[#10B981] border-t-transparent"></div>
-          </div>
-        </div>
+        <TablePageSkeleton stats={4} rows={6} cols={7} />
       </Layout>
     );
   }
@@ -613,10 +610,7 @@ const Grading = () => {
                   </div>
 
                   {loadingParticipants ? (
-                    <div className="flex flex-col items-center justify-center py-8">
-                      <div className="animate-spin rounded-full h-8 w-8 border-2 border-[#10B981] border-t-transparent mb-2"></div>
-                      <span className="text-xs font-bold text-[#A1A1AA]">Memuat peserta...</span>
-                    </div>
+                    <ListSkeleton items={4} />
                   ) : availableParticipants.length === 0 ? (
                     <div className="text-center py-8 bg-[#18181D] rounded-2xl border border-white/[0.08]">
                       <Users className="w-8 h-8 text-[#63636E] mx-auto mb-2" />

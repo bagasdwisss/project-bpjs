@@ -143,12 +143,21 @@ router.post('/login', async (req, res) => {
       }
     }
 
-    await query(
-      `UPDATE users 
-       SET current_session_token = $1, last_login_at = CURRENT_TIMESTAMP, last_login_ip = $2
-       WHERE user_id = $3`,
-      [sessionToken, req.ip || '127.0.0.1', user.user_id]
-    );
+  // Parallelize user session update & forensic login audit log to shave 1 DB roundtrip off login
+    await Promise.all([
+      query(
+        `UPDATE users 
+         SET current_session_token = $1, last_login_at = CURRENT_TIMESTAMP, last_login_ip = $2
+         WHERE user_id = $3`,
+        [sessionToken, req.ip || '127.0.0.1', user.user_id]
+      ),
+      logActivity({
+        userId: user.user_id,
+        action: 'LOGIN',
+        details: `Login sukses dari perangkat (${req.headers['user-agent']?.substring(0, 80) || 'Unknown Browser'})`,
+        req
+      }).catch(() => {})
+    ]);
 
     const payload = {
       user_id: user.user_id,
@@ -159,13 +168,6 @@ router.post('/login', async (req, res) => {
     };
 
     const token = jwt.sign(payload, JWT_SECRET, { expiresIn: '7d' });
-
-    await logActivity({
-      userId: user.user_id,
-      action: 'LOGIN',
-      details: `Login sukses dari perangkat (${req.headers['user-agent']?.substring(0, 80) || 'Unknown Browser'})`,
-      req
-    });
 
     return res.json({
       success: true,

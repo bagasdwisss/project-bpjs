@@ -4,6 +4,7 @@ import Layout from '../Layout/Layout';
 import api from '../../services/api';
 import { AuthContext } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { CardSkeleton, ChatSkeleton } from '../Common/Skeleton';
 import { MessageSquare, Plus, Send, Clock, User, ArrowLeft, Pin, CheckCircle, Search, X } from 'lucide-react';
 
 const CoordinatorForum = () => {
@@ -152,10 +153,7 @@ const CoordinatorForum = () => {
             {/* Messages Scroll Area */}
             <div className="flex-1 p-3.5 sm:p-6 overflow-y-auto space-y-4 bg-[#18181D]/60 overscroll-contain">
               {loadingMessages ? (
-                <div className="flex flex-col items-center justify-center py-16 space-y-2">
-                  <div className="w-8 h-8 border-2 border-[#10B981] border-t-transparent rounded-full animate-spin"></div>
-                  <p className="text-xs font-bold text-white">Memuat tanggapan diskusi...</p>
-                </div>
+                <ChatSkeleton items={4} />
               ) : messages.length === 0 ? (
                 <div className="text-center py-16 text-[#A1A1AA] text-xs">
                   Belum ada respon pada topik ini. Berikan arahan atau respon pertama!
@@ -223,7 +221,11 @@ const CoordinatorForum = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {loading ? (
-                <div className="col-span-full text-center py-12 text-[#A1A1AA] text-xs">Memuat topik diskusi...</div>
+                <>
+                  {Array.from({ length: 6 }).map((_, i) => (
+                    <CardSkeleton key={i} />
+                  ))}
+                </>
               ) : filteredTopics.length === 0 ? (
                 <div className="col-span-full text-center py-12 bg-[#121216] rounded-[20px] border border-white/[0.08] text-[#A1A1AA] text-xs">
                   Belum ada topik diskusi yang dibuat.

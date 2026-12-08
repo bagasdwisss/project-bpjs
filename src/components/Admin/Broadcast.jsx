@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import NeoDatePicker from '../Common/NeoDatePicker';
 import NeoSelect from '../Common/NeoSelect';
+import { ListSkeleton } from '../Common/Skeleton';
 import { useAutoSaveForm } from '../../hooks/useAutoSaveForm';
 
 const formatLocalDatetime = (date) => {
@@ -50,6 +51,7 @@ const Broadcast = () => {
   const [showOnLogin, setShowOnLogin] = useState(true);
 
   const [loading, setLoading] = useState(false);
+  const [loadingHistory, setLoadingHistory] = useState(true);
   const [history, setHistory] = useState([]);
   const [alertMsg, setAlertMsg] = useState(null);
 
@@ -73,12 +75,15 @@ const Broadcast = () => {
 
   const loadHistory = async () => {
     try {
+      setLoadingHistory(true);
       const res = await api.get('/notifications/admin/broadcast/history');
       if (res.data?.success) {
         setHistory(res.data.data || []);
       }
     } catch (err) {
       console.error('Error loading broadcast history:', err);
+    } finally {
+      setLoadingHistory(false);
     }
   };
 
@@ -492,7 +497,9 @@ const Broadcast = () => {
             </div>
 
             <div className="space-y-3 max-h-[620px] overflow-y-auto pr-1 flex-1">
-              {history.length === 0 ? (
+              {loadingHistory ? (
+                <ListSkeleton items={4} />
+              ) : history.length === 0 ? (
                 <div className="py-16 text-center">
                   <div className="w-12 h-12 rounded-full bg-[#18181D] border border-white/[0.08] flex items-center justify-center mx-auto mb-2 text-[#63636E]">
                     <Megaphone className="w-5 h-5" />

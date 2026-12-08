@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import NeoDatePicker from '../Common/NeoDatePicker';
 import NeoSelect from '../Common/NeoSelect';
+import { ListSkeleton } from '../Common/Skeleton';
 
 const Reminders = () => {
   const { user } = useAuth();
@@ -380,9 +381,8 @@ const Reminders = () => {
           </div>
 
           {loading ? (
-            <div className="py-12 text-center">
-              <div className="w-8 h-8 border-2 border-[#10B981] border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
-              <p className="text-xs font-bold text-[#A1A1AA]">Memuat daftar notifikasi...</p>
+            <div className="p-4">
+              <ListSkeleton items={5} />
             </div>
           ) : notifications.length === 0 ? (
             <div className="py-12 text-center">

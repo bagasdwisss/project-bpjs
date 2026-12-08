@@ -22,6 +22,7 @@ import {
   CalendarOff
 } from 'lucide-react';
 import NeoDatePicker from '../Common/NeoDatePicker';
+import { TableSkeleton, FormPageSkeleton } from '../Common/Skeleton';
 
 const WorkSchedule = () => {
   const { toast, confirm } = useToast();
@@ -230,6 +231,14 @@ const WorkSchedule = () => {
     const itemYear = new Date(h.holiday_date).getFullYear().toString();
     return matchSearch && itemYear === yearFilter;
   });
+
+  if (loadingSettings) {
+    return (
+      <Layout>
+        <FormPageSkeleton sections={2} fieldsPerSection={4} />
+      </Layout>
+    );
+  }
 
   return (
     <Layout>
@@ -645,9 +654,8 @@ const WorkSchedule = () => {
               </div>
 
               {loadingHolidays ? (
-                <div className="p-12 text-center">
-                  <RefreshCw className="w-6 h-6 animate-spin text-white mx-auto mb-2" />
-                  <p className="text-xs font-bold text-[#A1A1AA]">Memuat daftar hari libur...</p>
+                <div className="p-4">
+                  <TableSkeleton rows={5} cols={4} title="Memuat daftar hari libur..." />
                 </div>
               ) : filteredHolidays.length === 0 ? (
                 <div className="p-12 text-center space-y-3">
