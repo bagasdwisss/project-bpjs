@@ -1,5 +1,5 @@
 // server/utils/velocityDetector.js - Spike Input Velocity & Impossible Travel Anomaly Detection
-import { query } from '../db.js';
+import { query, runWithSystemRls } from '../db.js';
 import { dispatchIncidentAlert } from './incidentNotifier.js';
 import { logActivity } from './logger.js';
 
@@ -66,13 +66,13 @@ export const checkSubmissionVelocityDb = async (userId, maxPerWindow = 5, window
 export const checkDuplicateNikRecent = async (nik, excludePesertaId = null) => {
   if (!nik) return false;
   try {
-    let sql = `SELECT peserta_id, nama_peserta, user_id FROM peserta WHERE nik = $1`;
+    let sql = `SELECT 1 FROM peserta WHERE nik = $1`;
     const params = [nik];
     if (excludePesertaId) {
       params.push(excludePesertaId);
       sql += ` AND peserta_id != $2`;
     }
-    const res = await query(sql, params);
+    const res = await runWithSystemRls(() => query(`${sql} LIMIT 1`, params));
     return res.rows.length > 0;
   } catch (err) {
     console.error('Error checking duplicate NIK:', err.message);

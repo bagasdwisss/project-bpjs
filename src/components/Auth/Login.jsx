@@ -18,12 +18,20 @@ const Login = () => {
   const [roleDetected, setRoleDetected] = useState('');
   const [formError, setFormError] = useState('');
 
-  const { user, login, error, clearError, isAuthenticated } = useContext(AuthContext);
+  // TOTP MFA state for Administrator & Koordinator
+  const [mfaChallenge, setMfaChallenge] = useState(null);
+  const [totpCode, setTotpCode] = useState('');
+  const [recoveryCodeInput, setRecoveryCodeInput] = useState('');
+  const [useRecoveryMode, setUseRecoveryMode] = useState(false);
+  const [recoveryCodesDisplay, setRecoveryCodesDisplay] = useState(null);
+  const [pendingMfaUser, setPendingMfaUser] = useState(null);
+
+  const { user, login, verifyMfa, completeMfaSession, error, clearError, isAuthenticated } = useContext(AuthContext);
   const navigate = useNavigate();
 
   // Redirect pengguna setelah autentikasi berhasil sesuai role
   useEffect(() => {
-    if (isAuthenticated && user) {
+    if (isAuthenticated && user && !recoveryCodesDisplay) {
       if (user.role_id === 1 || user.role === 'Peserta') {
         navigate('/participant/dashboard', { replace: true });
       } else if (user.role_id === 2 || user.role === 'Koordinator') {
@@ -34,7 +42,7 @@ const Login = () => {
         navigate('/participant/dashboard', { replace: true });
       }
     }
-  }, [isAuthenticated, user, navigate]);
+  }, [isAuthenticated, user, recoveryCodesDisplay, navigate]);
 
   const detectRole = (id) => {
     if (id.startsWith('PES')) return 'Peserta';
@@ -48,7 +56,6 @@ const Login = () => {
     setUniqueId(value);
     const detected = detectRole(value);
     setRoleDetected(detected);
-    // Speculatively prefetch the target Dashboard chunk while the user finishes typing!
     if (detected === 'Peserta') prefetchRoute('/participant/dashboard');
     else if (detected === 'Koordinator') prefetchRoute('/coordinator/dashboard');
     else if (detected === 'Administrator') prefetchRoute('/admin/dashboard');
@@ -76,37 +83,115 @@ const Login = () => {
     try {
       const result = await login(uniqueId.trim(), password);
       if (!result.success) {
-        setFormError(result.message ||'ID Pengguna atau Kata Sandi salah.');
+        setFormError(result.message || 'ID Pengguna atau Kata Sandi salah.');
+      } else if (result.mfaRequired) {
+        setMfaChallenge({
+          mfaToken: result.mfaToken,
+          mfaSetupRequired: result.mfaSetupRequired,
+          qrDataUrl: result.qrDataUrl,
+          manualKey: result.manualKey,
+          otpauthUrl: result.otpauthUrl,
+          userPreview: result.userPreview
+        });
+        setTotpCode('');
+        setRecoveryCodeInput('');
+        setUseRecoveryMode(false);
       }
     } catch (err) {
-      setFormError(err.message ||'Koneksi ke server terputus.');
+      setFormError(err.message || 'Koneksi ke server terputus.');
     } finally {
       setLoading(false);
     }
   };
 
-  if (isAuthenticated) {
+  const handleMfaSubmit = async (e) => {
+    e.preventDefault();
+    setFormError('');
+    clearError();
+
+    if (!mfaChallenge?.mfaToken) {
+      setMfaChallenge(null);
+      setFormError('Sesi tantangan MFA berakhir. Silakan login ulang.');
+      return;
+    }
+
+    if (useRecoveryMode) {
+      if (!recoveryCodeInput.trim()) {
+        setFormError('Masukkan salah satu kode pemulihan (format XXXX-XXXX).');
+        return;
+      }
+    } else if (!/^\d{6}$/.test(totpCode.trim())) {
+      setFormError('Masukkan 6 digit kode dari aplikasi Authenticator Anda.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const isFirstSetup = Boolean(mfaChallenge.mfaSetupRequired);
+      const result = await verifyMfa({
+        mfaToken: mfaChallenge.mfaToken,
+        code: useRecoveryMode ? undefined : totpCode.trim(),
+        recoveryCode: useRecoveryMode ? recoveryCodeInput.trim() : undefined,
+        deferRedirect: isFirstSetup
+      });
+
+      if (!result.success) {
+        setFormError(result.message || 'Kode TOTP tidak valid.');
+        if (result.code === 'MFA_CHALLENGE_EXPIRED' || result.code === 'INVALID_MFA_TOKEN') {
+          setMfaChallenge(null);
+        }
+      } else if (isFirstSetup && Array.isArray(result.recoveryCodes) && result.recoveryCodes.length > 0) {
+        setRecoveryCodesDisplay(result.recoveryCodes);
+        setPendingMfaUser(result.user);
+      }
+    } catch (err) {
+      setFormError(err.message || 'Gagal memverifikasi kode MFA.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCancelMfa = () => {
+    setMfaChallenge(null);
+    setTotpCode('');
+    setRecoveryCodeInput('');
+    setUseRecoveryMode(false);
+    setFormError('');
+    clearError();
+  };
+
+  const handleContinueAfterRecovery = () => {
+    const targetUser = pendingMfaUser;
+    setRecoveryCodesDisplay(null);
+    setMfaChallenge(null);
+    setPendingMfaUser(null);
+    if (targetUser) {
+      completeMfaSession(targetUser);
+    }
+  };
+
+  if (isAuthenticated && !recoveryCodesDisplay) {
     return <PageLoader variant="app" />;
   }
 
   return (
-    <div 
+    <div
       className="relative min-h-[100svh] w-full bg-[#09090B] text-white overflow-x-hidden overflow-y-auto lg:overflow-hidden flex flex-col justify-between select-none"
       style={{ fontFamily: "var(--font-body, Inter, sans-serif)" }}
     >
-      {/* 04. BACKGROUND VIDEO: ASSET VIDEO ASLI DARI FOLDER ASSETS (BPJSTK VIDEO.mp4) */}
+      {/* 04. BACKGROUND VIDEO */}
       <HdWorkersAnimation />
 
-      {/* 05. NAVBAR WITH OFFICIAL BPJS KETENAGAKERJAAN LOGO (Tanpa link program perlindungan) */}
+      {/* 05. NAVBAR WITH OFFICIAL BPJS KETENAGAKERJAAN LOGO */}
       <Navbar />
 
       {/* 06. MAIN CONTENT: RESPONSIVE 2-COLUMN HERO LAYOUT */}
       <main className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 md:px-8 lg:px-12 pt-20 sm:pt-24 md:pt-28 pb-8 sm:pb-12 lg:pb-16 flex-1 flex flex-col justify-center">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8 lg:gap-12 items-center">
-          
+
           {/* LEFT COLUMN: BRANDING & OFFICIAL TAGLINE */}
           <div className="md:col-span-6 lg:col-span-7 text-center md:text-left text-white space-y-3 sm:space-y-4 md:space-y-6">
-            
+
             {/* Tagline Badge */}
             <div className="animate-hero-badge inline-flex items-center gap-2 bg-white/15 backdrop-blur-md px-3 sm:px-3.5 py-1 sm:py-1.5 rounded-full border border-white/20 text-[11px] sm:text-xs font-bold text-white shadow-sm mx-auto md:mx-0 hover:bg-white/20 hover:border-white/30 transition-all duration-300">
               <span className="w-2 h-2 rounded-full bg-[#10B981] animate-ping shrink-0" />
@@ -114,7 +199,7 @@ const Login = () => {
             </div>
 
             {/* MAIN HEADLINE */}
-            <h1 
+            <h1
               className="text-white uppercase font-black tracking-[-0.035em] leading-[1.08] drop-shadow-md text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl"
               style={{ fontFamily: "var(--font-heading)" }}
             >
@@ -130,7 +215,7 @@ const Login = () => {
               Perlindungan jaminan sosial ketenagakerjaan yang menyeluruh bagi seluruh insan pekerja Indonesia. Masuk ke portal resmi untuk mengakses layanan presensi, capaian kinerja, dan pelaporan terpadu.
             </p>
 
-            {/* Trust Indicators: responsif wrap agar pas di layar 320px+ */}
+            {/* Trust Indicators */}
             <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 sm:gap-3 pt-1">
               <div
                 style={{ '--hero-delay': '390ms' }}
@@ -138,7 +223,7 @@ const Login = () => {
               >
                 <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#10B981] shrink-0" />
                 <span className="font-semibold text-[10px] sm:text-xs">
-                  Otentikasi Aman SSL<span className="hidden sm:inline"> 256-Bit</span>
+                  Otentikasi Aman SSL<span className="hidden sm:inline"> 256-Bit + MFA</span>
                 </span>
               </div>
               <div
@@ -153,7 +238,7 @@ const Login = () => {
             </div>
           </div>
 
-          {/* RIGHT COLUMN: LOGIN FORM CARD (Berada di sisi kanan layar pada tablet & desktop) */}
+          {/* RIGHT COLUMN: LOGIN / TOTP MFA FORM CARD */}
           <div className="md:col-span-6 lg:col-span-5 w-full flex justify-center md:justify-end animate-hero-form">
             <LoginFormCard
               uniqueId={uniqueId}
@@ -166,13 +251,23 @@ const Login = () => {
               reason={reason}
               handleSubmit={handleSubmit}
               handleUniqueIdChange={handleUniqueIdChange}
+              mfaChallenge={mfaChallenge}
+              totpCode={totpCode}
+              setTotpCode={setTotpCode}
+              recoveryCodeInput={recoveryCodeInput}
+              setRecoveryCodeInput={setRecoveryCodeInput}
+              useRecoveryMode={useRecoveryMode}
+              setUseRecoveryMode={setUseRecoveryMode}
+              handleMfaSubmit={handleMfaSubmit}
+              handleCancelMfa={handleCancelMfa}
+              recoveryCodesDisplay={recoveryCodesDisplay}
+              handleContinueAfterRecovery={handleContinueAfterRecovery}
             />
           </div>
 
         </div>
       </main>
 
-      {/* Subtle bottom spacing */}
       <div className="relative z-10 w-full h-3 sm:h-5 pointer-events-none" />
     </div>
   );

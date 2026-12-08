@@ -3,36 +3,168 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import { query } from '../db.js';
-import { authenticateToken, JWT_SECRET } from '../middleware/auth.js';
+import { authenticateToken, requireRole, JWT_SECRET } from '../middleware/auth.js';
 import { recordFailedAuth, recordSuccessAuth } from '../middleware/rateLimiter.js';
-import { 
-  registerSessionFingerprint, 
-  addSessionStream, 
-  removeSessionStream, 
-  broadcastInstantKickout, 
-  getActiveSessionFingerprint 
+import {
+  registerSessionFingerprint,
+  addSessionStream,
+  removeSessionStream,
+  broadcastInstantKickout,
+  getActiveSessionFingerprint
 } from '../middleware/deviceGuard.js';
 import { logActivity } from '../utils/logger.js';
 import { checkImpossibleTravel } from '../utils/velocityDetector.js';
+import {
+  buildAccountLockKey,
+  buildMfaLockKey,
+  checkLockout,
+  recordFailedAttempt,
+  clearLockout,
+  MAX_ACCOUNT_FAILED_ATTEMPTS,
+  ACCOUNT_LOCKOUT_MINUTES
+} from '../utils/loginLockout.js';
+import {
+  generateTotpSecret,
+  encryptTotpSecret,
+  decryptTotpSecret,
+  verifyTotpCode,
+  buildOtpAuthUri,
+  generateTotpQrDataUrl,
+  generateRecoveryCodes,
+  consumeRecoveryCode,
+  isMfaRequiredRole
+} from '../utils/totpManager.js';
+import {
+  REFRESH_COOKIE_NAME,
+  REFRESH_COOKIE_MAX_AGE_SEC,
+  parseCookies,
+  setRefreshCookie,
+  clearRefreshCookie
+} from '../utils/cookies.js';
 
 const router = Router();
 
-// In-Memory Brute-Force Rate Limiter
-const loginAttempts = new Map();
-const MAX_FAILED_ATTEMPTS = 5;
-const LOCKOUT_MS = 15 * 60 * 1000; // 15 Menit
+const ACCESS_TOKEN_TTL = '15m';
+const ACCESS_TOKEN_TTL_SECONDS = 15 * 60; // 900 seconds
+const MFA_CHALLENGE_TTL = '5m';
 
-// Dummy hash for constant-time comparison against timing attacks
+// Dummy hash for constant-time comparison against user enumeration timing attacks
 const DUMMY_HASH = '$2a$10$w8T9c0l12F4tU2bO0wT3teqO64h3x4n0s8a1v5y8g3j2k1l9m0n1o';
 
+function hashOpaqueToken(token) {
+  return crypto.createHash('sha256').update(String(token || ''), 'utf8').digest('hex');
+}
+
+function getClientIp(req) {
+  return String(
+    req.headers['x-forwarded-for']?.split(',')[0] ||
+    req.ip ||
+    req.socket?.remoteAddress ||
+    '127.0.0.1'
+  ).trim().slice(0, 45);
+}
+
+function serializePublicUser(user) {
+  return {
+    user_id: user.user_id,
+    unique_id: user.unique_id,
+    full_name: user.full_name,
+    role: user.role_name || user.role,
+    role_id: user.role_id,
+    status: user.status,
+    penempatan: user.penempatan,
+    coordinator_id: user.coordinator_id,
+    coordinator_name: user.coordinator_name || null,
+    totp_enabled: Boolean(user.totp_enabled)
+  };
+}
+
 /**
- * POST /login
+ * Issues a 15-minute JWT access token + HttpOnly; Secure; SameSite=Strict refresh token cookie,
+ * persists single-session token and refresh family hash in PostgreSQL, and broadcasts instant kickout.
+ */
+async function issueSessionTokens({ user, req, res, mfaVerified = false }) {
+  const clientIp = getClientIp(req);
+  const deviceFp = req.headers['x-device-fingerprint'] || null;
+  const sessionToken = crypto.randomUUID();
+  const familyId = `fam_${crypto.randomBytes(16).toString('hex')}`;
+  const rawRefreshJti = `rt_${crypto.randomBytes(32).toString('hex')}`;
+  const hashedRefreshJti = hashOpaqueToken(rawRefreshJti);
+  const expiresAt = new Date(Date.now() + REFRESH_COOKIE_MAX_AGE_SEC * 1000);
+
+  if (deviceFp) {
+    broadcastInstantKickout(user.user_id, deviceFp, clientIp);
+    registerSessionFingerprint(user.user_id, deviceFp, req.headers['user-agent'], clientIp, sessionToken);
+  }
+
+  // Optional Impossible Travel guard when coordinates are passed
+  if (req.body?.latitude !== undefined && req.body?.longitude !== undefined) {
+    await checkImpossibleTravel(user.user_id, req.body.latitude, req.body.longitude, clientIp).catch(() => {});
+  }
+
+  // Revoke prior refresh families (Single-Session), persist new refresh family, update session token, and log audit
+  await Promise.all([
+    query(
+      `UPDATE refresh_token_families
+       SET is_revoked = TRUE, revocation_reason = 'NEW_LOGIN_SINGLE_SESSION', updated_at = CURRENT_TIMESTAMP
+       WHERE user_id = $1 AND is_revoked = FALSE`,
+      [user.user_id]
+    ),
+    query(
+      `UPDATE users
+       SET current_session_token = $1, last_login_at = CURRENT_TIMESTAMP, last_login_ip = $2
+       WHERE user_id = $3`,
+      [sessionToken, clientIp, user.user_id]
+    ),
+    logActivity({
+      userId: user.user_id,
+      action: mfaVerified ? 'LOGIN_MFA_VERIFIED' : 'LOGIN',
+      details: `Login sukses${mfaVerified ? ' (TOTP MFA Terverifikasi)' : ''} dari perangkat (${req.headers['user-agent']?.substring(0, 80) || 'Unknown Browser'})`,
+      req
+    }).catch(() => {})
+  ]);
+
+  await query(
+    `INSERT INTO refresh_token_families (
+       family_id, user_id, current_jti, session_token, device_fingerprint, is_revoked, expires_at
+     ) VALUES ($1, $2, $3, $4, $5, FALSE, $6)`,
+    [familyId, user.user_id, hashedRefreshJti, sessionToken, deviceFp, expiresAt]
+  );
+
+  const payload = {
+    type: 'access',
+    user_id: user.user_id,
+    unique_id: user.unique_id,
+    role_id: user.role_id,
+    role: user.role_name,
+    session_token: sessionToken,
+    mfa_verified: Boolean(mfaVerified)
+  };
+
+  const token = jwt.sign(payload, JWT_SECRET, {
+    algorithm: 'HS256',
+    expiresIn: ACCESS_TOKEN_TTL
+  });
+
+  // Set HttpOnly; Secure; SameSite=Strict refresh token cookie (never returned in response JSON)
+  setRefreshCookie(res, `${familyId}.${rawRefreshJti}`, REFRESH_COOKIE_MAX_AGE_SEC);
+
+  return {
+    token,
+    expiresIn: ACCESS_TOKEN_TTL_SECONDS,
+    user: serializePublicUser(user)
+  };
+}
+
+/**
+ * POST /login (mounted at /api/auth/login and /api/login)
+ * Durable PostgreSQL per-account lockout (5 fails -> 15 min) + mandatory TOTP MFA for Admin & Koordinator
  */
 router.post('/login', async (req, res) => {
   try {
     const unique_id = req.body.unique_id || req.body.identifier;
     const password = req.body.password;
-    const clientIp = req.ip || req.headers['x-forwarded-for'] || '127.0.0.1';
+    const clientIp = getClientIp(req);
 
     if (!unique_id || !password) {
       return res.status(400).json({
@@ -41,19 +173,19 @@ router.post('/login', async (req, res) => {
       });
     }
 
-    const rateKey = `${clientIp}_${unique_id.trim().toUpperCase()}`;
-    const attemptRecord = loginAttempts.get(rateKey);
+    const normalizedId = String(unique_id).trim();
+    const accountLockKey = buildAccountLockKey(normalizedId);
 
-    if (attemptRecord && attemptRecord.attempts >= MAX_FAILED_ATTEMPTS) {
-      const timeRemaining = Math.ceil((attemptRecord.lockUntil - Date.now()) / 60000);
-      if (Date.now() < attemptRecord.lockUntil) {
-        return res.status(429).json({
-          success: false,
-          message: `Terlalu banyak percobaan login yang gagal. Akun terkunci sementara demi keamanan. Coba lagi dalam ${timeRemaining} menit.`
-        });
-      } else {
-        loginAttempts.delete(rateKey);
-      }
+    // 1. Durable PostgreSQL per-account lockout check (never locks other office accounts on same IP)
+    const existingLock = await checkLockout(accountLockKey);
+    if (existingLock.isLocked) {
+      res.setHeader('Retry-After', existingLock.remainingSeconds);
+      return res.status(429).json({
+        success: false,
+        code: 'ACCOUNT_LOCKED',
+        retryAfterSeconds: existingLock.remainingSeconds,
+        message: `Terlalu banyak percobaan login yang gagal. Akun terkunci sementara demi keamanan. Coba lagi dalam ${existingLock.remainingMinutes} menit.`
+      });
     }
 
     const userRes = await query(
@@ -62,19 +194,30 @@ router.post('/login', async (req, res) => {
        LEFT JOIN roles r ON u.role_id = r.role_id
        LEFT JOIN users c ON u.coordinator_id = c.user_id
        WHERE LOWER(u.unique_id) = LOWER($1)`,
-      [unique_id.trim()]
+      [normalizedId]
     );
 
-    // Prevent User Enumeration: if user doesn't exist, perform dummy compare to prevent timing side-channel
+    // Prevent User Enumeration via constant-time dummy bcrypt compare
     if (userRes.rows.length === 0) {
       await bcrypt.compare(password, DUMMY_HASH).catch(() => {});
-      recordFailedAuth(clientIp);
-      const current = loginAttempts.get(rateKey) || { attempts: 0, lockUntil: 0 };
-      current.attempts += 1;
-      if (current.attempts >= MAX_FAILED_ATTEMPTS) {
-        current.lockUntil = Date.now() + LOCKOUT_MS;
+      const [lockResult] = await Promise.all([
+        recordFailedAttempt(accountLockKey, clientIp, {
+          keyType: 'ACCOUNT',
+          maxAttempts: MAX_ACCOUNT_FAILED_ATTEMPTS,
+          lockoutMinutes: ACCOUNT_LOCKOUT_MINUTES
+        }),
+        recordFailedAuth(clientIp)
+      ]);
+
+      if (lockResult.isLocked) {
+        res.setHeader('Retry-After', lockResult.remainingSeconds);
+        return res.status(429).json({
+          success: false,
+          code: 'ACCOUNT_LOCKED',
+          retryAfterSeconds: lockResult.remainingSeconds,
+          message: `Terlalu banyak percobaan login yang gagal. Akun terkunci sementara selama ${lockResult.remainingMinutes} menit.`
+        });
       }
-      loginAttempts.set(rateKey, current);
 
       return res.status(401).json({
         success: false,
@@ -91,29 +234,48 @@ router.post('/login', async (req, res) => {
       });
     }
 
-    // Verify password strictly with bcrypt or legacy plaintext match (NO master backdoor password)
+    // Verify password strictly with bcrypt (no master backdoor)
     let isMatch = false;
     if (user.password_hash) {
       if (user.password_hash.startsWith('$2a$') || user.password_hash.startsWith('$2b$')) {
         try {
           isMatch = await bcrypt.compare(password, user.password_hash);
-        } catch (e) {
+        } catch {
           isMatch = false;
         }
       } else {
-        // Safe check for legacy non-bcrypt stored seeds
-        isMatch = (password.trim() === user.password_hash.trim());
+        isMatch = password.trim() === user.password_hash.trim();
       }
     }
 
     if (!isMatch) {
-      recordFailedAuth(clientIp);
-      const current = loginAttempts.get(rateKey) || { attempts: 0, lockUntil: 0 };
-      current.attempts += 1;
-      if (current.attempts >= MAX_FAILED_ATTEMPTS) {
-        current.lockUntil = Date.now() + LOCKOUT_MS;
+      const [lockResult] = await Promise.all([
+        recordFailedAttempt(accountLockKey, clientIp, {
+          keyType: 'ACCOUNT',
+          maxAttempts: MAX_ACCOUNT_FAILED_ATTEMPTS,
+          lockoutMinutes: ACCOUNT_LOCKOUT_MINUTES
+        }),
+        recordFailedAuth(clientIp)
+      ]);
+
+      if (lockResult.isLocked) {
+        await logActivity({
+          userId: user.user_id,
+          action: 'ACCOUNT_LOCKED_BRUTE_FORCE',
+          details: `Akun ${user.unique_id} dikunci durable (${lockResult.failedAttempts} gagal) selama ${ACCOUNT_LOCKOUT_MINUTES} menit.`,
+          req,
+          isAnomaly: true,
+          anomalyReason: 'Durable Brute-Force Lockout'
+        }).catch(() => {});
+
+        res.setHeader('Retry-After', lockResult.remainingSeconds);
+        return res.status(429).json({
+          success: false,
+          code: 'ACCOUNT_LOCKED',
+          retryAfterSeconds: lockResult.remainingSeconds,
+          message: `Terlalu banyak percobaan login yang gagal (${MAX_ACCOUNT_FAILED_ATTEMPTS}×). Akun terkunci selama ${lockResult.remainingMinutes} menit.`
+        });
       }
-      loginAttempts.set(rateKey, current);
 
       return res.status(401).json({
         success: false,
@@ -121,71 +283,108 @@ router.post('/login', async (req, res) => {
       });
     }
 
-    // Successful login: reset failed attempts & IP jailing tracker
-    loginAttempts.delete(rateKey);
-    recordSuccessAuth(clientIp);
-
-    // 1. Zero-Latency Instant Kickout: Terminate old sessions on other devices in real-time
-    const deviceFp = req.headers['x-device-fingerprint'];
-    const sessionToken = crypto.randomUUID();
-
-    if (deviceFp) {
-      broadcastInstantKickout(user.user_id, deviceFp, clientIp);
-      registerSessionFingerprint(user.user_id, deviceFp, req.headers['user-agent'], clientIp, sessionToken);
-    }
-
-    // 2. Impossible Travel & Geographical Anomaly Velocity Guard
-    let travelStatus = 'NORMAL';
-    if (req.body.latitude !== undefined && req.body.longitude !== undefined) {
-      const travelRes = await checkImpossibleTravel(user.user_id, req.body.latitude, req.body.longitude, clientIp);
-      if (travelRes?.isImpossible) {
-        travelStatus = 'ANOMALOUS_VELOCITY_FLAGGED';
-      }
-    }
-
-  // Parallelize user session update & forensic login audit log to shave 1 DB roundtrip off login
+    // Password valid: clear durable account lockout & IP failure counter
     await Promise.all([
-      query(
-        `UPDATE users 
-         SET current_session_token = $1, last_login_at = CURRENT_TIMESTAMP, last_login_ip = $2
-         WHERE user_id = $3`,
-        [sessionToken, req.ip || '127.0.0.1', user.user_id]
-      ),
-      logActivity({
-        userId: user.user_id,
-        action: 'LOGIN',
-        details: `Login sukses dari perangkat (${req.headers['user-agent']?.substring(0, 80) || 'Unknown Browser'})`,
-        req
-      }).catch(() => {})
+      clearLockout(accountLockKey),
+      recordSuccessAuth(clientIp)
     ]);
 
-    const payload = {
-      user_id: user.user_id,
-      unique_id: user.unique_id,
-      role_id: user.role_id,
-      role: user.role_name,
-      session_token: sessionToken
-    };
+    // 2. Mandatory TOTP MFA Gate for Administrator (role_id=3) and Koordinator (role_id=2)
+    if (isMfaRequiredRole(user)) {
+      const isAlreadyEnrolled = Boolean(user.totp_enabled && user.totp_secret_encrypted);
 
-    const token = jwt.sign(payload, JWT_SECRET, { expiresIn: '7d' });
+      if (isAlreadyEnrolled) {
+        const mfaToken = jwt.sign(
+          {
+            type: 'mfa_challenge',
+            purpose: 'verify',
+            user_id: user.user_id,
+            unique_id: user.unique_id,
+            role_id: user.role_id,
+            role: user.role_name
+          },
+          JWT_SECRET,
+          { algorithm: 'HS256', expiresIn: MFA_CHALLENGE_TTL }
+        );
+
+        return res.json({
+          success: true,
+          mfaRequired: true,
+          mfaSetupRequired: false,
+          message: 'Verifikasi dua langkah (TOTP) diperlukan untuk akun Administrator/Koordinator.',
+          data: {
+            mfaToken,
+            user: {
+              unique_id: user.unique_id,
+              full_name: user.full_name,
+              role: user.role_name,
+              role_id: user.role_id
+            }
+          }
+        });
+      }
+
+      // First-time mandatory enrollment for Admin / Koordinator
+      let pendingSecret = null;
+      if (user.totp_secret_encrypted) {
+        try {
+          pendingSecret = decryptTotpSecret(user.totp_secret_encrypted);
+        } catch {
+          pendingSecret = null;
+        }
+      }
+      if (!pendingSecret) {
+        pendingSecret = generateTotpSecret();
+        const encrypted = encryptTotpSecret(pendingSecret);
+        await query(
+          `UPDATE users SET totp_secret_encrypted = $1, totp_enabled = FALSE WHERE user_id = $2`,
+          [encrypted, user.user_id]
+        );
+      }
+
+      const otpauthUrl = buildOtpAuthUri({ uniqueId: user.unique_id, secret: pendingSecret });
+      const qrDataUrl = await generateTotpQrDataUrl(otpauthUrl);
+
+      const mfaToken = jwt.sign(
+        {
+          type: 'mfa_challenge',
+          purpose: 'setup',
+          user_id: user.user_id,
+          unique_id: user.unique_id,
+          role_id: user.role_id,
+          role: user.role_name
+        },
+        JWT_SECRET,
+        { algorithm: 'HS256', expiresIn: MFA_CHALLENGE_TTL }
+      );
+
+      return res.json({
+        success: true,
+        mfaRequired: true,
+        mfaSetupRequired: true,
+        message: 'Aktivasi wajib MFA (TOTP Authenticator) diperlukan sebelum mengakses akun Administrator/Koordinator.',
+        data: {
+          mfaToken,
+          otpauthUrl,
+          manualKey: pendingSecret,
+          qrDataUrl,
+          user: {
+            unique_id: user.unique_id,
+            full_name: user.full_name,
+            role: user.role_name,
+            role_id: user.role_id
+          }
+        }
+      });
+    }
+
+    // 3. Peserta (role_id = 1): issue 15-minute access token + HttpOnly refresh cookie directly
+    const sessionData = await issueSessionTokens({ user, req, res, mfaVerified: false });
 
     return res.json({
       success: true,
       message: 'Login successful',
-      data: {
-        token,
-        user: {
-          user_id: user.user_id,
-          unique_id: user.unique_id,
-          full_name: user.full_name,
-          role: user.role_name,
-          role_id: user.role_id,
-          status: user.status,
-          penempatan: user.penempatan,
-          coordinator_id: user.coordinator_id,
-          coordinator_name: user.coordinator_name || null
-        }
-      }
+      data: sessionData
     });
   } catch (error) {
     console.error('Login error:', error);
@@ -193,6 +392,433 @@ router.post('/login', async (req, res) => {
       success: false,
       message: 'Terjadi kesalahan pada server saat login: ' + error.message
     });
+  }
+});
+
+/**
+ * POST /mfa/verify (mounted at /api/auth/mfa/verify)
+ * Completes Step-2 TOTP MFA verification (or first-time mandatory TOTP enrollment) for Admin & Koordinator
+ */
+router.post('/mfa/verify', async (req, res) => {
+  try {
+    const { mfaToken, code, totpCode, recoveryCode } = req.body || {};
+    const clientIp = getClientIp(req);
+    const submittedOtp = code || totpCode || '';
+
+    if (!mfaToken) {
+      return res.status(400).json({
+        success: false,
+        message: 'Token tantangan MFA tidak ditemukan. Silakan ulangi login.'
+      });
+    }
+
+    if (!submittedOtp && !recoveryCode) {
+      return res.status(400).json({
+        success: false,
+        message: 'Kode 6-digit TOTP Authenticator atau kode pemulihan wajib diisi.'
+      });
+    }
+
+    let decoded;
+    try {
+      decoded = jwt.verify(mfaToken, JWT_SECRET, { algorithms: ['HS256'] });
+    } catch {
+      return res.status(401).json({
+        success: false,
+        code: 'MFA_CHALLENGE_EXPIRED',
+        message: 'Sesi verifikasi MFA telah kedaluwarsa. Silakan login ulang.'
+      });
+    }
+
+    if (decoded.type !== 'mfa_challenge' || !decoded.user_id) {
+      return res.status(401).json({
+        success: false,
+        code: 'INVALID_MFA_TOKEN',
+        message: 'Token verifikasi MFA tidak sah.'
+      });
+    }
+
+    const mfaLockKey = buildMfaLockKey(decoded.unique_id || decoded.user_id);
+    const existingLock = await checkLockout(mfaLockKey);
+    if (existingLock.isLocked) {
+      res.setHeader('Retry-After', existingLock.remainingSeconds);
+      return res.status(429).json({
+        success: false,
+        code: 'MFA_LOCKED',
+        retryAfterSeconds: existingLock.remainingSeconds,
+        message: `Terlalu banyak kode MFA salah. Verifikasi dikunci sementara selama ${existingLock.remainingMinutes} menit.`
+      });
+    }
+
+    const userRes = await query(
+      `SELECT u.*, r.role_name, c.full_name AS coordinator_name, c.unique_id AS coordinator_code
+       FROM users u
+       LEFT JOIN roles r ON u.role_id = r.role_id
+       LEFT JOIN users c ON u.coordinator_id = c.user_id
+       WHERE u.user_id = $1`,
+      [decoded.user_id]
+    );
+
+    if (userRes.rows.length === 0) {
+      return res.status(401).json({ success: false, message: 'Pengguna tidak ditemukan.' });
+    }
+
+    const user = userRes.rows[0];
+    if (user.status && user.status.toLowerCase() !== 'aktif') {
+      return res.status(403).json({ success: false, message: 'Akun Anda sedang dinonaktifkan.' });
+    }
+
+    if (!user.totp_secret_encrypted) {
+      return res.status(400).json({
+        success: false,
+        message: 'Konfigurasi TOTP belum diinisialisasi. Silakan login ulang.'
+      });
+    }
+
+    let verified = false;
+    let usedStep = null;
+    let usedRecovery = false;
+    let remainingRecoveryHashes = null;
+
+    if (recoveryCode && user.totp_enabled) {
+      const storedCodes = Array.isArray(user.totp_recovery_codes) ? user.totp_recovery_codes : [];
+      const rcRes = consumeRecoveryCode(storedCodes, recoveryCode);
+      if (rcRes.valid) {
+        verified = true;
+        usedRecovery = true;
+        remainingRecoveryHashes = rcRes.remainingHashes;
+      }
+    } else if (submittedOtp) {
+      const secret = decryptTotpSecret(user.totp_secret_encrypted);
+      const totpRes = verifyTotpCode(secret, submittedOtp, {
+        lastUsedStep: user.totp_enabled ? user.totp_last_used_step : null,
+        window: 1
+      });
+      if (totpRes.valid) {
+        verified = true;
+        usedStep = totpRes.step;
+      } else if (totpRes.replayed) {
+        return res.status(401).json({
+          success: false,
+          code: 'TOTP_REPLAYED',
+          message: 'Kode TOTP ini sudah digunakan. Tunggu kode 6-digit berikutnya (30 detik).'
+        });
+      }
+    }
+
+    if (!verified) {
+      const lockResult = await recordFailedAttempt(mfaLockKey, clientIp, {
+        keyType: 'MFA',
+        maxAttempts: MAX_ACCOUNT_FAILED_ATTEMPTS,
+        lockoutMinutes: ACCOUNT_LOCKOUT_MINUTES
+      });
+
+      if (lockResult.isLocked) {
+        res.setHeader('Retry-After', lockResult.remainingSeconds);
+        return res.status(429).json({
+          success: false,
+          code: 'MFA_LOCKED',
+          retryAfterSeconds: lockResult.remainingSeconds,
+          message: `Terlalu banyak kode MFA salah (${MAX_ACCOUNT_FAILED_ATTEMPTS}×). Akun terkunci selama ${lockResult.remainingMinutes} menit.`
+        });
+      }
+
+      return res.status(401).json({
+        success: false,
+        code: 'INVALID_TOTP_CODE',
+        message: 'Kode verifikasi TOTP tidak valid. Pastikan jam perangkat sinkron dan masukkan 6 digit terbaru.'
+      });
+    }
+
+    await clearLockout(mfaLockKey);
+
+    let newRecoveryCodesPlaintext = null;
+    if (!user.totp_enabled || decoded.purpose === 'setup') {
+      const { plaintextCodes, hashedCodes } = generateRecoveryCodes(8);
+      newRecoveryCodesPlaintext = plaintextCodes;
+      await query(
+        `UPDATE users
+         SET totp_enabled = TRUE,
+             totp_verified_at = CURRENT_TIMESTAMP,
+             totp_last_used_step = $1,
+             totp_recovery_codes = $2::jsonb
+         WHERE user_id = $3`,
+        [usedStep, JSON.stringify(hashedCodes), user.user_id]
+      );
+      user.totp_enabled = true;
+    } else if (usedRecovery) {
+      await query(
+        `UPDATE users SET totp_recovery_codes = $1::jsonb WHERE user_id = $2`,
+        [JSON.stringify(remainingRecoveryHashes), user.user_id]
+      );
+    } else if (usedStep !== null) {
+      await query(
+        `UPDATE users SET totp_last_used_step = $1 WHERE user_id = $2`,
+        [usedStep, user.user_id]
+      );
+    }
+
+    const sessionData = await issueSessionTokens({ user, req, res, mfaVerified: true });
+
+    return res.json({
+      success: true,
+      message: newRecoveryCodesPlaintext
+        ? 'MFA TOTP berhasil diaktifkan dan login berhasil.'
+        : 'Verifikasi MFA berhasil.',
+      data: {
+        ...sessionData,
+        ...(newRecoveryCodesPlaintext ? { recoveryCodes: newRecoveryCodesPlaintext } : {})
+      }
+    });
+  } catch (error) {
+    console.error('MFA verify error:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Gagal memverifikasi MFA: ' + error.message
+    });
+  }
+});
+
+/**
+ * POST /refresh (mounted at /api/auth/refresh)
+ * Reads HttpOnly; Secure; SameSite=Strict refresh cookie, enforces rotation + reuse detection,
+ * and issues a fresh 15-minute in-memory access token.
+ */
+router.post('/refresh', async (req, res) => {
+  try {
+    const cookies = parseCookies(req);
+    const rawCookie = cookies[REFRESH_COOKIE_NAME];
+
+    if (!rawCookie || !rawCookie.includes('.')) {
+      return res.status(401).json({
+        success: false,
+        code: 'REFRESH_COOKIE_MISSING',
+        message: 'Sesi refresh tidak tersedia. Silakan login kembali.'
+      });
+    }
+
+    const dotIdx = rawCookie.indexOf('.');
+    const familyId = rawCookie.slice(0, dotIdx);
+    const rawJti = rawCookie.slice(dotIdx + 1);
+    const incomingJtiHash = hashOpaqueToken(rawJti);
+    const clientIp = getClientIp(req);
+
+    const familyRes = await query(
+      `SELECT f.*, u.unique_id, u.full_name, u.email, u.role_id, u.coordinator_id,
+              u.status, u.penempatan, u.current_session_token, u.totp_enabled,
+              r.role_name, c.full_name AS coordinator_name
+       FROM refresh_token_families f
+       JOIN users u ON f.user_id = u.user_id
+       JOIN roles r ON u.role_id = r.role_id
+       LEFT JOIN users c ON u.coordinator_id = c.user_id
+       WHERE f.family_id = $1
+       LIMIT 1`,
+      [familyId]
+    );
+
+    if (familyRes.rows.length === 0) {
+      clearRefreshCookie(res);
+      return res.status(401).json({
+        success: false,
+        code: 'TOKEN_FAMILY_NOT_FOUND',
+        message: 'Sesi tidak ditemukan. Silakan login kembali.'
+      });
+    }
+
+    const row = familyRes.rows[0];
+
+    if (row.is_revoked || new Date(row.expires_at).getTime() <= Date.now()) {
+      clearRefreshCookie(res);
+      const isConcurrent = row.revocation_reason === 'NEW_LOGIN_SINGLE_SESSION';
+      return res.status(401).json({
+        success: false,
+        code: isConcurrent ? 'CONCURRENT_LOGIN_DETECTED' : 'TOKEN_FAMILY_REVOKED',
+        message: isConcurrent
+          ? 'Akun Anda login di perangkat lain. Sesi ini telah ditutup otomatis.'
+          : 'Sesi telah kedaluwarsa atau dicabut. Silakan login kembali.'
+      });
+    }
+
+    if (row.status && row.status.toLowerCase() !== 'aktif') {
+      clearRefreshCookie(res);
+      return res.status(403).json({
+        success: false,
+        message: 'Akun Anda sedang dinonaktifkan.'
+      });
+    }
+
+    // Single-session cross-check
+    if (row.session_token && (!row.current_session_token || row.current_session_token !== row.session_token)) {
+      await query(
+        `UPDATE refresh_token_families SET is_revoked = TRUE, revocation_reason = 'SESSION_MISMATCH', updated_at = CURRENT_TIMESTAMP WHERE family_id = $1`,
+        [familyId]
+      );
+      clearRefreshCookie(res);
+      return res.status(401).json({
+        success: false,
+        code: row.current_session_token ? 'CONCURRENT_LOGIN_DETECTED' : 'SESSION_REVOKED',
+        message: row.current_session_token
+          ? 'Akun Anda aktif di perangkat lain. Sesi ini telah ditutup.'
+          : 'Sesi telah diakhiri.'
+      });
+    }
+
+    // Reuse detection: if presented refresh token does not match current rotated JTI -> revoke entire family!
+    const storedBuf = Buffer.from(String(row.current_jti || ''), 'utf8');
+    const incomingBuf = Buffer.from(incomingJtiHash, 'utf8');
+    const isJtiMatch = storedBuf.length === incomingBuf.length && crypto.timingSafeEqual(storedBuf, incomingBuf);
+
+    if (!isJtiMatch) {
+      await Promise.all([
+        query(
+          `UPDATE refresh_token_families
+           SET is_revoked = TRUE, revocation_reason = 'TOKEN_REUSE_DETECTED', updated_at = CURRENT_TIMESTAMP
+           WHERE family_id = $1`,
+          [familyId]
+        ),
+        query(`UPDATE users SET current_session_token = NULL WHERE user_id = $1`, [row.user_id]),
+        query(
+          `INSERT INTO refresh_token_reuse_logs (family_id, user_id, reused_jti, ip_address, user_agent)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [familyId, row.user_id, incomingJtiHash.slice(0, 64), clientIp, req.headers['user-agent'] || 'Unknown']
+        )
+      ]).catch(() => {});
+
+      clearRefreshCookie(res);
+      return res.status(401).json({
+        success: false,
+        code: 'TOKEN_REUSE_THEFT_DETECTED',
+        message: 'Terdeteksi penggunaan ulang refresh token. Seluruh sesi dicabut demi keamanan.'
+      });
+    }
+
+    // Atomic compare-and-swap rotation
+    const nextRawJti = `rt_${crypto.randomBytes(32).toString('hex')}`;
+    const nextHashJti = hashOpaqueToken(nextRawJti);
+
+    const rotRes = await query(
+      `UPDATE refresh_token_families
+       SET current_jti = $1, updated_at = CURRENT_TIMESTAMP
+       WHERE family_id = $2 AND current_jti = $3 AND is_revoked = FALSE
+       RETURNING family_id`,
+      [nextHashJti, familyId, row.current_jti]
+    );
+
+    if (rotRes.rows.length === 0) {
+      clearRefreshCookie(res);
+      return res.status(401).json({
+        success: false,
+        code: 'REFRESH_RACE_CONFLICT',
+        message: 'Token sedang diperbarui di permintaan lain. Silakan coba lagi.'
+      });
+    }
+
+    // Issue fresh 15-minute access token + rotated HttpOnly; Secure; SameSite=Strict cookie
+    const accessPayload = {
+      type: 'access',
+      user_id: row.user_id,
+      unique_id: row.unique_id,
+      role_id: row.role_id,
+      role: row.role_name,
+      session_token: row.session_token || row.current_session_token,
+      mfa_verified: isMfaRequiredRole(row) ? Boolean(row.totp_enabled) : false
+    };
+
+    const accessToken = jwt.sign(accessPayload, JWT_SECRET, {
+      algorithm: 'HS256',
+      expiresIn: ACCESS_TOKEN_TTL
+    });
+
+    const remainingSec = Math.max(60, Math.floor((new Date(row.expires_at).getTime() - Date.now()) / 1000));
+    setRefreshCookie(res, `${familyId}.${nextRawJti}`, remainingSec);
+
+    return res.json({
+      success: true,
+      data: {
+        token: accessToken,
+        expiresIn: ACCESS_TOKEN_TTL_SECONDS,
+        user: serializePublicUser(row)
+      }
+    });
+  } catch (error) {
+    console.error('Refresh token error:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Gagal memperbarui sesi: ' + error.message
+    });
+  }
+});
+
+/**
+ * GET /mfa/status - Authenticated user inspects their own TOTP MFA status
+ */
+router.get('/mfa/status', authenticateToken, async (req, res) => {
+  try {
+    const r = await query(
+      `SELECT totp_enabled, totp_verified_at, COALESCE(jsonb_array_length(totp_recovery_codes), 0)::int AS recovery_codes_remaining
+       FROM users WHERE user_id = $1`,
+      [req.user.user_id]
+    );
+    const row = r.rows[0] || {};
+    return res.json({
+      success: true,
+      data: {
+        requiredForRole: isMfaRequiredRole(req.user),
+        enabled: Boolean(row.totp_enabled),
+        verifiedAt: row.totp_verified_at || null,
+        recoveryCodesRemaining: Number(row.recovery_codes_remaining || 0)
+      }
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+/**
+ * POST /mfa/reset/:userId - Administrator resets MFA for a user who lost their Authenticator device
+ */
+router.post('/mfa/reset/:userId', authenticateToken, requireRole('Administrator'), async (req, res) => {
+  try {
+    const targetId = Number.parseInt(req.params.userId, 10);
+    if (!Number.isInteger(targetId) || targetId <= 0) {
+      return res.status(400).json({ success: false, message: 'ID pengguna tidak valid.' });
+    }
+
+    const updated = await query(
+      `UPDATE users
+       SET totp_secret_encrypted = NULL,
+           totp_enabled = FALSE,
+           totp_verified_at = NULL,
+           totp_last_used_step = NULL,
+           totp_recovery_codes = '[]'::jsonb,
+           current_session_token = NULL
+       WHERE user_id = $1
+       RETURNING user_id, unique_id, full_name`,
+      [targetId]
+    );
+
+    if (updated.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Pengguna tidak ditemukan.' });
+    }
+
+    await query(
+      `UPDATE refresh_token_families SET is_revoked = TRUE, revocation_reason = 'ADMIN_MFA_RESET', updated_at = CURRENT_TIMESTAMP WHERE user_id = $1`,
+      [targetId]
+    );
+
+    await logActivity({
+      userId: req.user.user_id,
+      action: 'ADMIN_RESET_MFA',
+      details: `Administrator mereset konfigurasi TOTP MFA untuk ${updated.rows[0].unique_id} (${updated.rows[0].full_name}).`,
+      req
+    }).catch(() => {});
+
+    return res.json({
+      success: true,
+      message: `MFA untuk ${updated.rows[0].unique_id} telah direset. Pengguna akan diminta menautkan ulang Authenticator saat login berikutnya.`
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
   }
 });
 
@@ -208,28 +834,71 @@ router.get('/me', authenticateToken, (req, res) => {
 
 /**
  * POST /logout
+ * Works with either valid access token OR HttpOnly refresh cookie so logout always revokes server session.
  */
-router.post('/logout', authenticateToken, async (req, res) => {
+router.post('/logout', async (req, res) => {
   try {
     const reason = req.body?.reason;
     const detail = reason === 'idle_timeout'
       ? 'Sesi ditutup otomatis: Inaktivitas pengguna melebihi 15 menit'
       : 'Sesi pengguna diakhiri / logout manual';
 
-    if (req.user?.user_id) {
-      await query(`UPDATE users SET current_session_token = NULL WHERE user_id = $1`, [req.user.user_id]);
-      await logActivity({
-        req,
-        userId: req.user.user_id,
-        action: 'LOGOUT',
-        description: detail
-      });
+    let userId = null;
+
+    // 1. Try Bearer access token first
+    const authHeader = req.headers['authorization'];
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      try {
+        const decoded = jwt.verify(authHeader.slice(7).trim(), JWT_SECRET, { algorithms: ['HS256'], ignoreExpiration: true });
+        if (decoded?.user_id) userId = decoded.user_id;
+      } catch {
+        // ignore invalid token
+      }
     }
+
+    // 2. Also read & revoke refresh token family from HttpOnly cookie
+    const cookies = parseCookies(req);
+    const rawCookie = cookies[REFRESH_COOKIE_NAME];
+    if (rawCookie && rawCookie.includes('.')) {
+      const familyId = rawCookie.slice(0, rawCookie.indexOf('.'));
+      const famRes = await query(
+        `UPDATE refresh_token_families
+         SET is_revoked = TRUE, revocation_reason = 'USER_LOGOUT', updated_at = CURRENT_TIMESTAMP
+         WHERE family_id = $1
+         RETURNING user_id`,
+        [familyId]
+      ).catch(() => ({ rows: [] }));
+      if (!userId && famRes.rows[0]?.user_id) {
+        userId = famRes.rows[0].user_id;
+      }
+    }
+
+    if (userId) {
+      await Promise.all([
+        query(`UPDATE users SET current_session_token = NULL WHERE user_id = $1`, [userId]),
+        query(
+          `UPDATE refresh_token_families
+           SET is_revoked = TRUE, revocation_reason = 'USER_LOGOUT', updated_at = CURRENT_TIMESTAMP
+           WHERE user_id = $1 AND is_revoked = FALSE`,
+          [userId]
+        ),
+        logActivity({
+          req,
+          userId,
+          action: 'LOGOUT',
+          description: detail
+        }).catch(() => {})
+      ]);
+    }
+
+    clearRefreshCookie(res);
+
     return res.json({
       success: true,
       message: 'Logout berhasil.'
     });
   } catch (error) {
+    clearRefreshCookie(res);
     return res.json({ success: true, message: 'Logged out' });
   }
 });
@@ -270,7 +939,6 @@ router.post('/change-password', authenticateToken, async (req, res) => {
     if (user.password_hash) {
       isMatch = await bcrypt.compare(String(effectiveCurrentPassword), user.password_hash);
     }
-    // Password verification strictly via bcrypt hash (no hardcoded fallback)
 
     if (!isMatch) {
       return res.status(400).json({
@@ -313,7 +981,7 @@ router.get('/profile', authenticateToken, async (req, res) => {
   try {
     const result = await query(
       `SELECT u.user_id, u.unique_id, u.full_name, u.role_id, u.coordinator_id, u.status, u.penempatan,
-              u.created_at, u.updated_at, r.role_name, c.full_name AS coordinator_name
+              u.totp_enabled, u.totp_verified_at, u.created_at, u.updated_at, r.role_name, c.full_name AS coordinator_name
        FROM users u
        JOIN roles r ON u.role_id = r.role_id
        LEFT JOIN users c ON u.coordinator_id = c.user_id
@@ -346,7 +1014,7 @@ router.put('/profile', authenticateToken, async (req, res) => {
       : null;
 
     const result = await query(
-      `UPDATE users 
+      `UPDATE users
        SET full_name = COALESCE($1, full_name),
            penempatan = COALESCE($2, penempatan),
            updated_at = CURRENT_TIMESTAMP
@@ -370,21 +1038,51 @@ router.put('/profile', authenticateToken, async (req, res) => {
 
 /**
  * GET /session-stream
- * Server-Sent Events (SSE) stream for real-time instant logout on concurrent device login
+ * Server-Sent Events (SSE) stream for real-time instant logout on concurrent device login.
+ * Authenticates primarily via HttpOnly refresh cookie (no token exposed in URL query string).
  */
 router.get('/session-stream', async (req, res) => {
   try {
-    const token = req.query.token || req.headers.authorization?.replace('Bearer ', '');
-    if (!token) return res.status(401).end();
+    let userId = null;
+    const authHeader = req.headers.authorization;
+    const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
 
-    let decoded;
-    try {
-      decoded = jwt.verify(token, JWT_SECRET);
-    } catch (err) {
+    if (bearerToken) {
+      try {
+        const decoded = jwt.verify(bearerToken, JWT_SECRET, { algorithms: ['HS256'] });
+        if (!decoded.type || decoded.type === 'access') {
+          userId = decoded.user_id;
+        }
+      } catch {
+        // fall through to cookie check
+      }
+    }
+
+    if (!userId) {
+      const cookies = parseCookies(req);
+      const rawCookie = cookies[REFRESH_COOKIE_NAME];
+      if (rawCookie && rawCookie.includes('.')) {
+        const dotIdx = rawCookie.indexOf('.');
+        const familyId = rawCookie.slice(0, dotIdx);
+        const rawJti = rawCookie.slice(dotIdx + 1);
+        const jtiHash = hashOpaqueToken(rawJti);
+        const famRes = await query(
+          `SELECT user_id, current_jti, is_revoked, expires_at
+           FROM refresh_token_families
+           WHERE family_id = $1 LIMIT 1`,
+          [familyId]
+        );
+        const fam = famRes.rows[0];
+        if (fam && !fam.is_revoked && new Date(fam.expires_at).getTime() > Date.now() && fam.current_jti === jtiHash) {
+          userId = fam.user_id;
+        }
+      }
+    }
+
+    if (!userId) {
       return res.status(401).end();
     }
 
-    const userId = decoded.user_id;
     const clientFp = req.query.fp || req.headers['x-device-fingerprint'] || 'unknown';
     const streamId = crypto.randomUUID();
 
@@ -396,18 +1094,14 @@ router.get('/session-stream', async (req, res) => {
       res.flushHeaders();
     }
 
-    // Register active SSE stream
     addSessionStream(userId, streamId, {
       res,
       fingerprint: clientFp,
-      token,
-      ip: req.ip || '127.0.0.1'
+      ip: getClientIp(req)
     });
 
-    // Send connection established event
     res.write(`data: ${JSON.stringify({ type: 'CONNECTED', streamId, timestamp: new Date().toISOString() })}\n\n`);
 
-    // Keepalive ping every 20 seconds
     const keepAlive = setInterval(() => {
       try {
         res.write(': keepalive\n\n');
@@ -420,14 +1114,13 @@ router.get('/session-stream', async (req, res) => {
       clearInterval(keepAlive);
       removeSessionStream(userId, streamId);
     });
-  } catch (err) {
+  } catch {
     res.status(500).end();
   }
 });
 
 /**
  * GET /coordinator
- * Returns the logged-in user's coordinator if participant, or own info if coordinator
  */
 router.get(['/coordinator', '/api/coordinator'], authenticateToken, async (req, res) => {
   try {
@@ -450,7 +1143,6 @@ router.get(['/coordinator', '/api/coordinator'], authenticateToken, async (req, 
 
     const row = userRes.rows[0];
 
-    // If caller is coordinator or admin, return self
     if (row.role_id === 2 || row.role_id === 3) {
       return res.json({
         success: true,
@@ -463,7 +1155,6 @@ router.get(['/coordinator', '/api/coordinator'], authenticateToken, async (req, 
       });
     }
 
-    // Caller is participant: return coordinator details
     if (!row.coordinator_name) {
       return res.json({
         success: true,
@@ -489,14 +1180,12 @@ router.get(['/coordinator', '/api/coordinator'], authenticateToken, async (req, 
 
 /**
  * GET /session-check
- * Live heartbeat endpoint to verify session validity and detect concurrent logins immediately
  */
 router.get('/session-check', authenticateToken, async (req, res) => {
   try {
     const clientFp = req.headers['x-device-fingerprint'] || req.query.fp;
     const activeSession = getActiveSessionFingerprint(req.user.user_id);
 
-    // If session has been overtaken by a different device fingerprint
     if (activeSession && clientFp && activeSession.fingerprint !== clientFp) {
       return res.json({
         success: false,
@@ -519,12 +1208,11 @@ router.get('/session-check', authenticateToken, async (req, res) => {
 
 /**
  * POST /geo-heartbeat
- * Heartbeat from mobile/client updating location and evaluating impossible travel velocity
  */
 router.post('/geo-heartbeat', authenticateToken, async (req, res) => {
   try {
     const { latitude, longitude } = req.body;
-    const clientIp = req.ip || req.headers['x-forwarded-for'] || '127.0.0.1';
+    const clientIp = getClientIp(req);
     const result = await checkImpossibleTravel(req.user.user_id, latitude, longitude, clientIp);
     return res.json({ success: true, ...result, data: result });
   } catch (error) {

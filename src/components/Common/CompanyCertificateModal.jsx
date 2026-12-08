@@ -223,38 +223,7 @@ const CompanyCertificateModal = ({ isOpen, onClose, certificate, participant }) 
         <X className="w-5 h-5 stroke-[2.5]" />
       </button>
 
-      {/* Print Specific CSS */}
-      <style>{`
-        @page {
-          size: A4 landscape;
-          margin: 0;
-        }
-        @media print {
-          body * {
-            visibility: hidden;
-          }
-          #official-bpjstk-certificate, #official-bpjstk-certificate * {
-            visibility: visible;
-          }
-          #official-bpjstk-certificate {
-            position: fixed;
-            left: 0;
-            top: 0;
-            width: 100vw;
-            height: 100vh;
-            margin: 0;
-            padding: 10mm;
-            box-sizing: border-box;
-            background: white !important;
-            transform: none !important;
-            -webkit-print-color-adjust: exact;
-            print-color-adjust: exact;
-          }
-          .no-print {
-            display: none !important;
-          }
-        }
-      `}</style>
+      {/* Print styles are served via src/index.css for strict CSP compliance (no inline <style>) */}
 
       {/* Outer Modal Container (Certificate canvas strictly isolated in Print-Ready Light) */}
       <div 

@@ -1,18 +1,22 @@
 // server/utils/whatsappNotifier.js - WhatsApp Business Official Cloud API Notification Webhook
 import { query } from '../db.js';
 import crypto from 'crypto';
-
-const WHATSAPP_VERIFY_TOKEN = process.env.WHATSAPP_VERIFY_TOKEN || 'bpjstk_whatsapp_webhook_token_2026';
+import { WHATSAPP_VERIFY_TOKEN } from '../config/secrets.js';
 
 /**
- * Handles Webhook verification challenge from Meta / WhatsApp Cloud API
+ * Handles Webhook verification challenge from Meta / WhatsApp Cloud API (fail-closed)
  */
-export function verifyWhatsAppWebhookChallenge(query) {
-  const mode = query['hub.mode'];
-  const token = query['hub.verify_token'];
-  const challenge = query['hub.challenge'];
+export function verifyWhatsAppWebhookChallenge(queryParams) {
+  if (!WHATSAPP_VERIFY_TOKEN) {
+    return { verified: false };
+  }
+  const mode = queryParams['hub.mode'];
+  const token = String(queryParams['hub.verify_token'] || '');
+  const challenge = queryParams['hub.challenge'];
 
-  if (mode === 'subscribe' && token === WHATSAPP_VERIFY_TOKEN) {
+  const a = Buffer.from(token, 'utf8');
+  const b = Buffer.from(WHATSAPP_VERIFY_TOKEN, 'utf8');
+  if (mode === 'subscribe' && a.length === b.length && crypto.timingSafeEqual(a, b)) {
     return { verified: true, challenge };
   }
   return { verified: false };

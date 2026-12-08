@@ -1,5 +1,5 @@
 // server/utils/autoAbsenceManager.js - Automated Absence (Alfa) Enforcement Engine
-import pool, { query } from '../db.js';
+import pool, { query, applyRlsToClient } from '../db.js';
 import { getJakartaNow, shiftDateStr } from './jakartaTime.js';
 
 const AUTO_ABSENCE_LOCK_KEY = 84729201;
@@ -145,53 +145,53 @@ export async function runAutoAbsenceCheck(options = {}) {
       };
     }
 
-    // 5. Ensure unique constraint exists to guarantee zero duplicates under any race condition
-    await client.query(`
-      CREATE UNIQUE INDEX IF NOT EXISTS idx_attendance_user_date_uniq
-      ON attendance_records(user_id, attendance_date)
-    `);
-
-    // 6. Set-based atomic sweep across all eligible dates & active participants:
-    //    - Only marks participants registered on or before targetDate (in Asia/Jakarta)
-    //    - Skips if attendance_records already exists for (user_id, targetDate)
-    //    - Skips if leave_requests has Pending or Disetujui covering targetDate
-    const insertRes = await client.query(
-      `WITH target_dates AS (
-         SELECT UNNEST($1::date[]) AS d
-       ),
-       inserted AS (
-         INSERT INTO attendance_records (
-           user_id, attendance_date, check_in_time, status, notes,
-           location_address, ip_address, created_at
+    // 5 & 6. Set-based atomic sweep under transaction-local system RLS context
+    await client.query('BEGIN');
+    await applyRlsToClient(client, { role: 'System', isSystem: true });
+    let insertRes;
+    try {
+      insertRes = await client.query(
+        `WITH target_dates AS (
+           SELECT UNNEST($1::date[]) AS d
+         ),
+         inserted AS (
+           INSERT INTO attendance_records (
+             user_id, attendance_date, check_in_time, status, notes,
+             location_address, ip_address, created_at
+           )
+           SELECT
+             u.user_id,
+             td.d,
+             $2::time,
+             'Alfa',
+             'Tidak melakukan absensi hingga batas waktu jam kerja berakhir (Ditandai Alfa Otomatis oleh Sistem)',
+             'Sistem Otomatis BPJSTK',
+             '127.0.0.1',
+             CURRENT_TIMESTAMP
+           FROM target_dates td
+           JOIN users u ON u.role_id = 1 AND LOWER(u.status) = 'aktif'
+           WHERE (u.created_at AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Jakarta')::date <= td.d
+             AND NOT EXISTS (
+               SELECT 1 FROM attendance_records ar
+               WHERE ar.user_id = u.user_id AND ar.attendance_date = td.d
+             )
+             AND NOT EXISTS (
+               SELECT 1 FROM leave_requests lr
+               WHERE lr.user_id = u.user_id
+                 AND td.d BETWEEN lr.start_date AND lr.end_date
+                 AND lr.status IN ('Disetujui', 'Pending')
+             )
+           ON CONFLICT (user_id, attendance_date) DO NOTHING
+           RETURNING attendance_id, user_id, TO_CHAR(attendance_date, 'YYYY-MM-DD') AS att_date
          )
-         SELECT
-           u.user_id,
-           td.d,
-           $2::time,
-           'Alfa',
-           'Tidak melakukan absensi hingga batas waktu jam kerja berakhir (Ditandai Alfa Otomatis oleh Sistem)',
-           'Sistem Otomatis BPJSTK',
-           '127.0.0.1',
-           CURRENT_TIMESTAMP
-         FROM target_dates td
-         JOIN users u ON u.role_id = 1 AND LOWER(u.status) = 'aktif'
-         WHERE (u.created_at AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Jakarta')::date <= td.d
-           AND NOT EXISTS (
-             SELECT 1 FROM attendance_records ar
-             WHERE ar.user_id = u.user_id AND ar.attendance_date = td.d
-           )
-           AND NOT EXISTS (
-             SELECT 1 FROM leave_requests lr
-             WHERE lr.user_id = u.user_id
-               AND td.d BETWEEN lr.start_date AND lr.end_date
-               AND lr.status IN ('Disetujui', 'Pending')
-           )
-         ON CONFLICT (user_id, attendance_date) DO NOTHING
-         RETURNING attendance_id, user_id, TO_CHAR(attendance_date, 'YYYY-MM-DD') AS att_date
-       )
-       SELECT * FROM inserted`,
-      [eligibleDates, endTimeStr]
-    );
+         SELECT * FROM inserted`,
+        [eligibleDates, endTimeStr]
+      );
+      await client.query('COMMIT');
+    } catch (txErr) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw txErr;
+    }
 
     const markedRows = insertRes.rows || [];
     const markedCount = markedRows.length;

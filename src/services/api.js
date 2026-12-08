@@ -1,6 +1,12 @@
 import axios from 'axios';
 import { getDeviceFingerprint } from '../utils/deviceFingerprint.js';
 import { enqueueFailedTransaction } from '../utils/deadLetterQueue.js';
+import {
+  getAccessToken,
+  setAccessToken,
+  setMemoryUser,
+  clearMemoryAuth
+} from './tokenStore.js';
 
 // API Base URL - defaults to /api for relative same-origin on Vercel and local Vite proxy
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
@@ -11,14 +17,58 @@ const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  withCredentials: true, // Penting untuk CORS dan Sanctum
+  withCredentials: true, // Required for HttpOnly; Secure; SameSite=Strict refresh cookie
 });
+
+// Separate bare client for refresh calls (avoids interceptor recursion)
+const refreshClient = axios.create({
+  baseURL: API_BASE_URL,
+  timeout: 15000,
+  headers: { 'Content-Type': 'application/json' },
+  withCredentials: true,
+});
+
+let refreshInFlight = null;
+
+export function executeSilentRefresh() {
+  if (refreshInFlight) return refreshInFlight;
+
+  refreshInFlight = refreshClient
+    .post('/auth/refresh', {}, {
+      headers: {
+        'x-device-fingerprint': getDeviceFingerprint()
+      }
+    })
+    .then((res) => {
+      if (res.data?.success && res.data?.data?.token) {
+        const { token, user } = res.data.data;
+        setAccessToken(token);
+        if (user) setMemoryUser(user);
+        return { success: true, token, user };
+      }
+      return { success: false };
+    })
+    .catch((err) => ({
+      success: false,
+      code: err.response?.data?.code || 'REFRESH_FAILED'
+    }))
+    .finally(() => {
+      refreshInFlight = null;
+    });
+
+  return refreshInFlight;
+}
 
 // Add request interceptor
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('token');
-    const isAuthRoute = config.url?.includes('/login') || config.url?.includes('/logout');
+    const token = getAccessToken();
+    const url = config.url || '';
+    const isAuthRoute =
+      url.includes('/login') ||
+      url.includes('/logout') ||
+      url.includes('/auth/refresh') ||
+      url.includes('/auth/mfa/verify');
 
     // Attach Device Fingerprint Header (Feature 5)
     config.headers['x-device-fingerprint'] = getDeviceFingerprint();
@@ -28,16 +78,13 @@ api.interceptors.request.use(
       config.headers['X-Correlation-ID'] = `c-${Math.random().toString(36).substring(2, 9)}-${Date.now().toString(36)}`;
     }
 
-    // Cek batas inaktivitas 15 menit sebelum request dikirim
+    // Check 15-minute inactivity timeout before dispatching protected API calls
     if (token && !isAuthRoute) {
       const storedLastActive = parseInt(localStorage.getItem('last_active_time') || '0', 10);
       const configuredMinutes = parseInt(localStorage.getItem('sys_inactivity_minutes') || '15', 10);
       const INACTIVITY_TIMEOUT_MS = (configuredMinutes > 0 ? configuredMinutes : 15) * 60 * 1000;
       if (storedLastActive && Date.now() - storedLastActive > INACTIVITY_TIMEOUT_MS) {
-        console.warn(`API call blocked: Inactivity timeout > ${configuredMinutes} minutes`);
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-        localStorage.removeItem('last_active_time');
+        clearMemoryAuth();
         window.location.href = '/login?reason=idle_timeout';
         return Promise.reject(new Error(`Sesi berakhir karena tidak ada interaksi selama ${configuredMinutes} menit.`));
       }
@@ -46,23 +93,20 @@ api.interceptors.request.use(
 
     return config;
   },
-  (error) => {
-    console.error('Request interceptor error:', error);
-    return Promise.reject(error);
-  }
+  (error) => Promise.reject(error)
 );
 
-// Add response interceptor
+// Add response interceptor with automatic silent refresh on 15m access token expiry
 api.interceptors.response.use(
-  (response) => {
-    return response;
-  },
-  (error) => {
-    // Suppress console error noise for background session checks or 401 unauth checks
-    const isBackgroundCheck = error.config?.url?.includes('session-check') || error.config?.url?.includes('session-stream');
+  (response) => response,
+  async (error) => {
+    const originalConfig = error.config || {};
+    const url = originalConfig.url || '';
+    const isBackgroundCheck = url.includes('session-check') || url.includes('session-stream');
+
     if (!isBackgroundCheck && import.meta.env.DEV) {
       console.error('API Response Error:', {
-        url: error.config?.url,
+        url,
         status: error.response?.status,
         data: error.response?.data,
         message: error.message
@@ -70,17 +114,39 @@ api.interceptors.response.use(
     }
 
     if (error.response?.status === 401) {
-      const isLoginRequest = error.config?.url?.includes('/login');
-      if (!isLoginRequest) {
-        console.log('Unauthorized on protected route, redirecting to login...');
-        const errorCode = error.response?.data?.code;
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-        localStorage.removeItem('last_active_time');
-        if (errorCode === 'CONCURRENT_LOGIN_DETECTED' || errorCode === 'SESSION_HIJACK_DETECTED') {
-          window.location.href = '/login?reason=concurrent_session';
-        } else {
-          window.location.href = '/login?reason=session_expired';
+      const errorCode = error.response?.data?.code;
+      const isAuthEndpoint =
+        url.includes('/login') ||
+        url.includes('/logout') ||
+        url.includes('/auth/refresh') ||
+        url.includes('/auth/mfa/verify');
+      const isHardRevocation =
+        errorCode === 'CONCURRENT_LOGIN_DETECTED' ||
+        errorCode === 'SESSION_HIJACK_DETECTED' ||
+        errorCode === 'SESSION_REVOKED' ||
+        errorCode === 'TOKEN_REUSE_THEFT_DETECTED';
+
+      // Attempt transparent token refresh once if access token expired (15m TTL)
+      if (!isAuthEndpoint && !isHardRevocation && !originalConfig._retriedRefresh) {
+        originalConfig._retriedRefresh = true;
+        const refreshRes = await executeSilentRefresh();
+        if (refreshRes.success && refreshRes.token) {
+          originalConfig.headers = {
+            ...(originalConfig.headers || {}),
+            Authorization: `Bearer ${refreshRes.token}`
+          };
+          return api(originalConfig);
+        }
+      }
+
+      if (!isAuthEndpoint) {
+        clearMemoryAuth();
+        const reason =
+          errorCode === 'CONCURRENT_LOGIN_DETECTED' || errorCode === 'SESSION_HIJACK_DETECTED'
+            ? 'concurrent_session'
+            : 'session_expired';
+        if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+          window.location.href = `/login?reason=${reason}`;
         }
       }
     }
@@ -88,24 +154,19 @@ api.interceptors.response.use(
     if (error.response?.data?.code === 'MAINTENANCE_MODE_ACTIVE') {
       window.dispatchEvent(new CustomEvent('maintenance-mode', { detail: error.response?.data }));
     }
-    
-    if (error.response?.status === 403) {
-      console.log('Access forbidden');
-    }
 
     // Auto-enqueue critical failed mutations to Dead Letter Queue (DLQ)
     const isNetworkOrDegraded = !error.response || error.response.status === 503 || error.code === 'ECONNABORTED';
-    const isCriticalAction = error.config?.method?.toLowerCase() === 'post' || error.config?.method?.toLowerCase() === 'put';
-    const isRequestedFromDlq = error.config?.headers?.['X-Requested-From-DLQ'];
+    const isCriticalAction = originalConfig.method?.toLowerCase() === 'post' || originalConfig.method?.toLowerCase() === 'put';
+    const isRequestedFromDlq = originalConfig.headers?.['X-Requested-From-DLQ'];
 
-    if (isNetworkOrDegraded && isCriticalAction && !isRequestedFromDlq && error.config?.url) {
-      const url = error.config.url;
+    if (isNetworkOrDegraded && isCriticalAction && !isRequestedFromDlq && url) {
       if (url.includes('attendance') || url.includes('scores') || url.includes('progress')) {
-        let payload = error.config.data;
+        let payload = originalConfig.data;
         try {
           if (typeof payload === 'string') payload = JSON.parse(payload);
         } catch {}
-        enqueueFailedTransaction('MUTATION_' + url.split('/').pop().toUpperCase(), url, error.config.method, payload, error.message);
+        enqueueFailedTransaction('MUTATION_' + url.split('/').pop().toUpperCase(), url, originalConfig.method, payload, error.message);
       }
     }
 
@@ -132,7 +193,6 @@ export const clearApiCache = () => {
 
 api.clearCache = clearApiCache;
 
-// Wrap api.request to provide automatic request deduplication and caching
 const originalRequest = api.request.bind(api);
 
 api.request = async function (config) {
@@ -141,8 +201,6 @@ api.request = async function (config) {
   }
   const method = (config.method || 'get').toLowerCase();
 
-  // Any mutation (POST, PUT, DELETE, PATCH) invalidates the GET cache to guarantee freshness
-  // (skip wiping cache for passive read-receipt/dismissal endpoints)
   if (method !== 'get') {
     const isPassiveAck = config.url?.includes('/dismiss') || config.url?.includes('/mark-read');
     if (!isPassiveAck) {
@@ -151,27 +209,23 @@ api.request = async function (config) {
     return originalRequest(config);
   }
 
-  // Bypass cache if explicitly requested or for session validation
   if (config.skipCache || config.url?.includes('session-check')) {
     return originalRequest(config);
   }
 
   const cacheKey = generateCacheKey(config);
   const now = Date.now();
-  const ttl = config.cacheTTL || 30000; // 30 detik default TTL untuk navigasi instan antar halaman
+  const ttl = config.cacheTTL || 30000;
 
-  // 1. Check in-memory fresh cache
   const cached = requestCache.get(cacheKey);
   if (cached && now - cached.timestamp < ttl) {
     return Promise.resolve({ ...cached.response, fromCache: true });
   }
 
-  // 2. In-flight request deduplication: jika request yang sama sedang berjalan, gabungkan promise
   if (inFlightRequests.has(cacheKey)) {
     return inFlightRequests.get(cacheKey);
   }
 
-  // 3. Eksekusi request jaringan dan simpan promise untuk deduplikasi
   const requestPromise = originalRequest(config)
     .then((response) => {
       if (response && response.status === 200) {

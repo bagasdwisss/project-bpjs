@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { query, pool } from '../db.js';
+import { query, pool, applyRlsToClient } from '../db.js';
 import { authenticateToken, requireRole } from '../middleware/auth.js';
 import { logActivity } from '../utils/logger.js';
 
@@ -195,6 +195,7 @@ router.post('/:id/start-fresh', authenticateToken, requireRole('Administrator'),
     const { reset_coordinators = false } = req.body;
 
     await client.query('BEGIN');
+    await applyRlsToClient(client, { userId: req.user.user_id, role: 'Administrator', isAdmin: true });
 
     // 1. Mark other batches as Selesai
     await client.query(`UPDATE batches SET status = 'Selesai' WHERE batch_id != $1`, [batchId]);

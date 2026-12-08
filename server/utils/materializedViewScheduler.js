@@ -12,15 +12,18 @@ export async function refreshMaterializedView(concurrently = true) {
   const start = Date.now();
   try {
     try {
-      if (concurrently) {
-        await query('REFRESH MATERIALIZED VIEW CONCURRENTLY mv_batch_performance_summary');
-      } else {
+      await query('SELECT public.refresh_mv_batch_performance_summary()');
+    } catch (fnErr) {
+      try {
+        if (concurrently) {
+          await query('REFRESH MATERIALIZED VIEW CONCURRENTLY mv_batch_performance_summary');
+        } else {
+          await query('REFRESH MATERIALIZED VIEW mv_batch_performance_summary');
+        }
+      } catch (conErr) {
+        console.warn('Concurrent refresh failed, falling back to standard refresh:', conErr.message);
         await query('REFRESH MATERIALIZED VIEW mv_batch_performance_summary');
       }
-    } catch (conErr) {
-      // If concurrent fails (e.g. view not populated yet or unique index building), fallback to standard refresh
-      console.warn('Concurrent refresh failed, falling back to standard refresh:', conErr.message);
-      await query('REFRESH MATERIALIZED VIEW mv_batch_performance_summary');
     }
 
     lastDurationMs = Date.now() - start;

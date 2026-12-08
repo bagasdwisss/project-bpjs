@@ -472,3 +472,31 @@ body.modal-open [data-app-scroll-container] {
     inset: -8px;
   }
 }
+
+/* Official Certificate Print Isolation (external stylesheet for strict CSP without 'unsafe-inline') */
+@media print {
+  body:has(#official-bpjstk-certificate) * {
+    visibility: hidden;
+  }
+  #official-bpjstk-certificate,
+  #official-bpjstk-certificate * {
+    visibility: visible;
+  }
+  #official-bpjstk-certificate {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100vw;
+    height: 100vh;
+    margin: 0;
+    padding: 10mm;
+    box-sizing: border-box;
+    background: white !important;
+    transform: none !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

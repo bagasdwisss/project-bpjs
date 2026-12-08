@@ -1,24 +1,16 @@
-// api/middleware/auth.js
+// server/middleware/auth.js - Strict JWT Verification, Access-Type Guard & AsyncLocalStorage RLS Scoping
 import jwt from 'jsonwebtoken';
-import crypto from 'crypto';
-import { query } from '../db.js';
-
-// In-memory/deterministic fallback secret only for local development if JWT_SECRET is not set
-const fallbackInput = process.env.DATABASE_URL || process.env.VERCEL_PROJECT_ID || 'bpjstk-local-dev-secret-fallback-key';
-const derivedFallbackSecret = crypto.createHmac('sha256', 'bpjstk-jwt-fallback-2026').update(fallbackInput).digest('hex');
-if (!process.env.JWT_SECRET) {
-  console.warn('⚠️ [Auth] JWT_SECRET is not set in environment; using derived deterministic secret. Set JWT_SECRET in production!');
-}
-const JWT_SECRET = process.env.JWT_SECRET || derivedFallbackSecret;
+import { query, runWithRlsContext } from '../db.js';
+import { JWT_SECRET } from '../config/secrets.js';
 
 /**
- * Middleware to verify JWT token
+ * Middleware to verify short-lived JWT Access Token and bind PostgreSQL RLS context for the request
  */
 export const authenticateToken = async (req, res, next) => {
   try {
     const authHeader = req.headers['authorization'];
-    const token = authHeader && authHeader.startsWith('Bearer ') 
-      ? authHeader.slice(7) 
+    const token = authHeader && authHeader.startsWith('Bearer ')
+      ? authHeader.slice(7).trim()
       : null;
 
     if (!token) {
@@ -28,11 +20,21 @@ export const authenticateToken = async (req, res, next) => {
       });
     }
 
-    const decoded = jwt.verify(token, JWT_SECRET);
+    const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
+
+    // Prevent MFA challenge or refresh tokens from being accepted as access tokens
+    if (decoded.type && decoded.type !== 'access') {
+      return res.status(401).json({
+        success: false,
+        code: 'INVALID_TOKEN_TYPE',
+        message: 'Token tidak valid untuk akses API.'
+      });
+    }
 
     // Fetch user from database to ensure user is active and exists
     const userRes = await query(
-      `SELECT u.user_id, u.unique_id, u.full_name, u.email, u.role_id, u.coordinator_id, u.status, u.penempatan, u.current_session_token, r.role_name
+      `SELECT u.user_id, u.unique_id, u.full_name, u.email, u.role_id, u.coordinator_id,
+              u.status, u.penempatan, u.current_session_token, u.totp_enabled, r.role_name
        FROM users u
        JOIN roles r ON u.role_id = r.role_id
        WHERE u.user_id = $1`,
@@ -68,12 +70,29 @@ export const authenticateToken = async (req, res, next) => {
 
     req.user = {
       ...user,
-      role: user.role_name
+      role: user.role_name,
+      mfa_verified: Boolean(decoded.mfa_verified)
     };
 
-    next();
+    // Bind strict PostgreSQL Row-Level Security (RLS) context for the entire downstream request chain
+    const isAdmin = user.role_id === 3 || user.role_name === 'Administrator';
+    return runWithRlsContext(
+      {
+        userId: user.user_id,
+        role: user.role_name,
+        isAdmin,
+        isSystem: false
+      },
+      () => next()
+    );
   } catch (err) {
-    console.error('JWT Authentication error:', err.message);
+    if (err.name === 'TokenExpiredError') {
+      return res.status(401).json({
+        success: false,
+        code: 'TOKEN_EXPIRED',
+        message: 'Access token telah kedaluwarsa. Memperbarui sesi...'
+      });
+    }
     return res.status(401).json({
       success: false,
       message: 'Token tidak valid atau telah kedaluwarsa.'
@@ -93,14 +112,13 @@ export const requireRole = (...allowedRoles) => {
 
     const userRole = req.user.role || req.user.role_name;
 
-    // Check by role name or role_id (1: Peserta, 2: Koordinator, 3: Administrator)
     const roleMap = {
       1: 'Peserta',
       2: 'Koordinator',
       3: 'Administrator'
     };
 
-    const hasPermission = allowedRoles.some(role => 
+    const hasPermission = allowedRoles.some((role) =>
       role.toLowerCase() === (userRole || '').toLowerCase() ||
       role.toLowerCase() === (roleMap[req.user.role_id] || '').toLowerCase()
     );

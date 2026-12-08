@@ -1,8 +1,7 @@
 // server/utils/pqcCrypto.js - Post-Quantum Cryptography (PQC) Hybrid Signing Engine (NIST FIPS 204 Dilithium / ML-DSA Ready)
 import crypto from 'crypto';
 import { canonicalizeCertData } from './cryptoSign.js';
-
-const PQC_MASTER_SEED = process.env.PQC_MASTER_SEED || 'bpjstk-post-quantum-lattice-dilithium3-master-seed-2026';
+import { PQC_MASTER_SEED } from '../config/secrets.js';
 
 /**
  * Computes deterministic polynomial lattice vector hash representing ML-DSA-65 (Dilithium3)

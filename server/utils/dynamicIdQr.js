@@ -1,8 +1,8 @@
 // server/utils/dynamicIdQr.js - Dynamic Rotating QR Code for Intern Digital ID Card
 import crypto from 'crypto';
 import { query } from '../db.js';
+import { ID_CARD_SECRET_KEY as ID_CARD_SECRET } from '../config/secrets.js';
 
-const ID_CARD_SECRET = process.env.ID_CARD_SECRET_KEY || 'bpjstk-dynamic-id-card-rotating-qr-secret-2026';
 const TIME_STEP_SECONDS = 60;
 
 /**

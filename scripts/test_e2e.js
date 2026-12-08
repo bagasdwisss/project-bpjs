@@ -3,6 +3,8 @@ import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
+import { spawnSync } from 'child_process';
+import jwt from 'jsonwebtoken';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -10,7 +12,9 @@ dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 const TEST_PORT = 5000;
 import app from '../server/app.js';
-import { query } from '../server/db.js';
+import { query, pool, runWithSystemRls } from '../server/db.js';
+import { JWT_SECRET } from '../server/config/secrets.js';
+import { generateTotpCode, decryptTotpSecret } from '../server/utils/totpManager.js';
 import { unbanIp } from '../server/middleware/honeytokenMiddleware.js';
 import { rebuildAuditChain } from '../server/utils/merkleAudit.js';
 
@@ -219,9 +223,73 @@ async function runEndToEndTests() {
   let adminToken = '';
   let koorToken = '';
   let pesertaToken = '';
+  let pesertaCookie = '';
   let pesertaUserId = null;
   let generatedTicket = '';
   let whistleblowingReportId = null;
+
+  // Snapshot original MFA states for ADM001 & KO001 so E2E leaves accounts clean if not previously enrolled
+  const mfaSnapshotsRes = await query(
+    `SELECT user_id, unique_id, totp_enabled, totp_secret_encrypted, totp_verified_at, totp_last_used_step, totp_recovery_codes
+     FROM users WHERE UPPER(unique_id) IN ('ADM001', 'KO001')`
+  );
+  const preTestMfaSnapshots = mfaSnapshotsRes.rows;
+
+  // Clear any residual lockout for E2E test accounts before starting
+  await query(`DELETE FROM login_lockouts WHERE lock_key IN ('acct:ADM001', 'acct:KO001', 'acct:PES001', 'mfa:ADM001', 'mfa:KO001', 'acct:E2E_LOCKOUT_TARGET')`).catch(() => {});
+
+  // Helper to extract Set-Cookie header value cleanly
+  const extractRefreshCookie = (headers) => {
+    const raw = typeof headers.getSetCookie === 'function'
+      ? headers.getSetCookie().join('; ')
+      : (headers.get('set-cookie') || '');
+    const match = raw.match(/bpjstk_rt=([^;]+)/);
+    return { raw, pair: match ? `bpjstk_rt=${match[1]}` : '' };
+  };
+
+  // Helper to complete 2-step TOTP MFA login for Admin / Koordinator
+  const loginWithMfa = async (uniqueId, password) => {
+    const step1 = await api('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ unique_id: uniqueId, password })
+    });
+    const mfaRequired = Boolean(step1.data?.mfaRequired && step1.data?.data?.mfaToken && !step1.data?.data?.token);
+    if (!mfaRequired) {
+      return { ok: false, mfaRequired: false, step1, step2: null, token: '', cookieInfo: { raw: '', pair: '' }, wrongOtpRejected: false };
+    }
+
+    const mfaToken = step1.data.data.mfaToken;
+    // Verify wrong TOTP code is rejected
+    const wrongOtpRes = await api('/api/auth/mfa/verify', {
+      method: 'POST',
+      body: JSON.stringify({ mfaToken, code: '000000' })
+    });
+
+    // Resolve TOTP secret (either returned during first-time setup or decrypted from DB for enrolled test account)
+    let secret = step1.data.data.manualKey || null;
+    if (!secret) {
+      const sRes = await query(`SELECT totp_secret_encrypted FROM users WHERE LOWER(unique_id) = LOWER($1)`, [uniqueId]);
+      secret = decryptTotpSecret(sRes.rows[0]?.totp_secret_encrypted);
+    }
+
+    const validCode = generateTotpCode(secret);
+    const step2 = await api('/api/auth/mfa/verify', {
+      method: 'POST',
+      body: JSON.stringify({ mfaToken, code: validCode })
+    });
+    const cookieInfo = extractRefreshCookie(step2.headers);
+    return {
+      ok: step2.status === 200 && Boolean(step2.data?.data?.token),
+      mfaRequired: true,
+      wrongOtpRejected: wrongOtpRes.status === 401,
+      step1,
+      step2,
+      token: step2.data?.data?.token || '',
+      user: step2.data?.data?.user || null,
+      cookieInfo,
+      duration: step1.duration + step2.duration
+    };
+  };
 
   // -------------------------------------------------------------
   // TAHAP 1: INFRASTRUKTUR & HEALTHCHECK
@@ -268,30 +336,24 @@ async function runEndToEndTests() {
     failLoginRes.duration
   );
 
-  // Admin Login
-  const adminLoginRes = await api('/api/auth/login', {
-    method: 'POST',
-    body: JSON.stringify({ unique_id: 'ADM001', password: 'password123' })
-  });
-  adminToken = adminLoginRes.data?.data?.token || '';
+  // Admin Login (Step 1 password -> Mandatory TOTP MFA -> Step 2 verify -> 15m JWT + HttpOnly Cookie)
+  const adminMfaRes = await loginWithMfa('ADM001', 'password123');
+  adminToken = adminMfaRes.token;
   recordTest(
-    '2.2 Login Administrator (ADM001)',
-    adminLoginRes.status === 200 && Boolean(adminToken),
-    `Nama: ${adminLoginRes.data?.data?.user?.full_name}, Role: ${adminLoginRes.data?.data?.user?.role}`,
-    adminLoginRes.duration
+    '2.2 Login Administrator (ADM001) + Wajib TOTP MFA',
+    adminMfaRes.ok && adminMfaRes.mfaRequired && adminMfaRes.wrongOtpRejected,
+    `Nama: ${adminMfaRes.user?.full_name}, MFA Required: ${adminMfaRes.mfaRequired}, Wrong OTP Rejected: ${adminMfaRes.wrongOtpRejected}`,
+    adminMfaRes.duration
   );
 
-  // Koordinator Login
-  const koorLoginRes = await api('/api/auth/login', {
-    method: 'POST',
-    body: JSON.stringify({ unique_id: 'KO001', password: 'password123' })
-  });
-  koorToken = koorLoginRes.data?.data?.token || '';
+  // Koordinator Login (Step 1 password -> Mandatory TOTP MFA -> Step 2 verify)
+  const koorMfaRes = await loginWithMfa('KO001', 'password123');
+  koorToken = koorMfaRes.token;
   recordTest(
-    '2.3 Login Koordinator Lapangan (KO001)',
-    koorLoginRes.status === 200 && Boolean(koorToken),
-    `Nama: ${koorLoginRes.data?.data?.user?.full_name}, Role: ${koorLoginRes.data?.data?.user?.role}`,
-    koorLoginRes.duration
+    '2.3 Login Koordinator Lapangan (KO001) + Wajib TOTP MFA',
+    koorMfaRes.ok && koorMfaRes.mfaRequired && koorMfaRes.wrongOtpRejected,
+    `Nama: ${koorMfaRes.user?.full_name}, MFA Required: ${koorMfaRes.mfaRequired}, Wrong OTP Rejected: ${koorMfaRes.wrongOtpRejected}`,
+    koorMfaRes.duration
   );
 
   // Peserta Login
@@ -300,10 +362,11 @@ async function runEndToEndTests() {
     body: JSON.stringify({ unique_id: 'PES001', password: 'password123' })
   });
   pesertaToken = pesertaLoginRes.data?.data?.token || '';
+  pesertaCookie = extractRefreshCookie(pesertaLoginRes.headers).pair;
   pesertaUserId = pesertaLoginRes.data?.data?.user?.user_id || 4;
   recordTest(
     '2.4 Login Peserta Magang (PES001)',
-    pesertaLoginRes.status === 200 && Boolean(pesertaToken),
+    pesertaLoginRes.status === 200 && Boolean(pesertaToken) && Boolean(pesertaCookie),
     `Nama: ${pesertaLoginRes.data?.data?.user?.full_name}, Role: ${pesertaLoginRes.data?.data?.user?.role}`,
     pesertaLoginRes.duration
   );
@@ -1299,8 +1362,12 @@ async function runEndToEndTests() {
     emailBimiRes.duration
   );
 
-  // 9.8 WhatsApp Business Official Cloud API Notification Webhook
-  const waChallengeRes = await api('/api/notifications/whatsapp/webhook?hub.mode=subscribe&hub.verify_token=bpjstk_whatsapp_webhook_token_2026&hub.challenge=CHALLENGE_META_VALID_12345');
+  // 9.8 WhatsApp Business Official Cloud API Notification Webhook (Fail-Closed without Hardcoded Fallback)
+  const waLegacyFallbackRes = await api('/api/notifications/whatsapp/webhook?hub.mode=subscribe&hub.verify_token=bpjstk_whatsapp_webhook_token_2026&hub.challenge=CHALLENGE_META_VALID_12345');
+  const waConfiguredToken = process.env.WHATSAPP_VERIFY_TOKEN;
+  const waChallengeOk = waConfiguredToken
+    ? (await api(`/api/notifications/whatsapp/webhook?hub.mode=subscribe&hub.verify_token=${encodeURIComponent(waConfiguredToken)}&hub.challenge=CHALLENGE_META_VALID_12345`)).status === 200
+    : waLegacyFallbackRes.status === 403; // Fail-closed: old hardcoded fallback MUST be rejected!
   const waDispatchRes = await api('/api/admin/whatsapp/dispatch-test', {
     method: 'POST',
     headers: { Authorization: `Bearer ${adminToken}` },
@@ -1311,9 +1378,9 @@ async function runEndToEndTests() {
   });
   recordTest(
     '9.8 WhatsApp Business Cloud API Notification Webhook (/api/notifications/whatsapp/*)',
-    waChallengeRes.status === 200 && waDispatchRes.status === 200 && waDispatchRes.data?.status === 'DELIVERED',
-    `Webhook Hub Challenge Verified | Dispatched WAMID: ${waDispatchRes.data?.wamid?.substring(0, 18)}...`,
-    waChallengeRes.duration + waDispatchRes.duration
+    waChallengeOk && waDispatchRes.status === 200 && waDispatchRes.data?.status === 'DELIVERED',
+    `Webhook Fail-Closed Check: ${waConfiguredToken ? 'Env Verified' : 'Legacy Fallback Blocked (403)'} | Dispatched WAMID: ${waDispatchRes.data?.wamid?.substring(0, 18)}...`,
+    waLegacyFallbackRes.duration + waDispatchRes.duration
   );
 
   // 9.9 Automated Duplicate Identity Resolution Workflow
@@ -1502,11 +1569,13 @@ async function runEndToEndTests() {
   );
 
   // 10.4 Multi-Day Leave Backfill Overriding Auto-Alfa
-  await query(
-    `INSERT INTO attendance_records (user_id, attendance_date, check_in_time, status, notes)
-     VALUES ($1, '2099-01-10', '17:00:00', 'Alfa', 'E2E_TEST_ALFA')
-     ON CONFLICT (user_id, attendance_date) DO UPDATE SET status = 'Alfa'`,
-    [pesertaUserId]
+  await runWithSystemRls(() =>
+    query(
+      `INSERT INTO attendance_records (user_id, attendance_date, check_in_time, status, notes)
+       VALUES ($1, '2099-01-10', '17:00:00', 'Alfa', 'E2E_TEST_ALFA')
+       ON CONFLICT (user_id, attendance_date) DO UPDATE SET status = 'Alfa'`,
+      [pesertaUserId]
+    )
   );
   const leaveCreateRes = await api('/api/leaves', {
     method: 'POST',
@@ -1526,9 +1595,11 @@ async function runEndToEndTests() {
       headers: { Authorization: `Bearer ${koorToken}` },
       body: JSON.stringify({ status: 'Disetujui', coordinator_notes: 'E2E approved' })
     });
-    const ovCheck = await query(
-      `SELECT attendance_date::text AS d, status FROM attendance_records WHERE user_id = $1 AND attendance_date BETWEEN '2099-01-10' AND '2099-01-11' ORDER BY attendance_date`,
-      [pesertaUserId]
+    const ovCheck = await runWithSystemRls(() =>
+      query(
+        `SELECT attendance_date::text AS d, status FROM attendance_records WHERE user_id = $1 AND attendance_date BETWEEN '2099-01-10' AND '2099-01-11' ORDER BY attendance_date`,
+        [pesertaUserId]
+      )
     );
     leaveOverrideOk = approveLeaveRes.status === 200 && ovCheck.rows.length === 2 && ovCheck.rows.every(r => r.status === 'Sakit');
   }
@@ -1661,12 +1732,14 @@ async function runEndToEndTests() {
   let auditBpuLogged = false;
   let auditScoreLogged = false;
   try {
-    const attIns = await query(
-      `INSERT INTO attendance_records (user_id, attendance_date, check_in_time, status, notes)
-       VALUES ($1, '2099-01-12', '08:05:00', 'Alfa', 'E2E Initial Auto-Alfa')
-       ON CONFLICT (user_id, attendance_date) DO UPDATE SET status = 'Alfa', notes = 'E2E Initial Auto-Alfa'
-       RETURNING attendance_id`,
-      [pesertaUserId]
+    const attIns = await runWithSystemRls(() =>
+      query(
+        `INSERT INTO attendance_records (user_id, attendance_date, check_in_time, status, notes)
+         VALUES ($1, '2099-01-12', '08:05:00', 'Alfa', 'E2E Initial Auto-Alfa')
+         ON CONFLICT (user_id, attendance_date) DO UPDATE SET status = 'Alfa', notes = 'E2E Initial Auto-Alfa'
+         RETURNING attendance_id`,
+        [pesertaUserId]
+      )
     );
     tempAuditAttId = attIns.rows[0]?.attendance_id;
     const verifyAttRes = await api(`/api/attendance/coordinator/verify/${tempAuditAttId}`, {
@@ -1738,8 +1811,10 @@ async function runEndToEndTests() {
     auditBpuLogged = verifyBpuRes.status === 200 && Boolean(bpuLog) && Boolean(bpuLog?.full_name);
     auditScoreLogged = editScoreRes.status === 200 && Boolean(scoreLog) && Boolean(scoreLog?.full_name);
   } finally {
-    if (tempAuditAttId) await query(`DELETE FROM attendance_records WHERE attendance_id = $1`, [tempAuditAttId]).catch(() => {});
-    if (tempAuditBpuId) await query(`DELETE FROM peserta WHERE peserta_id = $1`, [tempAuditBpuId]).catch(() => {});
+    await runWithSystemRls(async () => {
+      if (tempAuditAttId) await query(`DELETE FROM attendance_records WHERE attendance_id = $1`, [tempAuditAttId]).catch(() => {});
+      if (tempAuditBpuId) await query(`DELETE FROM peserta WHERE peserta_id = $1`, [tempAuditBpuId]).catch(() => {});
+    });
     if (prevProgressSnapshot) {
       await query(
         `UPDATE progress SET hasil_akuisisi_bpu = $1, nilai = $2, grade = $3, updated_at = CURRENT_TIMESTAMP WHERE user_id = $4`,
@@ -1788,38 +1863,219 @@ async function runEndToEndTests() {
   );
 
   // -------------------------------------------------------------
+  // TAHAP 11: VERIFIKASI HARDENING KEAMANAN (A1, A2, A4, A5, A6 + C1)
+  // -------------------------------------------------------------
+  console.log(`\n${colors.cyan}--- [TAHAP 11] Verifikasi Hardening A1, A2, A4, A5, A6 + C1 ---${colors.reset}`);
+
+  // 11.1 (A1) Strict CSP & HSTS on vercel.json /(.*) and API headers (zero unsafe-inline / unsafe-eval)
+  const vercelCfg = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../vercel.json'), 'utf8'));
+  const globalHeaderRule = (vercelCfg.headers || []).find((h) => h.source === '/(.*)');
+  const vercelCsp = globalHeaderRule?.headers?.find((h) => h.key === 'Content-Security-Policy')?.value || '';
+  const vercelHsts = globalHeaderRule?.headers?.find((h) => h.key === 'Strict-Transport-Security')?.value || '';
+  const apiCsp = healthRes.headers.get('content-security-policy') || '';
+  const apiHsts = healthRes.headers.get('strict-transport-security') || '';
+  const a1Pass =
+    Boolean(vercelCsp) &&
+    Boolean(vercelHsts) &&
+    !vercelCsp.includes('unsafe-inline') &&
+    !vercelCsp.includes('unsafe-eval') &&
+    !apiCsp.includes('unsafe-inline') &&
+    !apiCsp.includes('unsafe-eval') &&
+    Boolean(apiHsts);
+  recordTest(
+    '11.1 (A1) Strict Security Headers (CSP tanpa unsafe-inline/unsafe-eval + HSTS)',
+    a1Pass,
+    `vercel.json /(.*) CSP & HSTS aktif, zero unsafe-inline/unsafe-eval`
+  );
+
+  // 11.2 (A2) Real PostgreSQL RLS via app_runtime (non-owner, NOBYPASSRLS, FORCE RLS, 0 cross-user rows)
+  let a2Pass = false;
+  let a2Detail = '';
+  {
+    const roleRes = await query(`SELECT current_user, rolbypassrls, rolsuper FROM pg_roles WHERE rolname = current_user`);
+    const curRole = roleRes.rows[0];
+    const rlsTblRes = await query(
+      `SELECT relname, relrowsecurity, relforcerowsecurity FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+       WHERE n.nspname='public' AND relname IN ('attendance_records','leave_requests','scores','peserta')`
+    );
+    const allForced = rlsTblRes.rows.length === 4 && rlsTblRes.rows.every((r) => r.relrowsecurity && r.relforcerowsecurity);
+
+    const noCtxRes = await pool.query(`SELECT COUNT(*)::int AS cnt FROM attendance_records`);
+    const rlsClient = await pool.connect();
+    let crossRows = -1;
+    try {
+      await rlsClient.query('BEGIN');
+      await rlsClient.query(`
+        SELECT set_config('app.current_user_id', '1', true),
+               set_config('app.current_user_role', 'Peserta', true),
+               set_config('app.is_admin', 'false', true),
+               set_config('app.is_system', 'false', true)
+      `);
+      const cRes = await rlsClient.query(`SELECT COUNT(*)::int AS cnt FROM attendance_records WHERE user_id != 1`);
+      crossRows = cRes.rows[0].cnt;
+      await rlsClient.query('COMMIT');
+    } finally {
+      rlsClient.release();
+    }
+
+    a2Pass = curRole?.current_user === 'app_runtime' && curRole?.rolbypassrls === false && allForced && noCtxRes.rows[0].cnt === 0 && crossRows === 0;
+    a2Detail = `role=${curRole?.current_user}, bypassrls=${curRole?.rolbypassrls}, forced=${allForced}, noCtx=${noCtxRes.rows[0].cnt}, crossUser=${crossRows}`;
+  }
+  recordTest('11.2 (A2) Real PostgreSQL FORCE RLS via app_runtime (0 baris lintas user)', a2Pass, a2Detail);
+
+  // 11.3 (A5) Fail-Fast Secret Guard rejects empty & default secrets in Preview/Production
+  const missingJwtRun = spawnSync('node', [path.resolve(__dirname, 'validate_env.mjs')], {
+    env: { ...process.env, JWT_SECRET: '', NODE_ENV: 'production', VERCEL: '1', VERCEL_ENV: 'preview' },
+    encoding: 'utf8'
+  });
+  const defaultJwtRun = spawnSync('node', [path.resolve(__dirname, 'validate_env.mjs')], {
+    env: { ...process.env, JWT_SECRET: 'your_jwt_secret_key_change_in_production', NODE_ENV: 'production', VERCEL: '1', VERCEL_ENV: 'preview' },
+    encoding: 'utf8'
+  });
+  recordTest(
+    '11.3 (A5) Fail-Fast Secret Guard (Tolak Start/Deploy jika Secret Kosong/Default)',
+    missingJwtRun.status === 1 && defaultJwtRun.status === 1,
+    `EmptyJWT exit=${missingJwtRun.status}, DefaultJWT exit=${defaultJwtRun.status}`
+  );
+
+  // 11.4 (A4) Durable PostgreSQL Per-Account Lockout under 20 parallel brute-force requests
+  const tLockStart = Date.now();
+  await query(`DELETE FROM login_lockouts WHERE lock_key = 'acct:E2E_LOCKOUT_TARGET'`).catch(() => {});
+  const burstPromises = Array.from({ length: 20 }, () =>
+    api('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ unique_id: 'E2E_LOCKOUT_TARGET', password: 'bad-password-burst' })
+    })
+  );
+  const burstResults = await Promise.all(burstPromises);
+  const burst429Count = burstResults.filter((r) => r.status === 429 && r.data?.code === 'ACCOUNT_LOCKED').length;
+  const followUpLocked = await api('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ unique_id: 'E2E_LOCKOUT_TARGET', password: 'bad-password-burst' })
+  });
+  // Verify another account from the SAME IP is NOT locked (office shared WiFi protection)
+  const otherUserSameIp = await api('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ unique_id: 'PES001', password: 'password123' })
+  });
+  pesertaToken = otherUserSameIp.data?.data?.token || pesertaToken;
+  pesertaCookie = extractRefreshCookie(otherUserSameIp.headers).pair || pesertaCookie;
+  const lockRow = await query(`SELECT failed_attempts, locked_until FROM login_lockouts WHERE lock_key = 'acct:E2E_LOCKOUT_TARGET'`);
+  recordTest(
+    '11.4 (A4) Durable PostgreSQL Account Lockout (20 Paralel -> Terkunci, IP Kantor Aman)',
+    burst429Count >= 15 && followUpLocked.status === 429 && otherUserSameIp.status === 200 && lockRow.rows.length === 1,
+    `429Count=${burst429Count}/20, FollowUp=${followUpLocked.status}, OtherUserSameIP=${otherUserSameIp.status}, DBAttempts=${lockRow.rows[0]?.failed_attempts}`,
+    Date.now() - tLockStart
+  );
+
+  // 11.5 (A6) 15-Minute Access Token TTL + Expired Token Rejection + HttpOnly Refresh Cookie Rotation & Reuse Detection
+  const decodedPeserta = jwt.decode(pesertaToken);
+  const ttlSec = (decodedPeserta?.exp || 0) - (decodedPeserta?.iat || 0);
+  const expiredToken = jwt.sign(
+    { type: 'access', user_id: pesertaUserId, unique_id: 'PES001', role_id: 1, role: 'Peserta', session_token: decodedPeserta?.session_token },
+    JWT_SECRET,
+    { algorithm: 'HS256', expiresIn: '-10s' }
+  );
+  const expiredTokenRes = await api('/api/auth/me', {
+    headers: { Authorization: `Bearer ${expiredToken}` }
+  });
+  const loginCookieRaw = extractRefreshCookie(otherUserSameIp.headers).raw;
+  const cookieFlagsOk =
+    /HttpOnly/i.test(loginCookieRaw) &&
+    /Secure/i.test(loginCookieRaw) &&
+    /SameSite=Strict/i.test(loginCookieRaw);
+  const refreshRes = await api('/api/auth/refresh', {
+    method: 'POST',
+    headers: { Cookie: pesertaCookie }
+  });
+  const rotatedCookie = extractRefreshCookie(refreshRes.headers).pair;
+  // Reusing the OLD pre-rotation cookie must trigger TOKEN_REUSE_THEFT_DETECTED (401)
+  const reuseRes = await api('/api/auth/refresh', {
+    method: 'POST',
+    headers: { Cookie: pesertaCookie }
+  });
+  recordTest(
+    '11.5 (A6) Access Token 15m + Cookie HttpOnly/Secure/SameSite=Strict + Rotasi & Reuse Detection',
+    ttlSec === 900 && expiredTokenRes.status === 401 && cookieFlagsOk && refreshRes.status === 200 && Boolean(rotatedCookie) && rotatedCookie !== pesertaCookie && reuseRes.status === 401 && reuseRes.data?.code === 'TOKEN_REUSE_THEFT_DETECTED',
+    `TTL=${ttlSec}s, ExpiredStatus=${expiredTokenRes.status}, CookieFlags=${cookieFlagsOk}, Refresh=${refreshRes.status}, ReuseBlocked=${reuseRes.data?.code}`
+  );
+
+  // 11.6 (A6 + C1) Strict CORS Whitelist & Admin/Koordinator Mandatory MFA Enforcement
+  const evilCorsRes = await api('/api/health', {
+    headers: { Origin: 'https://evil-attacker.example' }
+  });
+  const validCorsRes = await api('/api/health', {
+    headers: { Origin: 'https://project-bpjs.vercel.app' }
+  });
+  const corsBlockedEvil = !evilCorsRes.headers.get('access-control-allow-origin');
+  const corsAllowedProd =
+    validCorsRes.headers.get('access-control-allow-origin') === 'https://project-bpjs.vercel.app' &&
+    validCorsRes.headers.get('access-control-allow-credentials') === 'true';
+  recordTest(
+    '11.6 (A6+C1) Strict CORS Whitelist & Mandatory MFA Verification',
+    corsBlockedEvil && corsAllowedProd && adminMfaRes.mfaRequired && koorMfaRes.mfaRequired,
+    `EvilOriginBlocked=${corsBlockedEvil}, ProdOriginAllowed=${corsAllowedProd}, AdminMFA=${adminMfaRes.mfaRequired}, KoorMFA=${koorMfaRes.mfaRequired}`
+  );
+
+  // -------------------------------------------------------------
   // AUTOMATED TEST DATA CLEANUP (ANTI-SAMPAH DATABASE GUARANTEE)
   // -------------------------------------------------------------
   try {
-    if (tempDocId) await query(`DELETE FROM documents WHERE document_id = $1`, [tempDocId]);
-    await query(`DELETE FROM documents WHERE file_name = 'E2E_Verify_Doc.pdf' OR description ILIKE '%E2E%'`);
-    if (tempLeaveId) await query(`DELETE FROM leave_requests WHERE id = $1`, [tempLeaveId]);
-    await query(`DELETE FROM leave_requests WHERE reason ILIKE '%E2E%'`);
-    if (tempBpuId) await query(`DELETE FROM peserta WHERE peserta_id = $1`, [tempBpuId]);
-    await query(`DELETE FROM peserta WHERE nama_peserta IN ('E2E Test BPU NonSelfApprove', 'E2E Audit BPU Calon')`);
-    await query(`DELETE FROM attendance_records WHERE attendance_date IN ('2099-01-10', '2099-01-11', '2099-01-12') AND user_id = $1`, [pesertaUserId]);
-    if (tempBatchId) await query(`DELETE FROM batches WHERE batch_id = $1`, [tempBatchId]);
-    await query(`DELETE FROM batches WHERE batch_name = 'E2E_TEMP_BATCH'`);
-    await query(`DELETE FROM broadcast_messages WHERE title ILIKE '%E2E%' OR title ILIKE '%Test%' OR title ILIKE '%Uji%' OR content ILIKE '%e2e%' OR content ILIKE '%end-to-end%' OR content ILIKE '%pengujian%'`);
-    await query(`DELETE FROM broadcast_dismissals WHERE broadcast_id NOT IN (SELECT broadcast_id FROM broadcast_messages)`);
-    await query(`DELETE FROM notifications WHERE title ILIKE '%E2E%' OR title ILIKE '%Test%' OR title ILIKE '%Uji%' OR message ILIKE '%end-to-end%' OR message ILIKE '%e2e%' OR message ILIKE '%pengujian%' OR type = 'broadcast'`);
-    await query(`DELETE FROM whistleblowing_reports WHERE subject ILIKE '%Uji Coba%' OR subject ILIKE '%Test%' OR ticket_code ILIKE 'WB-%'`);
-    await query(`DELETE FROM certificates WHERE certificate_number = 'BPJSTK/MAGANG/2026/012'`);
-    await query(`DELETE FROM certificate_revocation_list WHERE cert_number ILIKE '%012%' OR reason ILIKE '%Pengujian E2E%' OR reason ILIKE '%E2E%'`);
-    await query(`DELETE FROM jailed_ips WHERE ip IN ('::ffff:127.0.0.1', '127.0.0.1')`);
-    await query(`DELETE FROM staging_sandbox_snapshots WHERE snapshot_name ILIKE 'sandbox_test_%'`);
-    await query(`DELETE FROM storage_deduplication_registry WHERE content_sha256 != 'b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9'`);
-    await query(`DELETE FROM time_bank_ledger WHERE event_description ILIKE '%Pengujian E2E%' OR event_description ILIKE '%Test%' OR event_description ILIKE '%E2E%'`);
-    await query(`DELETE FROM ephemeral_impersonation_sessions WHERE reason ILIKE '%E2E%' OR reason ILIKE '%TEST%'`);
-    await query(`DELETE FROM whatsapp_notification_dispatches WHERE recipient_phone ILIKE '%08123456789%' OR template_name ILIKE '%test%'`);
-    await query(`DELETE FROM identity_duplicate_cases WHERE resolution_notes ILIKE '%E2E%' OR nik = '1271019900000001'`);
-    await query(`DELETE FROM csp_violation_reports WHERE source_ip IN ('::ffff:127.0.0.1', '127.0.0.1') OR document_uri ILIKE '%test%'`);
-    await query(`DELETE FROM honeytoken_traps WHERE ip_address IN ('::ffff:127.0.0.1', '127.0.0.1') OR user_agent = 'node'`);
-    await query(`DELETE FROM security_incident_alerts WHERE source_ip IN ('::ffff:127.0.0.1', '127.0.0.1') OR details::text ILIKE '%test%' OR details::text ILIKE '%e2e%'`);
-    await query(`DELETE FROM activity_logs WHERE details ILIKE '%E2E%' OR details ILIKE '%Uji Coba%' OR details ILIKE '%test%' OR ip_address IN ('::ffff:127.0.0.1', '127.0.0.1')`);
-    await rebuildAuditChain();
+    await runWithSystemRls(async () => {
+      if (tempDocId) await query(`DELETE FROM documents WHERE document_id = $1`, [tempDocId]);
+      await query(`DELETE FROM documents WHERE file_name = 'E2E_Verify_Doc.pdf' OR description ILIKE '%E2E%'`);
+      if (tempLeaveId) await query(`DELETE FROM leave_requests WHERE id = $1`, [tempLeaveId]);
+      await query(`DELETE FROM leave_requests WHERE reason ILIKE '%E2E%'`);
+      if (tempBpuId) await query(`DELETE FROM peserta WHERE peserta_id = $1`, [tempBpuId]);
+      await query(`DELETE FROM peserta WHERE nama_peserta IN ('E2E Test BPU NonSelfApprove', 'E2E Audit BPU Calon')`);
+      await query(`DELETE FROM attendance_records WHERE attendance_date IN ('2099-01-10', '2099-01-11', '2099-01-12') AND user_id = $1`, [pesertaUserId]);
+      if (tempBatchId) await query(`DELETE FROM batches WHERE batch_id = $1`, [tempBatchId]);
+      await query(`DELETE FROM batches WHERE batch_name = 'E2E_TEMP_BATCH'`);
+      await query(`DELETE FROM broadcast_messages WHERE title ILIKE '%E2E%' OR title ILIKE '%Test%' OR title ILIKE '%Uji%' OR content ILIKE '%e2e%' OR content ILIKE '%end-to-end%' OR content ILIKE '%pengujian%'`);
+      await query(`DELETE FROM broadcast_dismissals WHERE broadcast_id NOT IN (SELECT broadcast_id FROM broadcast_messages)`);
+      await query(`DELETE FROM notifications WHERE title ILIKE '%E2E%' OR title ILIKE '%Test%' OR title ILIKE '%Uji%' OR message ILIKE '%end-to-end%' OR message ILIKE '%e2e%' OR message ILIKE '%pengujian%' OR type = 'broadcast'`);
+      await query(`DELETE FROM whistleblowing_reports WHERE subject ILIKE '%Uji Coba%' OR subject ILIKE '%Test%' OR ticket_code ILIKE 'WB-%'`);
+      await query(`DELETE FROM certificates WHERE certificate_number = 'BPJSTK/MAGANG/2026/012'`);
+      await query(`DELETE FROM certificate_revocation_list WHERE cert_number ILIKE '%012%' OR reason ILIKE '%Pengujian E2E%' OR reason ILIKE '%E2E%'`);
+      await query(`DELETE FROM jailed_ips WHERE ip IN ('::ffff:127.0.0.1', '127.0.0.1')`);
+      await query(`DELETE FROM login_lockouts WHERE lock_key IN ('acct:E2E_LOCKOUT_TARGET', 'ip:127.0.0.1', 'ip:::ffff:127.0.0.1', 'acct:ADM001', 'acct:KO001', 'acct:PES001', 'mfa:ADM001', 'mfa:KO001')`);
+      await query(`DELETE FROM staging_sandbox_snapshots WHERE snapshot_name ILIKE 'sandbox_test_%'`);
+      await query(`DELETE FROM storage_deduplication_registry WHERE content_sha256 != 'b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9'`);
+      await query(`DELETE FROM time_bank_ledger WHERE event_description ILIKE '%Pengujian E2E%' OR event_description ILIKE '%Test%' OR event_description ILIKE '%E2E%'`);
+      await query(`DELETE FROM ephemeral_impersonation_sessions WHERE reason ILIKE '%E2E%' OR reason ILIKE '%TEST%'`);
+      await query(`DELETE FROM whatsapp_notification_dispatches WHERE recipient_phone ILIKE '%08123456789%' OR template_name ILIKE '%test%'`);
+      await query(`DELETE FROM identity_duplicate_cases WHERE resolution_notes ILIKE '%E2E%' OR nik = '1271019900000001'`);
+      await query(`DELETE FROM csp_violation_reports WHERE source_ip IN ('::ffff:127.0.0.1', '127.0.0.1') OR document_uri ILIKE '%test%'`);
+      await query(`DELETE FROM honeytoken_traps WHERE ip_address IN ('::ffff:127.0.0.1', '127.0.0.1') OR user_agent = 'node'`);
+      await query(`DELETE FROM security_incident_alerts WHERE source_ip IN ('::ffff:127.0.0.1', '127.0.0.1') OR details::text ILIKE '%test%' OR details::text ILIKE '%e2e%'`);
+      await query(`DELETE FROM activity_logs WHERE details ILIKE '%E2E%' OR details ILIKE '%Uji Coba%' OR details ILIKE '%test%' OR ip_address IN ('::ffff:127.0.0.1', '127.0.0.1')`);
+
+      // Restore pre-test TOTP enrollment state for ADM001 & KO001 if they were not enrolled prior to E2E
+      for (const snap of preTestMfaSnapshots) {
+        if (!snap.totp_enabled) {
+          await query(
+            `UPDATE users
+             SET totp_enabled = FALSE,
+                 totp_secret_encrypted = $1,
+                 totp_verified_at = $2,
+                 totp_last_used_step = $3,
+                 totp_recovery_codes = $4::jsonb
+             WHERE user_id = $5`,
+            [
+              snap.totp_secret_encrypted || null,
+              snap.totp_verified_at || null,
+              snap.totp_last_used_step || null,
+              JSON.stringify(snap.totp_recovery_codes || []),
+              snap.user_id
+            ]
+          );
+        }
+      }
+
+      await rebuildAuditChain();
+    });
   } catch (cleanErr) {
-    // Ignore cleanup non-critical warnings
+    console.warn('Cleanup notice:', cleanErr.message);
   }
 
   // -------------------------------------------------------------

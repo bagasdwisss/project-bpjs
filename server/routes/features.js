@@ -2,7 +2,8 @@
 import { Router } from 'express';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
-import { query, ensureCertificateSchema } from '../db.js';
+import { query, ensureCertificateSchema, runWithSystemRls } from '../db.js';
+import { UPLOAD_SIGNING_SECRET, DEFAULT_MASTER_PIN_HASH } from '../config/secrets.js';
 import { authenticateToken, requireRole } from '../middleware/auth.js';
 import { logActivity } from '../utils/logger.js';
 import { buildFieldChanges, formatAuditValue, logEntityChange } from '../utils/auditFormatter.js';
@@ -1414,14 +1415,17 @@ router.get('/certificates/download/:certNumber', async (req, res) => {
     );
 
     if (result.rows.length === 0) {
+      const safeCertNumber = String(certNumber || '').replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
       return res.status(404).send(`
         <!DOCTYPE html>
         <html>
         <head><title>Sertifikat Tidak Ditemukan</title></head>
-        <body style="font-family: sans-serif; text-align: center; padding: 50px;">
+        <body>
           <h2>Sertifikat Magang Tidak Ditemukan</h2>
-          <p>Nomor sertifikat <b>${certNumber}</b> belum diterbitkan atau tidak valid.</p>
-          <a href="/" style="display:inline-block; margin-top:20px; padding:10px 20px; background:#008F4C; color:white; text-decoration:none; border-radius:8px;">Kembali ke Portal</a>
+          <p>Nomor sertifikat <b>${safeCertNumber}</b> belum diterbitkan atau tidak valid.</p>
+          <a href="/">Kembali ke Portal</a>
         </body>
         </html>
       `);
@@ -2703,10 +2707,16 @@ router.post('/admin/security/verify-pin', authenticateToken, requireRole('Admini
       `SELECT setting_value FROM system_settings WHERE setting_key = 'master_security_pin_hash' LIMIT 1`
     );
 
-    const envDefaultPinHash = process.env.DEFAULT_MASTER_PIN_HASH || '$2b$10$0PI6Y9S8btRBiK89dNhwWOK5d593S0.0FvnbhszwsCmriSu2vCqPK';
     const storedHash = pinRes.rows.length > 0 && pinRes.rows[0].setting_value
       ? pinRes.rows[0].setting_value
-      : envDefaultPinHash;
+      : DEFAULT_MASTER_PIN_HASH;
+
+    if (!storedHash) {
+      return res.status(401).json({
+        success: false,
+        message: 'PIN Keamanan Master belum dikonfigurasi pada sistem. Hubungi Administrator untuk menyetel PIN.'
+      });
+    }
 
     let isMatch = false;
     if (storedHash.startsWith('$2a$') || storedHash.startsWith('$2b$')) {
@@ -2849,11 +2859,7 @@ router.post('/admin/approvals/:id/review', authenticateToken, requireRole('Admin
 // =========================================================================
 // 15. DIRECT-TO-CLOUD PRE-SIGNED URL UPLOAD (BYPASS SERVER EXPRESS)
 // =========================================================================
-
-const UPLOAD_SIGNING_SECRET =
-  process.env.UPLOAD_SIGNING_SECRET ||
-  process.env.JWT_SECRET ||
-  crypto.createHmac('sha256', 'bpjstk-upload-ticket-secret-2026').update(process.env.DATABASE_URL || 'local-dev').digest('hex');
+// UPLOAD_SIGNING_SECRET imported from ../config/secrets.js (zero hardcoded fallback)
 
 /**
  * POST /api/upload/pre-signed-url

@@ -1,7 +1,6 @@
-// src/utils/requestSigner.js - Time-Stamped HMAC Request Signing (Anti-Replay Attack)
+// src/utils/requestSigner.js - Session-Bound Time-Stamped HMAC Request Signing (Zero Hardcoded Secret)
 import { getAuthoritativeTime } from './trueTime.js';
-
-const HMAC_SHARED_SECRET = 'bpjstk-enterprise-hmac-salt-2026';
+import { getAccessToken } from '../services/tokenStore.js';
 
 /**
  * Generate random cryptographically secure nonce
@@ -10,25 +9,27 @@ export const generateNonce = () => {
   if (typeof window !== 'undefined' && window.crypto?.getRandomValues) {
     const bytes = new Uint8Array(16);
     window.crypto.getRandomValues(bytes);
-    return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+    return Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('');
   }
   return `${Date.now()}-${Math.random().toString(36).substring(2, 15)}`;
 };
 
 /**
- * Sign critical request payload using HMAC-SHA256
+ * Sign critical request payload using HMAC-SHA256 bound to the ephemeral in-memory access token.
+ * No static secret is ever embedded in client-side JavaScript.
  */
 export const signRequest = async (method, path, body = {}) => {
   const timestamp = getAuthoritativeTime().getTime();
   const nonce = generateNonce();
   const bodyStr = body ? JSON.stringify(body) : '';
   const canonicalString = `${method.toUpperCase()}:${path}:${timestamp}:${nonce}:${bodyStr}`;
+  const sessionKey = getAccessToken();
 
   let signature = '';
   try {
-    if (typeof window !== 'undefined' && window.crypto?.subtle) {
+    if (sessionKey && typeof window !== 'undefined' && window.crypto?.subtle) {
       const encoder = new TextEncoder();
-      const keyData = encoder.encode(HMAC_SHARED_SECRET);
+      const keyData = encoder.encode(sessionKey);
       const cryptoKey = await window.crypto.subtle.importKey(
         'raw',
         keyData,
@@ -44,14 +45,14 @@ export const signRequest = async (method, path, body = {}) => {
       );
 
       const hashArray = Array.from(new Uint8Array(signatureBuffer));
-      signature = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+      signature = hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
     }
   } catch (err) {
-    console.warn('HMAC browser signing fallback:', err);
+    if (import.meta.env.DEV) console.warn('HMAC browser signing skipped:', err);
   }
 
   return {
-    'X-Signature': signature,
+    ...(signature ? { 'X-Signature': signature } : {}),
     'X-Timestamp': String(timestamp),
     'X-Nonce': nonce
   };

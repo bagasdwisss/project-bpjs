@@ -1,5 +1,5 @@
 // server/utils/queryCostGuard.js - Statement Timeout Budgeting & Slow Query Guard
-import pool from '../db.js';
+import pool, { applyRlsToClient } from '../db.js';
 
 const slowQueryHistory = [];
 const budgetMetrics = {
@@ -20,6 +20,7 @@ export async function runBudgetedQuery(sql, params = [], timeoutMs = 2500) {
 
   try {
     await client.query('BEGIN');
+    await applyRlsToClient(client);
     await client.query(`SELECT set_config('statement_timeout', $1, true)`, [`${safeTimeoutMs}ms`]);
 
     const res = await client.query(sql, params);

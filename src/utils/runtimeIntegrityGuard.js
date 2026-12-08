@@ -1,4 +1,5 @@
 // src/utils/runtimeIntegrityGuard.js - Client-Side Runtime Anti-Tamper & DOM Integrity Guard
+import { getAccessToken } from '../services/tokenStore.js';
 
 let isInitialized = false;
 
@@ -53,9 +54,8 @@ export function initRuntimeIntegrityGuard() {
           if (node.nodeName === 'SCRIPT') {
             const scriptSrc = node.src || '';
             const isLocal = !scriptSrc || scriptSrc.startsWith(window.location.origin) || scriptSrc.startsWith('blob:');
-            const isWhitelisted = scriptSrc.includes('jsdelivr.net') || scriptSrc.includes('googleapis.com');
 
-            if (!isLocal && !isWhitelisted) {
+            if (!isLocal) {
               console.warn(`🚨 [DOM INTEGRITY] Unauthorized script injection blocked: ${scriptSrc}`);
               node.remove();
               dispatchTamperAlert('UNAUTHORIZED_SCRIPT_INJECTION', `Percobaan injeksi skrip eksternal tidak dikenal: ${scriptSrc}`);
@@ -88,7 +88,7 @@ export function initRuntimeIntegrityGuard() {
  */
 function dispatchTamperAlert(tamperType, description) {
   try {
-    const token = localStorage.getItem('token');
+    const token = getAccessToken();
     fetch('/api/security/tamper-alert', {
       method: 'POST',
       headers: {

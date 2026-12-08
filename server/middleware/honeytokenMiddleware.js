@@ -1,6 +1,7 @@
 // server/middleware/honeytokenMiddleware.js - Early Intrusion Detection & Honeytoken Trap Guard
 import { query } from '../db.js';
 import { dispatchIncidentAlert } from '../utils/incidentNotifier.js';
+import { invalidateIpJailCache } from './rateLimiter.js';
 
 const HONEYTOKEN_PATHS = new Set([
   '/wp-admin',
@@ -59,6 +60,7 @@ export const isIpJailed = async (ip) => {
 
 export const unbanIp = async (ip) => {
   inMemoryJail.delete(ip);
+  invalidateIpJailCache(ip);
   try {
     await query(`UPDATE jailed_ips SET is_active = FALSE WHERE ip = $1`, [ip]);
   } catch (err) {

@@ -1,112 +1,155 @@
-// services/authService.js
-
-import api from './api';
+// src/services/authService.js - In-Memory Access Token + HttpOnly Refresh Cookie + TOTP MFA Client
+import api, { executeSilentRefresh, clearApiCache } from './api';
+import {
+  getAccessToken,
+  setAccessToken,
+  getMemoryUser,
+  setMemoryUser,
+  clearMemoryAuth
+} from './tokenStore';
 
 const authService = {
   async login(uniqueId, password) {
     try {
-      console.log('Sending login request...', { uniqueId });
-      
-      const response = await api.post('/login', {
+      const response = await api.post('/auth/login', {
         unique_id: uniqueId,
-        password: password
+        password
       });
 
-      console.log('Login response:', response.data);
+      if (response.data?.success) {
+        // Step-2 MFA challenge (Administrator & Koordinator)
+        if (response.data.mfaRequired) {
+          return {
+            success: true,
+            mfaRequired: true,
+            mfaSetupRequired: Boolean(response.data.mfaSetupRequired),
+            message: response.data.message,
+            mfaToken: response.data.data?.mfaToken,
+            otpauthUrl: response.data.data?.otpauthUrl || null,
+            manualKey: response.data.data?.manualKey || null,
+            qrDataUrl: response.data.data?.qrDataUrl || null,
+            userPreview: response.data.data?.user || null
+          };
+        }
 
-      if (response.data.success) {
         const { token, user } = response.data.data;
-        
-        // Simpan token dan user data
-        localStorage.setItem('token', token);
-        localStorage.setItem('user', JSON.stringify(user));
-        
+        setAccessToken(token);
+        setMemoryUser(user);
+
         return {
           success: true,
-          user: user,
-          token: token
-        };
-      } else {
-        return {
-          success: false,
-          message: response.data.message || 'Login failed'
+          mfaRequired: false,
+          user,
+          token
         };
       }
+
+      return {
+        success: false,
+        message: response.data?.message || 'Login failed'
+      };
     } catch (error) {
-      console.error('Auth service login error:', error);
-      
       if (error.response) {
-        const { status, data } = error.response;
-        console.error('Response error:', { status, data });
-        
-        let message = data.message || 'Login failed';
-        
         return {
           success: false,
-          message: message
-        };
-      } else if (error.request) {
-        console.error('No response received:', error.request);
-        return {
-          success: false,
-          message: 'No response from server. Check your connection.'
-        };
-      } else {
-        console.error('Request setup error:', error.message);
-        return {
-          success: false,
-          message: error.message || 'Login failed'
+          code: error.response.data?.code,
+          retryAfterSeconds: error.response.data?.retryAfterSeconds,
+          message: error.response.data?.message || 'Login failed'
         };
       }
+      if (error.request) {
+        return {
+          success: false,
+          message: 'Tidak ada respons dari server. Periksa koneksi Anda.'
+        };
+      }
+      return {
+        success: false,
+        message: error.message || 'Login failed'
+      };
     }
+  },
+
+  async verifyMfa({ mfaToken, code, recoveryCode }) {
+    try {
+      const response = await api.post('/auth/mfa/verify', {
+        mfaToken,
+        ...(code ? { code } : {}),
+        ...(recoveryCode ? { recoveryCode } : {})
+      });
+
+      if (response.data?.success && response.data?.data?.token) {
+        const { token, user, recoveryCodes } = response.data.data;
+        setAccessToken(token);
+        setMemoryUser(user);
+
+        return {
+          success: true,
+          user,
+          token,
+          recoveryCodes: recoveryCodes || null
+        };
+      }
+
+      return {
+        success: false,
+        message: response.data?.message || 'Verifikasi MFA gagal.'
+      };
+    } catch (error) {
+      return {
+        success: false,
+        code: error.response?.data?.code,
+        message: error.response?.data?.message || 'Kode MFA tidak valid atau kedaluwarsa.'
+      };
+    }
+  },
+
+  async refreshSession() {
+    return executeSilentRefresh();
   },
 
   async logout(reason = null) {
     const token = this.getToken();
-    // 1. Synchronously wipe credentials from client storage
+    // 1. Synchronously wipe credentials from RAM and API cache
     this.clearAuth();
+    clearApiCache();
 
-    // 2. Notify backend to log and close session
+    // 2. Notify backend to revoke refresh family & clear HttpOnly cookie
     try {
-      if (token) {
-        await api.post('/logout', { reason }, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-      }
+      await api.post('/auth/logout', { reason }, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      });
     } catch (error) {
-      console.warn('Backend logout notification error:', error.message);
+      if (import.meta.env.DEV) {
+        console.warn('Backend logout notification error:', error.message);
+      }
     }
   },
 
   clearAuth() {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    localStorage.removeItem('last_active_time');
+    clearMemoryAuth();
   },
 
   getCurrentUser() {
-    try {
-      const userStr = localStorage.getItem('user');
-      return userStr ? JSON.parse(userStr) : null;
-    } catch (error) {
-      console.error('Error getting current user:', error);
-      return null;
-    }
+    return getMemoryUser();
   },
 
   isAuthenticated() {
-    const token = localStorage.getItem('token');
-    return !!token;
+    return Boolean(getAccessToken() && getMemoryUser());
   },
 
   getToken() {
-    return localStorage.getItem('token');
+    return getAccessToken();
   },
 
-  // ✅ Fungsi baru untuk mengubah password
+  async getMfaStatus() {
+    const res = await api.get('/auth/mfa/status');
+    return res.data;
+  },
+
   async changePassword(passwordData) {
     try {
-      const response = await api.post('/change-password', passwordData);
+      const response = await api.post('/auth/change-password', passwordData);
       return response.data;
     } catch (error) {
       throw new Error(error.response?.data?.message || 'Gagal mengubah password');

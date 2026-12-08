@@ -1,8 +1,6 @@
 // server/middleware/hmacVerifyMiddleware.js - Time-Stamped HMAC Request Signing (Anti-Replay Attack)
 import crypto from 'crypto';
-
-// Shared HMAC secret salt for critical client-server requests
-const HMAC_SHARED_SECRET = process.env.HMAC_SHARED_SECRET || 'bpjstk-enterprise-hmac-salt-2026';
+import { HMAC_SHARED_SECRET } from '../config/secrets.js';
 
 // Nonce cache to prevent Replay Attacks (nonce -> expiryTimestamp)
 const seenNonces = new Map();
@@ -62,20 +60,28 @@ export const verifyHmacSignature = (options = { strict: false }) => {
     // Store nonce for 2 minutes
     seenNonces.set(nonce, now + 120000);
 
-    // 3. Compute Expected HMAC
+    // 3. Compute Expected HMAC (supports server-to-server HMAC_SHARED_SECRET or session-bound Bearer key)
     const bodyStr = req.body ? JSON.stringify(req.body) : '';
     const canonicalString = `${req.method.toUpperCase()}:${req.originalUrl || req.url}:${timestamp}:${nonce}:${bodyStr}`;
-    const expectedSignature = crypto
-      .createHmac('sha256', HMAC_SHARED_SECRET)
-      .update(canonicalString)
-      .digest('hex');
+    const bearerKey = req.headers['authorization']?.startsWith('Bearer ')
+      ? req.headers['authorization'].slice(7).trim()
+      : null;
+
+    const candidateKeys = [HMAC_SHARED_SECRET, ...(bearerKey ? [bearerKey] : [])];
 
     // 4. Timing-safe comparison to prevent timing side-channel attacks
     try {
       const sigBuffer = Buffer.from(signature, 'hex');
-      const expectedBuffer = Buffer.from(expectedSignature, 'hex');
+      const matched = candidateKeys.some((key) => {
+        const expectedSignature = crypto
+          .createHmac('sha256', key)
+          .update(canonicalString)
+          .digest('hex');
+        const expectedBuffer = Buffer.from(expectedSignature, 'hex');
+        return sigBuffer.length === expectedBuffer.length && crypto.timingSafeEqual(sigBuffer, expectedBuffer);
+      });
 
-      if (sigBuffer.length !== expectedBuffer.length || !crypto.timingSafeEqual(sigBuffer, expectedBuffer)) {
+      if (!matched) {
         return res.status(403).json({
           success: false,
           code: 'INVALID_HMAC_SIGNATURE',

@@ -14,6 +14,7 @@ import {
   UserCheck 
 } from 'lucide-react';
 import api from '../../services/api';
+import authService from '../../services/authService';
 import { ListSkeleton, ChatSkeleton } from './Skeleton';
 
 const LiveChatModal = ({ isOpen, onClose, defaultRecipientId = null }) => {
@@ -30,12 +31,7 @@ const LiveChatModal = ({ isOpen, onClose, defaultRecipientId = null }) => {
   const messagesEndRef = useRef(null);
   const pollIntervalRef = useRef(null);
 
-  let currentUser = {};
-  try {
-    currentUser = JSON.parse(localStorage.getItem('user') || '{}');
-  } catch {
-    currentUser = {};
-  }
+  const currentUser = authService.getCurrentUser() || {};
 
   // Fetch contacts
   const fetchContacts = async () => {

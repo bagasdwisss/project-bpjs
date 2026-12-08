@@ -1,6 +1,7 @@
 // src/components/Common/MaintenanceOverlay.jsx - Dynamic System Maintenance Screen
 import React, { useState, useEffect } from 'react';
 import { Wrench, RefreshCw, Clock, LogIn, ShieldCheck } from 'lucide-react';
+import authService from '../../services/authService';
 
 const MaintenanceOverlay = () => {
   const [maintenanceData, setMaintenanceData] = useState(null);
@@ -18,9 +19,7 @@ const MaintenanceOverlay = () => {
   }, []);
 
   const handleLoginUlang = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    localStorage.removeItem('last_active_time');
+    authService.clearAuth();
     window.location.href = '/login';
   };
 

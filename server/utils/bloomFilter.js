@@ -1,6 +1,6 @@
 // server/utils/bloomFilter.js - In-Memory Bloom Filter for Instant NIK & NIM Duplicate Checking
 import crypto from 'crypto';
-import { query } from '../db.js';
+import { query, runWithSystemRls } from '../db.js';
 
 class BloomFilter {
   /**
@@ -73,7 +73,9 @@ class BloomFilter {
           this.add(row.unique_id);
         }
 
-        const pesertaRes = await query(`SELECT nik FROM peserta WHERE nik IS NOT NULL`);
+        const pesertaRes = await runWithSystemRls(() =>
+          query(`SELECT nik FROM peserta WHERE nik IS NOT NULL`)
+        );
         for (const row of pesertaRes.rows) {
           if (row.nik) this.add(row.nik);
         }

@@ -187,232 +187,7 @@ export function buildAttendancePrintHtml({
 <head>
   <meta charset="UTF-8" />
   <title>Rekap Presensi Anak Didik - ${escapeHtml(periodLabel)}</title>
-  <style>
-    @page {
-      size: A4 portrait;
-      margin: 14mm 15mm 16mm 15mm;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: "Segoe UI", Arial, Helvetica, sans-serif;
-      color: #111827;
-      font-size: 10.5pt;
-      line-height: 1.4;
-      background: #ffffff;
-      -webkit-print-color-adjust: exact;
-      print-color-adjust: exact;
-    }
-    .kop {
-      border-bottom: 3px double #111827;
-      padding-bottom: 10px;
-      margin-bottom: 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      gap: 12px;
-    }
-    .kop-brand {
-      font-size: 9pt;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: #007A43;
-      margin-bottom: 2px;
-    }
-    .kop-title {
-      font-size: 13.5pt;
-      font-weight: 800;
-      margin: 0;
-      color: #111827;
-    }
-    .kop-meta {
-      font-size: 8.8pt;
-      color: #374151;
-      margin: 3px 0 0 0;
-    }
-    .kop-doc-tag {
-      font-size: 8pt;
-      font-weight: 700;
-      text-transform: uppercase;
-      border: 1px solid #111827;
-      padding: 4px 8px;
-      border-radius: 4px;
-      white-space: nowrap;
-      color: #111827;
-    }
-    .doc-heading {
-      text-align: center;
-      margin-bottom: 14px;
-    }
-    .doc-heading h2 {
-      margin: 0;
-      font-size: 12.5pt;
-      font-weight: 800;
-      letter-spacing: 0.03em;
-      text-transform: uppercase;
-    }
-    .doc-heading p {
-      margin: 2px 0 0 0;
-      font-size: 9.5pt;
-      color: #374151;
-    }
-    .meta-grid {
-      width: 100%;
-      border-collapse: collapse;
-      margin-bottom: 12px;
-      font-size: 9.2pt;
-    }
-    .meta-grid td {
-      padding: 3px 6px;
-      vertical-align: top;
-    }
-    .meta-label {
-      width: 170px;
-      font-weight: 700;
-      color: #374151;
-    }
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 6px;
-      margin-bottom: 16px;
-    }
-    .kpi-card {
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      padding: 6px 4px;
-      text-align: center;
-      background: #f8fafc;
-    }
-    .kpi-val {
-      font-size: 13pt;
-      font-weight: 800;
-      color: #0f172a;
-      line-height: 1.2;
-    }
-    .kpi-lbl {
-      font-size: 7.5pt;
-      font-weight: 700;
-      text-transform: uppercase;
-      color: #475569;
-      margin-top: 2px;
-    }
-    .section-title {
-      font-size: 10pt;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      margin: 14px 0 6px 0;
-      padding-left: 8px;
-      border-left: 3.5px solid #007A43;
-      color: #0f172a;
-    }
-    table.data-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 8.6pt;
-      margin-bottom: 14px;
-    }
-    table.data-table thead {
-      display: table-header-group;
-    }
-    table.data-table tr {
-      page-break-inside: avoid;
-      break-inside: avoid;
-    }
-    table.data-table th {
-      background: #f1f5f9;
-      color: #0f172a;
-      font-weight: 800;
-      text-transform: uppercase;
-      font-size: 7.8pt;
-      letter-spacing: 0.03em;
-      border: 1px solid #94a3b8;
-      padding: 6px 6px;
-      text-align: left;
-    }
-    table.data-table th.c, table.data-table td.c {
-      text-align: center;
-    }
-    table.data-table td {
-      border: 1px solid #cbd5e1;
-      padding: 5px 6px;
-      vertical-align: top;
-      word-break: break-word;
-    }
-    table.data-table tbody tr:nth-child(even) {
-      background: #fafafa;
-    }
-    .bold { font-weight: 700; }
-    .mono { font-family: Consolas, "Courier New", monospace; }
-    .nowrap { white-space: nowrap; }
-    .sub { font-size: 7.8pt; color: #475569; margin-top: 1px; }
-    .empty { text-align: center; padding: 14px; color: #64748b; font-style: italic; }
-    .badge {
-      display: inline-block;
-      padding: 1.5px 6px;
-      border-radius: 999px;
-      font-size: 7.6pt;
-      font-weight: 800;
-      border: 1px solid #cbd5e1;
-      white-space: nowrap;
-    }
-    .st-hadir { background: #dcfce7; color: #166534; border-color: #86efac; }
-    .st-terlambat { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
-    .st-izin { background: #e0f2fe; color: #075985; border-color: #7dd3fc; }
-    .st-sakit { background: #f3e8ff; color: #6b21a8; border-color: #d8b4fe; }
-    .st-alfa { background: #ffe4e6; color: #9f1239; border-color: #fda4af; }
-    .st-other { background: #f1f5f9; color: #334155; }
-    .ttd-wrap {
-      margin-top: 22px;
-      display: flex;
-      justify-content: space-between;
-      gap: 32px;
-      page-break-inside: avoid;
-      break-inside: avoid;
-    }
-    .ttd-box {
-      width: 45%;
-      text-align: center;
-      font-size: 9.2pt;
-    }
-    .ttd-role {
-      font-weight: 700;
-      color: #1e293b;
-      min-height: 30px;
-    }
-    .ttd-img-slot {
-      height: 62px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin: 4px 0;
-    }
-    .ttd-img-slot img {
-      max-height: 58px;
-      max-width: 180px;
-      object-fit: contain;
-    }
-    .ttd-name {
-      font-weight: 800;
-      text-decoration: underline;
-      color: #0f172a;
-    }
-    .ttd-npp {
-      font-size: 8.5pt;
-      color: #475569;
-    }
-    .doc-footer {
-      margin-top: 16px;
-      padding-top: 6px;
-      border-top: 1px solid #e2e8f0;
-      font-size: 7.8pt;
-      color: #64748b;
-      display: flex;
-      justify-content: space-between;
-    }
-  </style>
+  <link rel="stylesheet" href="/print-attendance.css" />
 </head>
 <body>
   <header class="kop">
@@ -458,16 +233,16 @@ export function buildAttendancePrintHtml({
   <table class="data-table">
     <thead>
       <tr>
-        <th class="c" style="width:28px;">No</th>
-        <th style="width:74px;">ID Peserta</th>
+        <th class="c col-w-28">No</th>
+        <th class="col-w-74">ID Peserta</th>
         <th>Nama Lengkap Anak Didik</th>
         <th>Penempatan</th>
-        <th class="c" style="width:42px;">Hadir</th>
-        <th class="c" style="width:44px;">Telat</th>
-        <th class="c" style="width:38px;">Izin</th>
-        <th class="c" style="width:40px;">Sakit</th>
-        <th class="c" style="width:38px;">Alfa</th>
-        <th class="c" style="width:52px;">% Hadir</th>
+        <th class="c col-w-42">Hadir</th>
+        <th class="c col-w-44">Telat</th>
+        <th class="c col-w-38">Izin</th>
+        <th class="c col-w-40">Sakit</th>
+        <th class="c col-w-38">Alfa</th>
+        <th class="c col-w-52">% Hadir</th>
       </tr>
     </thead>
     <tbody>
@@ -479,11 +254,11 @@ export function buildAttendancePrintHtml({
   <table class="data-table">
     <thead>
       <tr>
-        <th class="c" style="width:28px;">No</th>
-        <th style="width:132px;">Hari &amp; Tanggal</th>
-        <th style="width:155px;">Nama &amp; ID Peserta</th>
-        <th class="c" style="width:62px;">Jam</th>
-        <th class="c" style="width:70px;">Status</th>
+        <th class="c col-w-28">No</th>
+        <th class="col-w-132">Hari &amp; Tanggal</th>
+        <th class="col-w-155">Nama &amp; ID Peserta</th>
+        <th class="c col-w-62">Jam</th>
+        <th class="c col-w-70">Status</th>
         <th>Catatan &amp; Lokasi Presensi</th>
       </tr>
     </thead>

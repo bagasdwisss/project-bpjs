@@ -1,8 +1,7 @@
 // server/utils/blindIndex.js - HMAC-Based Blind Indexing for UU PDP Compliance (UU No. 27 Tahun 2022)
 import crypto from 'crypto';
 import { query } from '../db.js';
-
-const BLIND_INDEX_SECRET = process.env.BLIND_INDEX_SECRET || process.env.JWT_SECRET || 'bpjstk-pdp-blind-index-secure-salt-2026';
+import { BLIND_INDEX_SECRET } from '../config/secrets.js';
 
 /**
  * Computes a deterministic, one-way HMAC-SHA256 blind index from a sensitive value (e.g. NIK, No Telepon).

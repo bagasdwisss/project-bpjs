@@ -1,19 +1,11 @@
-// server/db.js - Neon PostgreSQL Connection Pool with Circuit Breaker Pattern
+// server/db.js - Neon PostgreSQL Connection Pool with Circuit Breaker & AsyncLocalStorage RLS Enforcement
 import pg from 'pg';
-import dotenv from 'dotenv';
-
-dotenv.config();
+import { AsyncLocalStorage } from 'async_hooks';
+import { DATABASE_URL } from './config/secrets.js';
 
 const { Pool } = pg;
 
-const connectionString = 
-  process.env.DATABASE_URL || 
-  process.env.POSTGRES_URL || 
-  process.env.POSTGRES_PRISMA_URL || 
-  process.env.POSTGRES_URL_NON_POOLING ||
-  (process.env.POSTGRES_HOST 
-    ? `postgresql://${process.env.POSTGRES_USER}:${process.env.POSTGRES_PASSWORD}@${process.env.POSTGRES_HOST}/${process.env.POSTGRES_DATABASE}?sslmode=require`
-    : 'postgresql://postgres:postgres@localhost:5432/db_absen_nilai');
+const connectionString = DATABASE_URL;
 
 const pool = new Pool({
   connectionString,
@@ -28,6 +20,57 @@ const pool = new Pool({
 pool.on('error', (err) => {
   console.error('Unexpected error on idle PostgreSQL client:', err.message);
 });
+
+// =========================================================================
+// NATIVE POSTGRESQL ROW-LEVEL SECURITY (RLS) ASYNCLOCALSTORAGE CONTEXT
+// =========================================================================
+export const rlsContextStorage = new AsyncLocalStorage();
+
+const RLS_PROTECTED_TABLE_REGEX = /\b(attendance_records|leave_requests|scores|peserta)\b/i;
+const ALLOWED_RLS_ROLES = new Set(['Peserta', 'Koordinator', 'Administrator', 'System', '']);
+
+function normalizeRlsContext(ctx = {}) {
+  const uidNum = Number.parseInt(ctx.userId, 10);
+  const userId = Number.isInteger(uidNum) && uidNum > 0 ? String(uidNum) : '';
+  const rawRole = String(ctx.role || '').trim();
+  const role = ALLOWED_RLS_ROLES.has(rawRole) ? rawRole : '';
+  const isAdmin = Boolean(ctx.isAdmin || role === 'Administrator') ? 'true' : 'false';
+  const isSystem = Boolean(ctx.isSystem) ? 'true' : 'false';
+  return { userId, role, isAdmin, isSystem };
+}
+
+export function getCurrentRlsContext() {
+  return rlsContextStorage.getStore() || null;
+}
+
+export function runWithRlsContext(ctx, fn) {
+  return rlsContextStorage.run(normalizeRlsContext(ctx), fn);
+}
+
+export function runWithSystemRls(fn) {
+  return rlsContextStorage.run(
+    { userId: '', role: 'System', isAdmin: 'false', isSystem: 'true' },
+    fn
+  );
+}
+
+/**
+ * Applies transaction-local RLS session variables onto a checked-out pg client.
+ * Must be called inside an open BEGIN...COMMIT transaction (PgBouncer transaction-pool safe).
+ */
+export async function applyRlsToClient(client, overrideCtx = null) {
+  const ctx = overrideCtx ? normalizeRlsContext(overrideCtx) : getCurrentRlsContext();
+  if (!ctx) return false;
+  await client.query(
+    `SELECT
+       set_config('app.current_user_id', $1, true),
+       set_config('app.current_user_role', $2, true),
+       set_config('app.is_admin', $3, true),
+       set_config('app.is_system', $4, true)`,
+    [ctx.userId, ctx.role, ctx.isAdmin, ctx.isSystem]
+  );
+  return true;
+}
 
 // =========================================================================
 // FEATURE 16: SELF-HEALING POSTGRESQL CONNECTION POOLER (LEAK DETECTOR & AUTO-DRAIN)
@@ -62,7 +105,7 @@ if (!process.env.VERCEL) {
         console.warn(`🚨 [Self-Healing Pooler] Leaked client detected (leased ${elapsed}ms > ${LEAK_THRESHOLD_MS}ms). Auto-draining connection.`);
         try {
           if (typeof client.release === 'function') {
-            client.release(true); // Destroy socket to recover slot
+            client.release(true);
           }
           totalLeakedRecovered++;
         } catch (e) {
@@ -74,7 +117,7 @@ if (!process.env.VERCEL) {
   }, 10000);
 
   if (leakDetectorInterval.unref) {
-    leakDetectorInterval.unref(); // Don't block process exit
+    leakDetectorInterval.unref();
   }
 }
 
@@ -91,7 +134,6 @@ export const getPoolHealthMetrics = () => {
     status: active >= Math.max(1, total * 0.9) ? 'CONGESTED' : 'HEALTHY'
   };
 };
-
 
 // =========================================================================
 // FEATURE 21: CIRCUIT BREAKER PATTERN FOR CLOUD DATABASE
@@ -130,6 +172,11 @@ class DatabaseCircuitBreaker {
   }
 
   recordFailure(err) {
+    // Do not trip circuit breaker on application-level SQL / RLS / constraint errors (PG class 22/23/42)
+    const pgCode = String(err?.code || '');
+    if (pgCode.startsWith('22') || pgCode.startsWith('23') || pgCode.startsWith('42')) {
+      return;
+    }
     this.failureCount++;
     this.lastFailureTime = Date.now();
     console.error(`⚠️ [Circuit Breaker] DB query failed (${this.failureCount}/${this.failureThreshold}):`, err.message);
@@ -155,7 +202,10 @@ class DatabaseCircuitBreaker {
 export const circuitBreaker = new DatabaseCircuitBreaker(5, 15000);
 
 /**
- * Resilient Query Function protected by Circuit Breaker
+ * Resilient Query Function protected by Circuit Breaker & Transaction-Local RLS Enforcement.
+ * Whenever a query touches RLS-protected tables and an authenticated/system RLS context exists,
+ * sets transaction-local app.current_user_* settings inside BEGIN..COMMIT (PgBouncer safe).
+ * If NO RLS context exists on an RLS table, PostgreSQL FORCE ROW LEVEL SECURITY fails closed (0 rows).
  */
 export const query = async (text, params) => {
   if (circuitBreaker.isOpen()) {
@@ -163,6 +213,28 @@ export const query = async (text, params) => {
     error.status = 503;
     error.circuitBreaker = true;
     throw error;
+  }
+
+  const rlsCtx = rlsContextStorage.getStore();
+  const needsRlsScope = Boolean(rlsCtx && typeof text === 'string' && RLS_PROTECTED_TABLE_REGEX.test(text));
+
+  if (needsRlsScope) {
+    const client = await pool.connect();
+    try {
+      await client.query(
+        `BEGIN; SELECT set_config('app.current_user_id', '${rlsCtx.userId}', true), set_config('app.current_user_role', '${rlsCtx.role}', true), set_config('app.is_admin', '${rlsCtx.isAdmin}', true), set_config('app.is_system', '${rlsCtx.isSystem}', true)`
+      );
+      const res = await client.query(text, params);
+      await client.query('COMMIT');
+      circuitBreaker.recordSuccess();
+      return res;
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      circuitBreaker.recordFailure(err);
+      throw err;
+    } finally {
+      client.release();
+    }
   }
 
   try {
@@ -180,6 +252,19 @@ export async function ensureCoreSchema() {
   if (coreSchemaPromise) return coreSchemaPromise;
   coreSchemaPromise = (async () => {
     try {
+      // Skip DDL cleanly when connected as least-privilege runtime role (e.g., app_runtime)
+      const ownerRes = await pool.query(
+        `SELECT current_user AS role_name,
+                COALESCE(pg_get_userbyid(c.relowner) = current_user, FALSE) AS is_owner
+         FROM pg_class c
+         JOIN pg_namespace n ON n.oid = c.relnamespace
+         WHERE n.nspname = 'public' AND c.relname = 'users'
+         LIMIT 1`
+      );
+      if (ownerRes.rows.length > 0 && ownerRes.rows[0].is_owner === false) {
+        return;
+      }
+
       await pool.query(`
         CREATE TABLE IF NOT EXISTS certificates (
           certificate_id SERIAL PRIMARY KEY,
@@ -208,7 +293,49 @@ export async function ensureCoreSchema() {
         ALTER TABLE users
         ADD COLUMN IF NOT EXISTS email VARCHAR(150),
         ADD COLUMN IF NOT EXISTS current_session_token VARCHAR(128),
-        ADD COLUMN IF NOT EXISTS last_login_ip VARCHAR(45);
+        ADD COLUMN IF NOT EXISTS last_login_ip VARCHAR(45),
+        ADD COLUMN IF NOT EXISTS totp_secret_encrypted TEXT,
+        ADD COLUMN IF NOT EXISTS totp_enabled BOOLEAN DEFAULT FALSE,
+        ADD COLUMN IF NOT EXISTS totp_verified_at TIMESTAMPTZ,
+        ADD COLUMN IF NOT EXISTS totp_last_used_step BIGINT,
+        ADD COLUMN IF NOT EXISTS totp_recovery_codes JSONB DEFAULT '[]'::jsonb;
+
+        CREATE TABLE IF NOT EXISTS login_lockouts (
+          lock_key VARCHAR(160) PRIMARY KEY,
+          key_type VARCHAR(20) NOT NULL DEFAULT 'ACCOUNT',
+          failed_attempts INT NOT NULL DEFAULT 0,
+          window_started_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          locked_until TIMESTAMPTZ,
+          last_ip VARCHAR(45),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE INDEX IF NOT EXISTS idx_login_lockouts_locked_until ON login_lockouts (locked_until);
+
+        CREATE TABLE IF NOT EXISTS refresh_token_families (
+          family_id VARCHAR(64) PRIMARY KEY,
+          user_id INT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+          current_jti VARCHAR(128) NOT NULL,
+          session_token VARCHAR(128),
+          device_fingerprint VARCHAR(255),
+          is_revoked BOOLEAN DEFAULT FALSE,
+          revocation_reason VARCHAR(100),
+          created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+          updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+          expires_at TIMESTAMPTZ NOT NULL
+        );
+        ALTER TABLE refresh_token_families
+        ADD COLUMN IF NOT EXISTS session_token VARCHAR(128),
+        ADD COLUMN IF NOT EXISTS device_fingerprint VARCHAR(255);
+
+        CREATE TABLE IF NOT EXISTS refresh_token_reuse_logs (
+          log_id SERIAL PRIMARY KEY,
+          family_id VARCHAR(64) NOT NULL,
+          user_id INT,
+          reused_jti VARCHAR(128),
+          ip_address VARCHAR(45),
+          user_agent TEXT,
+          detected_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+        );
 
         ALTER TABLE attendance_settings
         ADD COLUMN IF NOT EXISTS inactivity_timeout_minutes INT DEFAULT 15;
@@ -281,7 +408,7 @@ export async function ensureCertificateSchema() {
   return ensureCoreSchema();
 }
 
-// Ensure core tables, columns, and unique constraints on boot (only skip warning noise)
+// Ensure core tables, columns, and unique constraints on boot when connected as owner
 ensureCoreSchema().catch((err) => {
   console.warn('[DB Boot] Schema ensure error:', err.message);
 });

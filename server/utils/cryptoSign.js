@@ -1,7 +1,6 @@
 // server/utils/cryptoSign.js - Cryptographic Digital Signatures for BPJSTK Certificates
 import crypto from 'crypto';
-
-const CERT_SECRET = process.env.CERTIFICATE_SECRET_KEY || 'bpjstk-ed25519-hmac-sha256-master-secret-key-2026';
+import { CERTIFICATE_SECRET_KEY as CERT_SECRET } from '../config/secrets.js';
 
 /**
  * Normalizes certificate payload to canonical string

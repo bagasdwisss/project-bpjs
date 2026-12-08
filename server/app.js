@@ -1,4 +1,5 @@
 // server/app.js - Central Express Application Setup
+import './config/secrets.js'; // Fail-fast secret validation before loading any service
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
@@ -82,9 +83,46 @@ app.use(slidingWindowRateLimiter({ max: 200, windowMs: 60 * 1000 }));
 // Optimasi HTTP Caching & Request: Strong ETag untuk 304 Not Modified
 app.set('etag', 'strong');
 
-// Middleware
+// Strict CORS Origin Whitelist (required for HttpOnly credentialed cookies)
+const isProductionEnv = process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production';
+
+export function getAllowedCorsOrigins() {
+  const allowed = new Set(['https://project-bpjs.vercel.app']);
+  const configured = (process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((o) => o.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+  for (const origin of configured) {
+    allowed.add(origin);
+  }
+  if (process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_URL) {
+    allowed.add(`https://${process.env.VERCEL_URL.replace(/^https?:\/\//, '').replace(/\/+$/, '')}`);
+  }
+  if (!isProductionEnv) {
+    [
+      'http://localhost:3000',
+      'http://127.0.0.1:3000',
+      'http://localhost:5173',
+      'http://127.0.0.1:5173',
+      'http://localhost:5000',
+      'http://127.0.0.1:5000'
+    ].forEach((o) => allowed.add(o));
+  }
+  return allowed;
+}
+
+const allowedCorsOrigins = getAllowedCorsOrigins();
+
 app.use(cors({
-  origin: true,
+  origin: (origin, callback) => {
+    // Same-origin / non-browser requests (no Origin header) are permitted
+    if (!origin) return callback(null, true);
+    const normalized = origin.trim().replace(/\/+$/, '');
+    if (allowedCorsOrigins.has(normalized)) {
+      return callback(null, true);
+    }
+    return callback(null, false);
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: [
