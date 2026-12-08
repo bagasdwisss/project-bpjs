@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X, User, Lock, Briefcase, Shield, Sparkles } from 'lucide-react';
 import api from '../../services/api';
 
@@ -93,17 +94,17 @@ const UserModal = ({ user, onClose, onSave, coordinators, loading = false }) => 
     }));
   };
 
-  return (
+  const modalContent = (
     <div
-      className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] backdrop-blur-sm z-50 flex items-center justify-center p-4 overscroll-contain"
+      className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] z-[100] flex items-center justify-center p-3 sm:p-4 overscroll-contain animate-in fade-in duration-150"
       role="dialog"
       aria-modal="true"
       aria-label={user ? 'Edit Pengguna' : 'Tambah Pengguna Baru'}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto overscroll-contain animate-in zoom-in-95 duration-150">
+      <div className="bg-[#121216] rounded-[20px] border border-white/[0.1] shadow-[0_24px_64px_rgba(0,0,0,0.75)] max-w-lg w-full max-h-[90dvh] flex flex-col overflow-hidden overscroll-contain animate-in zoom-in-95 duration-150">
         {/* Header */}
-        <div className="px-6 py-5 border-b border-white/[0.08] flex items-center justify-between">
+        <div className="px-6 py-5 border-b border-white/[0.08] flex items-center justify-between shrink-0 bg-[#121216]">
           <div>
             <h3 className="text-base font-extrabold text-white">
               {user ? 'Edit Pengguna' : 'Tambah Pengguna Baru'}
@@ -113,15 +114,17 @@ const UserModal = ({ user, onClose, onSave, coordinators, loading = false }) => 
             </p>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-[#18181D] text-white hover:bg-[#1E1E24] flex items-center justify-center transition-colors"
+            aria-label="Tutup dialog"
+            className="w-8 h-8 rounded-full bg-[#18181D] text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24] border border-white/[0.08] flex items-center justify-center transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto overscroll-contain flex-1">
           <div>
             <label className="block text-[11px] font-extrabold text-white uppercase tracking-wider mb-1.5">
               ID Pengguna
@@ -169,15 +172,15 @@ const UserModal = ({ user, onClose, onSave, coordinators, loading = false }) => 
                     key={r.id}
                     type="button"
                     onClick={() => setFormData(prev => ({ ...prev, role_id: r.id }))}
-                    className={`py-2 px-1.5 sm:px-3 rounded-2xl border border-white/[0.08] text-[11px] sm:text-xs font-bold flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer ${
+                    className={`py-2.5 px-1.5 sm:px-3 rounded-2xl border text-[11px] sm:text-xs font-bold flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
                       isActive
-                        ? 'bg-[#18181D] text-white'
-                        : 'bg-[#18181D] text-white hover:bg-[#1E1E24]'
+                        ? 'bg-[#008F4C]/20 border-[#10B981]/60 text-white shadow-[0_0_16px_rgba(16,185,129,0.2)]'
+                        : 'bg-[#18181D] border-white/[0.08] text-[#A1A1AA] hover:bg-[#1E1E24] hover:text-white'
                     }`}
                   >
                     <span className="truncate max-w-full">{r.label}</span>
-                    <span className={`text-[9px] uppercase font-mono px-1.5 py-0.2 rounded ${
-                      isActive ? 'bg-[#18181D] text-white' : 'bg-[#1E1E24] text-[#A1A1AA]'
+                    <span className={`text-[9px] uppercase font-mono px-2 py-0.5 rounded-full font-bold ${
+                      isActive ? 'bg-[#10B981] text-[#09090B]' : 'bg-[#1E1E24] text-[#A1A1AA]'
                     }`}>
                       {r.badge}
                     </span>
@@ -200,10 +203,10 @@ const UserModal = ({ user, onClose, onSave, coordinators, loading = false }) => 
                     key={p.code}
                     type="button"
                     onClick={() => setFormData(prev => ({ ...prev, penempatan: p.code }))}
-                    className={`p-2.5 rounded-2xl border border-white/[0.08] text-left transition-all ${
+                    className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
                       isSelected
-                        ? 'bg-[#F59E0B]/15 text-white font-black'
-                        : 'bg-[#18181D] text-white hover:bg-[#1E1E24]'
+                        ? 'bg-[#F59E0B]/15 border-[#F59E0B]/55 text-white font-black'
+                        : 'bg-[#18181D] border-white/[0.08] text-[#A1A1AA] hover:bg-[#1E1E24] hover:text-white'
                     }`}
                   >
                     <div className="text-xs font-black truncate">{p.name}</div>
@@ -271,6 +274,8 @@ const UserModal = ({ user, onClose, onSave, coordinators, loading = false }) => 
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };
 
 export default UserModal;

@@ -54,6 +54,98 @@ const Layout = ({ children }) => {
     }
   }, [location.pathname]);
 
+  // Global Modal Scroll Lock: freeze outer page & <main> viewport whenever ANY modal (aria-modal="true") is open
+  useEffect(() => {
+    let isLocked = false;
+
+    const findScrollableModalAncestor = (node, modalRoot) => {
+      let el = node;
+      while (el && el !== modalRoot && el !== document.body) {
+        const style = window.getComputedStyle(el);
+        const overflowY = style.overflowY;
+        if ((overflowY === 'auto' || overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 1) {
+          return el;
+        }
+        el = el.parentElement;
+      }
+      return null;
+    };
+
+    const handleWheelWhileModalOpen = (e) => {
+      if (!isLocked) return;
+      const modals = document.querySelectorAll('[aria-modal="true"]');
+      if (modals.length === 0) return;
+      const topModal = modals[modals.length - 1];
+
+      // Block all scroll events originating outside the active modal backdrop/card
+      if (!topModal.contains(e.target) || e.target === topModal) {
+        e.preventDefault();
+        return;
+      }
+
+      const scrollable = findScrollableModalAncestor(e.target, topModal);
+      if (!scrollable) {
+        // Pointer is over non-scrollable header/footer/padding of modal -> block outer bleed
+        e.preventDefault();
+        return;
+      }
+
+      const atTop = scrollable.scrollTop <= 0;
+      const atBottom = scrollable.scrollTop + scrollable.clientHeight >= scrollable.scrollHeight - 1;
+      if ((e.deltaY < 0 && atTop) || (e.deltaY > 0 && atBottom)) {
+        e.preventDefault();
+      }
+    };
+
+    const handleTouchMoveWhileModalOpen = (e) => {
+      if (!isLocked) return;
+      const modals = document.querySelectorAll('[aria-modal="true"]');
+      if (modals.length === 0) return;
+      const topModal = modals[modals.length - 1];
+      if (!topModal.contains(e.target) || e.target === topModal) {
+        e.preventDefault();
+        return;
+      }
+      const scrollable = findScrollableModalAncestor(e.target, topModal);
+      if (!scrollable) {
+        e.preventDefault();
+      }
+    };
+
+    const syncModalLock = () => {
+      const hasOpenModal = document.querySelector('[aria-modal="true"]') !== null;
+      if (hasOpenModal === isLocked) return;
+      isLocked = hasOpenModal;
+
+      document.body.classList.toggle('modal-open', hasOpenModal);
+      if (mainScrollRef.current) {
+        mainScrollRef.current.style.overflow = hasOpenModal ? 'hidden' : '';
+      }
+
+      if (hasOpenModal) {
+        document.addEventListener('wheel', handleWheelWhileModalOpen, { passive: false });
+        document.addEventListener('touchmove', handleTouchMoveWhileModalOpen, { passive: false });
+      } else {
+        document.removeEventListener('wheel', handleWheelWhileModalOpen);
+        document.removeEventListener('touchmove', handleTouchMoveWhileModalOpen);
+      }
+    };
+
+    syncModalLock();
+    const observer = new MutationObserver(syncModalLock);
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-modal'] });
+
+    return () => {
+      observer.disconnect();
+      document.removeEventListener('wheel', handleWheelWhileModalOpen);
+      document.removeEventListener('touchmove', handleTouchMoveWhileModalOpen);
+      document.body.classList.remove('modal-open');
+      if (mainScrollRef.current) {
+        mainScrollRef.current.style.overflow = '';
+      }
+    };
+  }, []);
+
   const toggleSidebar = () => {
     setSidebarOpen(!sidebarOpen);
   };
@@ -69,7 +161,7 @@ const Layout = ({ children }) => {
         <Header toggleSidebar={toggleSidebar} />
         
         {/* Scrollable Viewport */}
-        <main ref={mainScrollRef} className="flex-1 overflow-y-auto overflow-x-hidden bg-[#09090B] px-3 sm:px-6 pt-4 pb-20 sm:py-6 relative">
+        <main ref={mainScrollRef} data-app-scroll-container="true" className="flex-1 overflow-y-auto overflow-x-hidden bg-[#09090B] px-3 sm:px-6 pt-4 pb-20 sm:py-6 relative">
           <div key={location.pathname} className="max-w-[1440px] mx-auto w-full min-w-0 page-stage-enter">
             {children}
           </div>

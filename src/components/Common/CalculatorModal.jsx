@@ -1,5 +1,6 @@
 // src/components/Common/CalculatorModal.jsx
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Calculator, ShieldCheck, Copy, Check } from 'lucide-react';
 import api from '../../services/api';
 
@@ -99,10 +100,13 @@ Daftar mudah sekarang melalui petugas binaan BPJSTK!`;
     setTimeout(() => setCopied(false), 2500);
   };
 
-  return (
+  const modalNode = (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Kalkulator Simulasi Iuran BPJSTK"
       onClick={(e) => { if (e.target === e.currentTarget) onClose?.(); }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#09090B]/78 backdrop-blur-[8px] backdrop-blur-xs overscroll-contain animate-in fade-in duration-150"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-[#09090B]/78 backdrop-blur-[8px] overscroll-contain animate-in fade-in duration-150"
     >
       <div className="bg-[#18181D] border border-white/[0.08] rounded-2xl sm:rounded-3xl w-full max-w-2xl max-h-[88dvh] flex flex-col overflow-hidden overscroll-contain">
         
@@ -310,6 +314,8 @@ Daftar mudah sekarang melalui petugas binaan BPJSTK!`;
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalNode, document.body) : modalNode;
 };
 
 export default CalculatorModal;

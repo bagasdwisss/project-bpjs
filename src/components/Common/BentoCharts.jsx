@@ -127,13 +127,16 @@ export const GlowingLineChart = ({
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: '#FFFFFF',
-          titleColor: '#09090B',
-          bodyColor: '#09090B',
+          backgroundColor: '#18181D',
+          titleColor: '#FFFFFF',
+          bodyColor: '#E4E4E7',
+          borderColor: isViolet ? 'rgba(167, 139, 250, 0.45)' : 'rgba(16, 185, 129, 0.45)',
+          borderWidth: 1,
           titleFont: { family: 'Plus Jakarta Sans, sans-serif', weight: '700', size: 11 },
           bodyFont: { family: 'Inter, sans-serif', weight: '600', size: 11 },
           padding: { top: 8, bottom: 8, left: 12, right: 12 },
-          cornerRadius: 999,
+          cornerRadius: 10,
+          caretSize: 5,
           displayColors: false,
           callbacks: {
             label: (ctx) => `${label}: ${ctx.parsed.y}${unit ? ` ${unit}` : ''}`
@@ -166,7 +169,7 @@ export const GlowingLineChart = ({
         }
       }
     }),
-    [label, unit]
+    [label, unit, isViolet]
   );
 
   return (
@@ -369,10 +372,12 @@ export const HatchedDonutChart = ({
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: '#FFFFFF',
-          titleColor: '#09090B',
-          bodyColor: '#09090B',
-          cornerRadius: 12,
+          backgroundColor: '#18181D',
+          titleColor: '#FFFFFF',
+          bodyColor: '#E4E4E7',
+          borderColor: 'rgba(255, 255, 255, 0.14)',
+          borderWidth: 1,
+          cornerRadius: 10,
           padding: 10,
           titleFont: { family: 'Plus Jakarta Sans, sans-serif', weight: '700', size: 11 },
           bodyFont: { family: 'Inter, sans-serif', weight: '600', size: 11 }

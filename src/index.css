@@ -386,8 +386,23 @@
 
 dialog:modal,
 [role="dialog"],
-[role="alertdialog"] {
+[role="alertdialog"],
+[aria-modal="true"] {
   overscroll-behavior: contain;
+}
+
+/* Global Modal Scroll Lock: freeze outer page & main scroll container whenever ANY modal is open */
+html:has([aria-modal="true"]),
+body:has([aria-modal="true"]),
+body.modal-open {
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+}
+
+body:has([aria-modal="true"]) [data-app-scroll-container],
+body.modal-open [data-app-scroll-container] {
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
 }
 
 @media (pointer: coarse) {

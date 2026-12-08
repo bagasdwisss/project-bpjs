@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useContext } from 'react';
+import { createPortal } from 'react-dom';
 import { AuthContext } from '../../context/AuthContext';
 import { 
   X, User, Award, Building, Briefcase, 
@@ -116,9 +117,9 @@ const ParticipantDetails = ({ participant, onClose }) => {
 
   if (!participant) return null;
 
-  return (
+  const modalNode = (
     <div
-      className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-in fade-in duration-150 overscroll-contain"
+      className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] flex items-center justify-center p-4 z-[100] animate-in fade-in duration-150 overscroll-contain"
       role="dialog"
       aria-modal="true"
       aria-label={`Detail Peserta ${participant.full_name}`}
@@ -313,6 +314,8 @@ const ParticipantDetails = ({ participant, onClose }) => {
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalNode, document.body) : modalNode;
 };
 
 export default ParticipantDetails;
