@@ -331,7 +331,7 @@ const LiveChatModal = ({ isOpen, onClose, defaultRecipientId = null }) => {
                           <div
                             className={`max-w-[85%] sm:max-w-[78%] p-3 rounded-2xl text-xs leading-relaxed ${
                               isMe
-                                ? 'bg-[#008F4C] text-white font-medium rounded-br-xs keep-surface'
+                                ? 'bg-[#008F4C] text-white font-medium rounded-br-xs '
                                 : 'bg-[#18181D] border border-white/[0.08] text-[#E4E4E7] rounded-bl-xs'
                             }`}
                           >
@@ -367,7 +367,7 @@ const LiveChatModal = ({ isOpen, onClose, defaultRecipientId = null }) => {
                   <button
                     type="submit"
                     disabled={sending || !messageInput.trim()}
-                    className="px-4 py-2.5 rounded-xl bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] disabled:opacity-45 text-white font-semibold text-xs transition-all flex items-center space-x-1.5 cursor-pointer shrink-0 keep-surface"
+                    className="px-4 py-2.5 rounded-xl bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] disabled:opacity-45 text-white font-semibold text-xs transition-all flex items-center space-x-1.5 cursor-pointer shrink-0 "
                   >
                     <Send className="w-3.5 h-3.5" />
                     <span className="hidden sm:inline">Kirim</span>

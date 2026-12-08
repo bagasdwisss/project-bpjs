@@ -102,26 +102,26 @@ Daftar mudah sekarang melalui petugas binaan BPJSTK!`;
   return (
     <div
       onClick={(e) => { if (e.target === e.currentTarget) onClose?.(); }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#121214]/60 backdrop-blur-xs overscroll-contain animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#09090B]/78 backdrop-blur-[8px] backdrop-blur-xs overscroll-contain animate-in fade-in duration-150"
     >
-      <div className="bg-[#F5F4F0] border-2 border-[#121214] rounded-2xl sm:rounded-3xl shadow-[4px_4px_0px_#121214] sm:shadow-[6px_6px_0px_#121214] w-full max-w-2xl max-h-[88dvh] flex flex-col overflow-hidden overscroll-contain">
+      <div className="bg-[#18181D] border border-white/[0.08] rounded-2xl sm:rounded-3xl w-full max-w-2xl max-h-[88dvh] flex flex-col overflow-hidden overscroll-contain">
         
         {/* Header */}
-        <div className="flex items-center justify-between gap-2 p-3.5 sm:p-5 border-b-2 border-[#121214] bg-[#FCE373]">
+        <div className="flex items-center justify-between gap-2 p-3.5 sm:p-5 border-b border-white/[0.08] bg-[#F59E0B]/15">
           <div className="flex items-center space-x-3 min-w-0 flex-1">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-white border-2 border-[#121214] flex items-center justify-center shadow-[2px_2px_0px_#121214] shrink-0">
-              <Calculator className="w-4 h-4 sm:w-5 sm:h-5 text-[#121214]" />
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-[#121216] border border-white/[0.08] flex items-center justify-center shrink-0">
+              <Calculator className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
             </div>
             <div className="min-w-0">
-              <h3 className="font-black text-sm sm:text-lg text-[#121214] leading-tight">Kalkulator Simulasi Iuran &amp; Manfaat BPJSTK</h3>
-              <p className="text-[11px] sm:text-xs font-bold text-[#121214]/80 truncate">Perlindungan Sektor BPU (Bukan Penerima Upah)</p>
+              <h3 className="font-black text-sm sm:text-lg text-white leading-tight">Kalkulator Simulasi Iuran &amp; Manfaat BPJSTK</h3>
+              <p className="text-[11px] sm:text-xs font-bold text-[#E4E4E7] truncate">Perlindungan Sektor BPU (Bukan Penerima Upah)</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup kalkulator"
-            className="p-2 rounded-full border-2 border-[#121214] bg-white hover:bg-neutral-100 text-[#121214] transition-colors shadow-[2px_2px_0px_#121214] shrink-0 touch-target cursor-pointer"
+            className="p-2 rounded-full border border-white/[0.08] bg-[#121216] hover:bg-[#1E1E24] text-white transition-colors shrink-0 touch-target cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -131,18 +131,18 @@ Daftar mudah sekarang melalui petugas binaan BPJSTK!`;
         <div className="p-4 sm:p-6 overflow-y-auto space-y-5">
           
           {/* Custom Income / Wage Input Box */}
-          <div className="bg-white border-2 border-[#121214] rounded-2xl p-4 sm:p-5 shadow-[4px_4px_0px_#121214] space-y-3">
+          <div className="bg-[#121216] border border-white/[0.08] rounded-2xl p-4 sm:p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <label className="block text-xs font-black uppercase tracking-wider text-[#121214]">
+              <label className="block text-xs font-black uppercase tracking-wider text-white">
                 Penghasilan / Upah Acuan Mandiri (per Bulan)
               </label>
-              <span className="text-[10px] font-black uppercase bg-[#BDD4F2] text-[#121214] px-2.5 py-0.5 rounded-full border border-[#121214]">
+              <span className="text-[10px] font-black uppercase bg-[#8B5CF6]/15 text-white px-2.5 py-0.5 rounded-full border border-white/[0.08]">
                 Bisa Input Sendiri
               </span>
             </div>
 
             <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 font-black text-sm text-[#121214]">
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 font-black text-sm text-white">
                 Rp
               </span>
               <input
@@ -150,13 +150,13 @@ Daftar mudah sekarang melalui petugas binaan BPJSTK!`;
                 value={wageInput ? parseInt(wageInput, 10).toLocaleString('id-ID') : ''}
                 onChange={handleCustomWageChange}
                 placeholder="Masukkan nominal gaji/upah acuan..."
-                className="w-full bg-[#FAF9F6] border-2 border-[#121214] rounded-2xl pl-12 pr-4 py-3 text-base font-black text-[#121214] shadow-[3px_3px_0px_#121214] focus:outline-none focus:bg-white transition-all"
+                className="w-full bg-[#18181D] border border-white/[0.08] rounded-2xl pl-12 pr-4 py-3 text-base font-black text-white focus:outline-none focus:bg-[#1E1E24] transition-all"
               />
             </div>
 
             {/* Quick Presets */}
             <div>
-              <span className="text-[11px] font-bold text-[#6E6D6A] block mb-1.5">
+              <span className="text-[11px] font-bold text-[#A1A1AA] block mb-1.5">
                 Pilihan Cepat Upah Acuan:
               </span>
               <div className="flex flex-wrap gap-1.5 sm:gap-2">
@@ -165,10 +165,10 @@ Daftar mudah sekarang melalui petugas binaan BPJSTK!`;
                     key={tier}
                     type="button"
                     onClick={() => handleSelectPreset(tier)}
-                    className={`py-1.5 px-3 rounded-full text-xs font-bold border-2 border-[#121214] transition-all ${
+                    className={`py-1.5 px-3 rounded-full text-xs font-bold border border-white/[0.08] transition-all ${
                       wageTier === tier
-                        ? 'bg-[#121214] text-white shadow-[2px_2px_0px_#121214]'
-                        : 'bg-[#FAF9F6] text-[#121214] hover:bg-[#FCE373]'
+                        ? 'bg-[#18181D] text-white'
+                        : 'bg-[#18181D] text-white hover:bg-[#F59E0B]/25'
                     }`}
                   >
                     {formatIDR(tier)}
@@ -177,9 +177,9 @@ Daftar mudah sekarang melalui petugas binaan BPJSTK!`;
               </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between text-xs text-[#121214] bg-[#FAF9F6] p-3 rounded-xl border border-[#121214]/15 gap-1">
-              <span>Upah Terhitung: <strong className="font-black text-[#121214]">{formatIDR(wageTier)}</strong></span>
-              <span className="text-[11px] text-[#6E6D6A] font-semibold">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between text-xs text-white bg-[#18181D] p-3 rounded-xl border border-white/[0.08] gap-1">
+              <span>Upah Terhitung: <strong className="font-black text-white">{formatIDR(wageTier)}</strong></span>
+              <span className="text-[11px] text-[#A1A1AA] font-semibold">
                 Menjadi dasar santunan pengganti upah sakit (STMB) & santunan cacat
               </span>
             </div>
@@ -189,81 +189,81 @@ Daftar mudah sekarang melalui petugas binaan BPJSTK!`;
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div 
               onClick={() => setIncludeJHT(false)}
-              className={`cursor-pointer p-4 rounded-2xl border-2 border-[#121214] transition-all ${
+              className={`cursor-pointer p-4 rounded-2xl border border-white/[0.08] transition-all ${
                 !includeJHT 
-                  ? 'bg-[#B8C96E] shadow-[4px_4px_0px_#121214]' 
-                  : 'bg-white opacity-80 hover:opacity-100 shadow-[2px_2px_0px_#121214]'
+                  ? 'bg-[#10B981]/15' 
+                  : 'bg-[#121216] opacity-80 hover:opacity-100'
               }`}
             >
               <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-black uppercase text-[#121214]">Paket 2 Program</span>
-                <span className="text-[10px] font-black bg-[#121214] text-white px-2 py-0.5 rounded-full">Wajib BPU</span>
+                <span className="text-xs font-black uppercase text-white">Paket 2 Program</span>
+                <span className="text-[10px] font-black bg-[#18181D] text-white px-2 py-0.5 rounded-full">Wajib BPU</span>
               </div>
-              <p className="text-sm font-black text-[#121214]">JKK + JKM</p>
-              <div className="mt-2 text-xl font-black text-[#121214]">
+              <p className="text-sm font-black text-white">JKK + JKM</p>
+              <div className="mt-2 text-xl font-black text-white">
                 {formatIDR(jkkRate + jkmRate)} <span className="text-xs font-bold">/bulan</span>
               </div>
-              <p className="text-[11px] text-[#121214]/80 mt-1 font-medium">Perlindungan utama kecelakaan kerja dan santunan kematian.</p>
+              <p className="text-[11px] text-[#E4E4E7] mt-1 font-medium">Perlindungan utama kecelakaan kerja dan santunan kematian.</p>
             </div>
 
             <div 
               onClick={() => setIncludeJHT(true)}
-              className={`cursor-pointer p-4 rounded-2xl border-2 border-[#121214] transition-all ${
+              className={`cursor-pointer p-4 rounded-2xl border border-white/[0.08] transition-all ${
                 includeJHT 
-                  ? 'bg-[#F5C6EC] shadow-[4px_4px_0px_#121214]' 
-                  : 'bg-white opacity-80 hover:opacity-100 shadow-[2px_2px_0px_#121214]'
+                  ? 'bg-[#E85432]/15' 
+                  : 'bg-[#121216] opacity-80 hover:opacity-100'
               }`}
             >
               <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-black uppercase text-[#121214]">Paket 3 Program</span>
-                <span className="text-[10px] font-black bg-[#121214] text-white px-2 py-0.5 rounded-full">+ Tabungan</span>
+                <span className="text-xs font-black uppercase text-white">Paket 3 Program</span>
+                <span className="text-[10px] font-black bg-[#18181D] text-white px-2 py-0.5 rounded-full">+ Tabungan</span>
               </div>
-              <p className="text-sm font-black text-[#121214]">JKK + JKM + JHT</p>
-              <div className="mt-2 text-xl font-black text-[#121214]">
+              <p className="text-sm font-black text-white">JKK + JKM + JHT</p>
+              <div className="mt-2 text-xl font-black text-white">
                 {formatIDR(jkkRate + jkmRate + jhtRate)} <span className="text-xs font-bold">/bulan</span>
               </div>
-              <p className="text-[11px] text-[#121214]/80 mt-1 font-medium">Lengkap dengan tabungan jaminan hari tua resmi terjamin aman.</p>
+              <p className="text-[11px] text-[#E4E4E7] mt-1 font-medium">Lengkap dengan tabungan jaminan hari tua resmi terjamin aman.</p>
             </div>
           </div>
 
           {/* Benefits Grid */}
-          <div className="bg-white border-2 border-[#121214] rounded-2xl p-4 sm:p-5 shadow-[4px_4px_0px_#121214] space-y-3">
-            <h4 className="text-xs font-black uppercase tracking-wider text-[#121214] flex items-center space-x-2">
-              <ShieldCheck className="w-4 h-4 text-[#121214]" />
+          <div className="bg-[#121216] border border-white/[0.08] rounded-2xl p-4 sm:p-5 space-y-3">
+            <h4 className="text-xs font-black uppercase tracking-wider text-white flex items-center space-x-2">
+              <ShieldCheck className="w-4 h-4 text-white" />
               <span>Rincian Hak & Manfaat Santunan BPJSTK BPU</span>
             </h4>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div className="p-3.5 bg-[#FAF9F6] rounded-xl border border-[#121214]/20 flex flex-col justify-between">
+              <div className="p-3.5 bg-[#18181D] rounded-xl border border-white/[0.08] flex flex-col justify-between">
                 <div>
-                  <span className="text-[10px] font-bold text-[#6E6D6A] uppercase">Santunan Kematian (JKM)</span>
-                  <div className="text-base font-black text-[#121214] mt-0.5">{formatIDR(santunanKematianJKM)}</div>
+                  <span className="text-[10px] font-bold text-[#A1A1AA] uppercase">Santunan Kematian (JKM)</span>
+                  <div className="text-base font-black text-white mt-0.5">{formatIDR(santunanKematianJKM)}</div>
                 </div>
-                <p className="text-[10px] text-[#6E6D6A] mt-1">Diberikan tunai langsung ke ahli waris tanpa syarat masa iur lama.</p>
+                <p className="text-[10px] text-[#A1A1AA] mt-1">Diberikan tunai langsung ke ahli waris tanpa syarat masa iur lama.</p>
               </div>
 
-              <div className="p-3.5 bg-[#FAF9F6] rounded-xl border border-[#121214]/20 flex flex-col justify-between">
+              <div className="p-3.5 bg-[#18181D] rounded-xl border border-white/[0.08] flex flex-col justify-between">
                 <div>
-                  <span className="text-[10px] font-bold text-[#6E6D6A] uppercase">Beasiswa 2 Orang Anak</span>
-                  <div className="text-base font-black text-[#121214] mt-0.5">s.d. {formatIDR(beasiswaMaksimal)}</div>
+                  <span className="text-[10px] font-bold text-[#A1A1AA] uppercase">Beasiswa 2 Orang Anak</span>
+                  <div className="text-base font-black text-white mt-0.5">s.d. {formatIDR(beasiswaMaksimal)}</div>
                 </div>
-                <p className="text-[10px] text-[#6E6D6A] mt-1">Dari jenjang TK sampai lulus Sarjana S1 perguruan tinggi.</p>
+                <p className="text-[10px] text-[#A1A1AA] mt-1">Dari jenjang TK sampai lulus Sarjana S1 perguruan tinggi.</p>
               </div>
 
-              <div className="p-3.5 bg-[#FAF9F6] rounded-xl border border-[#121214]/20 flex flex-col justify-between">
+              <div className="p-3.5 bg-[#18181D] rounded-xl border border-white/[0.08] flex flex-col justify-between">
                 <div>
-                  <span className="text-[10px] font-bold text-[#6E6D6A] uppercase">Biaya Perawatan Medis JKK</span>
-                  <div className="text-base font-black text-[#121214] mt-0.5">UNLIMITED (Tanpa Batas Biaya)</div>
+                  <span className="text-[10px] font-bold text-[#A1A1AA] uppercase">Biaya Perawatan Medis JKK</span>
+                  <div className="text-base font-black text-white mt-0.5">UNLIMITED (Tanpa Batas Biaya)</div>
                 </div>
-                <p className="text-[10px] text-[#6E6D6A] mt-1">Sesuai kebutuhan medis di Pusat Layanan Kecelakaan Kerja (PLKK).</p>
+                <p className="text-[10px] text-[#A1A1AA] mt-1">Sesuai kebutuhan medis di Pusat Layanan Kecelakaan Kerja (PLKK).</p>
               </div>
 
-              <div className="p-3.5 bg-[#FAF9F6] rounded-xl border border-[#121214]/20 flex flex-col justify-between">
+              <div className="p-3.5 bg-[#18181D] rounded-xl border border-white/[0.08] flex flex-col justify-between">
                 <div>
-                  <span className="text-[10px] font-bold text-[#6E6D6A] uppercase">Pengganti Upah Sakit (STMB)</span>
-                  <div className="text-base font-black text-[#121214] mt-0.5">{formatIDR(stmbBulan1sd6)} /bulan</div>
+                  <span className="text-[10px] font-bold text-[#A1A1AA] uppercase">Pengganti Upah Sakit (STMB)</span>
+                  <div className="text-base font-black text-white mt-0.5">{formatIDR(stmbBulan1sd6)} /bulan</div>
                 </div>
-                <p className="text-[10px] text-[#6E6D6A] mt-1">100% upah selama masa pemulihan istirahat dokter.</p>
+                <p className="text-[10px] text-[#A1A1AA] mt-1">100% upah selama masa pemulihan istirahat dokter.</p>
               </div>
             </div>
           </div>
@@ -271,11 +271,11 @@ Daftar mudah sekarang melalui petugas binaan BPJSTK!`;
         </div>
 
         {/* Footer with 1-Click WhatsApp Pitch Copy */}
-        <div className="p-4 sm:p-5 border-t-2 border-[#121214] bg-white flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="p-4 sm:p-5 border-t border-white/[0.08] bg-[#121216] flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="text-center sm:text-left">
-            <span className="text-[10px] font-black uppercase tracking-wider text-[#6E6D6A]">Total Iuran per Bulan</span>
-            <div className="text-xl sm:text-2xl font-black text-[#121214]">
-              {formatIDR(totalMonthlyFee)} <span className="text-xs font-bold text-[#6E6D6A]">/bln</span>
+            <span className="text-[10px] font-black uppercase tracking-wider text-[#A1A1AA]">Total Iuran per Bulan</span>
+            <div className="text-xl sm:text-2xl font-black text-white">
+              {formatIDR(totalMonthlyFee)} <span className="text-xs font-bold text-[#A1A1AA]">/bln</span>
             </div>
           </div>
 
@@ -283,11 +283,11 @@ Daftar mudah sekarang melalui petugas binaan BPJSTK!`;
             <button
               type="button"
               onClick={handleCopyPitch}
-              className="flex-1 sm:flex-none inline-flex items-center justify-center space-x-2 px-5 py-2.5 rounded-full border-2 border-[#121214] bg-[#B8C96E] hover:bg-[#a6b85c] font-black text-xs text-[#121214] shadow-[3px_3px_0px_#121214] active:translate-x-[1px] active:translate-y-[1px] transition-all"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center space-x-2 px-5 py-2.5 rounded-full border border-white/[0.08] bg-[#008F4C] hover:bg-[#10B981] font-black text-xs text-white transition-all hover:text-[#09090B]"
             >
               {copied ? (
                 <>
-                  <Check className="w-4 h-4 text-[#121214]" />
+                  <Check className="w-4 h-4 text-white" />
                   <span>Tersalin untuk WhatsApp!</span>
                 </>
               ) : (
@@ -300,7 +300,7 @@ Daftar mudah sekarang melalui petugas binaan BPJSTK!`;
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2.5 rounded-full border-2 border-[#121214] bg-[#FAF9F6] hover:bg-[#EAE9E4] font-bold text-xs text-[#121214] shadow-[2px_2px_0px_#121214] transition-all"
+              className="px-5 py-2.5 rounded-full border border-white/[0.08] bg-[#18181D] hover:bg-[#1E1E24] font-bold text-xs text-white transition-all"
             >
               Tutup
             </button>

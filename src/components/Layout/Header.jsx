@@ -164,7 +164,7 @@ const Header = ({ toggleSidebar }) => {
             <button
               type="submit"
               aria-label="Cari di portal"
-              className="w-8 h-8 rounded-full bg-[#008F4C] text-white flex items-center justify-center shrink-0 ml-0.5 hover:bg-[#10B981] hover:text-[#09090B] transition-colors cursor-pointer keep-surface"
+              className="w-8 h-8 rounded-full bg-[#008F4C] text-white flex items-center justify-center shrink-0 ml-0.5 hover:bg-[#10B981] hover:text-[#09090B] transition-colors cursor-pointer "
             >
               <Search className="w-3.5 h-3.5" />
             </button>
@@ -191,7 +191,7 @@ const Header = ({ toggleSidebar }) => {
                       else if (tab === 'Batch') navigate(isAdmin ? '/admin/batches' : (user?.role_id === 2 ? '/coordinator/grading' : '/participant/scores'));
                       else navigate(isAdmin ? '/admin/monitoring' : (user?.role_id === 2 ? '/coordinator/mentee-attendance' : '/participant/attendance'));
                     }}
-                    className={`px-3 py-1 rounded-full font-semibold transition-all text-[11px] cursor-pointer keep-surface ${
+                    className={`px-3 py-1 rounded-full font-semibold transition-all text-[11px] cursor-pointer ${
                       isAct
                         ? 'bg-white text-[#09090B]'
                         : 'text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24]'
@@ -480,7 +480,7 @@ const Header = ({ toggleSidebar }) => {
             <button
               type="submit"
               aria-label="Jalankan pencarian"
-              className="w-8 h-8 rounded-full bg-[#008F4C] text-white flex items-center justify-center shrink-0 cursor-pointer keep-surface"
+              className="w-8 h-8 rounded-full bg-[#008F4C] text-white flex items-center justify-center shrink-0 cursor-pointer "
             >
               <Search className="w-4 h-4" />
             </button>

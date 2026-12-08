@@ -32,27 +32,27 @@ const Toast = ({ message, type = 'info', onClose, duration = 4000 }) => {
     switch (type) {
       case 'success':
         return {
-          bg: 'bg-[#B8C96E] text-[#121214]',
-          icon: <CheckCircle className="w-4 h-4 text-[#121214] shrink-0" />,
+          bg: 'bg-[#10B981]/15 text-white',
+          icon: <CheckCircle className="w-4 h-4 text-white shrink-0" />,
           badge: 'Berhasil'
         };
       case 'error':
         return {
-          bg: 'bg-[#F5C6EC] text-[#121214]',
-          icon: <XCircle className="w-4 h-4 text-[#121214] shrink-0" />,
+          bg: 'bg-[#E85432]/15 text-white',
+          icon: <XCircle className="w-4 h-4 text-white shrink-0" />,
           badge: 'Pemberitahuan'
         };
       case 'warning':
         return {
-          bg: 'bg-[#FCE373] text-[#121214]',
-          icon: <AlertTriangle className="w-4 h-4 text-[#121214] shrink-0" />,
+          bg: 'bg-[#F59E0B]/15 text-white',
+          icon: <AlertTriangle className="w-4 h-4 text-white shrink-0" />,
           badge: 'Perhatian'
         };
       case 'info':
       default:
         return {
-          bg: 'bg-[#BDD4F2] text-[#121214]',
-          icon: <AlertCircle className="w-4 h-4 text-[#121214] shrink-0" />,
+          bg: 'bg-[#8B5CF6]/15 text-white',
+          icon: <AlertCircle className="w-4 h-4 text-white shrink-0" />,
           badge: 'Informasi'
         };
     }
@@ -62,16 +62,16 @@ const Toast = ({ message, type = 'info', onClose, duration = 4000 }) => {
 
   return (
     <div className="fixed top-4 left-3 right-3 sm:left-auto sm:top-5 sm:right-5 sm:max-w-sm z-[9999] animate-in slide-in-from-top-3 duration-200">
-      <div className={`${bg} px-4 py-3 rounded-2xl border-2 border-[#121214] shadow-[4px_4px_0px_#121214] flex items-start justify-between gap-3 w-full`}>
+      <div className={`${bg} px-4 py-3 rounded-2xl border border-white/[0.08] flex items-start justify-between gap-3 w-full`}>
         <div className="flex items-start gap-2.5 min-w-0">
-          <div className="w-6 h-6 rounded-lg bg-[#121214] text-white flex items-center justify-center shrink-0 mt-0.5 shadow-[1px_1px_0px_#121214]">
+          <div className="w-6 h-6 rounded-lg bg-[#18181D] text-white flex items-center justify-center shrink-0 mt-0.5">
             {icon}
           </div>
           <div className="min-w-0">
-            <span className="text-[10px] font-black uppercase tracking-wider text-[#121214]/70 block">
+            <span className="text-[10px] font-black uppercase tracking-wider text-[#A1A1AA] block">
               {badge}
             </span>
-            <p className="text-xs font-black text-[#121214] leading-snug break-words">
+            <p className="text-xs font-black text-white leading-snug break-words">
               {message}
             </p>
           </div>
@@ -79,7 +79,7 @@ const Toast = ({ message, type = 'info', onClose, duration = 4000 }) => {
         <button
           type="button"
           onClick={onClose}
-          className="p-1.5 rounded-lg hover:bg-black/10 active:scale-95 transition-all text-[#121214] shrink-0 mt-0.5 touch-target cursor-pointer"
+          className="p-1.5 rounded-lg hover:bg-white/[0.08] active:scale-95 transition-all text-white shrink-0 mt-0.5 touch-target cursor-pointer"
           aria-label="Tutup notifikasi"
         >
           <X className="w-4 h-4" />
@@ -445,9 +445,9 @@ const Attendance = () => {
       dummyCanvas.width = 400;
       dummyCanvas.height = 400;
       const ctx = dummyCanvas.getContext('2d');
-      ctx.fillStyle = '#121214';
+      ctx.fillStyle = '#09090B';
       ctx.fillRect(0, 0, 400, 400);
-      ctx.fillStyle = '#B8C96E';
+      ctx.fillStyle = '#10B981';
       ctx.font = 'bold 16px monospace';
       ctx.textAlign = 'center';
       ctx.fillText('MODE PERANGKAT TANPA KAMERA', 200, 180);
@@ -635,12 +635,12 @@ const Attendance = () => {
 
   const getStatusBadge = (status) => {
     const s = (status || '').toLowerCase();
-    if (s === 'hadir') return <span className="text-[11px] font-black bg-[#B8C96E] text-[#121214] px-3 py-1 rounded-full border border-[#121214]">Hadir</span>;
-    if (s === 'terlambat') return <span className="text-[11px] font-black bg-[#FCE373] text-[#121214] px-3 py-1 rounded-full border border-[#121214]">Terlambat</span>;
-    if (s === 'izin') return <span className="text-[11px] font-black bg-[#BDD4F2] text-[#121214] px-3 py-1 rounded-full border border-[#121214]">Izin</span>;
-    if (s === 'sakit') return <span className="text-[11px] font-black bg-[#F5C6EC] text-[#121214] px-3 py-1 rounded-full border border-[#121214]">Sakit</span>;
-    if (s === 'alfa') return <span className="text-[11px] font-black bg-rose-200 text-rose-900 px-3 py-1 rounded-full border border-[#121214]">Alfa</span>;
-    return <span className="text-[11px] font-black bg-gray-200 text-gray-700 px-3 py-1 rounded-full border border-[#121214]">Belum Absen</span>;
+    if (s === 'hadir') return <span className="text-[11px] font-black bg-[#10B981]/15 text-white px-3 py-1 rounded-full border border-white/[0.08]">Hadir</span>;
+    if (s === 'terlambat') return <span className="text-[11px] font-black bg-[#F59E0B]/15 text-white px-3 py-1 rounded-full border border-white/[0.08]">Terlambat</span>;
+    if (s === 'izin') return <span className="text-[11px] font-black bg-[#8B5CF6]/15 text-white px-3 py-1 rounded-full border border-white/[0.08]">Izin</span>;
+    if (s === 'sakit') return <span className="text-[11px] font-black bg-[#E85432]/15 text-white px-3 py-1 rounded-full border border-white/[0.08]">Sakit</span>;
+    if (s === 'alfa') return <span className="text-[11px] font-black bg-[#E85432]/20 text-[#FCA5A5] px-3 py-1 rounded-full border border-white/[0.08]">Alfa</span>;
+    return <span className="text-[11px] font-black bg-[#1E1E24] text-[#D4D4D8] px-3 py-1 rounded-full border border-white/[0.08]">Belum Absen</span>;
   };
 
   return (
@@ -650,10 +650,10 @@ const Attendance = () => {
         {/* Top Header with Quick Actions */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="min-w-0 flex-1">
-            <h1 className="text-2xl sm:text-3xl font-black text-[#121214] tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
               Presensi & Manajemen Kehadiran
             </h1>
-            <p className="text-xs sm:text-sm text-[#6E6D6A] mt-1 font-medium max-w-2xl leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#A1A1AA] mt-1 font-medium max-w-2xl leading-relaxed">
               Geofencing Multi-Titik Kantor & Lapangan Binaan BPJSTK
             </p>
           </div>
@@ -661,14 +661,14 @@ const Attendance = () => {
           <div className="flex items-center space-x-2 shrink-0">
             <button
               onClick={() => setCalcModalOpen(true)}
-              className="flex items-center space-x-1.5 px-3 py-2 rounded-xl border-2 border-[#121214] bg-[#FCE373] hover:bg-[#ebd056] font-black text-xs text-[#121214] shadow-[3px_3px_0px_#121214] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all whitespace-nowrap shrink-0 cursor-pointer"
+              className="flex items-center space-x-1.5 px-3 py-2 rounded-xl border border-white/[0.08] bg-[#F59E0B]/15 hover:bg-[#F59E0B]/25 font-black text-xs text-white transition-all whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Calculator className="w-4 h-4 shrink-0" />
               <span>Kalkulator Iuran</span>
             </button>
             <button
               onClick={() => setQrModalOpen(true)}
-              className="flex items-center space-x-1.5 px-3 py-2 rounded-xl border-2 border-[#121214] bg-[#BDD4F2] hover:bg-[#a9c5eb] font-black text-xs text-[#121214] shadow-[3px_3px_0px_#121214] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all whitespace-nowrap shrink-0 cursor-pointer"
+              className="flex items-center space-x-1.5 px-3 py-2 rounded-xl border border-white/[0.08] bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 font-black text-xs text-white transition-all whitespace-nowrap shrink-0 cursor-pointer"
             >
               <QrCode className="w-4 h-4 shrink-0" />
               <span>QR Referral BPU</span>
@@ -678,16 +678,16 @@ const Attendance = () => {
 
         {/* Offline Queue Notification Bar (Feature 20) */}
         {(!isOnline || offlineCount > 0) && (
-          <div className="bg-[#FCE373] border-2 border-[#121214] rounded-2xl p-4 shadow-[4px_4px_0px_#121214] flex flex-col sm:flex-row items-center justify-between gap-3 animate-in fade-in">
+          <div className="bg-[#F59E0B]/15 border border-white/[0.08] rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3 animate-in fade-in">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#121214] text-white flex items-center justify-center shrink-0">
-                {!isOnline ? <WifiOff className="w-5 h-5 text-rose-400" /> : <CloudUpload className="w-5 h-5 text-[#B8C96E]" />}
+              <div className="w-10 h-10 rounded-xl bg-[#18181D] text-white flex items-center justify-center shrink-0">
+                {!isOnline ? <WifiOff className="w-5 h-5 text-rose-400" /> : <CloudUpload className="w-5 h-5 text-[#9AE636]" />}
               </div>
               <div>
-                <p className="font-black text-xs sm:text-sm text-[#121214]">
+                <p className="font-black text-xs sm:text-sm text-white">
                   {!isOnline ? 'Mode Luar Jaringan (Offline PWA) Aktif' : 'Antrean Presensi Offline Tersimpan'}
                 </p>
-                <p className="text-[11px] text-gray-700">
+                <p className="text-[11px] text-[#D4D4D8]">
                   {offlineCount > 0 
                     ? `Terdapat ${offlineCount} data presensi tersimpan di perangkat lokal Anda.` 
                     : 'Anda tetap dapat melakukan presensi selfie di daerah pelosok tanpa internet.'}
@@ -711,7 +711,7 @@ const Attendance = () => {
                   }
                 }}
                 disabled={syncingOffline}
-                className="w-full sm:w-auto px-4 py-2 bg-[#B8C96E] hover:bg-[#a5b85a] border-2 border-[#121214] rounded-xl font-black text-xs text-[#121214] shadow-[2px_2px_0px_#121214] flex items-center justify-center gap-2 active:scale-95 transition"
+                className="w-full sm:w-auto px-4 py-2 bg-[#008F4C] hover:bg-[#10B981] border border-white/[0.08] rounded-xl font-black text-xs text-white flex items-center justify-center gap-2 active:scale-95 transition hover:text-[#09090B]"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${syncingOffline ? 'animate-spin' : ''}`} />
                 <span>{syncingOffline ? 'Menyinkronkan...' : 'Sinkronkan Sekarang'}</span>
@@ -721,23 +721,23 @@ const Attendance = () => {
         )}
 
         {/* Tab Switcher - Fully Responsive on Mobile */}
-        <div className="flex flex-col sm:flex-row gap-2 border-b-2 border-[#121214] pb-1.5">
+        <div className="flex flex-col sm:flex-row gap-2 border-b border-white/[0.08] pb-1.5">
           <button
             onClick={() => setActiveTab('presensi')}
-            className={`w-full sm:w-auto px-4 py-2.5 rounded-xl border-2 border-[#121214] font-black text-xs transition-all text-center ${
+            className={`w-full sm:w-auto px-4 py-2.5 rounded-xl border border-white/[0.08] font-black text-xs transition-all text-center ${
               activeTab === 'presensi'
-                ? 'bg-[#B8C96E] text-[#121214] shadow-[3px_3px_0px_#121214]'
-                : 'bg-white text-gray-600 hover:bg-[#F5F4F0]'
+                ? 'bg-[#10B981]/15 text-white'
+                : 'bg-[#121216] text-[#A1A1AA] hover:bg-[#1E1E24]'
             }`}
           >
             Presensi Masuk & Geofencing
           </button>
           <button
             onClick={() => setActiveTab('izin')}
-            className={`w-full sm:w-auto px-4 py-2.5 rounded-xl border-2 border-[#121214] font-black text-xs transition-all text-center ${
+            className={`w-full sm:w-auto px-4 py-2.5 rounded-xl border border-white/[0.08] font-black text-xs transition-all text-center ${
               activeTab === 'izin'
-                ? 'bg-[#F5C6EC] text-[#121214] shadow-[3px_3px_0px_#121214]'
-                : 'bg-white text-gray-600 hover:bg-[#F5F4F0]'
+                ? 'bg-[#E85432]/15 text-white'
+                : 'bg-[#121216] text-[#A1A1AA] hover:bg-[#1E1E24]'
             }`}
           >
             Pengajuan Izin, Cuti & Sakit
@@ -749,41 +749,41 @@ const Attendance = () => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 items-start">
             
             {/* Left Column: Clock & Check-in Bento (50%) */}
-            <div className="rounded-2xl bg-[#FCE373] border-2 border-[#121214] text-[#121214] p-5 sm:p-6 shadow-[4px_4px_0px_#121214] flex flex-col justify-between space-y-5">
+            <div className="rounded-2xl bg-[#F59E0B]/15 border border-white/[0.08] text-white p-5 sm:p-6 flex flex-col justify-between space-y-5">
               <div className="space-y-3">
                 {/* Dynamic Schedule Badge */}
-                <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-white/80 border-2 border-[#121214] text-[11px] font-black text-[#121214] shadow-[2px_2px_0px_#121214]">
+                <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-[#18181D]/90 border border-white/[0.08] text-[11px] font-black text-white">
                   <span className="flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 text-[#121214]" />
+                    <Clock className="w-3.5 h-3.5 text-white" />
                     Jam Masuk: {dynamicSettings?.work_start_time?.substring(0, 5) || '07:00'} - {dynamicSettings?.work_ontime_limit?.substring(0, 5) || '08:00'} WIB
                   </span>
-                  <span className="bg-[#B8C96E] px-2 py-0.5 rounded-md border border-[#121214] text-[10px]">
+                  <span className="bg-[#10B981]/15 px-2 py-0.5 rounded-md border border-white/[0.08] text-[10px]">
                     Senin - Jumat
                   </span>
                 </div>
 
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-[11px] font-black uppercase tracking-wider text-[#121214]/70">
+                    <span className="text-[11px] font-black uppercase tracking-wider text-[#A1A1AA]">
                       Waktu Server Resmi
                     </span>
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#121214] animate-ping"></span>
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#18181D] animate-ping"></span>
                   </div>
 
-                  <p className="text-4xl sm:text-5xl font-black tracking-tight text-[#121214]">
+                  <p className="text-4xl sm:text-5xl font-black tracking-tight text-white">
                     {currentTime.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
                   </p>
-                  <p className="text-xs font-bold text-[#121214]/80 mt-1">
+                  <p className="text-xs font-bold text-[#E4E4E7] mt-1">
                     {currentTime.toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
                   </p>
                 </div>
 
                 {/* Holiday or Weekend Lock Alert Banner */}
                 {scheduleStatus && !scheduleStatus.isAllowedToday && (
-                  <div className="bg-[#F5C6EC] p-3.5 rounded-xl border-2 border-[#121214] shadow-[3px_3px_0px_#121214] space-y-1">
+                  <div className="bg-[#E85432]/15 p-3.5 rounded-xl border border-white/[0.08] space-y-1">
                     <div className="flex items-center gap-2">
-                      <CalendarOff className="w-4 h-4 text-[#121214] shrink-0" />
-                      <span className="text-xs font-black uppercase tracking-wider text-[#121214]">
+                      <CalendarOff className="w-4 h-4 text-white shrink-0" />
+                      <span className="text-xs font-black uppercase tracking-wider text-white">
                         {scheduleStatus.blockReason === 'weekend' 
                           ? 'Libur Akhir Pekan (Sabtu/Minggu)' 
                           : scheduleStatus.blockReason === 'holiday' 
@@ -793,7 +793,7 @@ const Attendance = () => {
                           : 'Presensi Ditutup'}
                       </span>
                     </div>
-                    <p className="text-xs font-bold text-[#121214] leading-snug">
+                    <p className="text-xs font-bold text-white leading-snug">
                       {scheduleStatus.blockMessage}
                     </p>
                   </div>
@@ -801,53 +801,53 @@ const Attendance = () => {
               </div>
 
               {/* Status Hari Ini Card */}
-              <div className="bg-white p-4 rounded-xl border-2 border-[#121214] shadow-[3px_3px_0px_#121214] space-y-2">
+              <div className="bg-[#121216] p-4 rounded-xl border border-white/[0.08] space-y-2">
                 <div className="flex items-center justify-between text-xs font-bold">
                   <span>Status Hari Ini:</span>
                   <div>{getStatusBadge(attendanceStatus?.status)}</div>
                 </div>
-                <div className="flex items-center justify-between text-xs text-gray-700">
+                <div className="flex items-center justify-between text-xs text-[#D4D4D8]">
                   <span>Waktu Check-in:</span>
-                  <span className="font-mono font-black text-[#121214]">{attendanceStatus?.checkIn || '-'}</span>
+                  <span className="font-mono font-black text-white">{attendanceStatus?.checkIn || '-'}</span>
                 </div>
                 {attendanceStatus?.location && (
-                  <div className="text-[11px] text-gray-600 truncate pt-1 border-t border-gray-100 flex items-center space-x-1">
-                    <MapPin className="w-3 h-3 text-emerald-600 shrink-0" />
+                  <div className="text-[11px] text-[#A1A1AA] truncate pt-1 border-t border-white/[0.06] flex items-center space-x-1">
+                    <MapPin className="w-3 h-3 text-[#10B981] shrink-0" />
                     <span className="truncate">{attendanceStatus.location}</span>
                   </div>
                 )}
               </div>
 
               {/* Lokasi Kantor Acuan Presensi Resmi */}
-              <div className="bg-white p-4 rounded-xl border-2 border-[#121214] shadow-[3px_3px_0px_#121214] space-y-2">
+              <div className="bg-[#121216] p-4 rounded-xl border border-white/[0.08] space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-lg bg-[#BDD4F2] border border-[#121214] flex items-center justify-center shrink-0">
-                      <MapPin className="w-4 h-4 text-[#121214]" />
+                    <div className="w-7 h-7 rounded-lg bg-[#8B5CF6]/15 border border-white/[0.08] flex items-center justify-center shrink-0">
+                      <MapPin className="w-4 h-4 text-white" />
                     </div>
                     <div>
-                      <span className="text-[10px] font-black uppercase tracking-wider text-[#121214]/60">Titik Kantor Presensi</span>
-                      <h3 className="text-xs font-black text-[#121214]">{officeLocation.name}</h3>
+                      <span className="text-[10px] font-black uppercase tracking-wider text-[#A1A1AA]">Titik Kantor Presensi</span>
+                      <h3 className="text-xs font-black text-white">{officeLocation.name}</h3>
                     </div>
                   </div>
-                  <span className="text-[10px] font-black bg-[#B8C96E] text-[#121214] px-2 py-0.5 rounded-full border border-[#121214]">
+                  <span className="text-[10px] font-black bg-[#10B981]/15 text-white px-2 py-0.5 rounded-full border border-white/[0.08]">
                     Radius {officeLocation.radiusMeters}m
                   </span>
                 </div>
-                <p className="text-[11px] text-[#121214]/75 font-medium leading-relaxed bg-[#F5F4F0] p-2.5 rounded-lg border border-[#121214]/10">
+                <p className="text-[11px] text-[#D4D4D8] font-medium leading-relaxed bg-[#18181D] p-2.5 rounded-lg border border-white/[0.06]">
                   {officeLocation.address}
                 </p>
               </div>
 
               {/* GPS Detection Bar */}
-              <div className="bg-white p-3.5 rounded-xl border-2 border-[#121214] shadow-[2px_2px_0px_#121214] space-y-2">
+              <div className="bg-[#121216] p-3.5 rounded-xl border border-white/[0.08] space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#121214]">Verifikasi Koordinat GPS</span>
+                  <span className="text-xs font-bold text-white">Verifikasi Koordinat GPS</span>
                   <button
                     type="button"
                     onClick={handleDetectLocation}
                     disabled={checkingLocation}
-                    className="flex items-center space-x-1 px-3 py-1 rounded-lg border-2 border-[#121214] bg-[#B8C96E] hover:bg-[#a6b85c] font-black text-[11px] shadow-[2px_2px_0px_#121214] cursor-pointer"
+                    className="flex items-center space-x-1 px-3 py-1 rounded-lg border border-white/[0.08] bg-[#008F4C] hover:bg-[#10B981] font-black text-[11px] cursor-pointer hover:text-[#09090B]"
                   >
                     <RefreshCw className={`w-3 h-3 ${checkingLocation ? 'animate-spin' : ''}`} />
                     <span>{checkingLocation ? 'Mencari...' : 'Deteksi GPS'}</span>
@@ -857,28 +857,28 @@ const Attendance = () => {
                 {currentCoords ? (
                   <div className="space-y-1.5 text-[11px]">
                     <div className="flex items-center justify-between">
-                      <span className="text-gray-500 font-bold">Jarak ke Kantor BPJSTK:</span>
-                      <strong className={`font-black text-xs ${isWithinRadius ? 'text-emerald-700' : 'text-amber-700'}`}>
+                      <span className="text-[#A1A1AA] font-bold">Jarak ke Kantor BPJSTK:</span>
+                      <strong className={`font-black text-xs ${isWithinRadius ? 'text-[#10B981]' : 'text-[#F59E0B]'}`}>
                         {formatDistance(distanceToOffice)}
                       </strong>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-gray-500 font-bold">Status Keberadaan:</span>
-                      <span className={`px-2 py-0.5 rounded font-black border border-[#121214] text-[10px] ${
-                        isWithinRadius ? 'bg-[#B8C96E] text-[#121214]' : 'bg-[#FCE373] text-[#121214]'
+                      <span className="text-[#A1A1AA] font-bold">Status Keberadaan:</span>
+                      <span className={`px-2 py-0.5 rounded font-black border border-white/[0.08] text-[10px] ${
+                        isWithinRadius ? 'bg-[#10B981]/15 text-white' : 'bg-[#F59E0B]/15 text-white'
                       }`}>
                         {isWithinRadius ? 'Dalam Radius Kantor (Valid)' : 'Di Luar Radius Kantor'}
                       </span>
                     </div>
                     {isMockLocation && (
-                      <div className="p-1.5 bg-rose-100 border border-rose-400 rounded text-rose-800 font-bold text-[10px] flex items-center space-x-1">
+                      <div className="p-1.5 bg-[#E85432]/15 border border-[#E85432]/40 rounded text-[#E85432] font-bold text-[10px] flex items-center space-x-1">
                         <AlertTriangle className="w-3 h-3 shrink-0" />
                         <span>Peringatan: Terdeteksi kemungkinan Mock Location / Fake GPS!</span>
                       </div>
                     )}
                   </div>
                 ) : (
-                  <p className="text-[11px] text-gray-500 font-medium">Klik "Deteksi GPS" untuk mengukur jarak keberadaan Anda ke kantor BPJSTK Medan.</p>
+                  <p className="text-[11px] text-[#A1A1AA] font-medium">Klik "Deteksi GPS" untuk mengukur jarak keberadaan Anda ke kantor BPJSTK Medan.</p>
                 )}
               </div>
 
@@ -887,12 +887,12 @@ const Attendance = () => {
                 type="button"
                 onClick={handleCheckIn}
                 disabled={loading || (attendanceStatus && attendanceStatus.status !== 'pending') || (scheduleStatus && !scheduleStatus.isAllowedToday)}
-                className="w-full py-3.5 px-4 bg-[#121214] hover:bg-neutral-800 disabled:opacity-50 text-white font-black rounded-xl text-xs shadow-[4px_4px_0px_#B8C96E] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all flex items-center justify-center space-x-2 cursor-pointer disabled:cursor-not-allowed"
+                className="w-full py-3.5 px-4 bg-[#008F4C] hover:bg-[#10B981] disabled:opacity-50 text-white font-black rounded-xl text-xs transition-all flex items-center justify-center space-x-2 cursor-pointer disabled:cursor-not-allowed hover:text-[#09090B]"
               >
                 {loading ? (
                   <RefreshCw className="w-4 h-4 animate-spin text-white" />
                 ) : (
-                  <CheckCircle className="w-4 h-4 text-[#B8C96E]" />
+                  <CheckCircle className="w-4 h-4 text-[#9AE636]" />
                 )}
                 <span>
                   {attendanceStatus?.status !== 'pending'
@@ -908,28 +908,28 @@ const Attendance = () => {
             <div className="space-y-5">
               
               {/* Selfie Camera Card */}
-              <div className="bg-white rounded-2xl border-2 border-[#121214] p-5 shadow-[4px_4px_0px_#121214] space-y-4">
+              <div className="bg-[#121216] rounded-2xl border border-white/[0.08] p-5 space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2.5">
-                    <div className="w-9 h-9 rounded-xl bg-[#BDD4F2] border-2 border-[#121214] flex items-center justify-center shadow-[2px_2px_0px_#121214]">
-                      <Camera className="w-4 h-4 text-[#121214]" />
+                    <div className="w-9 h-9 rounded-xl bg-[#8B5CF6]/15 border border-white/[0.08] flex items-center justify-center">
+                      <Camera className="w-4 h-4 text-white" />
                     </div>
                     <div>
-                      <h3 className="font-black text-sm text-[#121214]">Presensi Selfie & Deteksi Wajah</h3>
-                      <p className="text-[11px] text-gray-500">Verifikasi biometrik langsung (Anti-Joki & Fake GPS)</p>
+                      <h3 className="font-black text-sm text-white">Presensi Selfie & Deteksi Wajah</h3>
+                      <p className="text-[11px] text-[#A1A1AA]">Verifikasi biometrik langsung (Anti-Joki & Fake GPS)</p>
                     </div>
                   </div>
                   {selfieImage && (
-                    <span className="text-[10px] font-black bg-[#B8C96E] px-2 py-0.5 rounded border border-[#121214]">
+                    <span className="text-[10px] font-black bg-[#10B981]/15 px-2 py-0.5 rounded border border-white/[0.08]">
                       Wajah Terverifikasi
                     </span>
                   )}
                 </div>
 
                 {/* Camera Viewport or Snapshot Preview */}
-                <div className="flex flex-col items-center justify-center p-4 bg-[#F5F4F0] border-2 border-dashed border-[#121214] rounded-xl relative min-h-[200px]">
+                <div className="flex flex-col items-center justify-center p-4 bg-[#18181D] border border-dashed border-white/[0.08] rounded-xl relative min-h-[200px]">
                   {cameraActive ? (
-                    <div className="relative w-full max-w-[280px] aspect-square rounded-xl overflow-hidden border-2 border-[#121214]">
+                    <div className="relative w-full max-w-[280px] aspect-square rounded-xl overflow-hidden border border-white/[0.08]">
                       <video
                         ref={videoRef}
                         autoPlay
@@ -938,8 +938,8 @@ const Attendance = () => {
                         className="w-full h-full object-cover"
                       />
                       {/* Face Recognition Frame Overlay */}
-                      <div className="absolute inset-4 border-2 border-dashed border-emerald-400 rounded-full animate-pulse pointer-events-none flex items-center justify-center">
-                        <span className="text-[10px] font-black bg-black/60 text-white px-2 py-0.5 rounded">
+                      <div className="absolute inset-4 border border-dashed border-[#10B981]/40 rounded-full animate-pulse pointer-events-none flex items-center justify-center">
+                        <span className="text-[10px] font-black bg-[#09090B]/78 backdrop-blur-[8px] text-white px-2 py-0.5 rounded">
                           {faceDetected ? 'Wajah Terdeteksi ✓' : 'Arahkan Wajah ke Lingkaran'}
                         </span>
                       </div>
@@ -947,22 +947,22 @@ const Attendance = () => {
                     </div>
                   ) : selfieImage ? (
                     <div className="flex flex-col items-center gap-2">
-                      <div className="relative w-44 h-44 rounded-xl overflow-hidden border-2 border-[#121214] shadow-[3px_3px_0px_#121214]">
+                      <div className="relative w-44 h-44 rounded-xl overflow-hidden border border-white/[0.08]">
                         <img src={selfieImage} alt="Selfie Presensi" loading="lazy" decoding="async" className="w-full h-full object-cover" />
-                        <div className="absolute bottom-1 right-1 bg-emerald-500 text-white p-1 rounded-full border border-[#121214]">
+                        <div className="absolute bottom-1 right-1 bg-emerald-500 text-white p-1 rounded-full border border-white/[0.08]">
                           <Check className="w-3 h-3" />
                         </div>
                       </div>
-                      <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#BDD4F2] border border-[#121214] text-[10px] font-black text-[#121214]">
-                        <Shield className="w-3 h-3 text-[#121214]" />
+                      <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#8B5CF6]/15 border border-white/[0.08] text-[10px] font-black text-white">
+                        <Shield className="w-3 h-3 text-white" />
                         <span>WebP Sanitized & Watermark Tersemat</span>
                       </div>
                     </div>
                   ) : (
                     <div className="text-center space-y-2 py-4">
-                      <Camera className="w-10 h-10 text-gray-400 mx-auto" />
-                      <p className="text-xs font-bold text-gray-600">Kamera belum diaktifkan</p>
-                      <p className="text-[11px] text-gray-500 max-w-xs">
+                      <Camera className="w-10 h-10 text-[#63636E] mx-auto" />
+                      <p className="text-xs font-bold text-[#A1A1AA]">Kamera belum diaktifkan</p>
+                      <p className="text-[11px] text-[#A1A1AA] max-w-xs">
                         Wajib mengambil foto selfie langsung saat berada di lokasi penugasan.
                       </p>
                     </div>
@@ -974,7 +974,7 @@ const Attendance = () => {
                       <button
                         type="button"
                         onClick={capturePhoto}
-                        className="px-4 py-2 bg-[#B8C96E] hover:bg-[#a6b85c] font-black text-xs text-[#121214] border-2 border-[#121214] rounded-xl shadow-[2px_2px_0px_#121214]"
+                        className="px-4 py-2 bg-[#008F4C] hover:bg-[#10B981] font-black text-xs text-white border border-white/[0.08] rounded-xl hover:text-[#09090B]"
                       >
                         Ambil Foto Sekarang
                       </button>
@@ -982,7 +982,7 @@ const Attendance = () => {
                       <button
                         type="button"
                         onClick={startCamera}
-                        className="px-4 py-2 bg-white hover:bg-[#FCE373] font-black text-xs text-[#121214] border-2 border-[#121214] rounded-xl shadow-[2px_2px_0px_#121214]"
+                        className="px-4 py-2 bg-[#121216] hover:bg-[#F59E0B]/25 font-black text-xs text-white border border-white/[0.08] rounded-xl"
                       >
                         {selfieImage ? 'Foto Ulang' : 'Buka Kamera Selfie'}
                       </button>
@@ -992,7 +992,7 @@ const Attendance = () => {
 
                 {/* Notes Input */}
                 <div>
-                  <label className="block text-xs font-black uppercase text-[#121214] mb-1">
+                  <label className="block text-xs font-black uppercase text-white mb-1">
                     Catatan Kegiatan / Penugasan Lapangan:
                   </label>
                   <textarea
@@ -1000,33 +1000,33 @@ const Attendance = () => {
                     onChange={(e) => setNotes(e.target.value)}
                     rows="2"
                     placeholder="Contoh: Edukasi sosialisasi 15 pedagang Pasar Beringharjo bersama koordinator..."
-                    className="w-full px-3 py-2 bg-[#F5F4F0] border-2 border-[#121214] rounded-xl text-xs font-medium text-[#121214] focus:outline-hidden focus:bg-white resize-none"
+                    className="w-full px-3 py-2 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-medium text-white focus:outline-hidden focus:bg-[#1E1E24] resize-none"
                   />
                 </div>
               </div>
 
               {/* Recent History Table */}
-              <div className="bg-white rounded-2xl border-2 border-[#121214] p-5 shadow-[5px_5px_0px_#121214] space-y-3">
-                <h3 className="font-black text-xs uppercase tracking-wider text-[#121214]">
+              <div className="bg-[#121216] rounded-2xl border border-white/[0.08] p-5 space-y-3">
+                <h3 className="font-black text-xs uppercase tracking-wider text-white">
                   Riwayat Presensi Terakhir Anda
                 </h3>
-                <div className="divide-y divide-gray-100">
+                <div className="divide-y divide-white/[0.06]">
                   {attendanceHistory.length === 0 ? (
-                    <p className="text-xs text-gray-500 py-3 text-center">Belum ada riwayat kehadiran.</p>
+                    <p className="text-xs text-[#A1A1AA] py-3 text-center">Belum ada riwayat kehadiran.</p>
                   ) : (
                     attendanceHistory.slice(0, 4).map((record) => (
                       <div key={record.attendance_id} className="py-2.5 flex items-center justify-between text-xs">
                         <div>
-                          <p className="font-bold text-[#121214]">
+                          <p className="font-bold text-white">
                             {new Date(record.attendance_date).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
                           </p>
-                          <p className="text-[10px] text-gray-500">
+                          <p className="text-[10px] text-[#A1A1AA]">
                             Pukul: {record.check_in_time || '-'} • {record.geofence_name || 'Kantor Cabang'}
                           </p>
                         </div>
                         <div className="flex items-center space-x-2">
                           {record.distance_meters !== null && record.distance_meters !== undefined && (
-                            <span className="text-[10px] font-mono text-gray-600 bg-[#F5F4F0] px-1.5 py-0.5 rounded border border-[#121214]/20">
+                            <span className="text-[10px] font-mono text-[#A1A1AA] bg-[#18181D] px-1.5 py-0.5 rounded border border-white/[0.08]">
                               {formatDistance(record.distance_meters)}
                             </span>
                           )}
@@ -1040,31 +1040,31 @@ const Attendance = () => {
 
               {/* Upcoming National Holidays Card */}
               {holidaysList && holidaysList.length > 0 && (
-                <div className="bg-white rounded-2xl border-2 border-[#121214] p-5 shadow-[5px_5px_0px_#121214] space-y-3">
+                <div className="bg-[#121216] rounded-2xl border border-white/[0.08] p-5 space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center space-x-2">
-                      <div className="w-7 h-7 rounded-lg bg-[#FCE373] border border-[#121214] flex items-center justify-center shrink-0">
-                        <CalendarOff className="w-3.5 h-3.5 text-[#121214]" />
+                      <div className="w-7 h-7 rounded-lg bg-[#F59E0B]/15 border border-white/[0.08] flex items-center justify-center shrink-0">
+                        <CalendarOff className="w-3.5 h-3.5 text-white" />
                       </div>
                       <div>
-                        <h3 className="font-black text-xs uppercase tracking-wider text-[#121214]">
+                        <h3 className="font-black text-xs uppercase tracking-wider text-white">
                           Hari Libur Nasional & Cuti Bersama
                         </h3>
-                        <p className="text-[10px] text-gray-500 font-medium">Presensi ditutup otomatis pada tanggal-tanggal ini</p>
+                        <p className="text-[10px] text-[#A1A1AA] font-medium">Presensi ditutup otomatis pada tanggal-tanggal ini</p>
                       </div>
                     </div>
-                    <span className="text-[10px] font-black bg-[#BDD4F2] text-[#121214] px-2.5 py-0.5 rounded-full border border-[#121214]">
+                    <span className="text-[10px] font-black bg-[#8B5CF6]/15 text-white px-2.5 py-0.5 rounded-full border border-white/[0.08]">
                       {holidaysList.length} Terjadwal
                     </span>
                   </div>
-                  <div className="divide-y divide-gray-100 max-h-56 overflow-y-auto pr-1">
+                  <div className="divide-y divide-white/[0.06] max-h-56 overflow-y-auto pr-1">
                     {holidaysList.map((h) => (
                       <div key={h.holiday_id || h.id} className="py-2.5 flex items-center justify-between gap-2 text-xs">
                         <div className="min-w-0">
-                          <p className="font-black text-[#121214] truncate">{h.holiday_name}</p>
-                          <p className="text-[10px] text-gray-500 font-medium truncate">{h.custom_message || h.description || 'Libur Nasional Resmi'}</p>
+                          <p className="font-black text-white truncate">{h.holiday_name}</p>
+                          <p className="text-[10px] text-[#A1A1AA] font-medium truncate">{h.custom_message || h.description || 'Libur Nasional Resmi'}</p>
                         </div>
-                        <span className="font-mono text-[11px] font-bold text-[#121214] bg-[#F5F4F0] px-2.5 py-1 rounded-lg border border-[#121214]/20 shrink-0">
+                        <span className="font-mono text-[11px] font-bold text-white bg-[#18181D] px-2.5 py-1 rounded-lg border border-white/[0.08] shrink-0">
                           {new Date(h.holiday_date).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' })}
                         </span>
                       </div>
@@ -1083,27 +1083,27 @@ const Attendance = () => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 items-start">
             
             {/* Form Column (50%) */}
-            <div className="bg-white rounded-2xl border-2 border-[#121214] p-5 sm:p-6 shadow-[4px_4px_0px_#121214] space-y-4">
-              <div className="flex items-center space-x-2.5 border-b-2 border-[#121214] pb-3">
-                <div className="w-10 h-10 rounded-xl bg-[#F5C6EC] border-2 border-[#121214] flex items-center justify-center shadow-[2px_2px_0px_#121214]">
-                  <FileText className="w-5 h-5 text-[#121214]" />
+            <div className="bg-[#121216] rounded-2xl border border-white/[0.08] p-5 sm:p-6 space-y-4">
+              <div className="flex items-center space-x-2.5 border-b border-white/[0.08] pb-3">
+                <div className="w-10 h-10 rounded-xl bg-[#E85432]/15 border border-white/[0.08] flex items-center justify-center">
+                  <FileText className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <h3 className="font-black text-sm text-[#121214]">Formulir Permohonan Izin / Sakit</h3>
-                  <p className="text-[11px] text-gray-500 font-medium">Alur persetujuan berjenjang ke Koordinator</p>
+                  <h3 className="font-black text-sm text-white">Formulir Permohonan Izin / Sakit</h3>
+                  <p className="text-[11px] text-[#A1A1AA] font-medium">Alur persetujuan berjenjang ke Koordinator</p>
                 </div>
               </div>
 
               <form onSubmit={handleLeaveSubmit} className="space-y-3.5">
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-1 mb-1">
-                    <label className="block text-xs font-black uppercase text-[#121214]">
+                    <label className="block text-xs font-black uppercase text-white">
                       Jenis Permohonan:
                     </label>
-                    <span className={`text-[10px] font-black px-2.5 py-0.5 rounded border border-[#121214] shadow-[1px_1px_0px_#121214] ${
+                    <span className={`text-[10px] font-black px-2.5 py-0.5 rounded border border-white/[0.08] ${
                       (leaveSettings.remaining_monthly_quota ?? leaveSettings.remaining_leave_days) > 0
-                        ? 'bg-[#FCE373] text-[#121214]'
-                        : 'bg-rose-200 text-rose-900 border-rose-500'
+                        ? 'bg-[#F59E0B]/15 text-white'
+                        : 'bg-[#E85432]/20 text-[#FCA5A5] border-rose-500'
                     }`}>
                       Sisa Kuota Cuti & Izin Bulan Ini: {leaveSettings.remaining_monthly_quota ?? leaveSettings.remaining_leave_days ?? 3} / {leaveSettings.max_monthly_quota ?? 3} kali
                     </span>
@@ -1111,10 +1111,10 @@ const Attendance = () => {
 
                   {/* Quota Exhausted Warning Message */}
                   {(leaveType === 'Cuti' || leaveType === 'Izin') && (leaveSettings.remaining_monthly_quota ?? leaveSettings.remaining_leave_days) <= 0 && (
-                    <div className="mb-2 p-3 bg-rose-50 border-2 border-rose-400 rounded-xl text-rose-800 text-xs font-bold flex items-start gap-2 shadow-[2px_2px_0px_#f43f5e]">
-                      <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                    <div className="mb-2 p-3 bg-[#E85432]/10 border border-[#E85432]/40 rounded-xl text-[#E85432] text-xs font-bold flex items-start gap-2">
+                      <AlertCircle className="w-4 h-4 text-[#E85432] shrink-0 mt-0.5" />
                       <div>
-                        <div className="font-black uppercase tracking-wide text-[10px] text-rose-900">Batas Kuota Tercapai</div>
+                        <div className="font-black uppercase tracking-wide text-[10px] text-[#FCA5A5]">Batas Kuota Tercapai</div>
                         <p className="mt-0.5 text-[11px] leading-relaxed">
                           Anda telah menggunakan batas maksimal 3 kali pengajuan cuti/izin untuk bulan ini. Kuota akan diperbarui kembali di awal bulan berikutnya.
                         </p>
@@ -1128,10 +1128,10 @@ const Attendance = () => {
                         key={t}
                         type="button"
                         onClick={() => setLeaveType(t)}
-                        className={`py-2 px-2 rounded-xl border-2 border-[#121214] text-xs font-black transition-all text-center truncate ${
+                        className={`py-2 px-2 rounded-xl border border-white/[0.08] text-xs font-black transition-all text-center truncate ${
                           leaveType === t
-                            ? 'bg-[#121214] text-white shadow-[2px_2px_0px_#F5C6EC]'
-                            : 'bg-[#F5F4F0] text-[#121214] hover:bg-white'
+                            ? 'bg-[#18181D] text-white'
+                            : 'bg-[#18181D] text-white hover:bg-[#1E1E24]'
                         }`}
                       >
                         {t}
@@ -1158,7 +1158,7 @@ const Attendance = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-black uppercase text-[#121214] mb-1">
+                  <label className="block text-xs font-black uppercase text-white mb-1">
                     Alasan / Keterangan Lengkap:
                   </label>
                   <textarea
@@ -1166,13 +1166,13 @@ const Attendance = () => {
                     onChange={(e) => setLeaveReason(e.target.value)}
                     rows="3"
                     placeholder="Sebutkan alasan atau diagnosa dokter secara singkat..."
-                    className="w-full p-2.5 bg-[#F5F4F0] border-2 border-[#121214] rounded-xl text-xs font-medium text-[#121214] resize-none"
+                    className="w-full p-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-medium text-white resize-none"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-black uppercase text-[#121214] mb-1">
+                  <label className="block text-xs font-black uppercase text-white mb-1">
                     Unggah Bukti / Surat Dokter Digital:
                   </label>
                   <input
@@ -1186,9 +1186,9 @@ const Attendance = () => {
                         reader.readAsDataURL(file);
                       }
                     }}
-                    className="w-full text-xs text-gray-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-2 file:border-[#121214] file:text-xs file:font-black file:bg-[#BDD4F2] file:text-[#121214]"
+                    className="w-full text-xs text-[#A1A1AA] file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border file:border-[#8B5CF6]/30 file:text-xs file:font-bold file:bg-[#8B5CF6]/15 file:text-[#A78BFA] hover:file:bg-[#8B5CF6]/25"
                   />
-                  <p className="text-[10px] text-gray-500 mt-1">
+                  <p className="text-[10px] text-[#A1A1AA] mt-1">
                     *Wajib melampirkan Surat Keterangan Dokter bagi yang mengajukan Sakit.
                   </p>
                 </div>
@@ -1196,7 +1196,7 @@ const Attendance = () => {
                 <button
                   type="submit"
                   disabled={submittingLeave || ((leaveType === 'Cuti' || leaveType === 'Izin') && (leaveSettings.remaining_monthly_quota ?? leaveSettings.remaining_leave_days) <= 0)}
-                  className="w-full py-3 px-4 bg-[#B8C96E] hover:bg-[#a6b85c] disabled:opacity-50 disabled:cursor-not-allowed text-[#121214] font-black rounded-xl text-xs border-2 border-[#121214] shadow-[3px_3px_0px_#121214] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all"
+                  className="w-full py-3 px-4 bg-[#008F4C] hover:bg-[#10B981] disabled:opacity-50 disabled:cursor-not-allowed text-white font-black rounded-xl text-xs border border-white/[0.08] transition-all hover:text-[#09090B]"
                 >
                   {submittingLeave 
                     ? 'Mengirim Pengajuan...' 
@@ -1208,43 +1208,43 @@ const Attendance = () => {
             </div>
 
             {/* History Column (50%) */}
-            <div className="bg-white rounded-2xl border-2 border-[#121214] p-5 sm:p-6 shadow-[4px_4px_0px_#121214] space-y-4">
-              <h3 className="font-black text-sm uppercase tracking-wider text-[#121214]">
+            <div className="bg-[#121216] rounded-2xl border border-white/[0.08] p-5 sm:p-6 space-y-4">
+              <h3 className="font-black text-sm uppercase tracking-wider text-white">
                 Status & Riwayat Pengajuan Izin Anda
               </h3>
 
-              <div className="divide-y divide-gray-100">
+              <div className="divide-y divide-white/[0.06]">
                 {leaveHistory.length === 0 ? (
-                  <div className="py-12 text-center text-xs text-gray-500">
+                  <div className="py-12 text-center text-xs text-[#A1A1AA]">
                     Belum ada pengajuan izin atau sakit yang diajukan.
                   </div>
                 ) : (
                   leaveHistory.map((leave) => {
                     const statusClass = 
-                      leave.status === 'Disetujui' ? 'bg-[#B8C96E] text-[#121214]' :
-                      leave.status === 'Ditolak' ? 'bg-rose-200 text-rose-900' :
-                      'bg-[#FCE373] text-[#121214]';
+                      leave.status === 'Disetujui' ? 'bg-[#10B981]/15 text-white' :
+                      leave.status === 'Ditolak' ? 'bg-[#E85432]/20 text-[#FCA5A5]' :
+                      'bg-[#F59E0B]/15 text-white';
 
                     return (
                       <div key={leave.id} className="py-3.5 space-y-2">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center space-x-2">
-                            <span className="font-black text-xs text-[#121214]">{leave.leave_type}</span>
-                            <span className="text-[11px] text-gray-500">
+                            <span className="font-black text-xs text-white">{leave.leave_type}</span>
+                            <span className="text-[11px] text-[#A1A1AA]">
                               ({new Date(leave.start_date).toLocaleDateString('id-ID')} s.d. {new Date(leave.end_date).toLocaleDateString('id-ID')})
                             </span>
                           </div>
-                          <span className={`px-2.5 py-0.5 rounded-full border border-[#121214] text-[10px] font-black ${statusClass}`}>
+                          <span className={`px-2.5 py-0.5 rounded-full border border-white/[0.08] text-[10px] font-black ${statusClass}`}>
                             {leave.status}
                           </span>
                         </div>
 
-                        <p className="text-xs text-gray-700 bg-[#F5F4F0] p-2.5 rounded-xl border border-[#121214]/15">
+                        <p className="text-xs text-[#D4D4D8] bg-[#18181D] p-2.5 rounded-xl border border-white/[0.08]">
                           {leave.reason}
                         </p>
 
                         {leave.coordinator_notes && (
-                          <div className="text-[11px] text-blue-900 bg-blue-50 p-2 rounded-lg border border-blue-200">
+                          <div className="text-[11px] text-[#A78BFA] bg-[#8B5CF6]/10 p-2 rounded-lg border border-[#8B5CF6]/25">
                             <strong>Catatan Koordinator:</strong> {leave.coordinator_notes}
                           </div>
                         )}

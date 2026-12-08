@@ -44,7 +44,7 @@ export default function ScrollToTopButton({ scrollContainerRef }) {
       onClick={handleClick}
       aria-label="Kembali ke atas halaman"
       title="Kembali ke atas"
-      className="fixed bottom-5 left-4 lg:left-[17rem] z-30 inline-flex items-center gap-1.5 px-3 py-2.5 rounded-2xl bg-white hover:bg-[#FCE373] text-[#121214] border-2 border-[#121214] shadow-[3px_3px_0px_#121214] text-xs font-black transition-all duration-150 cursor-pointer animate-in fade-in zoom-in-95"
+      className="fixed bottom-5 left-4 lg:left-[17rem] z-30 inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-[#121216]/95 backdrop-blur-md hover:bg-[#1E1E24] text-white border border-white/[0.12] hover:border-[#10B981]/50 shadow-xl text-xs font-bold transition-all duration-150 cursor-pointer animate-in fade-in zoom-in-95"
     >
       <ArrowUp className="w-3.5 h-3.5" />
       <span className="hidden sm:inline">Ke Atas</span>

@@ -244,7 +244,7 @@ const ParticipantDashboard = () => {
           <button
             type="button"
             onClick={() => fetchDashboardData(true)}
-            className="px-5 py-2.5 bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] text-white rounded-full text-xs font-semibold transition cursor-pointer keep-surface"
+            className="px-5 py-2.5 bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] text-white rounded-full text-xs font-semibold transition cursor-pointer "
           >
             Coba Segarkan
           </button>
@@ -320,7 +320,7 @@ const ParticipantDashboard = () => {
               ? Number(certificate.score_average).toFixed(1)
               : '-';
           return (
-            <div className="rounded-[20px] bg-gradient-to-r from-[#064E3B] via-[#008F4C] to-[#065F46] text-white p-5 border border-[#10B981]/40 shadow-[0_0_28px_rgba(16,185,129,0.2)] keep-surface">
+            <div className="rounded-[20px] bg-gradient-to-r from-[#064E3B] via-[#008F4C] to-[#065F46] text-white p-5 border border-[#10B981]/40 shadow-[0_0_28px_rgba(16,185,129,0.2)] ">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex items-center gap-3.5 min-w-0">
                   <div className="w-11 h-11 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center text-[#9AE636] shrink-0">
@@ -344,7 +344,7 @@ const ParticipantDashboard = () => {
                   <button
                     type="button"
                     onClick={() => setShowCertModal(true)}
-                    className="px-4 py-2 rounded-full bg-white text-[#09090B] hover:bg-emerald-50 font-semibold text-xs transition flex items-center gap-1.5 cursor-pointer keep-surface"
+                    className="px-4 py-2 rounded-full bg-white text-[#09090B] hover:bg-emerald-50 font-semibold text-xs transition flex items-center gap-1.5 cursor-pointer "
                   >
                     <Award className="w-3.5 h-3.5 text-[#008F4C]" />
                     <span>Lihat Sertifikat</span>
@@ -366,7 +366,7 @@ const ParticipantDashboard = () => {
                         setDownloadingCert(false);
                       }
                     }}
-                    className="px-4 py-2 rounded-full bg-[#09090B]/45 hover:bg-[#09090B]/70 border border-white/25 text-white font-semibold text-xs transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50 keep-surface"
+                    className="px-4 py-2 rounded-full bg-[#09090B]/45 hover:bg-[#09090B]/70 border border-white/25 text-white font-semibold text-xs transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50 "
                   >
                     <Download className="w-3.5 h-3.5 text-[#9AE636]" />
                     <span>{downloadingCert ? 'Mengunduh...' : 'Unduh PDF/PNG'}</span>
@@ -524,7 +524,7 @@ const ParticipantDashboard = () => {
 
             <Link
               to="/participant/attendance"
-              className="w-full py-3 px-4 rounded-xl bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] text-white font-semibold text-xs transition-all shadow-[0_0_20px_rgba(16,185,129,0.28)] flex items-center justify-center gap-2 keep-surface"
+              className="w-full py-3 px-4 rounded-xl bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] text-white font-semibold text-xs transition-all shadow-[0_0_20px_rgba(16,185,129,0.28)] flex items-center justify-center gap-2 "
             >
               <CheckCircle className="w-4 h-4 shrink-0" />
               <span>Isi Presensi Sekarang</span>
@@ -564,7 +564,7 @@ const ParticipantDashboard = () => {
           </div>
 
           {/* ROW 3 — COL 1: AI Spotlight Card (Purple Gradient) */}
-          <div className="bento-ai-spotlight p-5 flex flex-col justify-between gap-4 keep-surface">
+          <div className="bento-ai-spotlight p-5 flex flex-col justify-between gap-4 ">
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider bg-black/25 px-2.5 py-1 rounded-full text-white">
@@ -589,7 +589,7 @@ const ParticipantDashboard = () => {
                   })
                 )
               }
-              className="w-full py-2.5 px-4 rounded-xl bg-white text-[#09090B] hover:bg-white/90 font-semibold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer keep-surface"
+              className="w-full py-2.5 px-4 rounded-xl bg-white text-[#09090B] hover:bg-white/90 font-semibold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer "
             >
               <span>Analisis Progres via AI</span>
               <ChevronRight className="w-3.5 h-3.5" />

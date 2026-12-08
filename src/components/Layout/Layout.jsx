@@ -49,7 +49,7 @@ const Layout = ({ children }) => {
   };
 
   return (
-    <div className="neo-dark-app flex h-screen supports-[height:100dvh]:h-dvh bg-[#09090B] text-white overflow-hidden font-sans relative">
+    <div className="flex h-screen supports-[height:100dvh]:h-dvh bg-[#09090B] text-white overflow-hidden font-sans relative">
       {/* Sidebar */}
       <Sidebar isOpen={sidebarOpen} toggleSidebar={toggleSidebar} />
       

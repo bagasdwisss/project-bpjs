@@ -98,26 +98,26 @@ const Progress = () => {
   }, [user]);
 
   const getProgressColor = (progress) => {
-    return 'bg-[#121214]';
+    return 'bg-[#18181D]';
   };
 
   const getGradeColor = (grade) => {
     const colors = {
-      'A': 'bg-[#B8C96E]/40 text-[#3C4A11] border-[#B8C96E]',
-      'B': 'bg-[#BDD4F2]/50 text-[#1F4275] border-[#BDD4F2]',
-      'C': 'bg-[#FCE373]/50 text-[#856B12] border-[#FCE373]',
-      'D': 'bg-[#F5C6EC]/40 text-[#8B2471] border-[#F5C6EC]',
-      'E': 'bg-[#121214]/5 text-[#121214]/60 border-[#EAE9E4]'
+      'A': 'bg-[#10B981]/15 text-[#10B981] border-[#10B981]/30',
+      'B': 'bg-[#8B5CF6]/15 text-[#A78BFA] border-[#8B5CF6]/30',
+      'C': 'bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/30',
+      'D': 'bg-[#E85432]/15 text-[#E85432] border-[#E85432]/30',
+      'E': 'bg-white/[0.04] text-[#A1A1AA] border-white/[0.08]'
     };
-    return colors[grade] || 'bg-[#121214]/5 text-[#121214]/60 border-[#EAE9E4]';
+    return colors[grade] || 'bg-white/[0.04] text-[#A1A1AA] border-white/[0.08]';
   };
 
   if (loading) {
     return (
       <Layout>
         <div className="flex flex-col items-center justify-center min-h-[50vh] space-y-3">
-          <div className="w-10 h-10 border-3 border-[#121214] border-t-transparent rounded-full animate-spin"></div>
-          <p className="text-xs font-bold text-[#121214]">Memuat rekapitulasi progress kamu...</p>
+          <div className="w-10 h-10 border-3 border-[#10B981] border-t-transparent rounded-full animate-spin"></div>
+          <p className="text-xs font-bold text-white">Memuat rekapitulasi progress kamu...</p>
         </div>
       </Layout>
     );
@@ -126,20 +126,20 @@ const Progress = () => {
   if (!dataFound || !progressData) {
     return (
       <Layout>
-        <div className="bg-white rounded-[26px] border border-[#EAE9E4] p-8 sm:p-10 text-center max-w-md mx-auto my-12 space-y-4 shadow-sm">
-          <div className="w-14 h-14 rounded-2xl bg-[#FCE373] text-[#121214] flex items-center justify-center mx-auto text-2xl font-bold shadow-sm">
+        <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-8 sm:p-10 text-center max-w-md mx-auto my-12 space-y-4 shadow-sm">
+          <div className="w-14 h-14 rounded-2xl bg-[#F59E0B]/15 text-white flex items-center justify-center mx-auto text-2xl font-bold shadow-sm">
             !
           </div>
-          <h2 className="text-lg font-bold text-[#121214]">
+          <h2 className="text-lg font-bold text-white">
             Data Progress Belum Ditemukan
           </h2>
-          <p className="text-xs text-[#6E6D6A]">
-            Data progress untuk <span className="font-bold text-[#121214]">{user?.full_name}</span> belum diinput oleh koordinator atau sedang dalam proses sinkronisasi.
+          <p className="text-xs text-[#A1A1AA]">
+            Data progress untuk <span className="font-bold text-white">{user?.full_name}</span> belum diinput oleh koordinator atau sedang dalam proses sinkronisasi.
           </p>
           <div className="pt-2">
             <button
               onClick={fetchDataFromAPI}
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#121214] hover:bg-neutral-800 text-white rounded-full text-xs font-bold transition-all shadow-sm"
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#008F4C] hover:bg-[#10B981] text-white rounded-full text-xs font-bold transition-all shadow-sm hover:text-[#09090B]"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Coba Segarkan Data</span>
@@ -160,16 +160,16 @@ const Progress = () => {
         {/* Top Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="min-w-0 flex-1">
-            <div className="inline-flex items-center gap-2 bg-white border border-[#EAE9E4] px-3.5 py-1 rounded-full text-xs font-bold text-[#121214] mb-2 shadow-sm shrink-0">
+            <div className="inline-flex items-center gap-2 bg-[#121216] border border-white/[0.08] px-3.5 py-1 rounded-full text-xs font-bold text-white mb-2 shadow-sm shrink-0">
               <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
               NIM/ID: {progressData.userInfo?.nim || user?.unique_id}
-              <span className="text-[#8A8985]">•</span>
+              <span className="text-[#63636E]">•</span>
               Koordinator: {progressData.userInfo?.koordinator && progressData.userInfo?.koordinator !== '-' ? progressData.userInfo?.koordinator : (user?.coordinator_name || coordinator?.full_name || 'Belum Ditugaskan')}
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#121214] tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
               Progress & Capaian Magang
             </h1>
-            <p className="text-xs sm:text-sm text-[#6E6D6A] mt-0.5 max-w-2xl leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#A1A1AA] mt-0.5 max-w-2xl leading-relaxed">
               Pantau target akuisisi kepesertaan BPU, kunjungan lapangan, dan evaluasi poin kumulatif
             </p>
           </div>
@@ -177,12 +177,12 @@ const Progress = () => {
           <div className="flex items-center gap-2.5 shrink-0">
             <button
               onClick={fetchDataFromAPI}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-[#EAE9E4] rounded-full text-xs font-bold text-[#121214] hover:bg-[#FAF9F6] shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-[#121216] border border-white/[0.08] rounded-full text-xs font-bold text-white hover:bg-[#1E1E24] shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5 shrink-0" />
               <span>Segarkan</span>
             </button>
-            <span className="text-xs font-bold bg-[#121214] text-white px-3.5 py-2 rounded-full shadow-sm whitespace-nowrap shrink-0">
+            <span className="text-xs font-bold bg-[#008F4C] hover:bg-[#10B981] text-white px-3.5 py-2 rounded-full shadow-sm whitespace-nowrap shrink-0 hover:text-[#09090B]">
               Grade {progressData.userInfo?.grade || '-'}
             </span>
           </div>
@@ -191,145 +191,145 @@ const Progress = () => {
         {/* 4 Pastel Bento Grid Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 sm:gap-5">
           {/* Card 1: Akuisisi BPU (Yellow - lg:col-span-6) */}
-          <div className="lg:col-span-6 rounded-[22px] bg-[#FCE373] text-[#121214] p-5 sm:p-6 relative overflow-hidden flex flex-col justify-between shadow-sm">
+          <div className="lg:col-span-6 rounded-[20px] bg-[#F59E0B]/15 text-white p-5 sm:p-6 relative overflow-hidden flex flex-col justify-between shadow-sm">
             <div className="absolute right-3 -bottom-4 opacity-15 pointer-events-none text-8xl font-black">
               ●
             </div>
             <div>
               <div className="flex items-center justify-between mb-3">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#121214]/70">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#A1A1AA]">
                   Target Akuisisi Kepesertaan BPU
                 </span>
-                <span className="text-xs font-bold bg-[#121214] text-white px-2.5 py-0.5 rounded-full">
+                <span className="text-xs font-bold bg-[#18181D] text-white px-2.5 py-0.5 rounded-full">
                   Target: {targetAkuisisi} Peserta
                 </span>
               </div>
 
               <div className="flex items-baseline gap-2 mt-2">
-                <span className="text-4xl font-black text-[#121214]">{akuisisiBPU}</span>
-                <span className="text-xs font-bold text-[#121214]/70">dari {targetAkuisisi} BPU ({progressPercentage}%)</span>
+                <span className="text-4xl font-black text-white">{akuisisiBPU}</span>
+                <span className="text-xs font-bold text-[#A1A1AA]">dari {targetAkuisisi} BPU ({progressPercentage}%)</span>
               </div>
 
               {/* Progress bar */}
-              <div className="w-full h-3 bg-[#121214]/15 rounded-full mt-4 overflow-hidden">
+              <div className="w-full h-3 bg-[#18181D] rounded-full mt-4 overflow-hidden">
                 <div 
-                  className="h-full bg-[#121214] rounded-full transition-all duration-500" 
+                  className="h-full bg-[#18181D] rounded-full transition-all duration-500" 
                   style={{ width: `${progressPercentage}%` }}
                 />
               </div>
             </div>
 
-            <div className="pt-4 mt-3 border-t border-[#121214]/15 flex items-center justify-between text-xs font-bold">
+            <div className="pt-4 mt-3 border-t border-white/[0.08] flex items-center justify-between text-xs font-bold">
               <span>Sisa Target: {Math.max(0, targetAkuisisi - akuisisiBPU)} Pekerja BPU</span>
               <span>Status: {progressPercentage >= 100 ? 'Target Terpenuhi' : 'Berjalan'}</span>
             </div>
           </div>
 
           {/* Card 2: Total Poin & Nilai (Green - lg:col-span-6) */}
-          <div className="lg:col-span-6 rounded-[22px] bg-[#B8C96E] text-[#121214] p-5 sm:p-6 relative overflow-hidden flex flex-col justify-between shadow-sm">
+          <div className="lg:col-span-6 rounded-[20px] bg-[#10B981]/15 text-white p-5 sm:p-6 relative overflow-hidden flex flex-col justify-between shadow-sm">
             <div className="absolute right-4 -bottom-4 opacity-15 pointer-events-none text-8xl font-black">
               ▲
             </div>
             <div>
               <div className="flex items-center justify-between mb-3">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#121214]/70">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#A1A1AA]">
                   Total Poin & Nilai Akhir
                 </span>
-                <span className="text-xs font-bold bg-[#121214] text-white px-2.5 py-0.5 rounded-full">
+                <span className="text-xs font-bold bg-[#18181D] text-white px-2.5 py-0.5 rounded-full">
                   Predikat: Grade {progressData.userInfo?.grade || '-'}
                 </span>
               </div>
 
               <div className="grid grid-cols-2 gap-4 mt-2">
                 <div>
-                  <p className="text-[10px] font-bold text-[#121214]/70 uppercase tracking-wider">Total Poin</p>
-                  <p className="text-4xl font-black text-[#121214] mt-0.5">{progressData.metrics?.totalPoin || 0}</p>
-                  <p className="text-[10px] text-[#121214]/60 font-medium">Poin aktivitas magang</p>
+                  <p className="text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider">Total Poin</p>
+                  <p className="text-4xl font-black text-white mt-0.5">{progressData.metrics?.totalPoin || 0}</p>
+                  <p className="text-[10px] text-[#A1A1AA] font-medium">Poin aktivitas magang</p>
                 </div>
                 <div>
-                  <p className="text-[10px] font-bold text-[#121214]/70 uppercase tracking-wider">Nilai Rata-Rata</p>
-                  <p className="text-4xl font-black text-[#121214] mt-0.5">{progressData.metrics?.nilai ?? 0}</p>
-                  <p className="text-[10px] text-[#121214]/60 font-medium">Skala 100</p>
+                  <p className="text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider">Nilai Rata-Rata</p>
+                  <p className="text-4xl font-black text-white mt-0.5">{progressData.metrics?.nilai ?? 0}</p>
+                  <p className="text-[10px] text-[#A1A1AA] font-medium">Skala 100</p>
                 </div>
               </div>
             </div>
 
-            <div className="pt-4 mt-3 border-t border-[#121214]/15 flex items-center justify-between text-xs font-bold">
+            <div className="pt-4 mt-3 border-t border-white/[0.08] flex items-center justify-between text-xs font-bold">
               <span>Batas Kelulusan: 75.0</span>
               <span>{(progressData.metrics?.nilai ?? 0) >= 75 ? 'Status: Memenuhi Standar' : 'Status: Dalam Progress'}</span>
             </div>
           </div>
 
           {/* Card 3: Kunjungan BPU & PU (Pink - lg:col-span-6) */}
-          <div className="lg:col-span-6 rounded-[22px] bg-[#F5C6EC] text-[#121214] p-5 sm:p-6 relative overflow-hidden flex flex-col justify-between shadow-sm">
+          <div className="lg:col-span-6 rounded-[20px] bg-[#E85432]/15 text-white p-5 sm:p-6 relative overflow-hidden flex flex-col justify-between shadow-sm">
             <div className="absolute right-4 -bottom-4 opacity-15 pointer-events-none text-8xl font-black">
               ♥
             </div>
             <div>
               <div className="flex items-center justify-between mb-3">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#121214]/70">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#A1A1AA]">
                   Aktivitas Kunjungan Lapangan
                 </span>
-                <span className="text-xs font-bold bg-[#121214] text-white px-2.5 py-0.5 rounded-full">
+                <span className="text-xs font-bold bg-[#18181D] text-white px-2.5 py-0.5 rounded-full">
                   Sosialisasi
                 </span>
               </div>
 
               <div className="grid grid-cols-2 gap-4 mt-2">
                 <div>
-                  <p className="text-[10px] font-bold text-[#121214]/70 uppercase tracking-wider">Kunjungan BPU</p>
-                  <p className="text-3xl font-black text-[#121214] mt-0.5">{progressData.metrics?.kunjunganBPU || 0}x</p>
-                  <p className="text-[10px] text-[#121214]/60 font-medium">Bukan Penerima Upah</p>
+                  <p className="text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider">Kunjungan BPU</p>
+                  <p className="text-3xl font-black text-white mt-0.5">{progressData.metrics?.kunjunganBPU || 0}x</p>
+                  <p className="text-[10px] text-[#A1A1AA] font-medium">Bukan Penerima Upah</p>
                 </div>
                 <div>
-                  <p className="text-[10px] font-bold text-[#121214]/70 uppercase tracking-wider">Kunjungan PU</p>
-                  <p className="text-3xl font-black text-[#121214] mt-0.5">{progressData.metrics?.kunjunganPU || 0}x</p>
-                  <p className="text-[10px] text-[#121214]/60 font-medium">Penerima Upah (Badan Usaha)</p>
+                  <p className="text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider">Kunjungan PU</p>
+                  <p className="text-3xl font-black text-white mt-0.5">{progressData.metrics?.kunjunganPU || 0}x</p>
+                  <p className="text-[10px] text-[#A1A1AA] font-medium">Penerima Upah (Badan Usaha)</p>
                 </div>
               </div>
             </div>
 
-            <div className="pt-4 mt-3 border-t border-[#121214]/15 flex items-center justify-between text-xs font-bold">
+            <div className="pt-4 mt-3 border-t border-white/[0.08] flex items-center justify-between text-xs font-bold">
               <span>Total Kunjungan: {(progressData.metrics?.kunjunganBPU || 0) + (progressData.metrics?.kunjunganPU || 0)} Lokasi</span>
               <span>GPS Verified</span>
             </div>
           </div>
 
           {/* Card 4: Viralisasi & Seminar (Sky Blue - lg:col-span-6) */}
-          <div className="lg:col-span-6 rounded-[22px] bg-[#BDD4F2] text-[#121214] p-5 sm:p-6 relative overflow-hidden flex flex-col justify-between shadow-sm">
+          <div className="lg:col-span-6 rounded-[20px] bg-[#8B5CF6]/15 text-white p-5 sm:p-6 relative overflow-hidden flex flex-col justify-between shadow-sm">
             <div className="absolute right-4 -bottom-4 opacity-15 pointer-events-none text-8xl font-black">
               ★
             </div>
             <div>
               <div className="flex items-center justify-between mb-3">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#121214]/70">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#A1A1AA]">
                   Edukasi & Viralisasi Konten
                 </span>
-                <span className="text-xs font-bold bg-[#121214] text-white px-2.5 py-0.5 rounded-full">
+                <span className="text-xs font-bold bg-[#18181D] text-white px-2.5 py-0.5 rounded-full">
                   Media & Seminar
                 </span>
               </div>
 
               <div className="grid grid-cols-3 gap-2 mt-2">
                 <div>
-                  <p className="text-[10px] font-bold text-[#121214]/70 uppercase tracking-wider">Video Viralisasi</p>
-                  <p className="text-3xl font-black text-[#121214] mt-0.5">{progressData.metrics?.videoVirialisasi || 0}</p>
-                  <p className="text-[10px] text-[#121214]/60 font-medium">Konten edukasi</p>
+                  <p className="text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider">Video Viralisasi</p>
+                  <p className="text-3xl font-black text-white mt-0.5">{progressData.metrics?.videoVirialisasi || 0}</p>
+                  <p className="text-[10px] text-[#A1A1AA] font-medium">Konten edukasi</p>
                 </div>
                 <div>
-                  <p className="text-[10px] font-bold text-[#121214]/70 uppercase tracking-wider">Seminar</p>
-                  <p className="text-3xl font-black text-[#121214] mt-0.5">{progressData.metrics?.kehadiranSeminar || 0}</p>
-                  <p className="text-[10px] text-[#121214]/60 font-medium">Kehadiran sesi</p>
+                  <p className="text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider">Seminar</p>
+                  <p className="text-3xl font-black text-white mt-0.5">{progressData.metrics?.kehadiranSeminar || 0}</p>
+                  <p className="text-[10px] text-[#A1A1AA] font-medium">Kehadiran sesi</p>
                 </div>
                 <div>
-                  <p className="text-[10px] font-bold text-[#121214]/70 uppercase tracking-wider">Sosialisasi</p>
-                  <p className="text-3xl font-black text-[#121214] mt-0.5">{progressData.metrics?.kehadiranSosialisasi || 0}</p>
-                  <p className="text-[10px] text-[#121214]/60 font-medium">Sesi komunitas</p>
+                  <p className="text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider">Sosialisasi</p>
+                  <p className="text-3xl font-black text-white mt-0.5">{progressData.metrics?.kehadiranSosialisasi || 0}</p>
+                  <p className="text-[10px] text-[#A1A1AA] font-medium">Sesi komunitas</p>
                 </div>
               </div>
             </div>
 
-            <div className="pt-4 mt-3 border-t border-[#121214]/15 flex items-center justify-between text-xs font-bold">
+            <div className="pt-4 mt-3 border-t border-white/[0.08] flex items-center justify-between text-xs font-bold">
               <span>Keikutsertaan Terpenuhi</span>
               <span>Terakreditasi</span>
             </div>
@@ -337,21 +337,21 @@ const Progress = () => {
         </div>
 
         {/* Guidance Information Bento Card */}
-        <div className="bg-white rounded-[22px] border border-[#EAE9E4] p-5 sm:p-6 shadow-sm space-y-3">
+        <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-5 sm:p-6 shadow-sm space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm sm:text-base font-bold text-[#121214]">Ketentuan & Penghitungan Skor Magang</h3>
-            <span className="text-xs font-bold bg-[#FAF9F6] border border-[#EAE9E4] text-[#121214] px-3 py-1 rounded-full">
+            <h3 className="text-sm sm:text-base font-bold text-white">Ketentuan & Penghitungan Skor Magang</h3>
+            <span className="text-xs font-bold bg-[#18181D] border border-white/[0.08] text-white px-3 py-1 rounded-full">
               Pedoman Resmi BPJSTK
             </span>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-[#6E6D6A] pt-1">
-            <div className="p-3 bg-[#FAF9F6] rounded-xl border border-[#EAE9E4] space-y-1">
-              <p><strong className="text-[#121214]">• Target Akuisisi BPU:</strong> Minimal 20 pekerja mandiri (Bukan Penerima Upah) terdaftar aktif.</p>
-              <p><strong className="text-[#121214]">• Kunjungan Lapangan:</strong> Setiap kunjungan divalidasi melalui foto geotag & laporan koordinator.</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-[#A1A1AA] pt-1">
+            <div className="p-3 bg-[#18181D] rounded-xl border border-white/[0.08] space-y-1">
+              <p><strong className="text-white">• Target Akuisisi BPU:</strong> Minimal 20 pekerja mandiri (Bukan Penerima Upah) terdaftar aktif.</p>
+              <p><strong className="text-white">• Kunjungan Lapangan:</strong> Setiap kunjungan divalidasi melalui foto geotag & laporan koordinator.</p>
             </div>
-            <div className="p-3 bg-[#FAF9F6] rounded-xl border border-[#EAE9E4] space-y-1">
-              <p><strong className="text-[#121214]">• Video Viralisasi:</strong> Konten kreatif diunggah ke kanal media sosial resmi peserta/kelompok.</p>
-              <p><strong className="text-[#121214]">• Rekapitulasi Otomatis:</strong> Nilai akhir dihitung terpusat dari akumulasi seluruh tugas & presensi.</p>
+            <div className="p-3 bg-[#18181D] rounded-xl border border-white/[0.08] space-y-1">
+              <p><strong className="text-white">• Video Viralisasi:</strong> Konten kreatif diunggah ke kanal media sosial resmi peserta/kelompok.</p>
+              <p><strong className="text-white">• Rekapitulasi Otomatis:</strong> Nilai akhir dihitung terpusat dari akumulasi seluruh tugas & presensi.</p>
             </div>
           </div>
         </div>

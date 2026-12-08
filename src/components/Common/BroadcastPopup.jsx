@@ -26,7 +26,7 @@ const BroadcastPopup = () => {
 
   const getSessionDismissed = () => {
     try {
-      const data = JSON.parse(sessionStorage.getItem('dismissed_broadcasts') || '[]');
+      const data = JSON.parse(sessionStorage.getItem('dismissed_broadcasts') ||'[]');
       return Array.isArray(data) ? data : [];
     } catch {
       return [];
@@ -44,7 +44,7 @@ const BroadcastPopup = () => {
         const sessionDismissed = getSessionDismissed();
         const visibleBroadcasts = list.filter(b => !sessionDismissed.includes(b.broadcast_id));
         
-        // 1. Separate "Sangat Penting" vs "Biasa"
+        // 1. Separate"Sangat Penting" vs"Biasa"
         const urgentItems = visibleBroadcasts.filter(b => b.priority === 'Sangat Penting');
         const biasaItems = visibleBroadcasts.filter(b => b.priority !== 'Sangat Penting');
 
@@ -60,11 +60,11 @@ const BroadcastPopup = () => {
           }
         }
 
-        // Manage standard top-right toast list for "Biasa"
+        // Manage standard top-right toast list for"Biasa"
         setActiveToastBroadcasts(biasaItems);
       }
     } catch (err) {
-      console.warn('Could not fetch active broadcasts:', err.message);
+      console.warn('Could not fetch active broadcasts: ', err.message);
     }
   };
 
@@ -103,7 +103,7 @@ const BroadcastPopup = () => {
     }
   }, [user]);
 
-  // Handle strictly 3-second auto-close countdown for "Sangat Penting"
+  // Handle strictly 3-second auto-close countdown for"Sangat Penting"
   useEffect(() => {
     if (!urgentBroadcast) return;
 
@@ -151,7 +151,7 @@ const BroadcastPopup = () => {
         await api.post(`/notifications/broadcasts/${broadcast.broadcast_id}/dismiss`);
       }
     } catch (err) {
-      console.error('Error logging broadcast dismissal:', err);
+      console.error('Error logging broadcast dismissal: ', err);
     }
   };
 
@@ -171,7 +171,7 @@ const BroadcastPopup = () => {
         await api.post(`/notifications/broadcasts/${broadcast.broadcast_id}/dismiss`);
       }
     } catch (err) {
-      console.error('Error logging broadcast dismissal:', err);
+      console.error('Error logging broadcast dismissal: ', err);
     }
   };
 
@@ -194,64 +194,64 @@ const BroadcastPopup = () => {
       {/* ========================================================================= */}
       {urgentBroadcast && (
         <div 
-          className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 bg-black/50 backdrop-blur-xs pointer-events-none animate-in fade-in duration-150"
+          className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 bg-[#09090B]/80 backdrop-blur-[8px] pointer-events-none animate-in fade-in duration-150"
           role="alertdialog"
           aria-modal="true"
         >
-          <div className="pointer-events-auto w-full max-w-lg max-h-[88dvh] overflow-y-auto overscroll-contain bg-white rounded-[22px] sm:rounded-[28px] border-3 border-[#121214] shadow-[5px_5px_0px_#121214] sm:shadow-[10px_10px_0px_#121214] p-4 sm:p-7 text-center transform animate-in zoom-in-95 duration-200 relative select-none">
+          <div className="pointer-events-auto w-full max-w-lg max-h-[88dvh] overflow-y-auto overscroll-contain bg-[#121216] rounded-[20px] border border-[#E85432]/40 shadow-[0_24px_64px_rgba(0,0,0,0.75)] p-5 sm:p-7 text-center transform animate-in zoom-in-95 duration-200 relative select-none">
             
             {/* Top Accent Strip */}
-            <div className="absolute top-0 left-0 right-0 h-3 bg-[#BE185D] border-b-2 border-[#121214]"></div>
+            <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#E85432] via-[#F59E0B] to-[#E85432]"></div>
 
             {/* Smooth 3-Second Shrinking Progress Bar */}
-            <div className="w-full h-2 bg-gray-100 rounded-full border border-[#121214] overflow-hidden mt-2 mb-4">
+            <div className="w-full h-1.5 bg-[#1E1E24] rounded-full overflow-hidden mt-2 mb-4">
               <div 
-                className="h-full bg-gradient-to-r from-[#BE185D] via-[#F5C6EC] to-[#BE185D] transition-all duration-75 ease-linear"
+                className="h-full bg-gradient-to-r from-[#E85432] to-[#F59E0B] transition-all duration-75 ease-linear"
                 style={{ width: `${Math.max(0, (timeLeftMs / AUTO_CLOSE_MS) * 100)}%` }}
               />
             </div>
 
             {/* Warning Shield & Pulsing Indicator */}
             <div className="relative inline-block mx-auto mb-2.5">
-              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-[#F5C6EC] border-3 border-[#121214] shadow-[4px_4px_0px_#121214] flex items-center justify-center text-[#BE185D] mx-auto">
+              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-[#E85432]/15 border border-[#E85432]/35 flex items-center justify-center text-[#E85432] mx-auto">
                 <ShieldAlert className="w-9 h-9 sm:w-11 sm:h-11 animate-pulse" />
               </div>
               <span className="absolute -top-1 -right-1 flex h-4 w-4">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-4 w-4 bg-red-600 border border-white"></span>
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#E85432] opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-4 w-4 bg-[#E85432] border border-[#121216]"></span>
               </span>
             </div>
 
             {/* Badge Priority */}
             <div>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-[#BE185D] text-white border-2 border-[#121214] shadow-[2px_2px_0px_#121214]">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#E85432]/20 text-[#FCA5A5] border border-[#E85432]/40">
                 <Sparkles className="w-3.5 h-3.5" />
                 PENGUMUMAN SANGAT PENTING
               </span>
             </div>
 
             {/* Broadcast Title */}
-            <h2 className="text-xl sm:text-2xl font-black text-[#121214] tracking-tight leading-snug mt-3">
+            <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight leading-snug mt-3">
               {urgentBroadcast.title}
             </h2>
 
             {/* Broadcast Content Body */}
-            <div className="mt-3.5 bg-[#FAF9F6] border-2 border-[#121214] rounded-2xl p-4 sm:p-5 text-xs sm:text-sm font-bold text-[#121214] text-left leading-relaxed shadow-[2px_2px_0px_#121214] max-h-56 overflow-y-auto whitespace-pre-line">
+            <div className="mt-3.5 bg-[#18181D] border border-white/[0.08] rounded-xl p-4 sm:p-5 text-xs sm:text-sm font-medium text-[#E4E4E7] text-left leading-relaxed max-h-56 overflow-y-auto whitespace-pre-line">
               {urgentBroadcast.content}
             </div>
 
             {/* Meta Timestamp if available */}
             {(urgentBroadcast.start_at || urgentBroadcast.end_at) && (
-              <div className="flex flex-wrap items-center justify-center gap-2 text-[10px] text-[#121214]/70 font-black mt-3">
+              <div className="flex flex-wrap items-center justify-center gap-2 text-[10px] text-[#A1A1AA] font-bold mt-3">
                 {urgentBroadcast.start_at && (
-                  <span className="inline-flex items-center gap-1 bg-[#FAF9F6] px-2.5 py-1 rounded-full border border-[#121214]">
-                    <Clock className="w-3 h-3 text-[#121214]" />
+                  <span className="inline-flex items-center gap-1 bg-[#18181D] px-2.5 py-1 rounded-full border border-white/[0.08] tabular-nums">
+                    <Clock className="w-3 h-3 text-[#10B981]" />
                     Mulai: {formatDate(urgentBroadcast.start_at)}
                   </span>
                 )}
                 {urgentBroadcast.end_at && (
-                  <span className="inline-flex items-center gap-1 bg-[#FAF9F6] px-2.5 py-1 rounded-full border border-[#121214]">
-                    <Calendar className="w-3 h-3 text-rose-600" />
+                  <span className="inline-flex items-center gap-1 bg-[#18181D] px-2.5 py-1 rounded-full border border-white/[0.08] tabular-nums">
+                    <Calendar className="w-3 h-3 text-[#E85432]" />
                     Batas: {formatDate(urgentBroadcast.end_at)}
                   </span>
                 )}
@@ -259,13 +259,13 @@ const BroadcastPopup = () => {
             )}
 
             {/* Auto-Close Status Indicator (NO MANUAL CLOSE BUTTON) */}
-            <div className="mt-4 pt-3.5 border-t-2 border-[#121214]/15 flex items-center justify-between">
-              <span className="text-[11px] font-bold text-gray-500 flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-[#BE185D]" />
+            <div className="mt-4 pt-3.5 border-t border-white/[0.08] flex items-center justify-between">
+              <span className="text-[11px] font-medium text-[#A1A1AA] flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-[#E85432]" />
                 Hanya tertutup otomatis setelah 3 detik
               </span>
 
-              <span className="px-3.5 py-1 rounded-full text-xs font-black bg-[#121214] text-[#FCE373] border-2 border-[#121214] shadow-[2px_2px_0px_#8A8985] inline-flex items-center gap-1">
+              <span className="px-3.5 py-1 rounded-full text-xs font-bold bg-[#18181D] text-[#F59E0B] border border-[#F59E0B]/30 inline-flex items-center gap-1 tabular-nums">
                 ⏱ {Math.max(1, Math.ceil(timeLeftMs / 1000))}s
               </span>
             </div>
@@ -283,21 +283,21 @@ const BroadcastPopup = () => {
           {activeToastBroadcasts.map((toast) => (
             <div
               key={toast.broadcast_id}
-              className="pointer-events-auto bg-white rounded-2xl border-2 border-[#121214] shadow-[4px_4px_0px_#121214] p-4 transition-all duration-300 animate-in slide-in-from-top-4 relative overflow-hidden"
+              className="pointer-events-auto bg-[#121216]/95 backdrop-blur-md rounded-2xl border border-white/[0.12] shadow-2xl p-4 transition-all duration-300 animate-in slide-in-from-top-4 relative overflow-hidden"
             >
               {/* Top Accent Strip for Biasa */}
-              <div className="absolute top-0 left-0 right-0 h-2 bg-[#BDD4F2] border-b-2 border-[#121214]"></div>
+              <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#8B5CF6] to-[#10B981]"></div>
 
-              <div className="flex items-start justify-between gap-3 pt-1.5">
+              <div className="flex items-start justify-between gap-3 pt-1">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-xl bg-[#BDD4F2] border-2 border-[#121214] flex items-center justify-center shrink-0 shadow-[2px_2px_0px_#121214] text-[#1E3A8A]">
+                  <div className="w-8 h-8 rounded-xl bg-[#8B5CF6]/15 border border-[#8B5CF6]/30 flex items-center justify-center shrink-0 text-[#A78BFA]">
                     <Megaphone className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
-                    <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full inline-block border border-[#121214] bg-[#BDD4F2] text-[#1E3A8A] mb-0.5">
+                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full inline-block border border-[#8B5CF6]/30 bg-[#8B5CF6]/15 text-[#A78BFA] mb-0.5">
                       INFORMASI BIASA
                     </span>
-                    <h3 className="text-xs sm:text-sm font-black text-[#121214] line-clamp-1">
+                    <h3 className="text-xs sm:text-sm font-bold text-white line-clamp-1">
                       {toast.title}
                     </h3>
                   </div>
@@ -306,22 +306,22 @@ const BroadcastPopup = () => {
                 <button
                   type="button"
                   onClick={() => handleDismissBiasa(toast)}
-                  className="p-1.5 rounded-lg text-[#121214] hover:bg-black/10 transition shrink-0 touch-target cursor-pointer"
+                  className="p-1.5 rounded-lg text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24] transition shrink-0 touch-target cursor-pointer"
                   aria-label="Tutup notifikasi"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <p className="text-xs text-[#121214]/85 mt-2.5 font-medium line-clamp-3 leading-relaxed">
+              <p className="text-xs text-[#A1A1AA] mt-2.5 font-medium line-clamp-3 leading-relaxed">
                 {toast.content}
               </p>
 
-              <div className="mt-3 flex items-center justify-between pt-2 border-t border-[#121214]/20 text-[10px] text-[#121214]/60 font-bold">
-                <span>{new Date(toast.sent_at || Date.now()).toLocaleDateString('id-ID', { day: '2-digit', month: 'short' })}</span>
+              <div className="mt-3 flex items-center justify-between pt-2.5 border-t border-white/[0.08] text-[10px] text-[#63636E] font-bold">
+                <span className="tabular-nums">{new Date(toast.sent_at || Date.now()).toLocaleDateString('id-ID', { day: '2-digit', month: 'short' })}</span>
                 <button
                   onClick={() => handleDismissBiasa(toast)}
-                  className="text-[#121214] font-black hover:underline px-2.5 py-0.5 bg-white border border-[#121214] rounded-lg shadow-[1px_1px_0px_#121214] active:scale-95 transition"
+                  className="text-white font-bold hover:bg-[#10B981] hover:text-[#09090B] px-3 py-1 bg-[#18181D] border border-white/[0.1] rounded-lg active:scale-95 transition cursor-pointer"
                 >
                   Mengerti
                 </button>

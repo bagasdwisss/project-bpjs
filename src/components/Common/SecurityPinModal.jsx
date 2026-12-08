@@ -130,7 +130,7 @@ const SecurityPinModal = ({ isOpen, onClose, onSuccess, title = 'Otorisasi Tinda
             <button
               type="submit"
               disabled={loading || pin.length < 6}
-              className="w-1/2 py-2.5 rounded-xl font-semibold text-xs text-white bg-[#E85432] hover:bg-[#d64524] shadow-[0_0_16px_rgba(232,84,50,0.35)] disabled:opacity-45 transition-all cursor-pointer keep-surface"
+              className="w-1/2 py-2.5 rounded-xl font-semibold text-xs text-white bg-[#E85432] hover:bg-[#d64524] shadow-[0_0_16px_rgba(232,84,50,0.35)] disabled:opacity-45 transition-all cursor-pointer "
             >
               {loading ? 'Memverifikasi...' : 'Otorisasi Tindakan'}
             </button>

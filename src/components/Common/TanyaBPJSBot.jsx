@@ -255,7 +255,7 @@ const TanyaBPJSBot = () => {
             background: 'linear-gradient(135deg, #A78BFA 0%, #7C3AED 100%)',
             boxShadow: '0 0 24px rgba(139, 92, 246, 0.45), 0 8px 20px rgba(0, 0, 0, 0.4)'
           }}
-          className="fixed bottom-5 right-5 z-40 flex items-center space-x-2.5 px-4 py-2.5 text-white border border-white/25 rounded-full hover:-translate-y-0.5 hover:brightness-110 font-semibold text-xs transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 keep-surface"
+          className="fixed bottom-5 right-5 z-40 flex items-center space-x-2.5 px-4 py-2.5 text-white border border-white/25 rounded-full hover:-translate-y-0.5 hover:brightness-110 font-semibold text-xs transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 "
           title="Tanya BPJSTK Smart Agent (Tool-Calling AI)"
         >
           <div className="w-6 h-6 rounded-full bg-[#09090B]/35 border border-white/25 flex items-center justify-center shrink-0">
@@ -276,7 +276,7 @@ const TanyaBPJSBot = () => {
           {/* AI Violet Gradient Header */}
           <div
             style={{ background: 'linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%)' }}
-            className="p-3.5 border-b border-white/[0.12] flex items-center justify-between gap-2 keep-surface"
+            className="p-3.5 border-b border-white/[0.12] flex items-center justify-between gap-2 "
           >
             <div className="flex items-center space-x-2.5 min-w-0">
               <div className="w-9 h-9 rounded-xl bg-[#09090B]/35 border border-white/25 flex items-center justify-center shrink-0">
@@ -301,7 +301,7 @@ const TanyaBPJSBot = () => {
                 onClick={handleResetChat}
                 title="Mulai percakapan baru"
                 aria-label="Reset percakapan"
-                className="p-2 rounded-lg border border-white/20 bg-[#09090B]/25 hover:bg-[#09090B]/45 text-white cursor-pointer touch-target transition-colors keep-surface"
+                className="p-2 rounded-lg border border-white/20 bg-[#09090B]/25 hover:bg-[#09090B]/45 text-white cursor-pointer touch-target transition-colors "
               >
                 <RotateCcw className="w-3.5 h-3.5" />
               </button>
@@ -310,7 +310,7 @@ const TanyaBPJSBot = () => {
                 onClick={() => setIsOpen(false)}
                 title="Tutup asisten"
                 aria-label="Tutup asisten"
-                className="p-2 rounded-lg border border-white/20 bg-[#09090B]/25 hover:bg-[#E85432] text-white cursor-pointer touch-target transition-colors keep-surface"
+                className="p-2 rounded-lg border border-white/20 bg-[#09090B]/25 hover:bg-[#E85432] text-white cursor-pointer touch-target transition-colors "
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -343,7 +343,7 @@ const TanyaBPJSBot = () => {
                 <div
                   className={`max-w-[90%] rounded-2xl p-3.5 text-xs ${
                     msg.sender === 'user'
-                      ? 'bg-[#8B5CF6] text-white font-medium rounded-br-xs keep-surface'
+                      ? 'bg-[#8B5CF6] text-white font-medium rounded-br-xs '
                       : 'bg-[#18181D] border border-white/[0.08] text-[#E4E4E7] rounded-bl-xs'
                   }`}
                 >
@@ -411,7 +411,7 @@ const TanyaBPJSBot = () => {
               type="submit"
               disabled={isLoading || !inputQuestion.trim()}
               aria-label="Kirim pertanyaan"
-              className="p-2.5 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] disabled:opacity-40 text-white font-semibold transition-all cursor-pointer keep-surface"
+              className="p-2.5 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] disabled:opacity-40 text-white font-semibold transition-all cursor-pointer "
             >
               <Send className="w-4 h-4" />
             </button>

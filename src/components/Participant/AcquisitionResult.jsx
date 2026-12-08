@@ -23,27 +23,27 @@ const Toast = ({ message, type = 'info', onClose, duration = 4000 }) => {
     switch (type) {
       case 'success':
         return {
-          bg: 'bg-[#B8C96E] text-[#121214]',
-          icon: <CheckCircle className="w-4 h-4 text-[#121214] shrink-0" />,
+          bg: 'bg-[#10B981]/15 text-white',
+          icon: <CheckCircle className="w-4 h-4 text-white shrink-0" />,
           badge: 'Berhasil'
         };
       case 'error':
         return {
-          bg: 'bg-[#F5C6EC] text-[#121214]',
-          icon: <XCircle className="w-4 h-4 text-[#121214] shrink-0" />,
+          bg: 'bg-[#E85432]/15 text-white',
+          icon: <XCircle className="w-4 h-4 text-white shrink-0" />,
           badge: 'Pemberitahuan'
         };
       case 'warning':
         return {
-          bg: 'bg-[#FCE373] text-[#121214]',
-          icon: <AlertCircle className="w-4 h-4 text-[#121214] shrink-0" />,
+          bg: 'bg-[#F59E0B]/15 text-white',
+          icon: <AlertCircle className="w-4 h-4 text-white shrink-0" />,
           badge: 'Perhatian'
         };
       case 'info':
       default:
         return {
-          bg: 'bg-[#BDD4F2] text-[#121214]',
-          icon: <AlertCircle className="w-4 h-4 text-[#121214] shrink-0" />,
+          bg: 'bg-[#8B5CF6]/15 text-white',
+          icon: <AlertCircle className="w-4 h-4 text-white shrink-0" />,
           badge: 'Informasi'
         };
     }
@@ -53,16 +53,16 @@ const Toast = ({ message, type = 'info', onClose, duration = 4000 }) => {
 
   return (
     <div className="fixed top-4 left-3 right-3 sm:left-auto sm:top-5 sm:right-5 sm:max-w-sm z-[9999] animate-in slide-in-from-top-3 duration-200">
-      <div className={`${bg} px-4 py-3 rounded-2xl border-2 border-[#121214] shadow-[4px_4px_0px_#121214] flex items-start justify-between gap-3 w-full`}>
+      <div className={`${bg} px-4 py-3 rounded-2xl border border-white/[0.08] flex items-start justify-between gap-3 w-full`}>
         <div className="flex items-start gap-2.5 min-w-0">
-          <div className="w-6 h-6 rounded-lg bg-[#121214] text-white flex items-center justify-center shrink-0 mt-0.5 shadow-[1px_1px_0px_#121214]">
+          <div className="w-6 h-6 rounded-lg bg-[#18181D] text-white flex items-center justify-center shrink-0 mt-0.5">
             {icon}
           </div>
           <div className="min-w-0">
-            <span className="text-[10px] font-black uppercase tracking-wider text-[#121214]/70 block">
+            <span className="text-[10px] font-black uppercase tracking-wider text-[#A1A1AA] block">
               {badge}
             </span>
-            <p className="text-xs font-black text-[#121214] leading-snug break-words">
+            <p className="text-xs font-black text-white leading-snug break-words">
               {message}
             </p>
           </div>
@@ -70,7 +70,7 @@ const Toast = ({ message, type = 'info', onClose, duration = 4000 }) => {
         <button
           type="button"
           onClick={onClose}
-          className="p-1.5 rounded-lg hover:bg-black/10 active:scale-95 transition-all text-[#121214] shrink-0 mt-0.5 touch-target cursor-pointer"
+          className="p-1.5 rounded-lg hover:bg-white/[0.08] active:scale-95 transition-all text-white shrink-0 mt-0.5 touch-target cursor-pointer"
           aria-label="Tutup notifikasi"
         >
           <XCircle className="w-4 h-4" />
@@ -553,17 +553,17 @@ const AcquisitionResult = () => {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="min-w-0 flex-1">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#121214] tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
               Hasil Akuisisi Kepesertaan BPU
             </h1>
-            <p className="text-xs sm:text-sm text-[#6E6D6A] mt-1 max-w-2xl leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#A1A1AA] mt-1 max-w-2xl leading-relaxed">
               Catatan pendaftaran peserta BPU mandiri, verifikasi pembayaran, dan bukti sosialisasi lapangan.
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={openAddForm}
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#121214] text-white rounded-full text-xs font-bold hover:bg-neutral-800 shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#008F4C] text-white rounded-full text-xs font-bold hover:bg-[#10B981] shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer hover:text-[#09090B]"
             >
               <Plus className="w-3.5 h-3.5 shrink-0" />
               <span>Tambah Hasil Akuisisi</span>
@@ -573,69 +573,69 @@ const AcquisitionResult = () => {
 
         {/* 4-Card Pastel Bento Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-5 rounded-[22px] bg-[#FCE373] text-[#121214] shadow-sm flex items-center justify-between">
+          <div className="p-5 rounded-[20px] bg-[#F59E0B]/15 text-white shadow-sm flex items-center justify-between">
             <div>
-              <p className="text-[10px] font-bold text-[#121214]/70 uppercase tracking-wider">Total Peserta BPU</p>
-              <h3 className="text-3xl font-black mt-1 text-[#121214]">{acquisitionData.length}</h3>
-              <p className="text-[10px] text-[#121214]/60 font-medium">Target magang: 20</p>
+              <p className="text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider">Total Peserta BPU</p>
+              <h3 className="text-3xl font-black mt-1 text-white">{acquisitionData.length}</h3>
+              <p className="text-[10px] text-[#A1A1AA] font-medium">Target magang: 20</p>
             </div>
-            <div className="w-11 h-11 bg-[#121214] text-[#FCE373] rounded-[14px] flex items-center justify-center font-bold">
+            <div className="w-11 h-11 bg-[#18181D] text-[#F59E0B] rounded-[14px] flex items-center justify-center font-bold">
               <Table className="w-5 h-5" />
             </div>
           </div>
 
-          <div className="p-5 rounded-[22px] bg-[#B8C96E] text-[#121214] shadow-sm flex items-center justify-between">
+          <div className="p-5 rounded-[20px] bg-[#10B981]/15 text-white shadow-sm flex items-center justify-between">
             <div>
-              <p className="text-[10px] font-bold text-[#121214]/70 uppercase tracking-wider">Terbayar / Aktif</p>
-              <h3 className="text-3xl font-black mt-1 text-[#121214]">
+              <p className="text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider">Terbayar / Aktif</p>
+              <h3 className="text-3xl font-black mt-1 text-white">
                 {safeData.filter(p => p.status_pendaftaran === 'PEMBAYARAN BERHASIL').length}
               </h3>
-              <p className="text-[10px] text-[#121214]/60 font-medium">Iuran lunas</p>
+              <p className="text-[10px] text-[#A1A1AA] font-medium">Iuran lunas</p>
             </div>
-            <div className="w-11 h-11 bg-[#121214] text-[#B8C96E] rounded-[14px] flex items-center justify-center font-bold">
+            <div className="w-11 h-11 bg-[#18181D] text-[#9AE636] rounded-[14px] flex items-center justify-center font-bold">
               <CheckCircle className="w-5 h-5" />
             </div>
           </div>
 
-          <div className="p-5 rounded-[22px] bg-[#BDD4F2] text-[#121214] shadow-sm flex items-center justify-between">
+          <div className="p-5 rounded-[20px] bg-[#8B5CF6]/15 text-white shadow-sm flex items-center justify-between">
             <div>
-              <p className="text-[10px] font-bold text-[#121214]/70 uppercase tracking-wider">Menunggu / Verifikasi</p>
-              <h3 className="text-3xl font-black mt-1 text-[#121214]">
+              <p className="text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider">Menunggu / Verifikasi</p>
+              <h3 className="text-3xl font-black mt-1 text-white">
                 {safeData.filter(p =>
                   p.status_pendaftaran === 'MENUNGGU PEMBAYARAN' ||
                   p.status_pendaftaran === 'MENUNGGU VERIFIKASI' ||
                   p.status_pendaftaran === 'MENUNGGU_VERIFIKASI_KOORDINATOR'
                 ).length}
               </h3>
-              <p className="text-[10px] text-[#121214]/60 font-medium">Dalam proses</p>
+              <p className="text-[10px] text-[#A1A1AA] font-medium">Dalam proses</p>
             </div>
-            <div className="w-11 h-11 bg-[#121214] text-[#BDD4F2] rounded-[14px] flex items-center justify-center font-bold">
+            <div className="w-11 h-11 bg-[#18181D] text-[#A78BFA] rounded-[14px] flex items-center justify-center font-bold">
               <AlertCircle className="w-5 h-5" />
             </div>
           </div>
 
-          <div className="p-5 rounded-[22px] bg-[#F5C6EC] text-[#121214] shadow-sm flex items-center justify-between">
+          <div className="p-5 rounded-[20px] bg-[#E85432]/15 text-white shadow-sm flex items-center justify-between">
             <div>
-              <p className="text-[10px] font-bold text-[#121214]/70 uppercase tracking-wider">Baru Terdaftar</p>
-              <h3 className="text-3xl font-black mt-1 text-[#121214]">
+              <p className="text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider">Baru Terdaftar</p>
+              <h3 className="text-3xl font-black mt-1 text-white">
                 {safeData.filter(p => p.status_pendaftaran === 'BARU DAFTAR').length}
               </h3>
-              <p className="text-[10px] text-[#121214]/60 font-medium">Form sosialisasi</p>
+              <p className="text-[10px] text-[#A1A1AA] font-medium">Form sosialisasi</p>
             </div>
-            <div className="w-11 h-11 bg-[#121214] text-[#F5C6EC] rounded-[14px] flex items-center justify-center font-bold">
+            <div className="w-11 h-11 bg-[#18181D] text-[#FCA5A5] rounded-[14px] flex items-center justify-center font-bold">
               <Plus className="w-5 h-5" />
             </div>
           </div>
         </div>
 
         {/* Search and Controls */}
-        <div className="bg-white rounded-[22px] border border-[#EAE9E4] p-3.5 shadow-sm flex flex-col sm:flex-row justify-between items-center gap-3">
+        <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-3.5 shadow-sm flex flex-col sm:flex-row justify-between items-center gap-3">
           <div className="relative flex-1 w-full max-w-md">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8A8985] w-4 h-4" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#63636E] w-4 h-4" />
             <input
               type="text"
               placeholder="Cari berdasarkan NIK, nama, atau email..."
-              className="pl-9 pr-4 py-2 w-full bg-[#FAF9F6] border border-[#EAE9E4] rounded-full text-xs font-medium text-[#121214] placeholder-[#8A8985] focus:outline-none focus:ring-2 focus:ring-[#121214]"
+              className="pl-9 pr-4 py-2 w-full bg-[#18181D] border border-white/[0.08] rounded-full text-xs font-medium text-white placeholder-[#63636E] focus:outline-none focus:ring-2 focus:ring-[#10B981]/40"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -673,7 +673,7 @@ const AcquisitionResult = () => {
                   showToast('Gagal mengekspor Excel: ' + err.message, 'error');
                 }
               }}
-              className="flex items-center px-4 py-2 bg-white border border-[#EAE9E4] text-[#121214] rounded-full text-xs font-bold hover:bg-[#FAF9F6] transition-colors cursor-pointer"
+              className="flex items-center px-4 py-2 bg-[#121216] border border-white/[0.08] text-white rounded-full text-xs font-bold hover:bg-[#1E1E24] transition-colors cursor-pointer"
             >
               <Download className="w-3.5 h-3.5 mr-1.5" />
               Export Data
@@ -682,13 +682,13 @@ const AcquisitionResult = () => {
         </div>
 
         {/* Data Table */}
-        <div className="bg-white rounded-[22px] border border-[#EAE9E4] shadow-sm overflow-hidden">
+        <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] shadow-sm overflow-hidden">
         {loading ? (
           <TableSkeleton rows={5} cols={7} />
         ) : (
-          <div className="overflow-x-auto focus:outline-none focus:ring-2 focus:ring-[#121214]" tabIndex={0} role="region" aria-label="Tabel Hasil Akuisisi BPU">
-            <table className="min-w-full divide-y divide-[#EAE9E4] text-xs">
-              <thead className="bg-[#FAF9F6] text-[#6E6D6A] uppercase text-[10px] font-bold tracking-wider">
+          <div className="overflow-x-auto focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Tabel Hasil Akuisisi BPU">
+            <table className="min-w-full divide-y divide-white/[0.06] text-xs">
+              <thead className="bg-[#18181D] text-[#A1A1AA] uppercase text-[10px] font-bold tracking-wider">
                 <tr>
                   <th className="px-5 py-3.5 text-left">Nama Peserta</th>
                   <th className="px-5 py-3.5 text-left">NIK</th>
@@ -702,45 +702,45 @@ const AcquisitionResult = () => {
                   <th className="px-5 py-3.5 text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F0EFEA] bg-white">
+              <tbody className="divide-y divide-white/[0.06] bg-[#121216]">
                 {filteredData.length > 0 ? (
                   filteredData.map((item) => (
-                    <tr key={item.peserta_id} className="hover:bg-[#FAF9F6] transition-colors">
-                      <td className="px-5 py-4 whitespace-nowrap text-xs font-bold text-[#121214]">
+                    <tr key={item.peserta_id} className="hover:bg-[#1E1E24] transition-colors">
+                      <td className="px-5 py-4 whitespace-nowrap text-xs font-bold text-white">
                         {item.nama_peserta || 'Peserta BPU'}
                       </td>
-                      <td className="px-5 py-4 whitespace-nowrap text-xs font-mono text-[#6E6D6A]">{item.nik}</td>
-                      <td className="px-5 py-4 whitespace-nowrap text-xs text-[#6E6D6A]">
+                      <td className="px-5 py-4 whitespace-nowrap text-xs font-mono text-[#A1A1AA]">{item.nik}</td>
+                      <td className="px-5 py-4 whitespace-nowrap text-xs text-[#A1A1AA]">
                         {new Date(item.tanggal_pendaftaran).toLocaleDateString('id-ID')}
                       </td>
-                      <td className="px-5 py-4 whitespace-nowrap text-xs text-[#6E6D6A]">{item.pekerjaan || '-'}</td>
-                      <td className="px-5 py-4 whitespace-nowrap text-xs text-[#6E6D6A]">{item.email || '-'}</td>
-                      <td className="px-5 py-4 whitespace-nowrap text-xs font-semibold text-[#121214]">
+                      <td className="px-5 py-4 whitespace-nowrap text-xs text-[#A1A1AA]">{item.pekerjaan || '-'}</td>
+                      <td className="px-5 py-4 whitespace-nowrap text-xs text-[#A1A1AA]">{item.email || '-'}</td>
+                      <td className="px-5 py-4 whitespace-nowrap text-xs font-semibold text-white">
                         {formatProgramTerdaftar(item.program_terdaftar)}
                       </td>
                       <td className="px-5 py-4 whitespace-nowrap">
                         <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
                           item.status_pendaftaran === 'PEMBAYARAN BERHASIL'
-                            ? 'bg-[#B8C96E] text-[#121214]'
+                            ? 'bg-[#10B981]/15 text-white'
                             : item.status_pendaftaran === 'MENUNGGU PEMBAYARAN'
-                              ? 'bg-[#FCE373] text-[#121214]'
+                              ? 'bg-[#F59E0B]/15 text-white'
                               : (item.status_pendaftaran === 'MENUNGGU VERIFIKASI' || item.status_pendaftaran === 'MENUNGGU_VERIFIKASI_KOORDINATOR')
-                                ? 'bg-[#BDD4F2] text-[#121214]'
-                                : 'bg-[#F5C6EC] text-[#121214]'
+                                ? 'bg-[#8B5CF6]/15 text-white'
+                                : 'bg-[#E85432]/15 text-white'
                         }`}>
                           {item.status_pendaftaran}
                         </span>
                       </td>
-                      <td className="px-5 py-4 whitespace-nowrap text-xs text-[#6E6D6A]">
+                      <td className="px-5 py-4 whitespace-nowrap text-xs text-[#A1A1AA]">
                         {item.periode_pelatihan?.replace('bulan', ' Bulan') || '1 Bulan'}
                       </td>
-                      <td className="px-5 py-4 whitespace-nowrap text-xs font-bold text-[#121214]">
+                      <td className="px-5 py-4 whitespace-nowrap text-xs font-bold text-white">
                         {formatRupiah(item.biaya)}
                       </td>
                       <td className="px-5 py-4 whitespace-nowrap text-right">
                         <div className="flex items-center justify-end gap-1.5">
                           <button
-                            className="w-7 h-7 rounded-xl flex items-center justify-center bg-[#FAF9F6] border border-[#EAE9E4] text-[#121214]/70 hover:bg-[#121214] hover:text-white transition"
+                            className="w-7 h-7 rounded-xl flex items-center justify-center bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] hover:bg-[#10B981] hover:text-white transition"
                             onClick={() => {
                               setSelectedItem(item);
                               setUploadType('payment');
@@ -751,7 +751,7 @@ const AcquisitionResult = () => {
                             <Upload className="w-3.5 h-3.5" />
                           </button>
                           <button
-                            className="w-7 h-7 rounded-xl flex items-center justify-center bg-[#FAF9F6] border border-[#EAE9E4] text-[#121214]/70 hover:bg-[#121214] hover:text-white transition"
+                            className="w-7 h-7 rounded-xl flex items-center justify-center bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] hover:bg-[#10B981] hover:text-white transition"
                             onClick={() => {
                               setSelectedItem(item);
                               setUploadType('socialization');
@@ -763,7 +763,7 @@ const AcquisitionResult = () => {
                           </button>
                           {item.status_pendaftaran === 'MENUNGGU PEMBAYARAN' && item.bukti_pembayaran_link && (
                             <button
-                              className="w-7 h-7 rounded-xl flex items-center justify-center bg-[#B8C96E]/30 border border-[#B8C96E] text-[#3C4A11] hover:bg-[#121214] hover:text-white transition"
+                              className="w-7 h-7 rounded-xl flex items-center justify-center bg-[#10B981]/12 border border-[#10B981]/30 text-[#10B981] hover:bg-[#10B981] hover:text-white transition"
                               onClick={() => handleConfirmPayment(item.peserta_id)}
                               title="Ajukan Verifikasi Pembayaran ke Koordinator"
                             >
@@ -771,7 +771,7 @@ const AcquisitionResult = () => {
                             </button>
                           )}
                           <button
-                            className="w-7 h-7 rounded-xl flex items-center justify-center bg-[#FAF9F6] border border-[#EAE9E4] text-[#121214]/70 hover:bg-[#121214] hover:text-white transition"
+                            className="w-7 h-7 rounded-xl flex items-center justify-center bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] hover:bg-[#10B981] hover:text-white transition"
                             onClick={() => openEditForm(item)}
                             title="Edit Data"
                           >
@@ -785,8 +785,8 @@ const AcquisitionResult = () => {
                   <tr>
                     <td colSpan="10" className="px-6 py-12 text-center">
                       <div className="flex flex-col items-center justify-center">
-                        <Search className="w-12 h-12 text-gray-400 mb-2" />
-                        <p className="text-gray-600">Data tidak ditemukan</p>
+                        <Search className="w-12 h-12 text-[#63636E] mb-2" />
+                        <p className="text-[#A1A1AA]">Data tidak ditemukan</p>
                       </div>
                     </td>
                   </tr>
@@ -800,50 +800,45 @@ const AcquisitionResult = () => {
       {/* Upload Modal */}
       {showUploadModal && selectedItem && (
         <div
-          className="fixed inset-0 bg-[#121214]/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 overscroll-contain"
+          className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] backdrop-blur-sm flex items-center justify-center z-50 p-4 overscroll-contain"
           role="dialog"
           aria-modal="true"
           aria-label="Unggah Bukti"
           onClick={(e) => { if (e.target === e.currentTarget && !uploading) { setShowUploadModal(false); setUploadFile(null); } }}
           onKeyDown={(e) => { if (e.key === 'Escape' && !uploading) { setShowUploadModal(false); setUploadFile(null); } }}
         >
-          <div className="bg-white rounded-[26px] border border-[#EAE9E4] shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto overscroll-contain p-6 sm:p-7 animate-in fade-in zoom-in-95 duration-200">
-            <h3 className="text-base sm:text-lg font-bold text-[#121214] mb-2">
+          <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto overscroll-contain p-6 sm:p-7 animate-in fade-in zoom-in-95 duration-200">
+            <h3 className="text-base sm:text-lg font-bold text-white mb-2">
               Unggah {uploadType === 'payment' ? 'Bukti Pembayaran' : 'Bukti Sosialisasi'}
             </h3>
 
-            <p className="text-xs text-[#121214]/60 mb-4">
-              Peserta: <strong className="text-[#121214]">{selectedItem.nama_peserta || 'Nama Tidak Tersedia'}</strong> (NIK: {selectedItem.nik})
+            <p className="text-xs text-[#A1A1AA] mb-4">
+              Peserta: <strong className="text-white">{selectedItem.nama_peserta || 'Nama Tidak Tersedia'}</strong> (NIK: {selectedItem.nik})
             </p>
 
             <div className="mb-5">
-              <label className="block text-xs font-bold text-[#121214] mb-2">
+              <label className="block text-xs font-bold text-white mb-2">
                 Pilih file {uploadType === 'payment' ? 'bukti pembayaran' : 'bukti sosialisasi'}:
               </label>
               <input
                 type="file"
                 accept=".jpg,.jpeg,.png,.pdf"
                 onChange={handleFileChange}
-                className="w-full text-xs text-[#121214]/60
-                  file:mr-4 file:py-2 file:px-4
-                  file:rounded-full file:border file:border-[#EAE9E4]
-                  file:text-xs file:font-bold
-                  file:bg-[#FAF9F6] file:text-[#121214]
-                  hover:file:bg-[#121214] hover:file:text-white file:transition"
+                className="w-full text-xs text-[#A1A1AA] file:mr-4 file:py-2 file:px-4 file:rounded-full file:border file:border-white/[0.1] file:text-xs file:font-bold file:bg-[#18181D] file:text-white hover:file:bg-[#008F4C] file:transition"
               />
-              <p className="text-[11px] text-[#121214]/40 mt-1.5">
+              <p className="text-[11px] text-[#63636E] mt-1.5">
                 Format: JPG, PNG, PDF. Maksimal 5MB
               </p>
             </div>
 
-            <div className="flex justify-end items-center gap-2.5 pt-3 border-t border-[#EAE9E4]">
+            <div className="flex justify-end items-center gap-2.5 pt-3 border-t border-white/[0.08]">
               <button
                 type="button"
                 onClick={() => {
                   setShowUploadModal(false);
                   setUploadFile(null);
                 }}
-                className="px-5 py-2.5 rounded-full border border-[#EAE9E4] text-xs font-bold text-[#121214] hover:bg-[#FAF9F6] transition"
+                className="px-5 py-2.5 rounded-full border border-white/[0.08] text-xs font-bold text-white hover:bg-[#1E1E24] transition"
               >
                 Batal
               </button>
@@ -853,8 +848,8 @@ const AcquisitionResult = () => {
                 disabled={!uploadFile || uploading}
                 className={`px-6 py-2.5 rounded-full text-xs font-bold transition shadow-sm ${
                   !uploadFile || uploading
-                    ? 'bg-[#121214]/20 text-[#121214]/40 cursor-not-allowed'
-                    : 'bg-[#121214] hover:bg-black text-white'
+                    ? 'bg-white/[0.08] text-[#63636E] cursor-not-allowed'
+                    : 'bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B]'
                 }`}
               >
                 {uploading ? 'Mengunggah...' : 'Unggah File'}
@@ -867,60 +862,60 @@ const AcquisitionResult = () => {
       {/* Form Modal */}
       {showFormModal && (
         <div
-          className="fixed inset-0 bg-[#121214]/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 overscroll-contain"
+          className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] backdrop-blur-sm flex items-center justify-center z-50 p-4 overscroll-contain"
           role="dialog"
           aria-modal="true"
           aria-label={isEditMode ? 'Edit Data Peserta BPJSTK BPU' : 'Tambah Data Akuisisi BPJSTK BPU'}
           onClick={(e) => { if (e.target === e.currentTarget && !submitting) { setShowFormModal(false); resetForm(); } }}
           onKeyDown={(e) => { if (e.key === 'Escape' && !submitting) { setShowFormModal(false); resetForm(); } }}
         >
-          <div className="bg-white rounded-[26px] border-2 border-[#121214] shadow-[6px_6px_0px_#121214] max-w-2xl w-full max-h-[90vh] overflow-y-auto overscroll-contain p-6 sm:p-7 animate-in fade-in zoom-in-95 duration-200">
-            <h3 className="text-base sm:text-lg font-black text-[#121214] mb-3">
+          <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] max-w-2xl w-full max-h-[90vh] overflow-y-auto overscroll-contain p-6 sm:p-7 animate-in fade-in zoom-in-95 duration-200">
+            <h3 className="text-base sm:text-lg font-black text-white mb-3">
               {isEditMode ? 'Edit Data Peserta BPJSTK BPU' : 'Tambah Data Akuisisi BPJSTK BPU'}
             </h3>
 
             {/* Catatan wajib diisi */}
-            <div className="mb-4 p-3.5 bg-[#FCE373]/30 border-2 border-[#121214] rounded-2xl shadow-[2px_2px_0px_#121214] text-xs font-bold text-[#121214]">
-              <span className="font-black">Perhatian:</span> Kolom bertanda <span className="text-rose-500 font-black">*</span> wajib diisi dengan data valid.
+            <div className="mb-4 p-3.5 bg-[#F59E0B]/12 border border-white/[0.08] rounded-2xl text-xs font-bold text-white">
+              <span className="font-black">Perhatian:</span> Kolom bertanda <span className="text-[#E85432] font-black">*</span> wajib diisi dengan data valid.
             </div>
 
             <form onSubmit={handleFormSubmit}>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 mb-6">
                 <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#121214] mb-1.5">
-                    Nama Peserta <span className="text-rose-500">*</span>
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
+                    Nama Peserta <span className="text-[#E85432]">*</span>
                   </label>
                   <input
                     type="text"
                     name="nama_peserta"
                     value={formData.nama_peserta}
                     onChange={handleInputChange}
-                    className={`w-full px-4 py-3 bg-[#FAF9F6] border border-[#EAE9E4] rounded-xl text-xs sm:text-sm font-semibold text-[#121214] focus:outline-none focus:bg-white focus:border-[#121214] focus:ring-2 focus:ring-[#121214]/10 transition ${
+                    className={`w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition ${
                       formErrors.nama_peserta ? 'border-rose-500 ring-2 ring-rose-400' : ''
                     }`}
                     placeholder="Masukkan nama peserta"
                   />
                   {formErrors.nama_peserta && (
-                    <p className="mt-1 text-[11px] font-bold text-rose-600">{formErrors.nama_peserta}</p>
+                    <p className="mt-1 text-[11px] font-bold text-[#E85432]">{formErrors.nama_peserta}</p>
                   )}
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#121214] mb-1.5">
-                    NIK <span className="text-rose-500">*</span>
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
+                    NIK <span className="text-[#E85432]">*</span>
                   </label>
                   <input
                     type="text"
                     name="nik"
                     value={formData.nik}
                     onChange={handleInputChange}
-                    className={`w-full px-4 py-3 bg-[#FAF9F6] border border-[#EAE9E4] rounded-xl text-xs sm:text-sm font-semibold text-[#121214] focus:outline-none focus:bg-white focus:border-[#121214] focus:ring-2 focus:ring-[#121214]/10 transition ${
+                    className={`w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition ${
                       formErrors.nik ? 'border-rose-500 ring-2 ring-rose-400' : ''
                     }`}
                     placeholder="Masukkan NIK (minimal 16 digit)"
                   />
                   {formErrors.nik && (
-                    <p className="mt-1 text-[11px] font-bold text-rose-600">{formErrors.nik}</p>
+                    <p className="mt-1 text-[11px] font-bold text-[#E85432]">{formErrors.nik}</p>
                   )}
                 </div>
 
@@ -937,7 +932,7 @@ const AcquisitionResult = () => {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#121214] mb-1.5">
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
                     No. Telepon
                   </label>
                   <input
@@ -945,18 +940,18 @@ const AcquisitionResult = () => {
                     name="no_telepon"
                     value={formData.no_telepon}
                     onChange={handleInputChange}
-                    className={`w-full px-4 py-3 bg-[#FAF9F6] border border-[#EAE9E4] rounded-xl text-xs sm:text-sm font-semibold text-[#121214] focus:outline-none focus:bg-white focus:border-[#121214] focus:ring-2 focus:ring-[#121214]/10 transition ${
+                    className={`w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition ${
                       formErrors.no_telepon ? 'border-rose-500 ring-2 ring-rose-400' : ''
                     }`}
                     placeholder="Masukkan no. telepon"
                   />
                   {formErrors.no_telepon && (
-                    <p className="mt-1 text-[11px] font-bold text-rose-600">{formErrors.no_telepon}</p>
+                    <p className="mt-1 text-[11px] font-bold text-[#E85432]">{formErrors.no_telepon}</p>
                   )}
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#121214] mb-1.5">
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
                     Pekerjaan
                   </label>
                   <input
@@ -964,13 +959,13 @@ const AcquisitionResult = () => {
                     name="pekerjaan"
                     value={formData.pekerjaan}
                     onChange={handleInputChange}
-                    className="w-full px-4 py-3 bg-[#FAF9F6] border border-[#EAE9E4] rounded-xl text-xs sm:text-sm font-semibold text-[#121214] focus:outline-none focus:bg-white focus:border-[#121214] focus:ring-2 focus:ring-[#121214]/10 transition"
+                    className="w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition"
                     placeholder="Contoh: Petani, Ojek Online, Pedagang"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#121214] mb-1.5">
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
                     Email
                   </label>
                   <input
@@ -978,18 +973,18 @@ const AcquisitionResult = () => {
                     name="email"
                     value={formData.email}
                     onChange={handleInputChange}
-                    className={`w-full px-4 py-3 bg-[#FAF9F6] border border-[#EAE9E4] rounded-xl text-xs sm:text-sm font-semibold text-[#121214] focus:outline-none focus:bg-white focus:border-[#121214] focus:ring-2 focus:ring-[#121214]/10 transition ${
+                    className={`w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition ${
                       formErrors.email ? 'border-rose-500 ring-2 ring-rose-400' : ''
                     }`}
                     placeholder="Masukkan email peserta"
                   />
                   {formErrors.email && (
-                    <p className="mt-1 text-[11px] font-bold text-rose-600">{formErrors.email}</p>
+                    <p className="mt-1 text-[11px] font-bold text-[#E85432]">{formErrors.email}</p>
                   )}
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#121214] mb-1.5">
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
                     Program Terdaftar
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -1002,10 +997,10 @@ const AcquisitionResult = () => {
                       return (
                         <label
                           key={prog.id}
-                          className={`p-3 rounded-2xl border-2 border-[#121214] flex items-start gap-2.5 cursor-pointer transition-all ${
+                          className={`p-3 rounded-2xl border border-white/[0.08] flex items-start gap-2.5 cursor-pointer transition-all ${
                             isChecked
-                              ? 'bg-[#BDD4F2] shadow-[3px_3px_0px_#121214]'
-                              : 'bg-[#FAF9F6] shadow-[2px_2px_0px_#121214] hover:bg-white'
+                              ? 'bg-[#8B5CF6]/15'
+                              : 'bg-[#18181D] hover:bg-[#1E1E24]'
                           }`}
                         >
                           <input
@@ -1014,11 +1009,11 @@ const AcquisitionResult = () => {
                             name={prog.id}
                             checked={isChecked}
                             onChange={handleProgramChange}
-                            className="mt-0.5 h-4 w-4 accent-[#121214] rounded cursor-pointer"
+                            className="mt-0.5 h-4 w-4 accent-[#10B981] rounded cursor-pointer"
                           />
                           <div>
-                            <span className="block text-xs font-black text-[#121214]">{prog.label}</span>
-                            <span className="block text-[10px] text-[#121214]/60 font-medium mt-0.5">{prog.desc}</span>
+                            <span className="block text-xs font-black text-white">{prog.label}</span>
+                            <span className="block text-[10px] text-[#A1A1AA] font-medium mt-0.5">{prog.desc}</span>
                           </div>
                         </label>
                       );
@@ -1069,7 +1064,7 @@ const AcquisitionResult = () => {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#121214] mb-1.5">
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
                     Biaya Iuran
                   </label>
                   <input
@@ -1077,55 +1072,49 @@ const AcquisitionResult = () => {
                     name="biaya"
                     value={formatRupiah(formData.biaya)}
                     onChange={handleBiayaChange}
-                    className={`w-full px-4 py-3 bg-[#FAF9F6] border border-[#EAE9E4] rounded-xl text-xs sm:text-sm font-semibold text-[#121214] focus:outline-none focus:bg-white focus:border-[#121214] focus:ring-2 focus:ring-[#121214]/10 transition ${
+                    className={`w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition ${
                       formErrors.biaya ? 'border-rose-500 ring-2 ring-rose-400' : ''
                     }`}
                     placeholder="Masukkan biaya"
                   />
                   {formErrors.biaya && (
-                    <p className="mt-1 text-[11px] font-bold text-rose-600">{formErrors.biaya}</p>
+                    <p className="mt-1 text-[11px] font-bold text-[#E85432]">{formErrors.biaya}</p>
                   )}
-                  <p className="text-[10px] text-[#121214]/60 font-semibold mt-1">
+                  <p className="text-[10px] text-[#A1A1AA] font-semibold mt-1">
                     Format: {formatRupiah(formData.biaya)}
                   </p>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#121214] mb-1.5">
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
                     Upload Bukti Pembayaran
                   </label>
                   <input
                     type="file"
                     accept=".jpg,.jpeg,.png,.pdf"
                     onChange={handlePaymentProofChange}
-                    className="w-full text-xs text-[#121214]/70
-                      file:mr-3 file:py-2 file:px-4
-                      file:rounded-2xl file:border-2 file:border-[#121214]
-                      file:text-xs file:font-black
-                      file:bg-[#FAF9F6] file:text-[#121214]
-                      file:shadow-[2px_2px_0px_#121214]
-                      hover:file:bg-[#FCE373] file:cursor-pointer file:transition"
+                    className="w-full text-xs text-[#A1A1AA] file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border file:border-white/[0.1] file:text-xs file:font-bold file:bg-[#18181D] file:text-white hover:file:bg-[#008F4C] file:cursor-pointer file:transition"
                   />
-                  <p className="text-[10px] text-[#121214]/60 font-medium mt-1">
+                  <p className="text-[10px] text-[#A1A1AA] font-medium mt-1">
                     JPG, PNG, PDF (Maks. 5MB)
                   </p>
 
                   {isAnalyzingOcr && (
-                    <div className="mt-2 p-2.5 bg-[#FAF9F6] border border-[#121214] rounded-xl text-xs flex items-center gap-2 text-[#121214]/70">
-                      <div className="w-3.5 h-3.5 border-2 border-[#121214] border-t-transparent rounded-full animate-spin"></div>
+                    <div className="mt-2 p-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs flex items-center gap-2 text-[#A1A1AA]">
+                      <div className="w-3.5 h-3.5 border-2 border-[#10B981] border-t-transparent rounded-full animate-spin"></div>
                       <span>Menganalisis piksel & OCR bukti transfer...</span>
                     </div>
                   )}
 
                   {ocrAnalysis && !isAnalyzingOcr && (
-                    <div className={`mt-2 p-3 rounded-xl border-2 text-xs space-y-1.5 ${
+                    <div className={`mt-2 p-3 rounded-xl border text-xs space-y-1.5 ${
                       ocrAnalysis.isSuspectedFake
-                        ? 'bg-rose-50 border-rose-500 text-rose-800'
-                        : 'bg-[#B8C96E]/20 border-[#B8C96E] text-[#2C380C]'
+                        ? 'bg-[#E85432]/10 border-rose-500 text-[#E85432]'
+                        : 'bg-[#10B981]/10 border-[#10B981]/30 text-[#10B981]'
                     }`}>
                       <div className="flex items-center justify-between font-black">
                         <span className="flex items-center gap-1.5">
-                          {ocrAnalysis.isSuspectedFake ? <AlertCircle className="w-4 h-4 text-rose-600" /> : <CheckCircle className="w-4 h-4 text-[#627514]" />}
+                          {ocrAnalysis.isSuspectedFake ? <AlertCircle className="w-4 h-4 text-[#E85432]" /> : <CheckCircle className="w-4 h-4 text-[#9AE636]" />}
                           {ocrAnalysis.isSuspectedFake ? 'Deteksi Anomali Bukti Transfer' : 'OCR Bukti Transfer Terverifikasi'}
                         </span>
                         <span className="text-[10px] uppercase px-2 py-0.5 rounded-full border border-current font-bold">
@@ -1137,7 +1126,7 @@ const AcquisitionResult = () => {
                         <div>No. Ref: <strong>{ocrAnalysis.refNumber}</strong></div>
                       </div>
                       {ocrAnalysis.warnings.length > 0 && (
-                        <p className="text-[10px] font-bold text-rose-600">
+                        <p className="text-[10px] font-bold text-[#E85432]">
                           {ocrAnalysis.warnings.join(' ')}
                         </p>
                       )}
@@ -1146,45 +1135,39 @@ const AcquisitionResult = () => {
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#121214] mb-1.5">
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
                     Upload Bukti Sosialisasi
                   </label>
                   <input
                     type="file"
                     accept=".jpg,.jpeg,.png,.pdf"
                     onChange={handleSocializationProofChange}
-                    className="w-full text-xs text-[#121214]/70
-                      file:mr-3 file:py-2 file:px-4
-                      file:rounded-2xl file:border-2 file:border-[#121214]
-                      file:text-xs file:font-black
-                      file:bg-[#FAF9F6] file:text-[#121214]
-                      file:shadow-[2px_2px_0px_#121214]
-                      hover:file:bg-[#FCE373] file:cursor-pointer file:transition"
+                    className="w-full text-xs text-[#A1A1AA] file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border file:border-white/[0.1] file:text-xs file:font-bold file:bg-[#18181D] file:text-white hover:file:bg-[#008F4C] file:cursor-pointer file:transition"
                   />
-                  <p className="text-[10px] text-[#121214]/60 font-medium mt-1">
+                  <p className="text-[10px] text-[#A1A1AA] font-medium mt-1">
                     JPG, PNG, PDF (Maks. 5MB)
                   </p>
                 </div>
               </div>
 
-              <div className="flex justify-end items-center gap-3 pt-4 border-t-2 border-[#121214]/15">
+              <div className="flex justify-end items-center gap-3 pt-4 border-t border-white/[0.08]">
                 <button
                   type="button"
                   onClick={() => {
                     setShowFormModal(false);
                     resetForm();
                   }}
-                  className="px-5 py-2.5 rounded-2xl border-2 border-[#121214] bg-white text-xs font-bold text-[#121214] shadow-[2px_2px_0px_#121214] hover:bg-[#FAF9F6] transition active:translate-y-0.5"
+                  className="px-5 py-2.5 rounded-2xl border border-white/[0.08] bg-[#121216] text-xs font-bold text-white hover:bg-[#1E1E24] transition active:translate-y-0.5"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className={`px-6 py-2.5 rounded-2xl border-2 border-[#121214] text-xs font-black transition-all shadow-[3px_3px_0px_#121214] hover:shadow-[4px_4px_0px_#121214] hover:-translate-y-0.5 active:translate-y-0 ${
+                  className={`px-6 py-2.5 rounded-2xl border border-white/[0.08] text-xs font-black transition-all hover:-translate-y-0.5 active:translate-y-0 ${
                     submitting
-                      ? 'bg-neutral-200 text-neutral-400 cursor-not-allowed shadow-none'
-                      : 'bg-[#B8C96E] hover:bg-[#a8ba5d] text-[#121214]'
+                      ? 'bg-[#1E1E24] text-[#63636E] cursor-not-allowed shadow-none'
+                      : 'bg-[#10B981]/15 hover:bg-[#10B981] text-white'
                   }`}
                 >
                   {submitting ? 'Menyimpan...' : isEditMode ? 'Perbarui Data' : 'Simpan Data'}

@@ -212,7 +212,7 @@ export const ToastProvider = ({ children }) => {
                   setConfirmDialog(null);
                   res(true);
                 }}
-                className={`px-4 py-2 rounded-xl font-semibold text-xs active:scale-95 transition text-white cursor-pointer keep-surface ${
+                className={`px-4 py-2 rounded-xl font-semibold text-xs active:scale-95 transition text-white cursor-pointer ${
                   confirmDialog.type === 'danger' || confirmDialog.type === 'error'
                     ? 'bg-[#E85432] hover:bg-[#d64524]'
                     : confirmDialog.type === 'success'

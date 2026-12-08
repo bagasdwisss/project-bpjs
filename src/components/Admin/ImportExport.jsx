@@ -131,22 +131,22 @@ const ImportExport = () => {
       <div className="space-y-6 w-full">
         
         {/* Header Bento Box */}
-        <div className="bg-white rounded-2xl border-2 border-[#121214] p-6 shadow-[4px_4px_0px_#121214] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="bg-[#121216] rounded-2xl border border-white/[0.08] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#FCE373] border border-[#121214] text-[#121214]">
+              <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#F59E0B]/15 border border-white/[0.08] text-white">
                 <FileSpreadsheet className="w-4 h-4" />
               </span>
-              <span className="text-xs font-black uppercase tracking-wider text-[#121214]/60">Integrasi & Sinkronisasi</span>
+              <span className="text-xs font-black uppercase tracking-wider text-[#A1A1AA]">Integrasi & Sinkronisasi</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-[#121214] tracking-tight">Import & Export Data</h1>
-            <p className="text-xs sm:text-sm text-[#121214]/70 mt-1 font-semibold">Sinkronisasi data massal akun peserta magang dan koordinator menggunakan berkas Excel / CSV</p>
+            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">Import & Export Data</h1>
+            <p className="text-xs sm:text-sm text-[#A1A1AA] mt-1 font-semibold">Sinkronisasi data massal akun peserta magang dan koordinator menggunakan berkas Excel / CSV</p>
           </div>
 
           <button
             type="button"
             onClick={handleDownloadTemplate}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border-2 border-[#121214] bg-[#FCE373] text-xs font-black text-[#121214] hover:bg-[#ebd056] transition shadow-[2px_2px_0px_#121214] self-start sm:self-auto cursor-pointer active:scale-95"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-white/[0.08] bg-[#F59E0B]/15 text-xs font-black text-white hover:bg-[#F59E0B]/25 transition self-start sm:self-auto cursor-pointer active:scale-95"
           >
             <Download className="w-3.5 h-3.5" />
             Unduh Template Excel
@@ -157,13 +157,13 @@ const ImportExport = () => {
         {statusMsg && (
           <div className={`p-4 rounded-2xl flex items-center gap-3 text-xs sm:text-sm font-bold ${
             statusMsg.type === 'success' 
-              ? 'bg-[#B8C96E]/20 text-[#3C4A11] border-2 border-[#B8C96E]' 
-              : 'bg-red-50 text-red-700 border-2 border-red-200'
+              ? 'bg-[#10B981]/10 text-[#10B981] border border-[#10B981]/30' 
+              : 'bg-[#E85432]/10 text-[#E85432] border border-[#E85432]/25'
           }`}>
             {statusMsg.type === 'success' ? (
-              <CheckCircle className="w-5 h-5 text-[#627514] shrink-0" />
+              <CheckCircle className="w-5 h-5 text-[#9AE636] shrink-0" />
             ) : (
-              <AlertCircle className="w-5 h-5 text-red-500 shrink-0" />
+              <AlertCircle className="w-5 h-5 text-[#E85432] shrink-0" />
             )}
             <span>{statusMsg.message}</span>
           </div>
@@ -172,25 +172,25 @@ const ImportExport = () => {
         {/* 2 Main Action Bento Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
           {/* Import Card */}
-          <div className="bg-white p-6 rounded-2xl border-2 border-[#121214] shadow-[4px_4px_0px_#121214] flex flex-col justify-between space-y-5">
+          <div className="bg-[#121216] p-6 rounded-2xl border border-white/[0.08] flex flex-col justify-between space-y-5">
             <div>
-              <div className="flex items-center justify-between pb-3 border-b-2 border-[#121214] mb-3">
+              <div className="flex items-center justify-between pb-3 border-b border-white/[0.08] mb-3">
                 <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#121214]"></span>
-                  <h2 className="text-base font-black text-[#121214]">Impor Data Pengguna</h2>
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#18181D]"></span>
+                  <h2 className="text-base font-black text-white">Impor Data Pengguna</h2>
                 </div>
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-[#FAF9F6] border border-[#121214] text-[#121214]">
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-[#18181D] border border-white/[0.08] text-white">
                   Spreadsheet
                 </span>
               </div>
               
-              <p className="text-xs text-[#121214]/70 font-semibold mb-4">
-                Unggah file spreadsheet (<code className="font-mono text-[#121214] font-bold">.xlsx</code>, <code className="font-mono text-[#121214] font-bold">.csv</code>) dengan kolom identitas yang valid.
+              <p className="text-xs text-[#A1A1AA] font-semibold mb-4">
+                Unggah file spreadsheet (<code className="font-mono text-white font-bold">.xlsx</code>, <code className="font-mono text-white font-bold">.csv</code>) dengan kolom identitas yang valid.
               </p>
 
               <form onSubmit={handleImport} className="space-y-4">
-                <div className="border-2 border-dashed border-[#121214] hover:bg-yellow-50/50 bg-[#FAF9F6] rounded-2xl p-6 text-center transition-all cursor-pointer">
-                  <FileSpreadsheet className="w-10 h-10 text-[#121214] mx-auto mb-2" />
+                <div className="border border-dashed border-white/[0.08] hover:bg-[#F59E0B]/10 bg-[#18181D] rounded-2xl p-6 text-center transition-all cursor-pointer">
+                  <FileSpreadsheet className="w-10 h-10 text-white mx-auto mb-2" />
                   <input
                     type="file"
                     id="importFileInput"
@@ -200,18 +200,18 @@ const ImportExport = () => {
                   />
                   <label
                     htmlFor="importFileInput"
-                    className="cursor-pointer text-xs sm:text-sm font-black text-[#121214] hover:underline block truncate max-w-full px-2"
+                    className="cursor-pointer text-xs sm:text-sm font-black text-white hover:underline block truncate max-w-full px-2"
                     title={importFile ? importFile.name : undefined}
                   >
                     {importFile ? importFile.name : 'Klik untuk memilih file Excel/CSV'}
                   </label>
-                  <p className="text-[11px] text-[#121214]/60 font-semibold mt-1">Ukuran maksimal file: 10MB</p>
+                  <p className="text-[11px] text-[#A1A1AA] font-semibold mt-1">Ukuran maksimal file: 10MB</p>
                 </div>
 
                 <button
                   type="submit"
                   disabled={!importFile || loading}
-                  className="w-full py-3 px-4 rounded-full text-xs font-black text-white bg-[#121214] hover:bg-black disabled:opacity-40 transition-all border-2 border-[#121214] shadow-[3px_3px_0px_#8A8985] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer"
+                  className="w-full py-3 px-4 rounded-full text-xs font-black text-white bg-[#008F4C] hover:bg-[#10B981] disabled:opacity-40 transition-all border border-white/[0.08] cursor-pointer hover:text-[#09090B]"
                 >
                   {loading ? 'Mengimpor Data...' : 'Mulai Proses Impor'}
                 </button>
@@ -220,29 +220,29 @@ const ImportExport = () => {
           </div>
 
           {/* Export Card */}
-          <div className="bg-white p-6 rounded-2xl border-2 border-[#121214] shadow-[4px_4px_0px_#121214] flex flex-col justify-between space-y-5">
+          <div className="bg-[#121216] p-6 rounded-2xl border border-white/[0.08] flex flex-col justify-between space-y-5">
             <div>
-              <div className="flex items-center justify-between pb-3 border-b border-[#EAE9E4] mb-3">
+              <div className="flex items-center justify-between pb-3 border-b border-white/[0.08] mb-3">
                 <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[#121214]"></span>
-                  <h2 className="text-base font-bold text-[#121214]">Ekspor Data ke Excel</h2>
+                  <span className="w-2 h-2 rounded-full bg-[#10B981]"></span>
+                  <h2 className="text-base font-bold text-white">Ekspor Data ke Excel</h2>
                 </div>
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FAF9F6] border border-[#EAE9E4] text-[#121214]/70">
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#18181D] border border-white/[0.08] text-[#A1A1AA]">
                   Basis Data BPJSTK
                 </span>
               </div>
 
-              <p className="text-xs text-[#121214]/60 mb-4">
+              <p className="text-xs text-[#A1A1AA] mb-4">
                 Unduh data akun peserta magang atau koordinator langsung dari basis data sistem BPJSTK.
               </p>
 
               <div className="space-y-4">
                 <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#121214] mb-1.5">Kategori Data Pengguna</label>
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">Kategori Data Pengguna</label>
                   <select
                     value={exportType}
                     onChange={(e) => setExportType(e.target.value)}
-                    className="w-full px-4 py-3 bg-[#FAF9F6] border border-[#EAE9E4] rounded-xl text-xs sm:text-sm font-semibold text-[#121214] focus:outline-none focus:bg-white focus:border-[#121214] focus:ring-2 focus:ring-[#121214]/10 transition cursor-pointer"
+                    className="w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition cursor-pointer"
                   >
                     <option value="all">Semua Pengguna Terdaftar</option>
                     <option value="participants">Hanya Peserta Magang (Role 1)</option>
@@ -255,7 +255,7 @@ const ImportExport = () => {
                     type="button"
                     onClick={handleExport}
                     disabled={exportLoading}
-                    className="w-full py-2.5 px-4 rounded-full text-xs font-bold text-white bg-[#121214] hover:bg-black disabled:opacity-40 transition-all shadow-sm inline-flex items-center justify-center gap-2"
+                    className="w-full py-2.5 px-4 rounded-full text-xs font-bold text-white bg-[#008F4C] hover:bg-[#10B981] disabled:opacity-40 transition-all shadow-sm inline-flex items-center justify-center gap-2 hover:text-[#09090B]"
                   >
                     <Download className="w-3.5 h-3.5" />
                     {exportLoading ? 'Sedang Mengekspor...' : 'Unduh Berkas Excel (.xlsx)'}
@@ -268,34 +268,34 @@ const ImportExport = () => {
 
         {/* 3 Pastel Feature Highlights */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="bg-[#BDD4F2]/30 rounded-[22px] border border-[#BDD4F2] p-5">
+          <div className="bg-[#8B5CF6]/12 rounded-[20px] border border-[#8B5CF6]/30 p-5">
             <div className="flex items-center gap-2.5 mb-2">
-              <div className="w-7 h-7 rounded-xl bg-white/80 flex items-center justify-center text-[#121214]">
+              <div className="w-7 h-7 rounded-xl bg-[#18181D]/90 flex items-center justify-center text-white">
                 <FileSpreadsheet className="w-3.5 h-3.5" />
               </div>
-              <h4 className="text-xs font-bold text-[#121214]">Format Terstandar</h4>
+              <h4 className="text-xs font-bold text-white">Format Terstandar</h4>
             </div>
-            <p className="text-[11px] text-[#121214]/70 font-medium">Mendukung format spreadsheet XLSX dan CSV standar industri.</p>
+            <p className="text-[11px] text-[#A1A1AA] font-medium">Mendukung format spreadsheet XLSX dan CSV standar industri.</p>
           </div>
 
-          <div className="bg-[#B8C96E]/30 rounded-[22px] border border-[#B8C96E] p-5">
+          <div className="bg-[#10B981]/12 rounded-[20px] border border-[#10B981]/30 p-5">
             <div className="flex items-center gap-2.5 mb-2">
-              <div className="w-7 h-7 rounded-xl bg-white/80 flex items-center justify-center text-[#121214]">
+              <div className="w-7 h-7 rounded-xl bg-[#18181D]/90 flex items-center justify-center text-white">
                 <ShieldCheck className="w-3.5 h-3.5" />
               </div>
-              <h4 className="text-xs font-bold text-[#121214]">Validasi Kolom Otomatis</h4>
+              <h4 className="text-xs font-bold text-white">Validasi Kolom Otomatis</h4>
             </div>
-            <p className="text-[11px] text-[#121214]/70 font-medium">Mencegah data duplikat atau NIK/ID yang tidak sesuai aturan skema.</p>
+            <p className="text-[11px] text-[#A1A1AA] font-medium">Mencegah data duplikat atau NIK/ID yang tidak sesuai aturan skema.</p>
           </div>
 
-          <div className="bg-[#FCE373]/30 rounded-[22px] border border-[#FCE373] p-5">
+          <div className="bg-[#F59E0B]/12 rounded-[20px] border border-[#F59E0B]/30 p-5">
             <div className="flex items-center gap-2.5 mb-2">
-              <div className="w-7 h-7 rounded-xl bg-white/80 flex items-center justify-center text-[#121214]">
+              <div className="w-7 h-7 rounded-xl bg-[#18181D]/90 flex items-center justify-center text-white">
                 <Database className="w-3.5 h-3.5" />
               </div>
-              <h4 className="text-xs font-bold text-[#121214]">Koneksi Real-Time</h4>
+              <h4 className="text-xs font-bold text-white">Koneksi Real-Time</h4>
             </div>
-            <p className="text-[11px] text-[#121214]/70 font-medium">Data diekstrak secara instan langsung dari basis data operasional BPJSTK.</p>
+            <p className="text-[11px] text-[#A1A1AA] font-medium">Data diekstrak secara instan langsung dari basis data operasional BPJSTK.</p>
           </div>
         </div>
 

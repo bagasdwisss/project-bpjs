@@ -120,21 +120,21 @@ const Reports = () => {
       <div className="space-y-6 w-full">
         
         {/* Header Bento Box */}
-        <div className="bg-white rounded-[22px] border border-[#EAE9E4] p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 mb-1">
-              <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#BDD4F2]/50 text-[#1F4275] shrink-0">
+              <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#8B5CF6]/15 text-[#A78BFA] shrink-0">
                 <FileText className="w-4 h-4" />
               </span>
-              <span className="text-xs font-bold uppercase tracking-wider text-[#121214]/60">Administrasi Laporan</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-[#A1A1AA]">Administrasi Laporan</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#121214] tracking-tight">Pusat Laporan & Rekapitulasi</h1>
-            <p className="text-sm text-[#121214]/60 mt-1 max-w-2xl leading-relaxed">Hasilkan laporan kinerja peserta, rekapitulasi presensi magang, dan evaluasi hasil akuisisi BPJSTK</p>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Pusat Laporan & Rekapitulasi</h1>
+            <p className="text-sm text-[#A1A1AA] mt-1 max-w-2xl leading-relaxed">Hasilkan laporan kinerja peserta, rekapitulasi presensi magang, dan evaluasi hasil akuisisi BPJSTK</p>
           </div>
 
           <button
             onClick={loadReportHistory}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-[#EAE9E4] bg-white text-xs font-bold text-[#121214] hover:bg-[#FAF9F6] transition shadow-sm self-start sm:self-auto whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-white/[0.08] bg-[#121216] text-xs font-bold text-white hover:bg-[#1E1E24] transition shadow-sm self-start sm:self-auto whitespace-nowrap shrink-0 cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5 shrink-0" />
             <span>Segarkan Arsip</span>
@@ -143,72 +143,72 @@ const Reports = () => {
 
         {/* Success Alert */}
         {successMsg && (
-          <div className="p-4 bg-[#B8C96E]/20 border border-[#B8C96E] rounded-2xl flex items-center gap-3 text-xs sm:text-sm font-bold text-[#3C4A11]">
-            <CheckCircle className="w-5 h-5 text-[#627514] flex-shrink-0" />
+          <div className="p-4 bg-[#10B981]/10 border border-[#10B981]/30 rounded-2xl flex items-center gap-3 text-xs sm:text-sm font-bold text-[#10B981]">
+            <CheckCircle className="w-5 h-5 text-[#9AE636] flex-shrink-0" />
             <span>{successMsg}</span>
           </div>
         )}
 
         {/* 4 Pastel Bento Stat Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-[#BDD4F2] rounded-2xl border-2 border-[#121214] p-5 shadow-[4px_4px_0px_#121214] flex flex-col justify-between">
+          <div className="bg-[#8B5CF6]/15 rounded-2xl border border-white/[0.08] p-5 flex flex-col justify-between">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-black uppercase text-[#121214]/70">Total Peserta</span>
-              <div className="w-8 h-8 rounded-xl bg-white border border-[#121214] flex items-center justify-center text-[#121214] shadow-[1px_1px_0px_#121214]">
+              <span className="text-xs font-black uppercase text-[#A1A1AA]">Total Peserta</span>
+              <div className="w-8 h-8 rounded-xl bg-[#121216] border border-white/[0.08] flex items-center justify-center text-white">
                 <Users className="w-4 h-4" />
               </div>
             </div>
             <div>
-              <div className="text-2xl sm:text-3xl font-black text-[#121214]">{summaryStats.totalParticipants}</div>
-              <p className="text-xs text-[#121214]/70 mt-1 font-bold">Peserta terdaftar</p>
+              <div className="text-2xl sm:text-3xl font-black text-white">{summaryStats.totalParticipants}</div>
+              <p className="text-xs text-[#A1A1AA] mt-1 font-bold">Peserta terdaftar</p>
             </div>
           </div>
 
-          <div className="bg-[#B8C96E] rounded-2xl border-2 border-[#121214] p-5 shadow-[4px_4px_0px_#121214] flex flex-col justify-between">
+          <div className="bg-[#10B981]/15 rounded-2xl border border-white/[0.08] p-5 flex flex-col justify-between">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-black uppercase text-[#121214]/70">Rata-rata Nilai</span>
-              <div className="w-8 h-8 rounded-xl bg-white border border-[#121214] flex items-center justify-center text-[#121214] shadow-[1px_1px_0px_#121214]">
+              <span className="text-xs font-black uppercase text-[#A1A1AA]">Rata-rata Nilai</span>
+              <div className="w-8 h-8 rounded-xl bg-[#121216] border border-white/[0.08] flex items-center justify-center text-white">
                 <Award className="w-4 h-4" />
               </div>
             </div>
             <div>
-              <div className="text-2xl sm:text-3xl font-black text-[#121214]">{summaryStats.averageScore} <span className="text-sm font-bold text-[#121214]/70">/ 100</span></div>
-              <p className="text-xs text-[#121214]/70 mt-1 font-bold">Skor agregat</p>
+              <div className="text-2xl sm:text-3xl font-black text-white">{summaryStats.averageScore} <span className="text-sm font-bold text-[#A1A1AA]">/ 100</span></div>
+              <p className="text-xs text-[#A1A1AA] mt-1 font-bold">Skor agregat</p>
             </div>
           </div>
 
-          <div className="bg-[#FCE373] rounded-2xl border-2 border-[#121214] p-5 shadow-[4px_4px_0px_#121214] flex flex-col justify-between">
+          <div className="bg-[#F59E0B]/15 rounded-2xl border border-white/[0.08] p-5 flex flex-col justify-between">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-black uppercase text-[#121214]/70">Tingkat Kelulusan</span>
-              <div className="w-8 h-8 rounded-xl bg-white border border-[#121214] flex items-center justify-center text-[#121214] shadow-[1px_1px_0px_#121214]">
+              <span className="text-xs font-black uppercase text-[#A1A1AA]">Tingkat Kelulusan</span>
+              <div className="w-8 h-8 rounded-xl bg-[#121216] border border-white/[0.08] flex items-center justify-center text-white">
                 <BarChart2 className="w-4 h-4" />
               </div>
             </div>
             <div>
-              <div className="text-2xl sm:text-3xl font-black text-[#121214]">{summaryStats.completionRate}%</div>
-              <p className="text-xs text-[#121214]/70 mt-1 font-bold">Penyelesaian program</p>
+              <div className="text-2xl sm:text-3xl font-black text-white">{summaryStats.completionRate}%</div>
+              <p className="text-xs text-[#A1A1AA] mt-1 font-bold">Penyelesaian program</p>
             </div>
           </div>
 
-          <div className="bg-[#F5C6EC] rounded-2xl border-2 border-[#121214] p-5 shadow-[4px_4px_0px_#121214] flex flex-col justify-between">
+          <div className="bg-[#E85432]/15 rounded-2xl border border-white/[0.08] p-5 flex flex-col justify-between">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-black uppercase text-[#121214]/70">Jam Kerja Akumulasi</span>
-              <div className="w-8 h-8 rounded-xl bg-white border border-[#121214] flex items-center justify-center text-[#121214] shadow-[1px_1px_0px_#121214]">
+              <span className="text-xs font-black uppercase text-[#A1A1AA]">Jam Kerja Akumulasi</span>
+              <div className="w-8 h-8 rounded-xl bg-[#121216] border border-white/[0.08] flex items-center justify-center text-white">
                 <Clock className="w-4 h-4" />
               </div>
             </div>
             <div>
-              <div className="text-2xl sm:text-3xl font-black text-[#121214]">{summaryStats.totalHours} <span className="text-sm font-bold text-[#121214]/70">Jam</span></div>
-              <p className="text-xs text-[#121214]/70 mt-1 font-bold">Presensi aktif</p>
+              <div className="text-2xl sm:text-3xl font-black text-white">{summaryStats.totalHours} <span className="text-sm font-bold text-[#A1A1AA]">Jam</span></div>
+              <p className="text-xs text-[#A1A1AA] mt-1 font-bold">Presensi aktif</p>
             </div>
           </div>
         </div>
 
         {/* Generate Controls Bento Card */}
-        <div className="bg-white p-5 sm:p-6 rounded-2xl border-2 border-[#121214] shadow-[4px_4px_0px_#121214] space-y-4">
-          <div className="flex items-center gap-2 pb-3 border-b border-[#EAE9E4]">
-            <span className="w-2 h-2 rounded-full bg-[#121214]"></span>
-            <h2 className="text-sm sm:text-base font-bold text-[#121214]">Parameter Pembuatan Laporan Baru</h2>
+        <div className="bg-[#121216] p-5 sm:p-6 rounded-2xl border border-white/[0.08] space-y-4">
+          <div className="flex items-center gap-2 pb-3 border-b border-white/[0.08]">
+            <span className="w-2 h-2 rounded-full bg-[#10B981]"></span>
+            <h2 className="text-sm sm:text-base font-bold text-white">Parameter Pembuatan Laporan Baru</h2>
           </div>
 
           <form onSubmit={handleGenerateReport} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
@@ -242,7 +242,7 @@ const Reports = () => {
             <button
               type="submit"
               disabled={generating}
-              className="w-full px-5 py-3 bg-[#121214] hover:bg-black disabled:opacity-50 text-white rounded-2xl text-xs font-bold border-2 border-[#121214] shadow-[3px_3px_0px_#121214] transition inline-flex items-center justify-center gap-2"
+              className="w-full px-5 py-3 bg-[#008F4C] hover:bg-[#10B981] disabled:opacity-50 text-white rounded-2xl text-xs font-bold border border-white/[0.08] transition inline-flex items-center justify-center gap-2 hover:text-[#09090B]"
             >
               {generating ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <FileText className="w-3.5 h-3.5" />}
               {generating ? 'Memproses...' : 'Generate Laporan'}
@@ -251,12 +251,12 @@ const Reports = () => {
         </div>
 
         {/* History Table Bento Card */}
-        <div className="bg-white rounded-2xl border-2 border-[#121214] shadow-[4px_4px_0px_#121214] overflow-hidden">
-          <div className="p-5 border-b-2 border-[#121214] flex items-center justify-between">
+        <div className="bg-[#121216] rounded-2xl border border-white/[0.08] overflow-hidden">
+          <div className="p-5 border-b border-white/[0.08] flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#121214]"></span>
-              <h3 className="text-sm sm:text-base font-black text-[#121214]">Arsip Laporan yang Telah Dibuat</h3>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-[#FAF9F6] border border-[#121214] text-[#121214]">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#18181D]"></span>
+              <h3 className="text-sm sm:text-base font-black text-white">Arsip Laporan yang Telah Dibuat</h3>
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-[#18181D] border border-white/[0.08] text-white">
                 {history.length}
               </span>
             </div>
@@ -264,16 +264,16 @@ const Reports = () => {
 
           {history.length === 0 ? (
             <div className="p-12 text-center">
-              <div className="w-12 h-12 rounded-full bg-[#FAF9F6] border-2 border-[#121214] flex items-center justify-center mx-auto mb-3 text-[#121214]">
+              <div className="w-12 h-12 rounded-full bg-[#18181D] border border-white/[0.08] flex items-center justify-center mx-auto mb-3 text-white">
                 <FileText className="w-5 h-5" />
               </div>
-              <h4 className="text-sm font-black text-[#121214]">Belum ada riwayat laporan</h4>
-              <p className="text-xs text-[#121214]/60 mt-1">Gunakan formulir parameter di atas untuk mencetak rekapitulasi baru.</p>
+              <h4 className="text-sm font-black text-white">Belum ada riwayat laporan</h4>
+              <p className="text-xs text-[#A1A1AA] mt-1">Gunakan formulir parameter di atas untuk mencetak rekapitulasi baru.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto focus:outline-none focus:ring-2 focus:ring-[#121214]" tabIndex={0} role="region" aria-label="Arsip Laporan yang Telah Dibuat">
+            <div className="overflow-x-auto focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Arsip Laporan yang Telah Dibuat">
               <table className="w-full text-left text-xs sm:text-sm min-w-[640px]">
-                <thead className="bg-[#121214] text-white uppercase text-[11px] font-black tracking-wider">
+                <thead className="bg-[#18181D] text-white uppercase text-[11px] font-black tracking-wider">
                   <tr>
                     <th className="px-5 py-3.5">Nama Laporan</th>
                     <th className="px-5 py-3.5">Format</th>
@@ -282,21 +282,21 @@ const Reports = () => {
                     <th className="px-5 py-3.5 text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#EAE9E4]">
+                <tbody className="divide-y divide-white/[0.06]">
                   {history.map((rep) => (
-                    <tr key={rep.log_id} className="hover:bg-[#FAF9F6]/60 transition-colors">
-                      <td className="px-5 py-4 font-bold text-[#121214]">
+                    <tr key={rep.log_id} className="hover:bg-[#1E1E24] transition-colors">
+                      <td className="px-5 py-4 font-bold text-white">
                         <div className="flex items-center gap-2">
-                          <FileText className="w-4 h-4 text-[#121214]/70 shrink-0" />
+                          <FileText className="w-4 h-4 text-[#A1A1AA] shrink-0" />
                           <span>{rep.report_name}</span>
                         </div>
                       </td>
                       <td className="px-5 py-4">
-                        <span className="px-2.5 py-1 bg-[#FAF9F6] border border-[#EAE9E4] text-[#121214] rounded-full text-[11px] font-mono font-bold">
+                        <span className="px-2.5 py-1 bg-[#18181D] border border-white/[0.08] text-white rounded-full text-[11px] font-mono font-bold">
                           {rep.file_format || 'PDF'}
                         </span>
                       </td>
-                      <td className="px-5 py-4 font-medium text-[#121214]/60">
+                      <td className="px-5 py-4 font-medium text-[#A1A1AA]">
                         {new Date(rep.generated_at).toLocaleString('id-ID', {
                           day: '2-digit',
                           month: 'short',
@@ -305,7 +305,7 @@ const Reports = () => {
                           minute: '2-digit'
                         })}
                       </td>
-                      <td className="px-5 py-4 font-medium text-[#121214]/80">
+                      <td className="px-5 py-4 font-medium text-[#E4E4E7]">
                         {rep.generated_by_name || 'Administrator'}
                       </td>
                       <td className="px-5 py-4 text-right">
@@ -313,7 +313,7 @@ const Reports = () => {
                           type="button"
                           onClick={() => handleDownloadReport(rep)}
                           disabled={downloadingId === rep.log_id}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#121214] hover:bg-black disabled:opacity-50 text-white rounded-full text-xs font-bold transition shadow-sm"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#008F4C] hover:bg-[#10B981] disabled:opacity-50 text-white rounded-full text-xs font-bold transition shadow-sm hover:text-[#09090B]"
                         >
                           <Download className="w-3.5 h-3.5" /> {downloadingId === rep.log_id ? 'Mengunduh...' : 'Unduh'}
                         </button>

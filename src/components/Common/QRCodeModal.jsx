@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X, QrCode, Download, Copy, Check, Sparkles } from 'lucide-react';
 import { drawQrToCanvas, generateQrDataUrl } from '../../utils/qrMatrix';
 
@@ -6,8 +7,8 @@ const QRCodeModal = ({ isOpen, onClose, user }) => {
   const [copied, setCopied] = useState(false);
   const qrCanvasRef = useRef(null);
 
-  const participantName = user?.full_name || 'Peserta Magang';
-  const participantNim = user?.unique_id || user?.nim || 'PESERTA';
+  const participantName = user?.full_name ||'Peserta Magang';
+  const participantNim = user?.unique_id || user?.nim ||'PESERTA';
   const referralCode = `BPJSTK-BPU-${participantNim}`;
   const referralUrl = `https://bpjsketenagakerjaan.go.id/bpu/daftar?ref=${referralCode}`;
 
@@ -21,7 +22,7 @@ const QRCodeModal = ({ isOpen, onClose, user }) => {
     if (qrCanvasRef.current) {
       const ctx = qrCanvasRef.current.getContext('2d');
       if (ctx) {
-        drawQrToCanvas(ctx, referralUrl, 0, 0, 220, { fgColor: '#121214', bgColor: '#F5F4F0' });
+        drawQrToCanvas(ctx, referralUrl, 0, 0, 220, { fgColor: '#09090B', bgColor: '#FFFFFF' });
       }
     }
     return () => window.removeEventListener('keydown', handleEsc);
@@ -47,35 +48,35 @@ const QRCodeModal = ({ isOpen, onClose, user }) => {
       link.click();
       document.body.removeChild(link);
     } catch (err) {
-      console.error('QR download failed:', err);
+      console.error('QR download failed: ', err);
     }
   };
 
-  return (
+  return createPortal(
     <div
       onClick={(e) => { if (e.target === e.currentTarget) onClose?.(); }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs overscroll-contain animate-in fade-in duration-150"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-[#09090B]/78 backdrop-blur-[8px] overscroll-contain animate-in fade-in duration-150"
     >
-      <div className="bg-[#F5F4F0] border-2 border-[#121214] rounded-2xl shadow-[4px_4px_0px_#121214] sm:shadow-[6px_6px_0px_#121214] w-full max-w-md max-h-[88dvh] overflow-y-auto overscroll-contain flex flex-col">
+      <div className="bg-[#121216] border border-white/[0.1] rounded-[20px] shadow-[0_24px_64px_rgba(0,0,0,0.65)] w-full max-w-md max-h-[88dvh] overflow-y-auto overscroll-contain flex flex-col">
         
         {/* Header */}
-        <div className="flex items-center justify-between gap-2 p-3.5 sm:p-5 border-b-2 border-[#121214] bg-[#BDD4F2]">
+        <div className="flex items-center justify-between gap-2 p-4 sm:p-5 border-b border-white/[0.08] bg-[#18181D]">
           <div className="flex items-center space-x-3 min-w-0 flex-1">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white border-2 border-[#121214] flex items-center justify-center shadow-[2px_2px_0px_#121214] shrink-0">
-              <QrCode className="w-5 h-5 text-[#121214]" />
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#008F4C]/15 border border-[#10B981]/30 flex items-center justify-center shrink-0">
+              <QrCode className="w-5 h-5 text-[#10B981]" />
             </div>
             <div className="min-w-0">
-              <h3 className="font-black text-base sm:text-lg text-[#121214] leading-tight truncate">QR Code Referral BPU</h3>
-              <p className="text-[11px] sm:text-xs font-medium text-[#121214]/80 truncate">Pendaftaran Mandiri Pekerja Informal</p>
+              <h3 className="font-bold text-base sm:text-lg text-white leading-tight truncate">QR Code Referral BPU</h3>
+              <p className="text-[11px] sm:text-xs font-medium text-[#A1A1AA] truncate">Pendaftaran Mandiri Pekerja Informal</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup QR Code"
-            className="p-2 rounded-lg border-2 border-[#121214] bg-white hover:bg-red-50 text-[#121214] transition-colors shadow-[2px_2px_0px_#121214] shrink-0 touch-target cursor-pointer"
+            className="p-2 rounded-xl border border-white/[0.08] bg-[#121216] hover:bg-[#1E1E24] text-[#A1A1AA] hover:text-white transition-colors shrink-0 touch-target cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
@@ -83,61 +84,63 @@ const QRCodeModal = ({ isOpen, onClose, user }) => {
         <div className="p-4 sm:p-6 flex flex-col items-center text-center space-y-4">
           
           {/* Badge */}
-          <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-[#FCE373] border-2 border-[#121214] text-xs font-black shadow-[2px_2px_0px_#121214]">
+          <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-[#10B981]/15 border border-[#10B981]/30 text-xs font-bold text-[#10B981]">
             <Sparkles className="w-3.5 h-3.5" />
             <span>Referral Resmi Peserta Lapangan</span>
           </div>
 
-          {/* QR Card Container */}
-          <div className="p-5 bg-white border-2 border-[#121214] rounded-2xl shadow-[4px_4px_0px_#121214] flex flex-col items-center">
-            <canvas
-              ref={qrCanvasRef}
-              width={220}
-              height={220}
-              aria-label={`QR Code ${referralCode}`}
-              className="w-48 h-48 rounded-lg border-2 border-[#121214] p-2 bg-[#F5F4F0]"
-            />
+          {/* QR Card Container (White Quiet Zone for Reliable Camera Scanning) */}
+          <div className="p-5 bg-[#18181D] border border-white/[0.08] rounded-2xl flex flex-col items-center">
+            <div className="p-2.5 rounded-xl bg-white shadow-md">
+              <canvas
+                ref={qrCanvasRef}
+                width={220}
+                height={220}
+                aria-label={`QR Code ${referralCode}`}
+                className="w-48 h-48 rounded-lg block"
+              />
+            </div>
             <div className="mt-3">
-              <span className="text-[10px] uppercase font-bold text-gray-500 tracking-wider">Kode Unik Anda</span>
-              <p className="font-mono font-black text-sm text-[#121214] bg-[#FCE373] px-2.5 py-1 rounded-md border border-[#121214] mt-0.5">
+              <span className="text-[10px] uppercase font-bold text-[#63636E] tracking-wider">Kode Unik Anda</span>
+              <p className="font-mono font-bold text-sm text-[#9AE636] bg-[#9AE636]/10 px-3 py-1 rounded-lg border border-[#9AE636]/30 mt-1 tabular-nums">
                 {referralCode}
               </p>
             </div>
           </div>
 
           {/* Mentee info */}
-          <div className="w-full bg-white p-3 rounded-xl border-2 border-[#121214] shadow-[2px_2px_0px_#121214] text-left text-xs space-y-1">
-            <div className="flex justify-between">
-              <span className="text-gray-500">Nama Peserta:</span>
-              <strong className="text-[#121214]">{participantName}</strong>
+          <div className="w-full bg-[#18181D] p-3.5 rounded-xl border border-white/[0.08] text-left text-xs space-y-1.5">
+            <div className="flex justify-between gap-2">
+              <span className="text-[#A1A1AA]">Nama Peserta:</span>
+              <strong className="text-white truncate">{participantName}</strong>
             </div>
-            <div className="flex justify-between">
-              <span className="text-gray-500">NIM / ID Magang:</span>
-              <span className="font-mono font-bold text-[#121214]">{participantNim}</span>
+            <div className="flex justify-between gap-2">
+              <span className="text-[#A1A1AA]">NIM / ID Magang:</span>
+              <span className="font-mono font-bold text-white tabular-nums">{participantNim}</span>
             </div>
-            <div className="flex justify-between pt-1 border-t border-gray-100">
-              <span className="text-gray-500">Tracking Otomatis:</span>
-              <span className="text-emerald-700 font-black">Aktif (Live Terhubung ke Akuisisi)</span>
+            <div className="flex justify-between gap-2 pt-1.5 border-t border-white/[0.06]">
+              <span className="text-[#A1A1AA]">Tracking Otomatis:</span>
+              <span className="text-[#10B981] font-bold">Aktif (Live Akuisisi)</span>
             </div>
           </div>
 
-          <p className="text-[11px] text-gray-600 leading-relaxed px-2">
-            Perlihatkan QR ini kepada calon peserta di pasar atau sentra UMKM. Setiap pekerja yang scan & mendaftar akan otomatis tercatat sebagai capaian akuisisi Anda.
+          <p className="text-[11px] text-[#A1A1AA] leading-relaxed px-2">
+            Perlihatkan QR ini kepada calon peserta di pasar atau sentra UMKM. Setiap pekerja yang scan &amp; mendaftar akan otomatis tercatat sebagai capaian akuisisi Anda.
           </p>
 
         </div>
 
         {/* Actions */}
-        <div className="p-4 border-t-2 border-[#121214] bg-white grid grid-cols-1 min-[360px]:grid-cols-2 gap-2">
+        <div className="p-4 border-t border-white/[0.08] bg-[#18181D] grid grid-cols-1 min-[360px]:grid-cols-2 gap-2.5">
           <button
             type="button"
             onClick={handleCopyLink}
-            className="flex items-center justify-center space-x-1.5 py-2.5 px-3 rounded-xl border-2 border-[#121214] bg-[#F5F4F0] hover:bg-[#FCE373] font-black text-xs text-[#121214] shadow-[2px_2px_0px_#121214] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all"
+            className="flex items-center justify-center space-x-1.5 py-2.5 px-3 rounded-xl border border-white/[0.1] bg-[#121216] hover:bg-[#1E1E24] font-bold text-xs text-white transition-all cursor-pointer"
           >
             {copied ? (
               <>
-                <Check className="w-4 h-4 text-emerald-700" />
-                <span>Link Tersalin!</span>
+                <Check className="w-4 h-4 text-[#10B981]" />
+                <span className="text-[#10B981]">Link Tersalin!</span>
               </>
             ) : (
               <>
@@ -150,7 +153,7 @@ const QRCodeModal = ({ isOpen, onClose, user }) => {
           <button
             type="button"
             onClick={handleDownloadQR}
-            className="flex items-center justify-center space-x-1.5 py-2.5 px-3 rounded-xl border-2 border-[#121214] bg-[#B8C96E] hover:bg-[#a6b85c] font-black text-xs text-[#121214] shadow-[2px_2px_0px_#121214] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all"
+            className="flex items-center justify-center space-x-1.5 py-2.5 px-3 rounded-xl bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] font-bold text-xs text-white transition-all cursor-pointer"
           >
             <Download className="w-4 h-4" />
             <span>Unduh QR (PNG)</span>
@@ -158,7 +161,8 @@ const QRCodeModal = ({ isOpen, onClose, user }) => {
         </div>
 
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

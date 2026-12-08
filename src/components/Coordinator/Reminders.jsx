@@ -111,23 +111,23 @@ const Reminders = () => {
     const p = (priority || '').toLowerCase();
     if (p === 'high') {
       return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#F5C6EC]/40 text-[#8B2471] border border-[#F5C6EC]">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#E02E9B]"></span>
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#E85432]/15 text-[#E85432] border border-[#E85432]/30">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#E85432]"></span>
           Tinggi
         </span>
       );
     }
     if (p === 'medium') {
       return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#FCE373]/40 text-[#856B12] border border-[#FCE373]">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#D4A600]"></span>
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B]"></span>
           Sedang
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#B8C96E]/40 text-[#3C4A11] border border-[#B8C96E]">
-        <span className="w-1.5 h-1.5 rounded-full bg-[#627514]"></span>
+      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30">
+        <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
         Rendah
       </span>
     );
@@ -137,7 +137,7 @@ const Reminders = () => {
     const t = (type || '').toLowerCase();
     if (t === 'reminder') {
       return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#BDD4F2]/50 text-[#1F4275] border border-[#BDD4F2]">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30">
           <Clock className="w-3 h-3" />
           Pengingat
         </span>
@@ -145,14 +145,14 @@ const Reminders = () => {
     }
     if (t === 'announcement') {
       return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#F5C6EC]/40 text-[#8B2471] border border-[#F5C6EC]">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#E85432]/15 text-[#E85432] border border-[#E85432]/30">
           <Megaphone className="w-3 h-3" />
           Pengumuman
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#FCE373]/40 text-[#856B12] border border-[#FCE373]">
+      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30">
         <AlertCircle className="w-3 h-3" />
         Alert
       </span>
@@ -179,30 +179,30 @@ const Reminders = () => {
       <div className="space-y-6 w-full">
         
         {/* Header Bento Box */}
-        <div className="bg-white rounded-[22px] border border-[#EAE9E4] p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 mb-1">
-              <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#BDD4F2]/40 text-[#1F4275] shrink-0">
+              <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#8B5CF6]/15 text-[#A78BFA] shrink-0">
                 <Bell className="w-4 h-4" />
               </span>
-              <span className="text-xs font-bold uppercase tracking-wider text-[#121214]/60">Koordinator Notifikasi</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-[#A1A1AA]">Koordinator Notifikasi</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#121214] tracking-tight">Pengingat & Notifikasi</h1>
-            <p className="text-sm text-[#121214]/60 mt-1 max-w-2xl leading-relaxed">Buat, kelola, dan siarkan pengingat jadwal kegiatan atau pengumuman peserta</p>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Pengingat & Notifikasi</h1>
+            <p className="text-sm text-[#A1A1AA] mt-1 max-w-2xl leading-relaxed">Buat, kelola, dan siarkan pengingat jadwal kegiatan atau pengumuman peserta</p>
           </div>
           
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               onClick={loadNotifications}
               disabled={loading}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-[#EAE9E4] bg-white text-xs font-bold text-[#121214] hover:bg-[#FAF9F6] transition shadow-sm whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-white/[0.08] bg-[#121216] text-xs font-bold text-white hover:bg-[#1E1E24] transition shadow-sm whitespace-nowrap shrink-0 cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${loading ? 'animate-spin' : ''}`} />
               <span>Segarkan</span>
             </button>
             <button
               onClick={() => setShowCreateForm(!showCreateForm)}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#121214] text-xs font-bold text-white hover:bg-black transition shadow-sm whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#008F4C] text-xs font-bold text-white hover:bg-[#10B981] transition shadow-sm whitespace-nowrap shrink-0 cursor-pointer hover:text-[#09090B]"
             >
               {showCreateForm ? <X className="w-3.5 h-3.5 shrink-0" /> : <Plus className="w-3.5 h-3.5 shrink-0" />}
               <span>{showCreateForm ? 'Tutup Formulir' : 'Buat Notifikasi'}</span>
@@ -212,64 +212,64 @@ const Reminders = () => {
 
         {/* 4 Pastel Stat Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <div className="bg-[#BDD4F2]/30 rounded-[22px] border border-[#BDD4F2] p-5 shadow-sm">
+          <div className="bg-[#8B5CF6]/12 rounded-[20px] border border-[#8B5CF6]/30 p-5 shadow-sm">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-bold text-[#121214]/70">Total Notifikasi</span>
-              <div className="w-7 h-7 rounded-xl bg-white/80 flex items-center justify-center text-[#121214]">
+              <span className="text-xs font-bold text-[#A1A1AA]">Total Notifikasi</span>
+              <div className="w-7 h-7 rounded-xl bg-[#18181D]/90 flex items-center justify-center text-white">
                 <Bell className="w-3.5 h-3.5" />
               </div>
             </div>
-            <div className="text-2xl sm:text-3xl font-black text-[#121214]">{totalCount}</div>
-            <p className="text-xs text-[#121214]/60 mt-1">Riwayat notifikasi</p>
+            <div className="text-2xl sm:text-3xl font-black text-white">{totalCount}</div>
+            <p className="text-xs text-[#A1A1AA] mt-1">Riwayat notifikasi</p>
           </div>
 
-          <div className="bg-[#FCE373]/30 rounded-[22px] border border-[#FCE373] p-5 shadow-sm">
+          <div className="bg-[#F59E0B]/12 rounded-[20px] border border-[#F59E0B]/30 p-5 shadow-sm">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-bold text-[#121214]/70">Pengingat Jadwal</span>
-              <div className="w-7 h-7 rounded-xl bg-white/80 flex items-center justify-center text-[#121214]">
+              <span className="text-xs font-bold text-[#A1A1AA]">Pengingat Jadwal</span>
+              <div className="w-7 h-7 rounded-xl bg-[#18181D]/90 flex items-center justify-center text-white">
                 <Clock className="w-3.5 h-3.5" />
               </div>
             </div>
-            <div className="text-2xl sm:text-3xl font-black text-[#121214]">{reminderCount}</div>
-            <p className="text-xs text-[#121214]/60 mt-1">Target jatuh tempo</p>
+            <div className="text-2xl sm:text-3xl font-black text-white">{reminderCount}</div>
+            <p className="text-xs text-[#A1A1AA] mt-1">Target jatuh tempo</p>
           </div>
 
-          <div className="bg-[#B8C96E]/30 rounded-[22px] border border-[#B8C96E] p-5 shadow-sm">
+          <div className="bg-[#10B981]/12 rounded-[20px] border border-[#10B981]/30 p-5 shadow-sm">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-bold text-[#121214]/70">Pengumuman</span>
-              <div className="w-7 h-7 rounded-xl bg-white/80 flex items-center justify-center text-[#121214]">
+              <span className="text-xs font-bold text-[#A1A1AA]">Pengumuman</span>
+              <div className="w-7 h-7 rounded-xl bg-[#18181D]/90 flex items-center justify-center text-white">
                 <Megaphone className="w-3.5 h-3.5" />
               </div>
             </div>
-            <div className="text-2xl sm:text-3xl font-black text-[#121214]">{announcementCount}</div>
-            <p className="text-xs text-[#121214]/60 mt-1">Informasi umum</p>
+            <div className="text-2xl sm:text-3xl font-black text-white">{announcementCount}</div>
+            <p className="text-xs text-[#A1A1AA] mt-1">Informasi umum</p>
           </div>
 
-          <div className="bg-[#F5C6EC]/30 rounded-[22px] border border-[#F5C6EC] p-5 shadow-sm">
+          <div className="bg-[#E85432]/12 rounded-[20px] border border-[#E85432]/30 p-5 shadow-sm">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-bold text-[#121214]/70">Prioritas Tinggi</span>
-              <div className="w-7 h-7 rounded-xl bg-white/80 flex items-center justify-center text-[#121214]">
+              <span className="text-xs font-bold text-[#A1A1AA]">Prioritas Tinggi</span>
+              <div className="w-7 h-7 rounded-xl bg-[#18181D]/90 flex items-center justify-center text-white">
                 <AlertCircle className="w-3.5 h-3.5" />
               </div>
             </div>
-            <div className="text-2xl sm:text-3xl font-black text-[#121214]">{highPriorityCount}</div>
-            <p className="text-xs text-[#121214]/60 mt-1">Perlu perhatian cepat</p>
+            <div className="text-2xl sm:text-3xl font-black text-white">{highPriorityCount}</div>
+            <p className="text-xs text-[#A1A1AA] mt-1">Perlu perhatian cepat</p>
           </div>
         </div>
 
         {/* Create Notification Card (Collapsible) */}
         {showCreateForm && (
-          <div className="bg-white rounded-[22px] border border-[#EAE9E4] p-5 sm:p-6 shadow-sm transition-all duration-300">
-            <div className="flex items-center justify-between mb-5 pb-3 border-b border-[#EAE9E4]">
+          <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-5 sm:p-6 shadow-sm transition-all duration-300">
+            <div className="flex items-center justify-between mb-5 pb-3 border-b border-white/[0.08]">
               <div className="flex items-center gap-2">
-                <span className="w-7 h-7 rounded-full bg-[#121214] text-white flex items-center justify-center text-xs font-bold">
+                <span className="w-7 h-7 rounded-full bg-[#18181D] text-white flex items-center justify-center text-xs font-bold">
                   +
                 </span>
-                <h2 className="text-base font-bold text-[#121214]">Formulir Buat Notifikasi Baru</h2>
+                <h2 className="text-base font-bold text-white">Formulir Buat Notifikasi Baru</h2>
               </div>
               <button 
                 onClick={() => setShowCreateForm(false)}
-                className="text-xs font-bold text-[#121214]/50 hover:text-[#121214]"
+                className="text-xs font-bold text-[#63636E] hover:text-white"
               >
                 Batal
               </button>
@@ -278,13 +278,13 @@ const Reminders = () => {
             <form onSubmit={handleCreateNotification} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-[#121214] mb-1.5">Judul Notifikasi</label>
+                  <label className="block text-xs font-bold text-white mb-1.5">Judul Notifikasi</label>
                   <input
                     type="text"
                     placeholder="Contoh: Pengumpulan Laporan Modul 2"
                     value={newNotification.title}
                     onChange={(e) => setNewNotification({ ...newNotification, title: e.target.value })}
-                    className="w-full px-4 py-3 bg-[#FAF9F6] border border-[#EAE9E4] rounded-xl text-sm font-medium text-[#121214] placeholder-[#121214]/40 focus:outline-none focus:bg-white focus:border-[#121214] transition"
+                    className="w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-sm font-medium text-white placeholder-[#63636E] focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] transition"
                     required
                   />
                 </div>
@@ -297,12 +297,12 @@ const Reminders = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#121214] mb-1.5">Isi Pesan Notifikasi</label>
+                <label className="block text-xs font-bold text-white mb-1.5">Isi Pesan Notifikasi</label>
                 <textarea
                   placeholder="Tuliskan rincian instruksi atau pengumuman yang jelas..."
                   value={newNotification.message}
                   onChange={(e) => setNewNotification({ ...newNotification, message: e.target.value })}
-                  className="w-full px-4 py-3 bg-[#FAF9F6] border-2 border-[#121214] rounded-2xl text-xs font-semibold text-[#121214] shadow-[3px_3px_0px_#121214] focus:outline-none focus:bg-white transition"
+                  className="w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-2xl text-xs font-semibold text-white focus:outline-none focus:bg-[#1E1E24] transition"
                   rows="3"
                   required
                 />
@@ -343,9 +343,9 @@ const Reminders = () => {
                 />
               </div>
 
-              <div className="bg-[#FAF9F6] border border-[#EAE9E4] p-4 rounded-xl flex items-center justify-between flex-wrap gap-3">
-                <div className="flex items-center gap-2 text-xs font-medium text-[#121214]/70">
-                  <Send className="w-4 h-4 text-[#121214]" />
+              <div className="bg-[#18181D] border border-white/[0.08] p-4 rounded-xl flex items-center justify-between flex-wrap gap-3">
+                <div className="flex items-center gap-2 text-xs font-medium text-[#A1A1AA]">
+                  <Send className="w-4 h-4 text-white" />
                   <span>
                     {newNotification.recipients[0] === 'participants' 
                       ? 'Notifikasi akan disiarkan ke SEMUA peserta magang aktif' 
@@ -358,7 +358,7 @@ const Reminders = () => {
 
                 <button 
                   type="submit" 
-                  className="w-full sm:w-auto px-6 py-2.5 rounded-full bg-[#121214] text-white text-xs font-bold hover:bg-black transition shadow-sm"
+                  className="w-full sm:w-auto px-6 py-2.5 rounded-full bg-[#008F4C] text-white text-xs font-bold hover:bg-[#10B981] transition shadow-sm hover:text-[#09090B]"
                 >
                   {newNotification.recipients[0] === 'participants' ? 'Siarkan ke Peserta' : 'Kirim Notifikasi'}
                 </button>
@@ -368,12 +368,12 @@ const Reminders = () => {
         )}
 
         {/* Notifications List Container */}
-        <div className="bg-white rounded-[22px] border border-[#EAE9E4] p-5 sm:p-6 shadow-sm">
-          <div className="flex items-center justify-between pb-4 border-b border-[#EAE9E4] mb-4">
+        <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-5 sm:p-6 shadow-sm">
+          <div className="flex items-center justify-between pb-4 border-b border-white/[0.08] mb-4">
             <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-[#121214]"></span>
-              <h3 className="text-base font-bold text-[#121214]">Daftar Notifikasi Terkirim</h3>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#FAF9F6] border border-[#EAE9E4] text-[#121214]/70">
+              <span className="w-2 h-2 rounded-full bg-[#10B981]"></span>
+              <h3 className="text-base font-bold text-white">Daftar Notifikasi Terkirim</h3>
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#18181D] border border-white/[0.08] text-[#A1A1AA]">
                 {notifications.length}
               </span>
             </div>
@@ -381,52 +381,52 @@ const Reminders = () => {
 
           {loading ? (
             <div className="py-12 text-center">
-              <div className="w-8 h-8 border-2 border-[#121214] border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
-              <p className="text-xs font-bold text-[#121214]/60">Memuat daftar notifikasi...</p>
+              <div className="w-8 h-8 border-2 border-[#10B981] border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
+              <p className="text-xs font-bold text-[#A1A1AA]">Memuat daftar notifikasi...</p>
             </div>
           ) : notifications.length === 0 ? (
             <div className="py-12 text-center">
-              <div className="w-12 h-12 rounded-full bg-[#FAF9F6] border border-[#EAE9E4] flex items-center justify-center mx-auto mb-3 text-[#121214]/40">
+              <div className="w-12 h-12 rounded-full bg-[#18181D] border border-white/[0.08] flex items-center justify-center mx-auto mb-3 text-[#63636E]">
                 <Bell className="w-5 h-5" />
               </div>
-              <h4 className="text-sm font-bold text-[#121214]">Belum ada notifikasi</h4>
-              <p className="text-xs text-[#121214]/50 mt-1">Klik tombol Buat Notifikasi di atas untuk menyiarkan informasi ke peserta.</p>
+              <h4 className="text-sm font-bold text-white">Belum ada notifikasi</h4>
+              <p className="text-xs text-[#63636E] mt-1">Klik tombol Buat Notifikasi di atas untuk menyiarkan informasi ke peserta.</p>
             </div>
           ) : (
             <div className="space-y-3">
               {notifications.map((notification) => (
                 <div 
                   key={notification.notification_id} 
-                  className="p-4 sm:p-5 rounded-2xl border border-[#EAE9E4] bg-[#FAF9F6] hover:bg-white transition-all shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4"
+                  className="p-4 sm:p-5 rounded-2xl border border-white/[0.08] bg-[#18181D] hover:bg-[#1E1E24] transition-all shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4"
                 >
                   <div className="space-y-2 flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h4 className="text-base font-bold text-[#121214]">
+                      <h4 className="text-base font-bold text-white">
                         {notification.title}
                       </h4>
                       {getTypeBadge(notification.type)}
                       {getPriorityBadge(notification.priority)}
                     </div>
                     
-                    <p className="text-xs sm:text-sm text-[#121214]/70 font-medium whitespace-pre-line break-words">
+                    <p className="text-xs sm:text-sm text-[#A1A1AA] font-medium whitespace-pre-line break-words">
                       {notification.message}
                     </p>
 
-                    <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-[#121214]/50 font-medium">
+                    <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-[#63636E] font-medium">
                       {notification.due_date && (
                         <span className="inline-flex items-center gap-1">
-                          <CalendarIcon className="w-3.5 h-3.5 text-[#121214]/70" />
-                          Batas: <strong className="text-[#121214]">{formatDate(notification.due_date)}</strong>
+                          <CalendarIcon className="w-3.5 h-3.5 text-[#A1A1AA]" />
+                          Batas: <strong className="text-white">{formatDate(notification.due_date)}</strong>
                         </span>
                       )}
                       
                       <span className="inline-flex items-center gap-1">
-                        <Users className="w-3.5 h-3.5 text-[#121214]/70" />
-                        Sasaran: <strong className="text-[#121214]">{notification.recipients?.join(', ') || 'Semua'}</strong>
+                        <Users className="w-3.5 h-3.5 text-[#A1A1AA]" />
+                        Sasaran: <strong className="text-white">{notification.recipients?.join(', ') || 'Semua'}</strong>
                       </span>
                       
                       <span className="inline-flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5 text-[#121214]/70" />
+                        <Clock className="w-3.5 h-3.5 text-[#A1A1AA]" />
                         Dibuat: {formatDate(notification.created_at)}
                       </span>
                     </div>
@@ -435,7 +435,7 @@ const Reminders = () => {
                   <div className="flex items-center gap-2 self-end md:self-center">
                     <button 
                       onClick={() => handleDelete(notification.notification_id)} 
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-red-50 text-red-600 hover:bg-red-100 border border-red-200 text-xs font-bold transition"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#E85432]/10 text-[#E85432] hover:bg-red-100 border border-[#E85432]/25 text-xs font-bold transition"
                       title="Hapus Notifikasi"
                     >
                       <Trash2 className="w-3.5 h-3.5" />

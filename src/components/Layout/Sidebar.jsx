@@ -130,8 +130,7 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
                 if (window.innerWidth < 1024) toggleSidebar();
               }}
               className={`
-                group flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold tracking-tight transition-all duration-200 keep-surface
-                ${isActive 
+                group flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold tracking-tight transition-all duration-200 ${isActive 
                   ? 'bg-[#008F4C] text-white shadow-[0_0_18px_rgba(16,185,129,0.28)]' 
                   : 'text-[#A1A1AA] hover:bg-[#1E1E24] hover:text-white'
                 }

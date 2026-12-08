@@ -344,24 +344,24 @@ const Grading = () => {
 
   const getGradeColor = (grade) => {
     const colors = {
-      A: 'bg-[#B8C96E]/40 text-[#3C4A11] border border-[#B8C96E]',
-      'B+': 'bg-[#BDD4F2]/50 text-[#1F4275] border border-[#BDD4F2]',
-      B: 'bg-[#BDD4F2]/40 text-[#1F4275] border border-[#BDD4F2]',
-      'C+': 'bg-[#FCE373]/50 text-[#856B12] border border-[#FCE373]',
-      C: 'bg-[#FCE373]/40 text-[#856B12] border border-[#FCE373]',
-      D: 'bg-[#F5C6EC]/40 text-[#8B2471] border border-[#F5C6EC]',
-      E: 'bg-[#121214]/5 text-[#121214]/60 border border-[#EAE9E4]',
+      A: 'bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30',
+      'B+': 'bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30',
+      B: 'bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30',
+      'C+': 'bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30',
+      C: 'bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30',
+      D: 'bg-[#E85432]/15 text-[#E85432] border border-[#E85432]/30',
+      E: 'bg-white/[0.04] text-[#A1A1AA] border border-white/[0.08]',
     };
-    return colors[grade] || 'bg-[#121214]/5 text-[#121214]/60 border border-[#EAE9E4]';
+    return colors[grade] || 'bg-white/[0.04] text-[#A1A1AA] border border-white/[0.08]';
   };
 
   const getStatusColor = (status) => {
     const colors = {
-      pending: 'bg-[#FCE373]/40 text-[#856B12] border border-[#FCE373]',
-      graded: 'bg-[#B8C96E]/40 text-[#3C4A11] border border-[#B8C96E]',
-      submitted: 'bg-[#BDD4F2]/50 text-[#1F4275] border border-[#BDD4F2]',
+      pending: 'bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30',
+      graded: 'bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30',
+      submitted: 'bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30',
     };
-    return colors[status] || 'bg-[#121214]/5 text-[#121214]/60 border border-[#EAE9E4]';
+    return colors[status] || 'bg-white/[0.04] text-[#A1A1AA] border border-white/[0.08]';
   };
 
   // Format date in WIB
@@ -375,7 +375,7 @@ const Grading = () => {
       <Layout>
         <div className="p-6">
           <div className="flex justify-center items-center h-64">
-            <div className="animate-spin rounded-full h-10 w-10 border-2 border-[#121214] border-t-transparent"></div>
+            <div className="animate-spin rounded-full h-10 w-10 border-2 border-[#10B981] border-t-transparent"></div>
           </div>
         </div>
       </Layout>
@@ -388,10 +388,10 @@ const Grading = () => {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="min-w-0 flex-1">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#121214] tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
               Penilaian & Evaluasi Peserta
             </h1>
-            <p className="text-xs sm:text-sm text-[#6E6D6A] mt-1 max-w-2xl leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#A1A1AA] mt-1 max-w-2xl leading-relaxed">
               Evaluasi hasil capaian tugas, performa lapangan, dan penetapan nilai grade resmi.
             </p>
           </div>
@@ -402,13 +402,13 @@ const Grading = () => {
                 setSearchDebounced(search);
                 fetchData();
               }} 
-              className="px-4 py-2 bg-white border border-[#EAE9E4] text-[#121214] rounded-full text-xs font-bold hover:bg-[#FAF9F6] shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-4 py-2 bg-[#121216] border border-white/[0.08] text-white rounded-full text-xs font-bold hover:bg-[#1E1E24] shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer"
             >
               Segarkan
             </button>
             <button 
               onClick={openAddParticipantModal} 
-              className="px-5 py-2 bg-[#121214] text-white rounded-full text-xs font-bold hover:bg-neutral-800 shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-5 py-2 bg-[#008F4C] text-white rounded-full text-xs font-bold hover:bg-[#10B981] shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer hover:text-[#09090B]"
             >
               + Tambah Peserta Penilaian
             </button>
@@ -417,26 +417,26 @@ const Grading = () => {
 
         {/* Messages */}
         {error && (
-          <div className="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-full text-xs font-bold px-5">
+          <div className="p-3.5 bg-[#E85432]/10 border border-[#E85432]/25 text-[#E85432] rounded-full text-xs font-bold px-5">
             {error}
           </div>
         )}
 
         {successMessage && (
-          <div className="p-3.5 bg-[#B8C96E]/30 border border-[#B8C96E] text-[#121214] rounded-full text-xs font-bold px-5">
+          <div className="p-3.5 bg-[#10B981]/12 border border-[#10B981]/30 text-white rounded-full text-xs font-bold px-5">
             {successMessage}
           </div>
         )}
 
         {/* Filters */}
-        <div className="bg-white p-4 rounded-2xl border-2 border-[#121214] shadow-[3px_3px_0px_#121214] flex flex-col md:flex-row gap-3">
+        <div className="bg-[#121216] p-4 rounded-2xl border border-white/[0.08] flex flex-col md:flex-row gap-3">
           <div className="flex-1">
             <input
               type="text"
               placeholder="Cari peserta, assignment..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full px-4 py-2.5 bg-[#FAF9F6] border-2 border-[#121214] rounded-2xl text-xs font-bold text-[#121214] placeholder-[#8A8985] shadow-[2px_2px_0px_#121214] focus:outline-none focus:bg-white transition"
+              className="w-full px-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-2xl text-xs font-bold text-white placeholder-[#63636E] focus:outline-none focus:bg-[#1E1E24] transition"
             />
           </div>
 
@@ -445,7 +445,7 @@ const Grading = () => {
               <select 
                 value={coordinatorFilter} 
                 onChange={(e) => setCoordinatorFilter(e.target.value)} 
-                className="w-full px-4 py-2.5 bg-[#FAF9F6] border-2 border-[#121214] rounded-2xl text-xs font-bold text-[#121214] shadow-[2px_2px_0px_#121214] focus:outline-none focus:bg-white transition cursor-pointer"
+                className="w-full px-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-2xl text-xs font-bold text-white focus:outline-none focus:bg-[#1E1E24] transition cursor-pointer"
               >
                 <option value="">Semua Koordinator</option>
                 {(coordinators || []).map((coordinator) => (
@@ -459,17 +459,17 @@ const Grading = () => {
         </div>
 
         {/* Assignment Table */}
-        <div className="bg-white rounded-[22px] border border-[#EAE9E4] shadow-sm overflow-hidden">
+        <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] shadow-sm overflow-hidden">
             {(!participants || participants.length === 0) ? (
               <div className="text-center py-12">
-                <FileText className="w-12 h-12 text-[#A09F9B] mx-auto mb-3" />
-                <h3 className="text-sm font-medium text-gray-900">Tidak ada assignment</h3>
-                <p className="mt-1 text-sm text-gray-500">{search || coordinatorFilter ? 'Tidak ada assignment yang sesuai dengan filter.' : 'Tidak ada assignment tersedia untuk grading.'}</p>
+                <FileText className="w-12 h-12 text-[#63636E] mx-auto mb-3" />
+                <h3 className="text-sm font-medium text-white">Tidak ada assignment</h3>
+                <p className="mt-1 text-sm text-[#A1A1AA]">{search || coordinatorFilter ? 'Tidak ada assignment yang sesuai dengan filter.' : 'Tidak ada assignment tersedia untuk grading.'}</p>
               </div>
             ) : (
-              <div className="overflow-x-auto overscroll-x-contain focus:outline-none focus:ring-2 focus:ring-[#121214]" tabIndex={0} role="region" aria-label="Daftar Penilaian Peserta">
-                <table className="w-full min-w-[700px] divide-y divide-[#EAE9E4] text-xs">
-                  <thead className="bg-[#FAF9F6] text-[#6E6D6A] uppercase text-[10px] font-bold tracking-wider">
+              <div className="overflow-x-auto overscroll-x-contain focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Daftar Penilaian Peserta">
+                <table className="w-full min-w-[700px] divide-y divide-white/[0.06] text-xs">
+                  <thead className="bg-[#18181D] text-[#A1A1AA] uppercase text-[10px] font-bold tracking-wider">
                     <tr>
                       <th className="px-5 py-3.5 text-left">PESERTA</th>
                       <th className="px-5 py-3.5 text-left">PENUGASAN</th>
@@ -479,7 +479,7 @@ const Grading = () => {
                       <th className="px-5 py-3.5 text-right">AKSI</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#F0EFEA] bg-white">
+                  <tbody className="divide-y divide-white/[0.06] bg-[#121216]">
                     {(participants || []).map((participant) => {
                       const canEdit = canEditParticipant(participant);
                       const targetRowId = participant.progress_id || participant.user_id || participant.id;
@@ -488,37 +488,37 @@ const Grading = () => {
                       const assignmentName = `${displayName} - Penilaian Magang`;
 
                       return (
-                        <tr key={participant.user_id || targetRowId} className="hover:bg-[#FAF9F6] transition-colors">
+                        <tr key={participant.user_id || targetRowId} className="hover:bg-[#1E1E24] transition-colors">
                           {/* PARTICIPANT */}
                           <td className="px-5 py-4 whitespace-nowrap">
-                            <div className="text-xs font-bold text-[#121214]">{displayName}</div>
-                            <div className="text-[11px] font-mono text-[#6E6D6A]">ID: {participant.unique_id || participant.nim || participant.participant_nim || `PES-${participant.user_id || targetRowId}`}</div>
+                            <div className="text-xs font-bold text-white">{displayName}</div>
+                            <div className="text-[11px] font-mono text-[#A1A1AA]">ID: {participant.unique_id || participant.nim || participant.participant_nim || `PES-${participant.user_id || targetRowId}`}</div>
                           </td>
 
                           {/* ASSIGNMENT */}
-                          <td className="px-5 py-4 whitespace-nowrap text-xs font-medium text-[#121214]">
+                          <td className="px-5 py-4 whitespace-nowrap text-xs font-medium text-white">
                             {assignmentName}
                           </td>
 
                           {/* SUBMITTED */}
-                          <td className="px-5 py-4 whitespace-nowrap text-xs text-[#6E6D6A]">
+                          <td className="px-5 py-4 whitespace-nowrap text-xs text-[#A1A1AA]">
                             {formatDate(participant.updated_at || participant.last_updated)}
                           </td>
 
                           {/* STATUS */}
                           <td className="px-5 py-4 whitespace-nowrap">
                             <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold capitalize ${
-                              status === 'graded' ? 'bg-[#B8C96E] text-[#121214]' : 'bg-[#FCE373] text-[#121214]'
+                              status === 'graded' ? 'bg-[#10B981]/15 text-white' : 'bg-[#F59E0B]/15 text-white'
                             }`}>
                               {status === 'graded' ? 'Sudah Dinilai' : 'Menunggu'}
                             </span>
                           </td>
 
                           {/* SCORE */}
-                          <td className="px-5 py-4 whitespace-nowrap text-xs font-black text-[#121214]">
+                          <td className="px-5 py-4 whitespace-nowrap text-xs font-black text-white">
                             {participant.nilai ? `${participant.nilai}` : '-'}
                             {participant.grade && (
-                              <span className="ml-2 px-2.5 py-0.5 text-[10px] font-extrabold rounded-full bg-[#121214] text-white">
+                              <span className="ml-2 px-2.5 py-0.5 text-[10px] font-extrabold rounded-full bg-[#18181D] text-white">
                                 Grade {participant.grade}
                               </span>
                             )}
@@ -530,18 +530,18 @@ const Grading = () => {
                               {canEdit ? (
                                 <button 
                                   onClick={() => openGradeModal(participant)} 
-                                  className="px-3 py-1 bg-[#121214] text-white font-bold rounded-full hover:bg-neutral-800 transition-colors"
+                                  className="px-3 py-1 bg-[#008F4C] text-white font-bold rounded-full hover:bg-[#10B981] transition-colors hover:text-[#09090B]"
                                 >
                                   Beri Nilai
                                 </button>
                               ) : (
-                                <span className="text-[#6E6D6A] px-3 py-1 bg-[#FAF9F6] border border-[#EAE9E4] rounded-full text-[11px] font-bold">
+                                <span className="text-[#A1A1AA] px-3 py-1 bg-[#18181D] border border-white/[0.08] rounded-full text-[11px] font-bold">
                                   Lihat Saja
                                 </span>
                               )}
                               <button 
                                 onClick={() => viewDetails(targetRowId)} 
-                                className="px-3 py-1 bg-white border border-[#EAE9E4] text-[#121214] font-bold rounded-full hover:bg-[#FAF9F6] transition-colors"
+                                className="px-3 py-1 bg-[#121216] border border-white/[0.08] text-white font-bold rounded-full hover:bg-[#1E1E24] transition-colors"
                               >
                                 Detail
                               </button>
@@ -559,53 +559,53 @@ const Grading = () => {
         {/* Add Participant Modal */}
         {showAddParticipantModal && (
           <div
-            className="fixed inset-0 bg-[#121214]/50 backdrop-blur-sm flex items-center justify-center p-4 z-50 overscroll-contain"
+            className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] backdrop-blur-sm flex items-center justify-center p-4 z-50 overscroll-contain"
             role="dialog"
             aria-modal="true"
             aria-label="Tambah Peserta ke Penilaian"
             onClick={(e) => { if (e.target === e.currentTarget) { setShowAddParticipantModal(false); setError(null); } }}
           >
-            <div className="bg-white rounded-[26px] border border-[#EAE9E4] shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto overscroll-contain animate-in fade-in zoom-in-95 duration-200">
+            <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto overscroll-contain animate-in fade-in zoom-in-95 duration-200">
               <div className="p-6 sm:p-7">
-                <div className="flex items-center justify-between pb-4 border-b border-[#EAE9E4] mb-4">
+                <div className="flex items-center justify-between pb-4 border-b border-white/[0.08] mb-4">
                   <div>
-                    <h3 className="text-base sm:text-lg font-bold text-[#121214]">Tambah Peserta ke Penilaian</h3>
-                    <p className="text-xs text-[#121214]/50">Pilih peserta yang akan dimasukkan ke tabel evaluasi</p>
+                    <h3 className="text-base sm:text-lg font-bold text-white">Tambah Peserta ke Penilaian</h3>
+                    <p className="text-xs text-[#63636E]">Pilih peserta yang akan dimasukkan ke tabel evaluasi</p>
                   </div>
                   <button
                     onClick={() => {
                       setShowAddParticipantModal(false);
                       setError(null);
                     }}
-                    className="w-8 h-8 rounded-full border border-[#EAE9E4] flex items-center justify-center text-[#121214]/50 hover:text-[#121214] hover:bg-[#FAF9F6] transition"
+                    className="w-8 h-8 rounded-full border border-white/[0.08] flex items-center justify-center text-[#63636E] hover:text-white hover:bg-[#1E1E24] transition"
                   >
                     ✕
                   </button>
                 </div>
 
                 {/* Info Coordinator */}
-                <div className="mb-4 p-3.5 bg-[#BDD4F2]/20 border border-[#BDD4F2] rounded-2xl text-xs font-medium text-[#1F4275]">
+                <div className="mb-4 p-3.5 bg-[#8B5CF6]/10 border border-[#8B5CF6]/30 rounded-2xl text-xs font-medium text-[#A78BFA]">
                   Menampilkan peserta binaan <strong>{user?.full_name}</strong> yang belum memiliki entri grading.
                 </div>
 
                 {/* Error Display */}
                 {error && (
-                  <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-2xl text-xs font-bold text-red-700">
+                  <div className="mb-4 p-3 bg-[#E85432]/10 border border-[#E85432]/25 rounded-2xl text-xs font-bold text-[#E85432]">
                     {error}
                   </div>
                 )}
 
                 <div className="mb-6">
                   <div className="flex items-center justify-between mb-3">
-                    <p className="text-xs font-bold text-[#121214]">Daftar Peserta Tersedia:</p>
+                    <p className="text-xs font-bold text-white">Daftar Peserta Tersedia:</p>
                     {availableParticipants.length > 0 && (
-                      <label className="flex items-center space-x-2 text-xs font-bold text-[#121214] cursor-pointer">
+                      <label className="flex items-center space-x-2 text-xs font-bold text-white cursor-pointer">
                         <input
                           type="checkbox"
                           id="select-all"
                           checked={selectAll}
                           onChange={toggleSelectAll}
-                          className="h-4 w-4 accent-[#121214] rounded"
+                          className="h-4 w-4 accent-[#10B981] rounded"
                         />
                         <span>Pilih Semua ({selectedParticipants.length}/{availableParticipants.length})</span>
                       </label>
@@ -614,19 +614,19 @@ const Grading = () => {
 
                   {loadingParticipants ? (
                     <div className="flex flex-col items-center justify-center py-8">
-                      <div className="animate-spin rounded-full h-8 w-8 border-2 border-[#121214] border-t-transparent mb-2"></div>
-                      <span className="text-xs font-bold text-[#121214]/60">Memuat peserta...</span>
+                      <div className="animate-spin rounded-full h-8 w-8 border-2 border-[#10B981] border-t-transparent mb-2"></div>
+                      <span className="text-xs font-bold text-[#A1A1AA]">Memuat peserta...</span>
                     </div>
                   ) : availableParticipants.length === 0 ? (
-                    <div className="text-center py-8 bg-[#FAF9F6] rounded-2xl border border-[#EAE9E4]">
-                      <Users className="w-8 h-8 text-[#A09F9B] mx-auto mb-2" />
-                      <p className="text-xs font-bold text-[#121214]">Tidak ada peserta yang tersedia</p>
-                      <p className="text-[11px] text-[#121214]/50 mt-1">Semua peserta binaan Anda sudah terdaftar di penilaian.</p>
+                    <div className="text-center py-8 bg-[#18181D] rounded-2xl border border-white/[0.08]">
+                      <Users className="w-8 h-8 text-[#63636E] mx-auto mb-2" />
+                      <p className="text-xs font-bold text-white">Tidak ada peserta yang tersedia</p>
+                      <p className="text-[11px] text-[#63636E] mt-1">Semua peserta binaan Anda sudah terdaftar di penilaian.</p>
                     </div>
                   ) : (
-                    <div className="max-h-64 overflow-y-auto border border-[#EAE9E4] rounded-2xl">
-                      <table className="min-w-full divide-y divide-[#EAE9E4] text-xs">
-                        <thead className="bg-[#FAF9F6]">
+                    <div className="max-h-64 overflow-y-auto border border-white/[0.08] rounded-2xl">
+                      <table className="min-w-full divide-y divide-white/[0.06] text-xs">
+                        <thead className="bg-[#18181D]">
                           <tr>
                             <th className="px-4 py-2.5 text-left w-12">
                               <input
@@ -634,27 +634,27 @@ const Grading = () => {
                                 id="select-all-header"
                                 checked={selectAll}
                                 onChange={toggleSelectAll}
-                                className="h-4 w-4 accent-[#121214] rounded"
+                                className="h-4 w-4 accent-[#10B981] rounded"
                               />
                             </th>
-                            <th className="px-4 py-2.5 text-left font-bold text-[#121214]/70">Nama Peserta</th>
-                            <th className="px-4 py-2.5 text-left font-bold text-[#121214]/70">ID Unik</th>
+                            <th className="px-4 py-2.5 text-left font-bold text-[#A1A1AA]">Nama Peserta</th>
+                            <th className="px-4 py-2.5 text-left font-bold text-[#A1A1AA]">ID Unik</th>
                           </tr>
                         </thead>
-                        <tbody className="bg-white divide-y divide-[#EAE9E4]">
+                        <tbody className="bg-[#121216] divide-y divide-white/[0.06]">
                           {(availableParticipants || []).map((participant) => (
-                            <tr key={participant.user_id} className="hover:bg-[#FAF9F6] transition">
+                            <tr key={participant.user_id} className="hover:bg-[#1E1E24] transition">
                               <td className="px-4 py-2.5">
                                 <input
                                   type="checkbox"
                                   id={`participant-${participant.user_id}`}
                                   checked={selectedParticipants.includes(participant.user_id)}
                                   onChange={() => toggleParticipantSelection(participant.user_id)}
-                                  className="h-4 w-4 accent-[#121214] rounded"
+                                  className="h-4 w-4 accent-[#10B981] rounded"
                                 />
                               </td>
-                              <td className="px-4 py-2.5 font-bold text-[#121214]">{participant.full_name}</td>
-                              <td className="px-4 py-2.5 text-[#121214]/60 font-medium">{participant.unique_id}</td>
+                              <td className="px-4 py-2.5 font-bold text-white">{participant.full_name}</td>
+                              <td className="px-4 py-2.5 text-[#A1A1AA] font-medium">{participant.unique_id}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -663,21 +663,21 @@ const Grading = () => {
                   )}
                 </div>
 
-                <div className="flex flex-col-reverse sm:flex-row sm:justify-end items-stretch sm:items-center gap-2.5 pt-3 border-t border-[#EAE9E4]">
+                <div className="flex flex-col-reverse sm:flex-row sm:justify-end items-stretch sm:items-center gap-2.5 pt-3 border-t border-white/[0.08]">
                   <button
                     type="button"
                     onClick={() => {
                       setShowAddParticipantModal(false);
                       setError(null);
                     }}
-                    className="w-full sm:w-auto px-5 py-2.5 rounded-full border border-[#EAE9E4] text-xs font-bold text-[#121214] hover:bg-[#FAF9F6] transition"
+                    className="w-full sm:w-auto px-5 py-2.5 rounded-full border border-white/[0.08] text-xs font-bold text-white hover:bg-[#1E1E24] transition"
                   >
                     Tutup
                   </button>
                   <button 
                     type="button"
                     onClick={fetchAvailableParticipants} 
-                    className="w-full sm:w-auto px-5 py-2.5 rounded-full border border-[#EAE9E4] text-xs font-bold text-[#121214] hover:bg-[#FAF9F6] transition"
+                    className="w-full sm:w-auto px-5 py-2.5 rounded-full border border-white/[0.08] text-xs font-bold text-white hover:bg-[#1E1E24] transition"
                   >
                     Segarkan
                   </button>
@@ -687,8 +687,8 @@ const Grading = () => {
                     disabled={selectedParticipants.length === 0}
                     className={`w-full sm:w-auto px-6 py-2.5 rounded-full text-xs font-bold transition shadow-sm ${
                       selectedParticipants.length === 0
-                        ? 'bg-[#121214]/20 text-[#121214]/40 cursor-not-allowed'
-                        : 'bg-[#121214] hover:bg-black text-white'
+                        ? 'bg-white/[0.08] text-[#63636E] cursor-not-allowed'
+                        : 'bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B]'
                     }`}
                   >
                     Tambahkan {selectedParticipants.length > 0 ? `(${selectedParticipants.length})` : ''} Peserta
@@ -702,24 +702,24 @@ const Grading = () => {
         {/* Grade Modal - Updated to include all fields */}
         {showGradeModal && selectedAssignment && (
           <div
-            className="fixed inset-0 bg-[#121214]/50 backdrop-blur-sm flex items-center justify-center p-4 z-50 overscroll-contain"
+            className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] backdrop-blur-sm flex items-center justify-center p-4 z-50 overscroll-contain"
             role="dialog"
             aria-modal="true"
             aria-label="Edit Nilai dan Progress"
             onClick={(e) => { if (e.target === e.currentTarget) setShowGradeModal(false); }}
           >
-            <div className="bg-white rounded-[26px] border border-[#EAE9E4] shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto overscroll-contain animate-in fade-in zoom-in-95 duration-200">
+            <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto overscroll-contain animate-in fade-in zoom-in-95 duration-200">
               <div className="p-6 sm:p-7">
-                <div className="flex items-center justify-between pb-4 border-b border-[#EAE9E4] mb-5">
+                <div className="flex items-center justify-between pb-4 border-b border-white/[0.08] mb-5">
                   <div>
-                    <h3 className="text-base sm:text-lg font-bold text-[#121214]">
+                    <h3 className="text-base sm:text-lg font-bold text-white">
                       Edit Nilai & Progress — {selectedAssignment.full_name || selectedAssignment.participant_name}
                     </h3>
-                    <p className="text-xs text-[#121214]/50">Perbarui komponen evaluasi tugas dan penetapan nilai resmi</p>
+                    <p className="text-xs text-[#63636E]">Perbarui komponen evaluasi tugas dan penetapan nilai resmi</p>
                   </div>
                   <button
                     onClick={() => setShowGradeModal(false)}
-                    className="w-8 h-8 rounded-full border border-[#EAE9E4] flex items-center justify-center text-[#121214]/50 hover:text-[#121214] hover:bg-[#FAF9F6] transition"
+                    className="w-8 h-8 rounded-full border border-white/[0.08] flex items-center justify-center text-[#63636E] hover:text-white hover:bg-[#1E1E24] transition"
                   >
                     ✕
                   </button>
@@ -727,13 +727,13 @@ const Grading = () => {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                   {/* Scores Section */}
-                  <div className="space-y-4 bg-[#FAF9F6] p-5 rounded-2xl border border-[#EAE9E4]">
-                    <h4 className="font-bold text-xs uppercase tracking-wider text-[#121214] pb-2 border-b border-[#EAE9E4]">
+                  <div className="space-y-4 bg-[#18181D] p-5 rounded-2xl border border-white/[0.08]">
+                    <h4 className="font-bold text-xs uppercase tracking-wider text-white pb-2 border-b border-white/[0.08]">
                       Nilai Akhir & Grade
                     </h4>
 
                     <div>
-                      <label className="block text-xs font-bold text-[#121214] mb-1.5">Skor Akhir (0 - 100%)</label>
+                      <label className="block text-xs font-bold text-white mb-1.5">Skor Akhir (0 - 100%)</label>
                       <input
                         type="number"
                         min="0"
@@ -745,13 +745,13 @@ const Grading = () => {
                             nilai: e.target.value,
                           })
                         }
-                        className="w-full px-4 py-2.5 bg-[#FAF9F6] border-2 border-[#121214] rounded-2xl text-xs font-bold text-[#121214] shadow-[3px_3px_0px_#121214] focus:outline-none focus:bg-white transition"
+                        className="w-full px-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-2xl text-xs font-bold text-white focus:outline-none focus:bg-[#1E1E24] transition"
                         placeholder="Contoh: 88"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#121214] mb-1.5">Penetapan Grade</label>
+                      <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">Penetapan Grade</label>
                       <select
                         value={editData.grade || ''}
                         onChange={(e) =>
@@ -760,7 +760,7 @@ const Grading = () => {
                             grade: e.target.value,
                           })
                         }
-                        className="w-full px-4 py-2.5 bg-[#FAF9F6] border-2 border-[#121214] rounded-2xl text-xs font-bold text-[#121214] shadow-[3px_3px_0px_#121214] focus:outline-none focus:bg-white transition cursor-pointer"
+                        className="w-full px-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-2xl text-xs font-bold text-white focus:outline-none focus:bg-[#1E1E24] transition cursor-pointer"
                       >
                         <option value="">Pilih Grade</option>
                         <option value="A">Grade A (Sangat Memuaskan)</option>
@@ -775,14 +775,14 @@ const Grading = () => {
                   </div>
 
                   {/* Progress Components Section */}
-                  <div className="space-y-4 bg-[#FAF9F6] p-5 rounded-2xl border border-[#EAE9E4]">
-                    <h4 className="font-bold text-xs uppercase tracking-wider text-[#121214] pb-2 border-b border-[#EAE9E4]">
+                  <div className="space-y-4 bg-[#18181D] p-5 rounded-2xl border border-white/[0.08]">
+                    <h4 className="font-bold text-xs uppercase tracking-wider text-white pb-2 border-b border-white/[0.08]">
                       Komponen Target Lapangan
                     </h4>
 
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs font-bold text-[#121214] mb-1">Kunjungan BPU</label>
+                        <label className="block text-xs font-bold text-white mb-1">Kunjungan BPU</label>
                         <input
                           type="number"
                           min="0"
@@ -793,12 +793,12 @@ const Grading = () => {
                               kunjungan_bpu: parseInt(e.target.value) || 0,
                             })
                           }
-                          className="w-full px-3 py-2 bg-white border border-[#EAE9E4] rounded-xl text-xs sm:text-sm font-medium text-[#121214] focus:outline-none focus:border-[#121214]"
+                          className="w-full px-3 py-2 bg-[#121216] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-medium text-white focus:outline-none focus:border-[#10B981]"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-xs font-bold text-[#121214] mb-1">Hasil Akuisisi</label>
+                        <label className="block text-xs font-bold text-white mb-1">Hasil Akuisisi</label>
                         <input
                           type="number"
                           min="0"
@@ -809,12 +809,12 @@ const Grading = () => {
                               hasil_akuisisi_bpu: parseInt(e.target.value) || 0,
                             })
                           }
-                          className="w-full px-3 py-2 bg-white border border-[#EAE9E4] rounded-xl text-xs sm:text-sm font-medium text-[#121214] focus:outline-none focus:border-[#121214]"
+                          className="w-full px-3 py-2 bg-[#121216] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-medium text-white focus:outline-none focus:border-[#10B981]"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-xs font-bold text-[#121214] mb-1">Kunjungan PU</label>
+                        <label className="block text-xs font-bold text-white mb-1">Kunjungan PU</label>
                         <input
                           type="number"
                           min="0"
@@ -825,12 +825,12 @@ const Grading = () => {
                               kunjungan_pu: parseInt(e.target.value) || 0,
                             })
                           }
-                          className="w-full px-3 py-2 bg-white border border-[#EAE9E4] rounded-xl text-xs sm:text-sm font-medium text-[#121214] focus:outline-none focus:border-[#121214]"
+                          className="w-full px-3 py-2 bg-[#121216] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-medium text-white focus:outline-none focus:border-[#10B981]"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-xs font-bold text-[#121214] mb-1">Video Viralisasi</label>
+                        <label className="block text-xs font-bold text-white mb-1">Video Viralisasi</label>
                         <input
                           type="number"
                           min="0"
@@ -841,12 +841,12 @@ const Grading = () => {
                               video_viralisasi: parseInt(e.target.value) || 0,
                             })
                           }
-                          className="w-full px-3 py-2 bg-white border border-[#EAE9E4] rounded-xl text-xs sm:text-sm font-medium text-[#121214] focus:outline-none focus:border-[#121214]"
+                          className="w-full px-3 py-2 bg-[#121216] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-medium text-white focus:outline-none focus:border-[#10B981]"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-xs font-bold text-[#121214] mb-1">Kehadiran Seminar</label>
+                        <label className="block text-xs font-bold text-white mb-1">Kehadiran Seminar</label>
                         <input
                           type="number"
                           min="0"
@@ -857,12 +857,12 @@ const Grading = () => {
                               kehadiran_seminar: parseInt(e.target.value) || 0,
                             })
                           }
-                          className="w-full px-3 py-2 bg-white border border-[#EAE9E4] rounded-xl text-xs sm:text-sm font-medium text-[#121214] focus:outline-none focus:border-[#121214]"
+                          className="w-full px-3 py-2 bg-[#121216] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-medium text-white focus:outline-none focus:border-[#10B981]"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-xs font-bold text-[#121214] mb-1">Sosialisasi</label>
+                        <label className="block text-xs font-bold text-white mb-1">Sosialisasi</label>
                         <input
                           type="number"
                           min="0"
@@ -873,25 +873,25 @@ const Grading = () => {
                               kehadiran_sosialisasi: parseInt(e.target.value) || 0,
                             })
                           }
-                          className="w-full px-3 py-2 bg-white border border-[#EAE9E4] rounded-xl text-xs sm:text-sm font-medium text-[#121214] focus:outline-none focus:border-[#121214]"
+                          className="w-full px-3 py-2 bg-[#121216] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-medium text-white focus:outline-none focus:border-[#10B981]"
                         />
                       </div>
                     </div>
                   </div>
                 </div>
 
-                <div className="flex flex-col-reverse sm:flex-row sm:justify-end items-stretch sm:items-center gap-2.5 pt-4 border-t border-[#EAE9E4]">
+                <div className="flex flex-col-reverse sm:flex-row sm:justify-end items-stretch sm:items-center gap-2.5 pt-4 border-t border-white/[0.08]">
                   <button 
                     type="button"
                     onClick={() => setShowGradeModal(false)} 
-                    className="w-full sm:w-auto px-5 py-2.5 rounded-full border border-[#EAE9E4] text-xs font-bold text-[#121214] hover:bg-[#FAF9F6] transition"
+                    className="w-full sm:w-auto px-5 py-2.5 rounded-full border border-white/[0.08] text-xs font-bold text-white hover:bg-[#1E1E24] transition"
                   >
                     Batal
                   </button>
                   <button 
                     type="button"
                     onClick={saveAllData} 
-                    className="w-full sm:w-auto px-6 py-2.5 rounded-full bg-[#121214] hover:bg-black text-white text-xs font-bold transition shadow-sm"
+                    className="w-full sm:w-auto px-6 py-2.5 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white text-xs font-bold transition shadow-sm hover:text-[#09090B]"
                   >
                     Simpan Perubahan Nilai
                   </button>
@@ -904,62 +904,62 @@ const Grading = () => {
         {/* Detail Modal */}
         {showDetailModal && selectedParticipant && (
           <div
-            className="fixed inset-0 bg-[#121214]/50 backdrop-blur-sm flex items-center justify-center p-4 z-50 overscroll-contain"
+            className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] backdrop-blur-sm flex items-center justify-center p-4 z-50 overscroll-contain"
             role="dialog"
             aria-modal="true"
             aria-label="Detail Evaluasi Peserta"
             onClick={(e) => { if (e.target === e.currentTarget) setShowDetailModal(false); }}
           >
-            <div className="bg-white rounded-[26px] border border-[#EAE9E4] shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto overscroll-contain animate-in fade-in zoom-in-95 duration-200">
+            <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto overscroll-contain animate-in fade-in zoom-in-95 duration-200">
               <div className="p-6 sm:p-7">
-                <div className="flex items-center justify-between pb-4 border-b border-[#EAE9E4] mb-5">
+                <div className="flex items-center justify-between pb-4 border-b border-white/[0.08] mb-5">
                   <div>
-                    <h3 className="text-base sm:text-lg font-bold text-[#121214]">
+                    <h3 className="text-base sm:text-lg font-bold text-white">
                       Detail Evaluasi — {selectedParticipant.participant.full_name}
                     </h3>
-                    <p className="text-xs text-[#121214]/50">Ringkasan profil dan pencapaian tugas peserta</p>
+                    <p className="text-xs text-[#63636E]">Ringkasan profil dan pencapaian tugas peserta</p>
                   </div>
                   <button
                     onClick={() => setShowDetailModal(false)}
-                    className="w-8 h-8 rounded-full border border-[#EAE9E4] flex items-center justify-center text-[#121214]/50 hover:text-[#121214] hover:bg-[#FAF9F6] transition"
+                    className="w-8 h-8 rounded-full border border-white/[0.08] flex items-center justify-center text-[#63636E] hover:text-white hover:bg-[#1E1E24] transition"
                   >
                     ✕
                   </button>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-                  <div className="bg-[#FAF9F6] p-5 rounded-2xl border border-[#EAE9E4]">
-                    <h4 className="font-bold text-xs uppercase tracking-wider text-[#121214]/70 mb-3">
+                  <div className="bg-[#18181D] p-5 rounded-2xl border border-white/[0.08]">
+                    <h4 className="font-bold text-xs uppercase tracking-wider text-[#A1A1AA] mb-3">
                       Identitas Peserta
                     </h4>
                     <div className="space-y-2 text-xs">
                       <div>
-                        <span className="text-[#121214]/50">ID Unik:</span>{' '}
-                        <strong className="text-[#121214]">{selectedParticipant.participant.unique_id}</strong>
+                        <span className="text-[#63636E]">ID Unik:</span>{' '}
+                        <strong className="text-white">{selectedParticipant.participant.unique_id}</strong>
                       </div>
                       <div>
-                        <span className="text-[#121214]/50">Status Bimbingan:</span>{' '}
-                        <strong className="text-emerald-800 font-bold">Peserta Binaan Aktif</strong>
+                        <span className="text-[#63636E]">Status Bimbingan:</span>{' '}
+                        <strong className="text-[#10B981] font-bold">Peserta Binaan Aktif</strong>
                       </div>
                     </div>
                   </div>
 
-                  <div className="bg-[#FCE373]/25 p-5 rounded-2xl border border-[#FCE373]">
-                    <h4 className="font-bold text-xs uppercase tracking-wider text-[#856B12] mb-3">
+                  <div className="bg-[#F59E0B]/15 p-5 rounded-2xl border border-[#F59E0B]/30">
+                    <h4 className="font-bold text-xs uppercase tracking-wider text-[#F59E0B] mb-3">
                       Pencapaian Nilai
                     </h4>
                     <div className="space-y-2 text-xs">
                       <div>
-                        <span className="text-[#856B12]">Total Poin:</span>{' '}
-                        <strong className="text-[#121214]">{selectedParticipant.scores.total_poin}</strong>
+                        <span className="text-[#F59E0B]">Total Poin:</span>{' '}
+                        <strong className="text-white">{selectedParticipant.scores.total_poin}</strong>
                       </div>
                       <div>
-                        <span className="text-[#856B12]">Nilai Agregat:</span>{' '}
-                        <strong className="text-[#121214]">{selectedParticipant.scores.nilai ? `${selectedParticipant.scores.nilai}%` : 'Belum dinilai'}</strong>
+                        <span className="text-[#F59E0B]">Nilai Agregat:</span>{' '}
+                        <strong className="text-white">{selectedParticipant.scores.nilai ? `${selectedParticipant.scores.nilai}%` : 'Belum dinilai'}</strong>
                       </div>
                       <div>
-                        <span className="text-[#856B12]">Grade Resmi:</span>
-                        <span className="ml-2 font-bold text-[#121214] bg-white px-2 py-0.5 rounded-full border border-[#FCE373]">
+                        <span className="text-[#F59E0B]">Grade Resmi:</span>
+                        <span className="ml-2 font-bold text-white bg-[#121216] px-2 py-0.5 rounded-full border border-[#F59E0B]/30">
                           {selectedParticipant.scores.grade || '-'}
                         </span>
                       </div>
@@ -968,23 +968,23 @@ const Grading = () => {
                 </div>
 
                 <div className="mb-6">
-                  <h4 className="font-bold text-xs uppercase tracking-wider text-[#121214]/70 mb-3">
+                  <h4 className="font-bold text-xs uppercase tracking-wider text-[#A1A1AA] mb-3">
                     Komponen Capaian Target
                   </h4>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                     {Object.entries(selectedParticipant.components).map(([key, value]) => (
-                      <div key={key} className="bg-white border border-[#EAE9E4] p-4 rounded-2xl shadow-sm">
-                        <div className="text-[11px] font-bold text-[#121214]/60 capitalize">{key.replace(/_/g, ' ')}</div>
-                        <div className="text-lg font-black text-[#121214] mt-1">{value}</div>
+                      <div key={key} className="bg-[#121216] border border-white/[0.08] p-4 rounded-2xl shadow-sm">
+                        <div className="text-[11px] font-bold text-[#A1A1AA] capitalize">{key.replace(/_/g, ' ')}</div>
+                        <div className="text-lg font-black text-white mt-1">{value}</div>
                       </div>
                     ))}
                   </div>
                 </div>
 
-                <div className="flex justify-end pt-3 border-t border-[#EAE9E4]">
+                <div className="flex justify-end pt-3 border-t border-white/[0.08]">
                   <button 
                     onClick={() => setShowDetailModal(false)} 
-                    className="px-6 py-2.5 rounded-full bg-[#121214] hover:bg-black text-white text-xs font-bold transition shadow-sm"
+                    className="px-6 py-2.5 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white text-xs font-bold transition shadow-sm hover:text-[#09090B]"
                   >
                     Tutup
                   </button>

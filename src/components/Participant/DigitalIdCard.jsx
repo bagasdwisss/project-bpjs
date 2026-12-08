@@ -127,15 +127,15 @@ export default function DigitalIdCard() {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center p-12 space-y-3">
-        <RefreshCw className="w-8 h-8 text-[#121214] animate-spin" />
-        <p className="text-xs font-black uppercase text-[#121214] tracking-wider">Memuat Kartu ID Digital...</p>
+        <RefreshCw className="w-8 h-8 text-[#10B981] animate-spin" />
+        <p className="text-xs font-bold uppercase text-[#A1A1AA] tracking-wider">Memuat Kartu ID Digital...</p>
       </div>
     );
   }
 
   if (error || !cardData) {
     return (
-      <div className="max-w-md mx-auto my-6 p-4 bg-rose-50 text-rose-800 rounded-2xl border-2 border-rose-400 font-bold text-xs shadow-[3px_3px_0px_#f43f5e]">
+      <div className="max-w-md mx-auto my-6 p-4 bg-[#E85432]/15 text-[#FCA5A5] rounded-2xl border border-[#E85432]/30 font-bold text-xs">
         Gagal memuat Kartu Tanda Peserta: {error || 'Data peserta tidak ditemukan'}
       </div>
     );
@@ -155,28 +155,28 @@ export default function DigitalIdCard() {
     <div className="w-full max-w-md mx-auto my-2 sm:my-8 px-1 sm:px-0">
       
       {/* Action Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-3 px-1 text-xs font-black">
-        <div className="flex items-center gap-1.5 text-[#121214] min-w-0">
-          <Sparkles className="w-4 h-4 text-emerald-600 shrink-0" />
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3 px-1 text-xs font-bold">
+        <div className="flex items-center gap-1.5 text-white min-w-0">
+          <Sparkles className="w-4 h-4 text-[#10B981] shrink-0" />
           <span className="uppercase tracking-wider truncate">Kartu Tanda Peserta Digital</span>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={handleCopyScanData}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white border-2 border-[#121214] text-[11px] font-bold shadow-[2px_2px_0px_#121214] hover:bg-[#F5C6EC] transition-all cursor-pointer touch-target"
+            className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#18181D] border border-white/[0.1] text-white text-[11px] font-bold hover:bg-[#1E1E24] hover:border-[#8B5CF6]/40 transition-all cursor-pointer touch-target"
             title="Salin isi data yang terbaca saat di-scan kamera"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 text-[#121214]" />}
+            {copied ? <Check className="w-3.5 h-3.5 text-[#10B981]" /> : <Copy className="w-3.5 h-3.5 text-[#A1A1AA]" />}
             <span>{copied ? 'Tersalin!' : 'Salin Teks Scan'}</span>
           </button>
           <button
             type="button"
             onClick={handlePrintCard}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white border-2 border-[#121214] text-[11px] font-bold shadow-[2px_2px_0px_#121214] hover:bg-[#FCE373] transition-all cursor-pointer touch-target"
+            className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] text-white text-[11px] font-bold transition-all cursor-pointer touch-target"
             title="Cetak ID Card Fisik"
           >
-            <Printer className="w-3.5 h-3.5 text-[#121214]" />
+            <Printer className="w-3.5 h-3.5" />
             <span>Cetak</span>
           </button>
         </div>
@@ -185,15 +185,15 @@ export default function DigitalIdCard() {
       {/* Official BPJS Ketenagakerjaan ID Card Container */}
       <div 
         id="official-intern-id-card"
-        className="relative overflow-hidden bg-gradient-to-br from-[#064E3B] via-[#047857] to-[#0F172A] rounded-3xl border-4 border-[#121214] shadow-[4px_4px_0px_#121214] sm:shadow-[8px_8px_0px_#121214] p-4 sm:p-6 text-white select-none transition-all"
+        className="relative overflow-hidden bg-gradient-to-br from-[#052E1E] via-[#064E3B] to-[#09090B] rounded-[24px] border border-[#10B981]/35 shadow-[0_24px_64px_rgba(0,0,0,0.65)] p-4 sm:p-6 text-white select-none transition-all"
       >
         {/* Holographic Watermark Sheen */}
-        <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-emerald-400/10 to-transparent pointer-events-none transform -skew-y-12 animate-pulse" />
+        <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-[#10B981]/10 to-transparent pointer-events-none transform -skew-y-12 animate-pulse" />
 
         {/* Card Header with Official BPJS Ketenagakerjaan Branding */}
-        <div className="flex items-start justify-between border-b-2 border-emerald-400/30 pb-4 mb-4 gap-3">
+        <div className="flex items-start justify-between border-b border-[#10B981]/25 pb-4 mb-4 gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-white border-2 border-[#121214] flex items-center justify-center p-1 shadow-[2px_2px_0px_#121214] shrink-0">
+            <div className="w-12 h-12 rounded-2xl bg-white border border-white/20 flex items-center justify-center p-1 shadow-md shrink-0">
               <img 
                 src={logo} 
                 alt="Logo BPJS Ketenagakerjaan" 
@@ -203,19 +203,19 @@ export default function DigitalIdCard() {
             </div>
             <div>
               <div className="flex items-center gap-1.5">
-                <span className="font-black text-sm tracking-wide uppercase text-white">BPJS KETENAGAKERJAAN</span>
+                <span className="font-extrabold text-sm tracking-wide uppercase text-white">BPJS KETENAGAKERJAAN</span>
               </div>
-              <p className="text-[10px] font-bold text-emerald-300 tracking-wider uppercase">
+              <p className="text-[10px] font-bold text-[#10B981] tracking-wider uppercase">
                 REPUBLIK INDONESIA
               </p>
-              <span className="inline-block mt-0.5 text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-[#FCE373] text-[#121214] border border-[#121214]">
+              <span className="inline-block mt-0.5 text-[9px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#F59E0B]/20 text-[#FDE68A] border border-[#F59E0B]/40">
                 KARTU PESERTA RESMI
               </span>
             </div>
           </div>
 
           <div className="text-right shrink-0">
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-400 text-emerald-950 border border-[#121214] shadow-[1px_1px_0px_#121214]">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#10B981] text-[#09090B]">
               <ShieldCheck className="w-3 h-3" />
               {card.status || 'AKTIF'}
             </span>
@@ -252,12 +252,12 @@ export default function DigitalIdCard() {
 
           {/* Dedicated Field: Koordinator Pembina */}
           <div className="pt-1.5 border-t border-emerald-400/20 flex items-start gap-2 text-xs">
-            <User className="w-4 h-4 text-[#FCE373] shrink-0 mt-0.5" />
+            <User className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />
             <div className="overflow-hidden">
               <span className="block text-[9px] font-extrabold uppercase text-emerald-300">
                 Koordinator Pembina Lapangan
               </span>
-              <span className="font-black text-white text-[12px] text-[#FCE373] tracking-wide block truncate">
+              <span className="font-bold text-[#FDE68A] text-[12px] tracking-wide block truncate">
                 {card.coordinatorName}
               </span>
             </div>
@@ -273,18 +273,18 @@ export default function DigitalIdCard() {
         </div>
 
         {/* Scannable Code Card with Toggle between QR & Barcode */}
-        <div className="bg-white rounded-2xl p-4 text-[#121214] border-2 border-[#121214] shadow-[4px_4px_0px_#121214] flex flex-col items-center">
+        <div className="bg-[#121216] rounded-2xl p-4 text-white border border-white/[0.1] flex flex-col items-center">
           
           {/* Code Switcher Bar */}
-          <div className="flex items-center justify-between w-full mb-3 pb-2 border-b border-gray-200">
-            <div className="flex items-center gap-1 bg-gray-100 p-0.5 rounded-xl border border-gray-300">
+          <div className="flex items-center justify-between w-full mb-3 pb-2.5 border-b border-white/[0.08]">
+            <div className="flex items-center gap-1 bg-[#18181D] p-1 rounded-xl border border-white/[0.08]">
               <button
                 type="button"
                 onClick={() => setCodeType('qr')}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-black transition-all ${
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
                   codeType === 'qr'
-                    ? 'bg-[#121214] text-white shadow-[1px_1px_0px_#047857]'
-                    : 'text-gray-600 hover:text-black'
+                    ? 'bg-[#008F4C] text-white'
+                    : 'text-[#A1A1AA] hover:text-white'
                 }`}
               >
                 <QrCode className="w-3 h-3" />
@@ -293,10 +293,10 @@ export default function DigitalIdCard() {
               <button
                 type="button"
                 onClick={() => setCodeType('barcode')}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-black transition-all ${
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
                   codeType === 'barcode'
-                    ? 'bg-[#121214] text-white shadow-[1px_1px_0px_#047857]'
-                    : 'text-gray-600 hover:text-black'
+                    ? 'bg-[#008F4C] text-white'
+                    : 'text-[#A1A1AA] hover:text-white'
                 }`}
               >
                 <BarcodeIcon className="w-3 h-3" />
@@ -304,16 +304,16 @@ export default function DigitalIdCard() {
               </button>
             </div>
 
-            <span className="flex items-center gap-1 font-mono text-[10px] font-bold text-gray-500">
-              <Clock className="w-3 h-3 text-amber-500 animate-spin" />
+            <span className="flex items-center gap-1 font-mono text-[10px] font-bold text-[#A1A1AA] tabular-nums">
+              <Clock className="w-3 h-3 text-[#F59E0B] animate-spin" />
               Rotasi: {secondsRemaining}s
             </span>
           </div>
 
-          {/* VIEW A: REAL SCANNABLE QR CODE */}
+          {/* VIEW A: REAL SCANNABLE QR CODE (White quiet-zone for camera scanner) */}
           {codeType === 'qr' && (
             <div className="flex flex-col items-center w-full animate-in fade-in duration-200">
-              <div className="p-3 bg-white rounded-xl border-2 border-[#121214] shadow-sm flex flex-col items-center">
+              <div className="p-3 bg-white rounded-xl shadow-md flex flex-col items-center">
                 {realQrImageUrl ? (
                   <img 
                     src={realQrImageUrl}
@@ -323,27 +323,27 @@ export default function DigitalIdCard() {
                     decoding="async"
                   />
                 ) : (
-                  <div className="w-44 h-44 flex items-center justify-center bg-slate-50 rounded-lg">
-                    <RefreshCw className="w-6 h-6 text-[#121214] animate-spin" />
+                  <div className="w-44 h-44 flex items-center justify-center bg-zinc-100 rounded-lg">
+                    <RefreshCw className="w-6 h-6 text-[#09090B] animate-spin" />
                   </div>
                 )}
               </div>
 
-              <div className="mt-2 text-center">
-                <span className="font-mono text-[10px] font-extrabold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-300">
+              <div className="mt-2.5 text-center">
+                <span className="font-mono text-[10px] font-bold text-[#10B981] bg-[#10B981]/15 px-2.5 py-0.5 rounded-full border border-[#10B981]/30">
                   SIG: {qr.signature.toUpperCase()}
                 </span>
-                <p className="text-[10px] text-gray-500 mt-1 font-medium">
-                  Arahkan kamera HP untuk memindai keaslian identitas peserta & koordinator
+                <p className="text-[10px] text-[#A1A1AA] mt-1.5 font-medium">
+                  Arahkan kamera HP untuk memindai keaslian identitas peserta &amp; koordinator
                 </p>
               </div>
             </div>
           )}
 
-          {/* VIEW B: REAL SCANNABLE 1D BARCODE */}
+          {/* VIEW B: REAL SCANNABLE 1D BARCODE (White quiet-zone for laser scanner) */}
           {codeType === 'barcode' && (
             <div className="flex flex-col items-center w-full py-2 animate-in fade-in duration-200">
-              <div className="w-full bg-white p-3 rounded-xl border-2 border-[#121214] flex flex-col items-center overflow-x-auto focus:outline-none focus:ring-2 focus:ring-[#121214]" tabIndex={0} role="region" aria-label="Barcode 1D Kartu Digital">
+              <div className="w-full bg-white p-3 rounded-xl flex flex-col items-center overflow-x-auto focus:outline-none focus:ring-2 focus:ring-[#10B981]" tabIndex={0} role="region" aria-label="Barcode 1D Kartu Digital">
                 <svg 
                   viewBox={`0 0 ${barcodeBars.totalWidth} 75`} 
                   className="w-full max-w-[280px] h-16"
@@ -355,31 +355,31 @@ export default function DigitalIdCard() {
                       y={4} 
                       width={bar.width} 
                       height={60} 
-                      fill="#121214" 
+                      fill="#09090B" 
                     />
                   ))}
                 </svg>
-                <div className="font-mono font-black text-xs tracking-widest text-[#121214] mt-1">
+                <div className="font-mono font-bold text-xs tracking-widest text-[#09090B] mt-1">
                   *{barcodeValue}*
                 </div>
               </div>
 
-              <p className="text-[10px] text-gray-500 mt-2 text-center font-medium">
+              <p className="text-[10px] text-[#A1A1AA] mt-2 text-center font-medium">
                 Dapat dipindai langsung oleh pemindai barcode / laser scanner barcode lapangan
               </p>
             </div>
           )}
 
           {/* Rolling HMAC Countdown Progress Bar */}
-          <div className="w-full bg-gray-200 h-2 rounded-full mt-3 overflow-hidden border border-gray-300">
+          <div className="w-full bg-[#1E1E24] h-1.5 rounded-full mt-3 overflow-hidden">
             <div 
-              className="bg-emerald-600 h-full transition-all duration-1000 ease-linear rounded-full"
+              className="bg-[#10B981] h-full transition-all duration-1000 ease-linear rounded-full"
               style={{ width: `${progressPct}%` }}
             />
           </div>
 
-          <div className="mt-2.5 text-[10px] font-bold text-gray-600 text-center flex items-center justify-center gap-1.5">
-            <UserCheck className="w-3.5 h-3.5 text-emerald-600 inline" />
+          <div className="mt-2.5 text-[10px] font-semibold text-[#A1A1AA] text-center flex items-center justify-center gap-1.5">
+            <UserCheck className="w-3.5 h-3.5 text-[#10B981] inline" />
             <span>Tunjukkan kode ini kepada Petugas / Koordinator di Lapangan</span>
           </div>
         </div>
@@ -387,13 +387,13 @@ export default function DigitalIdCard() {
         {/* Card Footer */}
         <div className="mt-4 flex items-center justify-between text-[10px] text-emerald-200/90 font-bold border-t border-emerald-400/20 pt-2.5">
           <span className="flex items-center gap-1">
-            <Award className="w-3 h-3 text-[#FCE373]" />
+            <Award className="w-3 h-3 text-[#F59E0B]" />
             Keaslian Terlindungi Kriptografi
           </span>
           <button 
             type="button"
             onClick={fetchCardData}
-            className="flex items-center gap-1 text-white hover:text-[#FCE373] transition-colors bg-white/10 px-2 py-0.5 rounded-lg border border-white/20"
+            className="flex items-center gap-1 text-white hover:text-[#10B981] transition-colors bg-white/10 px-2.5 py-1 rounded-lg border border-white/15 cursor-pointer"
           >
             <RefreshCw className="w-3 h-3" /> Refresh
           </button>
@@ -402,13 +402,13 @@ export default function DigitalIdCard() {
       </div>
 
       {/* Verification Instructions Note */}
-      <div className="mt-4 p-3 bg-[#FAF9F6] border-2 border-[#121214] rounded-2xl shadow-[3px_3px_0px_#121214] text-xs text-gray-700 space-y-1">
-        <div className="font-black text-[#121214] text-[11px] uppercase tracking-wide flex items-center gap-1">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+      <div className="mt-4 p-4 bg-[#121216] border border-white/[0.08] rounded-[20px] text-xs text-[#A1A1AA] space-y-1">
+        <div className="font-bold text-white text-[11px] uppercase tracking-wide flex items-center gap-1.5">
+          <ShieldCheck className="w-3.5 h-3.5 text-[#10B981]" />
           <span>Cara Verifikasi Keaslian ID Card:</span>
         </div>
-        <p className="text-[11px] leading-relaxed text-gray-600">
-          Setiap kode QR & Barcode berputar otomatis setiap 60 detik secara matematis (TOTP RFC 6238). Kamera HP atau Koordinator yang memindai akan langsung menampilkan nama lengkap peserta, nomor ID, dan nama koordinator pembina yang sah.
+        <p className="text-[11px] leading-relaxed text-[#A1A1AA]">
+          Setiap kode QR &amp; Barcode berputar otomatis setiap 60 detik secara matematis (TOTP RFC 6238). Kamera HP atau Koordinator yang memindai akan langsung menampilkan nama lengkap peserta, nomor ID, dan nama koordinator pembina yang sah.
         </p>
       </div>
 

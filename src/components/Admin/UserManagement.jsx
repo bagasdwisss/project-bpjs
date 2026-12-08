@@ -23,11 +23,11 @@ const Toast = ({ message, type = 'success', onClose, duration = 3500 }) => {
 
   return (
     <div className="fixed top-4 inset-x-3 sm:inset-x-auto sm:top-6 sm:right-6 sm:max-w-sm z-50 animate-in slide-in-from-right duration-200">
-      <div className={`px-4 py-3 sm:px-5 rounded-2xl border-2 border-[#121214] shadow-[4px_4px_0px_#121214] flex items-center justify-between gap-3 text-xs font-black ${
-        isSuccess ? 'bg-[#B8C96E] text-[#121214]' : 'bg-[#F5C6EC] text-[#121214]'
+      <div className={`px-4 py-3 sm:px-5 rounded-2xl border border-white/[0.08] flex items-center justify-between gap-3 text-xs font-black ${
+        isSuccess ? 'bg-[#10B981]/15 text-white' : 'bg-[#E85432]/15 text-white'
       }`}>
         <div className="flex items-center gap-2 min-w-0">
-          {isSuccess ? <CheckCircle2 className="w-4 h-4 text-[#121214] shrink-0" /> : <AlertCircle className="w-4 h-4 text-[#121214] shrink-0" />}
+          {isSuccess ? <CheckCircle2 className="w-4 h-4 text-white shrink-0" /> : <AlertCircle className="w-4 h-4 text-white shrink-0" />}
           <span className="break-words">{message}</span>
         </div>
         <button type="button" onClick={onClose} aria-label="Tutup pemberitahuan" className="p-1 hover:opacity-70 transition-opacity shrink-0 touch-target cursor-pointer">
@@ -53,26 +53,26 @@ const ConfirmDeleteModal = ({ isOpen, onClose, onConfirm, userName }) => {
 
   return (
     <div
-      className="fixed inset-0 bg-[#121214]/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 overscroll-contain"
+      className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] backdrop-blur-sm flex items-center justify-center z-50 p-4 overscroll-contain"
       role="dialog"
       aria-modal="true"
       aria-label="Konfirmasi Hapus Pengguna"
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div className="bg-white rounded-[26px] border border-[#EAE9E4] shadow-2xl max-w-sm w-full p-6 text-center space-y-4">
-        <div className="w-12 h-12 bg-rose-50 text-rose-600 rounded-full flex items-center justify-center mx-auto">
+      <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] shadow-2xl max-w-sm w-full p-6 text-center space-y-4">
+        <div className="w-12 h-12 bg-[#E85432]/10 text-[#E85432] rounded-full flex items-center justify-center mx-auto">
           <Trash2 className="w-6 h-6" />
         </div>
         <div>
-          <h3 className="text-base font-bold text-[#121214]">Hapus Pengguna</h3>
-          <p className="text-xs text-[#6E6D6A] mt-1">
-            Yakin ingin menghapus akun <span className="font-bold text-[#121214]">{userName}</span>? Tindakan ini tidak dapat dibatalkan.
+          <h3 className="text-base font-bold text-white">Hapus Pengguna</h3>
+          <p className="text-xs text-[#A1A1AA] mt-1">
+            Yakin ingin menghapus akun <span className="font-bold text-white">{userName}</span>? Tindakan ini tidak dapat dibatalkan.
           </p>
         </div>
         <div className="flex gap-2.5 pt-2">
           <button
             onClick={onClose}
-            className="flex-1 py-2.5 px-4 rounded-full border border-[#EAE9E4] text-xs font-bold text-[#121214] hover:bg-[#F5F4F0] transition-colors"
+            className="flex-1 py-2.5 px-4 rounded-full border border-white/[0.08] text-xs font-bold text-white hover:bg-[#1E1E24] transition-colors"
           >
             Batal
           </button>
@@ -198,10 +198,10 @@ const UserManagement = () => {
   };
 
   const getRoleBadge = (roleId) => {
-    if (roleId === 1) return <span className="text-[10px] font-bold bg-[#FCE373] text-[#121214] px-2.5 py-0.5 rounded-full">Peserta</span>;
-    if (roleId === 2) return <span className="text-[10px] font-bold bg-[#F5C6EC] text-[#121214] px-2.5 py-0.5 rounded-full">Koordinator</span>;
-    if (roleId === 3) return <span className="text-[10px] font-bold bg-[#121214] text-white px-2.5 py-0.5 rounded-full">Administrator</span>;
-    return <span className="text-[10px] font-bold bg-[#EAE9E4] text-[#121214] px-2.5 py-0.5 rounded-full">User</span>;
+    if (roleId === 1) return <span className="text-[10px] font-bold bg-[#F59E0B]/15 text-white px-2.5 py-0.5 rounded-full">Peserta</span>;
+    if (roleId === 2) return <span className="text-[10px] font-bold bg-[#E85432]/15 text-white px-2.5 py-0.5 rounded-full">Koordinator</span>;
+    if (roleId === 3) return <span className="text-[10px] font-bold bg-[#18181D] text-white px-2.5 py-0.5 rounded-full">Administrator</span>;
+    return <span className="text-[10px] font-bold bg-[#1E1E24] text-white px-2.5 py-0.5 rounded-full">User</span>;
   };
 
   const getCoordinatorName = (coordId) => {
@@ -224,10 +224,10 @@ const UserManagement = () => {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="min-w-0 flex-1">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#121214] tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
               Kelola Pengguna Sistem
             </h1>
-            <p className="text-xs sm:text-sm text-[#6E6D6A] mt-1 max-w-2xl leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#A1A1AA] mt-1 max-w-2xl leading-relaxed">
               Total {users.length} pengguna terdaftar ({coordinators.length} koordinator pembimbing aktif).
             </p>
           </div>
@@ -242,14 +242,14 @@ const UserManagement = () => {
             />
             <button
               onClick={handleImportClick}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-[#EAE9E4] rounded-full text-xs font-bold text-[#121214] hover:bg-[#FAF9F6] shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-[#121216] border border-white/[0.08] rounded-full text-xs font-bold text-white hover:bg-[#1E1E24] shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Upload className="w-3.5 h-3.5 shrink-0" />
               <span>Import Excel</span>
             </button>
             <button
               onClick={handleAddUser}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-[#121214] text-white rounded-full text-xs font-bold hover:bg-neutral-800 shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-[#008F4C] text-white rounded-full text-xs font-bold hover:bg-[#10B981] shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer hover:text-[#09090B]"
             >
               <UserPlus className="w-3.5 h-3.5 shrink-0" />
               <span>Tambah Pengguna Baru</span>
@@ -258,47 +258,47 @@ const UserManagement = () => {
         </div>
 
         {/* Search & Filter Pill Group */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-3.5 sm:p-4 rounded-2xl border-2 border-[#121214] shadow-[4px_4px_0px_#121214]">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#121216] p-3.5 sm:p-4 rounded-2xl border border-white/[0.08]">
           <div className="relative w-full sm:w-80">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8A8985]" />
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#63636E]" />
             <input
               type="text"
               placeholder="Cari nama, ID pengguna..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 bg-[#FAF9F6] border-2 border-[#121214] rounded-full text-xs font-bold text-[#121214] placeholder-[#8A8985] focus:outline-none shadow-[2px_2px_0px_#121214]"
+              className="w-full pl-9 pr-4 py-2 bg-[#18181D] border border-white/[0.08] rounded-full text-xs font-bold text-white placeholder-[#63636E] focus:outline-none"
             />
           </div>
 
           <div className="flex items-center gap-1.5 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
             <button
               onClick={() => setRoleFilter('all')}
-              className={`px-3 py-1.5 rounded-full text-xs font-black border-2 border-[#121214] transition-all ${
-                roleFilter === 'all' ? 'bg-[#121214] text-white shadow-[2px_2px_0px_#B8C96E]' : 'bg-[#FAF9F6] text-[#121214] hover:bg-[#EAE9E4]'
+              className={`px-3 py-1.5 rounded-full text-xs font-black border border-white/[0.08] transition-all ${
+                roleFilter === 'all' ? 'bg-[#18181D] text-white' : 'bg-[#18181D] text-white hover:bg-[#1E1E24]'
               }`}
             >
               Semua ({users.length})
             </button>
             <button
               onClick={() => setRoleFilter('1')}
-              className={`px-3 py-1.5 rounded-full text-xs font-black border-2 border-[#121214] transition-all ${
-                roleFilter === '1' ? 'bg-[#121214] text-white shadow-[2px_2px_0px_#B8C96E]' : 'bg-[#FAF9F6] text-[#121214] hover:bg-[#EAE9E4]'
+              className={`px-3 py-1.5 rounded-full text-xs font-black border border-white/[0.08] transition-all ${
+                roleFilter === '1' ? 'bg-[#18181D] text-white' : 'bg-[#18181D] text-white hover:bg-[#1E1E24]'
               }`}
             >
               Peserta
             </button>
             <button
               onClick={() => setRoleFilter('2')}
-              className={`px-3 py-1.5 rounded-full text-xs font-black border-2 border-[#121214] transition-all ${
-                roleFilter === '2' ? 'bg-[#121214] text-white shadow-[2px_2px_0px_#B8C96E]' : 'bg-[#FAF9F6] text-[#121214] hover:bg-[#EAE9E4]'
+              className={`px-3 py-1.5 rounded-full text-xs font-black border border-white/[0.08] transition-all ${
+                roleFilter === '2' ? 'bg-[#18181D] text-white' : 'bg-[#18181D] text-white hover:bg-[#1E1E24]'
               }`}
             >
               Koordinator
             </button>
             <button
               onClick={() => setRoleFilter('3')}
-              className={`px-3 py-1.5 rounded-full text-xs font-black border-2 border-[#121214] transition-all ${
-                roleFilter === '3' ? 'bg-[#121214] text-white shadow-[2px_2px_0px_#B8C96E]' : 'bg-[#FAF9F6] text-[#121214] hover:bg-[#EAE9E4]'
+              className={`px-3 py-1.5 rounded-full text-xs font-black border border-white/[0.08] transition-all ${
+                roleFilter === '3' ? 'bg-[#18181D] text-white' : 'bg-[#18181D] text-white hover:bg-[#1E1E24]'
               }`}
             >
               Admin
@@ -310,10 +310,10 @@ const UserManagement = () => {
         {loading ? (
           <TableSkeleton rows={7} cols={7} />
         ) : (
-          <div className="bg-white rounded-2xl border-2 border-[#121214] overflow-hidden shadow-[4px_4px_0px_#121214]">
-          <div className="overflow-x-auto focus:outline-none focus:ring-2 focus:ring-[#121214]" tabIndex={0} role="region" aria-label="Daftar Pengguna Sistem">
-            <table className="w-full text-left text-xs min-w-[720px] divide-y-2 divide-[#121214]">
-              <thead className="bg-[#121214] text-white">
+          <div className="bg-[#121216] rounded-2xl border border-white/[0.08] overflow-hidden">
+          <div className="overflow-x-auto focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Daftar Pengguna Sistem">
+            <table className="w-full text-left text-xs min-w-[720px] divide-y-2 divide-white/[0.08]">
+              <thead className="bg-[#18181D] text-white">
                 <tr>
                   <th className="px-5 py-3.5 text-left text-[11px] font-black uppercase tracking-wider">ID</th>
                   <th className="px-5 py-3.5 text-left text-[11px] font-black uppercase tracking-wider">Nama Lengkap</th>
@@ -324,43 +324,43 @@ const UserManagement = () => {
                   <th className="px-5 py-3.5 text-right text-[11px] font-black uppercase tracking-wider">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F0EFEA] bg-white">
+              <tbody className="divide-y divide-white/[0.06] bg-[#121216]">
                 {filteredUsers.length === 0 ? (
                   <tr>
-                    <td colSpan="7" className="px-6 py-12 text-center text-xs text-[#6E6D6A]">
+                    <td colSpan="7" className="px-6 py-12 text-center text-xs text-[#A1A1AA]">
                       Tidak ada pengguna yang cocok dengan kriteria pencarian.
                     </td>
                   </tr>
                 ) : (
                   filteredUsers.map((u) => (
-                    <tr key={u.user_id} className="hover:bg-[#FAF9F6] transition-colors">
-                      <td className="px-5 py-4 whitespace-nowrap text-xs font-bold text-[#121214]">
-                        <span className="bg-[#FAF9F6] border border-[#EAE9E4] px-2.5 py-1 rounded-full">
+                    <tr key={u.user_id} className="hover:bg-[#1E1E24] transition-colors">
+                      <td className="px-5 py-4 whitespace-nowrap text-xs font-bold text-white">
+                        <span className="bg-[#18181D] border border-white/[0.08] px-2.5 py-1 rounded-full">
                           {u.unique_id}
                         </span>
                       </td>
                       <td className="px-5 py-4 whitespace-nowrap">
-                        <div className="text-xs font-bold text-[#121214]">{u.full_name}</div>
-                        <div className="text-[11px] text-[#6E6D6A]">{u.email || '-'}</div>
+                        <div className="text-xs font-bold text-white">{u.full_name}</div>
+                        <div className="text-[11px] text-[#A1A1AA]">{u.email || '-'}</div>
                       </td>
                       <td className="px-5 py-4 whitespace-nowrap">
                         {getRoleBadge(u.role_id)}
                       </td>
                       <td className="px-5 py-4 whitespace-nowrap">
                         <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full capitalize ${
-                          u.penempatan?.toLowerCase() === 'kantor' ? 'bg-[#BDD4F2] text-[#121214]' :
-                          u.penempatan?.toLowerCase() === 'lapangan' ? 'bg-[#FCE373] text-[#121214]' :
-                          'bg-[#FAF9F6] text-[#6E6D6A] border border-[#EAE9E4]'
+                          u.penempatan?.toLowerCase() === 'kantor' ? 'bg-[#8B5CF6]/15 text-white' :
+                          u.penempatan?.toLowerCase() === 'lapangan' ? 'bg-[#F59E0B]/15 text-white' :
+                          'bg-[#18181D] text-[#A1A1AA] border border-white/[0.08]'
                         }`}>
                           {u.penempatan || 'Kantor'}
                         </span>
                       </td>
-                      <td className="px-5 py-4 whitespace-nowrap text-xs text-[#6E6D6A] font-medium">
+                      <td className="px-5 py-4 whitespace-nowrap text-xs text-[#A1A1AA] font-medium">
                         {getCoordinatorName(u.coordinator_id)}
                       </td>
                       <td className="px-5 py-4 whitespace-nowrap">
                         <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
-                          u.status === 'Aktif' || !u.status ? 'bg-[#B8C96E] text-[#121214]' : 'bg-rose-100 text-rose-800'
+                          u.status === 'Aktif' || !u.status ? 'bg-[#10B981]/15 text-white' : 'bg-[#E85432]/15 text-[#E85432]'
                         }`}>
                           {u.status || 'Aktif'}
                         </span>
@@ -369,14 +369,14 @@ const UserManagement = () => {
                         <div className="flex items-center justify-end gap-1.5">
                           <button
                             onClick={() => handleEditUser(u)}
-                            className="p-1.5 rounded-full hover:bg-[#F5F4F0] text-[#121214] transition-colors"
+                            className="p-1.5 rounded-full hover:bg-[#1E1E24] text-white transition-colors"
                             title="Edit Pengguna"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                           </button>
                           <button
                             onClick={() => handleDeleteClick(u)}
-                            className="p-1.5 rounded-full hover:bg-rose-50 text-rose-600 transition-colors"
+                            className="p-1.5 rounded-full hover:bg-[#E85432]/15 text-[#E85432] transition-colors"
                             title="Hapus Pengguna"
                           >
                             <Trash2 className="w-3.5 h-3.5" />

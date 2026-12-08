@@ -60,8 +60,8 @@ export const FeatureIcons = () => {
             <div 
               className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 backdrop-blur-md cursor-pointer border ${
                 isHovered 
-                  ? 'bg-white text-[#008F4C] border-white scale-110 shadow-lg shadow-black/20' 
-                  : 'bg-white/80 hover:bg-white text-[#0C371E] border-white/60 shadow-sm'
+                  ? 'bg-[#10B981] text-[#09090B] border-[#10B981] scale-110 shadow-[0_0_16px_rgba(16,185,129,0.5)]' 
+                  : 'bg-[#18181D]/85 hover:bg-[#1E1E24] text-[#10B981] border-white/[0.14] shadow-sm'
               }`}
             >
               <IconComponent className="w-3.5 h-3.5 shrink-0" strokeWidth={2.2} />

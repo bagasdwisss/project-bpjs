@@ -152,7 +152,7 @@ export default function KtmScannerModal({ isOpen, onClose, onAutofill }) {
                   type="button"
                   onClick={handleConfirmAutofill}
                   style={{ background: 'linear-gradient(135deg, #A78BFA 0%, #7C3AED 100%)' }}
-                  className="flex-1 py-2.5 text-white rounded-xl text-xs font-semibold transition-all shadow-[0_0_16px_rgba(139,92,246,0.35)] flex items-center justify-center gap-1.5 cursor-pointer keep-surface"
+                  className="flex-1 py-2.5 text-white rounded-xl text-xs font-semibold transition-all shadow-[0_0_16px_rgba(139,92,246,0.35)] flex items-center justify-center gap-1.5 cursor-pointer "
                 >
                   <Sparkles className="w-4 h-4" />
                   <span>Terapkan ke Formulir</span>

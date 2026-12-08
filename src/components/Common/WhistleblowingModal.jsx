@@ -148,7 +148,7 @@ export const WhistleblowingModal = ({ isOpen, onClose }) => {
           <button
             type="button"
             onClick={() => setActiveTab('submit')}
-            className={`flex-1 py-2 text-xs font-semibold rounded-lg transition whitespace-nowrap shrink-0 cursor-pointer keep-surface ${
+            className={`flex-1 py-2 text-xs font-semibold rounded-lg transition whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'submit' ? 'bg-white text-[#09090B]' : 'text-[#A1A1AA] hover:text-white'
             }`}
           >
@@ -157,7 +157,7 @@ export const WhistleblowingModal = ({ isOpen, onClose }) => {
           <button
             type="button"
             onClick={() => setActiveTab('track')}
-            className={`flex-1 py-2 text-xs font-semibold rounded-lg transition whitespace-nowrap shrink-0 cursor-pointer keep-surface ${
+            className={`flex-1 py-2 text-xs font-semibold rounded-lg transition whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'track' ? 'bg-white text-[#09090B]' : 'text-[#A1A1AA] hover:text-white'
             }`}
           >
@@ -198,7 +198,7 @@ export const WhistleblowingModal = ({ isOpen, onClose }) => {
                 <button
                   type="button"
                   onClick={() => setSubmittedTicket(null)}
-                  className="px-4 py-2 bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] text-white rounded-xl text-xs font-semibold cursor-pointer keep-surface"
+                  className="px-4 py-2 bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] text-white rounded-xl text-xs font-semibold cursor-pointer "
                 >
                   Kirim Laporan Lain
                 </button>
@@ -282,7 +282,7 @@ export const WhistleblowingModal = ({ isOpen, onClose }) => {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="px-5 py-2.5 bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] text-white rounded-xl text-xs font-semibold transition inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer keep-surface"
+                    className="px-5 py-2.5 bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] text-white rounded-xl text-xs font-semibold transition inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer "
                   >
                     <Send className="w-3.5 h-3.5" />
                     <span>{submitting ? 'Mengirimkan...' : 'Kirim Pengaduan Rahasia'}</span>
@@ -307,7 +307,7 @@ export const WhistleblowingModal = ({ isOpen, onClose }) => {
               <button
                 type="submit"
                 disabled={tracking}
-                className="px-4 py-2.5 bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] text-white rounded-xl text-xs font-semibold transition inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer keep-surface"
+                className="px-4 py-2.5 bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] text-white rounded-xl text-xs font-semibold transition inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer "
               >
                 <Search className="w-3.5 h-3.5" />
                 <span>{tracking ? 'Mencari...' : 'Periksa'}</span>

@@ -124,33 +124,33 @@ const Participants = () => {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#121214] tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
               Data Peserta Bimbingan
             </h1>
-            <p className="text-xs sm:text-sm text-[#6E6D6A] mt-1">
+            <p className="text-xs sm:text-sm text-[#A1A1AA] mt-1">
               Pantau progress akuisisi target, bimbingan lapangan, dan performa akademik seluruh peserta.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <div className="px-3.5 py-2 bg-[#FCE373] text-[#121214] rounded-full text-xs font-bold shadow-sm">
+            <div className="px-3.5 py-2 bg-[#F59E0B]/15 text-white rounded-full text-xs font-bold shadow-sm">
               Rata-rata: {averageProgress}% Capaian
             </div>
-            <span className="px-3.5 py-2 bg-[#121214] text-white rounded-full text-xs font-bold shadow-sm">
+            <span className="px-3.5 py-2 bg-[#008F4C] hover:bg-[#10B981] text-white rounded-full text-xs font-bold shadow-sm hover:text-[#09090B]">
               {participants.length} Peserta
             </span>
           </div>
         </div>
 
         {/* Search & Filters (Neo-Brutalist) */}
-        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border-2 border-[#121214] shadow-[3px_3px_0px_#121214] flex flex-col md:flex-row gap-3">
+        <div className="bg-[#121216] p-3.5 sm:p-4 rounded-2xl border border-white/[0.08] flex flex-col md:flex-row gap-3">
           <div className="flex-1 relative min-w-0">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#121214]/60" />
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A1A1AA]" />
             <input
               type="text"
               placeholder="Cari nama peserta, ID pengguna..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 bg-[#FAF9F6] border-2 border-[#121214] rounded-2xl text-xs font-bold text-[#121214] placeholder-[#121214]/40 shadow-[2px_2px_0px_#121214] focus:outline-none focus:bg-white transition-all"
+              className="w-full pl-10 pr-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-2xl text-xs font-bold text-white placeholder-[#63636E] focus:outline-none focus:bg-[#1E1E24] transition-all"
             />
           </div>
 
@@ -159,7 +159,7 @@ const Participants = () => {
             <select
               value={placementFilter}
               onChange={(e) => setPlacementFilter(e.target.value)}
-              className="flex-1 sm:flex-initial min-w-[130px] px-3 py-2.5 bg-[#FAF9F6] border-2 border-[#121214] rounded-2xl text-xs font-bold text-[#121214] shadow-[2px_2px_0px_#121214] focus:outline-none focus:bg-white cursor-pointer transition-all"
+              className="flex-1 sm:flex-initial min-w-[130px] px-3 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-2xl text-xs font-bold text-white focus:outline-none focus:bg-[#1E1E24] cursor-pointer transition-all"
               title="Filter Penempatan Kerja"
             >
               <option value="all">Semua Penempatan</option>
@@ -171,7 +171,7 @@ const Participants = () => {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="flex-1 sm:flex-initial min-w-[120px] px-3 py-2.5 bg-[#FAF9F6] border-2 border-[#121214] rounded-2xl text-xs font-bold text-[#121214] shadow-[2px_2px_0px_#121214] focus:outline-none focus:bg-white cursor-pointer transition-all"
+              className="flex-1 sm:flex-initial min-w-[120px] px-3 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-2xl text-xs font-bold text-white focus:outline-none focus:bg-[#1E1E24] cursor-pointer transition-all"
             >
               <option value="all">Semua Status</option>
               <option value="aktif">Aktif</option>
@@ -182,7 +182,7 @@ const Participants = () => {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="flex-1 sm:flex-initial min-w-[130px] px-3 py-2.5 bg-[#FAF9F6] border-2 border-[#121214] rounded-2xl text-xs font-bold text-[#121214] shadow-[2px_2px_0px_#121214] focus:outline-none focus:bg-white cursor-pointer transition-all"
+              className="flex-1 sm:flex-initial min-w-[130px] px-3 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-2xl text-xs font-bold text-white focus:outline-none focus:bg-[#1E1E24] cursor-pointer transition-all"
             >
               <option value="name">Urut Nama (A-Z)</option>
               <option value="progress">Capaian Tertinggi</option>
@@ -193,7 +193,7 @@ const Participants = () => {
               type="button"
               onClick={loadParticipants}
               aria-label="Segarkan data peserta"
-              className="p-2.5 rounded-2xl border-2 border-[#121214] bg-white text-[#121214] shadow-[2px_2px_0px_#121214] hover:bg-[#FAF9F6] active:translate-y-0.5 transition-all shrink-0 touch-target cursor-pointer"
+              className="p-2.5 rounded-2xl border border-white/[0.08] bg-[#121216] text-white hover:bg-[#1E1E24] active:translate-y-0.5 transition-all shrink-0 touch-target cursor-pointer"
               title="Segarkan Data"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
@@ -205,15 +205,15 @@ const Participants = () => {
         {loading ? (
           <TableSkeleton rows={6} cols={6} />
         ) : (
-          <div className="bg-white rounded-[22px] border border-[#EAE9E4] shadow-sm overflow-hidden">
+          <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] shadow-sm overflow-hidden">
             {sortedAndFilteredParticipants.length === 0 ? (
-            <div className="p-12 text-center text-xs text-[#6E6D6A]">
+            <div className="p-12 text-center text-xs text-[#A1A1AA]">
               Tidak ada peserta yang cocok dengan kriteria pencarian.
             </div>
           ) : (
-            <div className="overflow-x-auto overscroll-x-contain focus:outline-none focus:ring-2 focus:ring-[#121214]" tabIndex={0} role="region" aria-label="Daftar Peserta Magang">
-              <table className="w-full min-w-[720px] divide-y divide-[#EAE9E4] text-xs">
-                <thead className="bg-[#FAF9F6] text-[#6E6D6A] uppercase text-[10px] font-bold tracking-wider">
+            <div className="overflow-x-auto overscroll-x-contain focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Daftar Peserta Magang">
+              <table className="w-full min-w-[720px] divide-y divide-white/[0.06] text-xs">
+                <thead className="bg-[#18181D] text-[#A1A1AA] uppercase text-[10px] font-bold tracking-wider">
                   <tr>
                     <th className="px-5 py-3.5 text-left">ID</th>
                     <th className="px-5 py-3.5 text-left">Nama Lengkap</th>
@@ -224,28 +224,28 @@ const Participants = () => {
                     <th className="px-5 py-3.5 text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F0EFEA] bg-white">
+                <tbody className="divide-y divide-white/[0.06] bg-[#121216]">
                   {sortedAndFilteredParticipants.map((p) => {
                     const prog = progressData[p.user_id]?.progress || 0;
                     const akuisisi = progressData[p.user_id]?.hasilAkuisisiBPU || 0;
                     const grade = progressData[p.user_id]?.grade || '-';
 
                     return (
-                      <tr key={p.user_id} className="hover:bg-[#FAF9F6] transition-colors">
-                        <td className="px-5 py-4 whitespace-nowrap font-bold text-[#121214]">
-                          <span className="bg-[#FAF9F6] border border-[#EAE9E4] px-2.5 py-1 rounded-full text-[10px]">
+                      <tr key={p.user_id} className="hover:bg-[#1E1E24] transition-colors">
+                        <td className="px-5 py-4 whitespace-nowrap font-bold text-white">
+                          <span className="bg-[#18181D] border border-white/[0.08] px-2.5 py-1 rounded-full text-[10px]">
                             {p.unique_id}
                           </span>
                         </td>
                         <td className="px-5 py-4 whitespace-nowrap">
-                          <div className="font-bold text-[#121214]">{p.full_name}</div>
-                          <div className="text-[10px] text-[#6E6D6A]">{p.email || '-'}</div>
+                          <div className="font-bold text-white">{p.full_name}</div>
+                          <div className="text-[10px] text-[#A1A1AA]">{p.email || '-'}</div>
                         </td>
                         <td className="px-5 py-4 whitespace-nowrap">
                           <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold capitalize ${
-                            p.penempatan?.toLowerCase() === 'kantor' ? 'bg-[#BDD4F2] text-[#121214]' :
-                            p.penempatan?.toLowerCase() === 'lapangan' ? 'bg-[#FCE373] text-[#121214]' :
-                            'bg-[#FAF9F6] text-[#6E6D6A] border border-[#EAE9E4]'
+                            p.penempatan?.toLowerCase() === 'kantor' ? 'bg-[#8B5CF6]/15 text-white' :
+                            p.penempatan?.toLowerCase() === 'lapangan' ? 'bg-[#F59E0B]/15 text-white' :
+                            'bg-[#18181D] text-[#A1A1AA] border border-white/[0.08]'
                           }`}>
                             {p.penempatan || 'Kantor'}
                           </span>
@@ -256,26 +256,26 @@ const Participants = () => {
                               <span>{akuisisi} / {targetAkuisisi} BPU</span>
                               <span>{prog}%</span>
                             </div>
-                            <div className="w-full bg-[#EAE9E4] h-2 rounded-full overflow-hidden">
+                            <div className="w-full bg-[#1E1E24] h-2 rounded-full overflow-hidden">
                               <div
-                                className="bg-[#121214] h-full rounded-full transition-all"
+                                className="bg-[#18181D] h-full rounded-full transition-all"
                                 style={{ width: `${prog}%` }}
                               ></div>
                             </div>
                           </div>
                         </td>
-                        <td className="px-5 py-4 whitespace-nowrap font-black text-[#121214]">
+                        <td className="px-5 py-4 whitespace-nowrap font-black text-white">
                           {grade !== '-' ? (
-                            <span className="px-2.5 py-0.5 rounded-full bg-[#F5C6EC] text-[#121214] text-[10px] font-extrabold">
+                            <span className="px-2.5 py-0.5 rounded-full bg-[#E85432]/15 text-white text-[10px] font-extrabold">
                               Grade {grade}
                             </span>
                           ) : (
-                            <span className="text-[10px] text-[#8A8985] font-medium">Belum dinilai</span>
+                            <span className="text-[10px] text-[#63636E] font-medium">Belum dinilai</span>
                           )}
                         </td>
                         <td className="px-5 py-4 whitespace-nowrap">
                           <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                            p.status === 'Aktif' || !p.status ? 'bg-[#B8C96E] text-[#121214]' : 'bg-rose-100 text-rose-800'
+                            p.status === 'Aktif' || !p.status ? 'bg-[#10B981]/15 text-white' : 'bg-[#E85432]/15 text-[#E85432]'
                           }`}>
                             {p.status || 'Aktif'}
                           </span>
@@ -295,15 +295,15 @@ const Participants = () => {
                                   setError(err.response?.data?.message || 'Gagal membuka dossier peserta.');
                                 }
                               }}
-                              className="px-2.5 py-1.5 bg-[#FAF9F6] border border-[#EAE9E4] text-[#121214] rounded-full text-[11px] font-bold hover:bg-[#F0EFEA] transition-colors flex items-center gap-1 shadow-sm"
+                              className="px-2.5 py-1.5 bg-[#18181D] border border-white/[0.08] text-white rounded-full text-[11px] font-bold hover:bg-[#1E1E24] transition-colors flex items-center gap-1 shadow-sm"
                               title="Cetak Bundel Berkas Penilaian Resmi Magang (Dossier PDF)"
                             >
-                              <FileDown className="w-3.5 h-3.5 text-emerald-600" />
+                              <FileDown className="w-3.5 h-3.5 text-[#10B981]" />
                               <span>Dossier</span>
                             </button>
                             <button
                               onClick={() => handleViewDetails(p)}
-                              className="px-3.5 py-1.5 bg-[#121214] text-white rounded-full text-[11px] font-bold hover:bg-neutral-800 transition-colors shadow-sm"
+                              className="px-3.5 py-1.5 bg-[#008F4C] text-white rounded-full text-[11px] font-bold hover:bg-[#10B981] transition-colors shadow-sm hover:text-[#09090B]"
                             >
                               Detail Profil
                             </button>

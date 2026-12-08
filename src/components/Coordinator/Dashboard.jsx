@@ -291,7 +291,7 @@ const CoordinatorDashboard = () => {
             </button>
             <Link
               to="/coordinator/grading"
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] text-white rounded-full text-xs font-semibold shadow-[0_0_18px_rgba(16,185,129,0.28)] transition whitespace-nowrap shrink-0 keep-surface"
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] text-white rounded-full text-xs font-semibold shadow-[0_0_18px_rgba(16,185,129,0.28)] transition whitespace-nowrap shrink-0 "
             >
               <Award className="w-3.5 h-3.5 shrink-0" />
               <span>Kelola Penilaian</span>
@@ -512,7 +512,7 @@ const CoordinatorDashboard = () => {
           </div>
 
           {/* ROW 3 — COL 1: AI Spotlight Card */}
-          <div className="bento-ai-spotlight p-5 flex flex-col justify-between gap-4 keep-surface">
+          <div className="bento-ai-spotlight p-5 flex flex-col justify-between gap-4 ">
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider bg-black/25 px-2.5 py-1 rounded-full text-white">
@@ -537,7 +537,7 @@ const CoordinatorDashboard = () => {
                   })
                 )
               }
-              className="w-full py-2.5 px-4 rounded-xl bg-white text-[#09090B] hover:bg-white/90 font-semibold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer keep-surface"
+              className="w-full py-2.5 px-4 rounded-xl bg-white text-[#09090B] hover:bg-white/90 font-semibold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer "
             >
               <span>Tanya BPJSTK Agent</span>
               <ChevronRight className="w-3.5 h-3.5" />
@@ -686,7 +686,7 @@ const CoordinatorDashboard = () => {
                   <button
                     type="submit"
                     disabled={reviewModal.submitting}
-                    className={`px-5 py-2 rounded-xl text-white text-xs font-semibold cursor-pointer keep-surface ${
+                    className={`px-5 py-2 rounded-xl text-white text-xs font-semibold cursor-pointer ${
                       reviewModal.status === 'Disetujui' ? 'bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B]' : 'bg-[#E85432] hover:bg-[#d64524]'
                     }`}
                   >

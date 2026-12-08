@@ -1,15 +1,7 @@
 import React, { useState } from 'react';
-import { 
-  User, 
-  Lock, 
-  Eye, 
-  EyeOff, 
-  ArrowRight, 
-  ShieldCheck, 
-  AlertTriangle, 
-  Clock, 
-  ShieldAlert,
-  Info
+import {
+  User, Lock, Eye, EyeOff, ArrowRight, ShieldCheck,
+  AlertTriangle, Clock, ShieldAlert, Info
 } from 'lucide-react';
 
 export const LoginFormCard = ({
@@ -34,33 +26,32 @@ export const LoginFormCard = ({
   };
 
   return (
-    <div className="w-full max-w-[400px] mx-auto">
-      {/* Sleek, Modern, High-Contrast Glassmorphic Login Card */}
-      <div className="bg-white/95 backdrop-blur-xl rounded-[24px] sm:rounded-[28px] p-5 sm:p-6 lg:p-7 shadow-[0_20px_50px_rgba(0,0,0,0.3)] border border-white/70 relative overflow-hidden transition-all duration-300">
-        
-        {/* Soft Decorative Ambient Accents */}
-        <div className="absolute -top-16 -right-16 w-36 h-36 bg-[#008F4C]/15 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-16 -left-16 w-36 h-36 bg-[#367C52]/20 rounded-full blur-3xl pointer-events-none" />
+    <div className="w-full max-w-[410px] mx-auto">
+      {/* Obsidian Neo-Dark Bento Glassmorphic Login Card */}
+      <div className="bg-[#121216]/90 backdrop-blur-2xl rounded-[24px] p-5 sm:p-7 shadow-[0_24px_64px_rgba(0,0,0,0.75)] border border-white/[0.12] relative overflow-hidden transition-all duration-300 text-white">
+        {/* Dual-Accent Ambient Glows (Emerald + AI Violet) */}
+        <div className="absolute -top-20 -right-20 w-44 h-44 bg-[#10B981]/15 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-20 -left-20 w-44 h-44 bg-[#8B5CF6]/15 rounded-full blur-3xl pointer-events-none" />
 
-        {/* Card Header (Tanpa tulisan portal masuk resmi) */}
-        <div className="mb-4 text-left">
-          <h2 className="text-xl sm:text-2xl font-black text-neutral-900 tracking-tight font-heading leading-tight">
+        {/* Card Header */}
+        <div className="mb-5 text-left relative z-10">
+          <h2 className="text-xl sm:text-2xl font-semibold text-white tracking-tight font-heading leading-tight">
             Selamat Datang
           </h2>
-          <p className="text-xs text-neutral-500 mt-1">
-            Masukkan akun terdaftar Anda untuk melanjutkan
+          <p className="text-xs text-[#A1A1AA] mt-1">
+            Masukkan akun terdaftar Anda untuk melanjutkan ke Intelly BPJSTK
           </p>
         </div>
 
         {/* Security Alert Notices */}
         {reason === 'concurrent_session' && (
-          <div className="mb-3.5 bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl p-2.5 sm:p-3 flex items-start gap-2.5 text-left animate-in fade-in duration-200">
-            <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 mt-0.5">
-              <ShieldAlert className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+          <div className="mb-3.5 bg-[#F59E0B]/15 border border-[#F59E0B]/35 text-[#FDE68A] rounded-xl p-3 flex items-start gap-2.5 text-left animate-in fade-in duration-200 relative z-10">
+            <div className="w-7 h-7 rounded-lg bg-[#F59E0B]/20 text-[#F59E0B] flex items-center justify-center shrink-0 mt-0.5">
+              <ShieldAlert className="w-4 h-4" />
             </div>
             <div>
-              <p className="text-xs font-bold">Login Ganda Terdeteksi</p>
-              <p className="text-[11px] text-amber-800 leading-snug mt-0.5">
+              <p className="text-xs font-semibold text-white">Login Ganda Terdeteksi</p>
+              <p className="text-[11px] text-[#FDE68A]/90 leading-snug mt-0.5">
                 Akun aktif di peramban lain. Sesi ini telah ditutup demi keamanan.
               </p>
             </div>
@@ -68,27 +59,27 @@ export const LoginFormCard = ({
         )}
 
         {reason === 'idle_timeout' && (
-          <div className="mb-3.5 bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl p-2.5 sm:p-3 flex items-start gap-2.5 text-left animate-in fade-in duration-200">
-            <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 mt-0.5">
-              <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+          <div className="mb-3.5 bg-[#F59E0B]/15 border border-[#F59E0B]/35 text-[#FDE68A] rounded-xl p-3 flex items-start gap-2.5 text-left animate-in fade-in duration-200 relative z-10">
+            <div className="w-7 h-7 rounded-lg bg-[#F59E0B]/20 text-[#F59E0B] flex items-center justify-center shrink-0 mt-0.5">
+              <Clock className="w-4 h-4" />
             </div>
             <div>
-              <p className="text-xs font-bold">Sesi Berakhir (Inaktivitas)</p>
-              <p className="text-[11px] text-amber-800 leading-snug mt-0.5">
-                Tidak ada aktivitas selama &gt;15 menit. Silakan login kembali.
+              <p className="text-xs font-semibold text-white">Sesi Berakhir (Inaktivitas)</p>
+              <p className="text-[11px] text-[#FDE68A]/90 leading-snug mt-0.5">
+                Tidak ada aktivitas melebihi batas waktu. Silakan login kembali.
               </p>
             </div>
           </div>
         )}
 
         {reason === 'session_expired' && (
-          <div className="mb-3.5 bg-neutral-100 border border-neutral-300 text-neutral-800 rounded-2xl p-2.5 sm:p-3 flex items-start gap-2.5 text-left animate-in fade-in duration-200">
-            <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-xl bg-neutral-700 text-white flex items-center justify-center shrink-0 mt-0.5">
-              <AlertTriangle className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+          <div className="mb-3.5 bg-[#18181D] border border-white/[0.1] text-[#A1A1AA] rounded-xl p-3 flex items-start gap-2.5 text-left animate-in fade-in duration-200 relative z-10">
+            <div className="w-7 h-7 rounded-lg bg-[#1E1E24] text-white flex items-center justify-center shrink-0 mt-0.5">
+              <AlertTriangle className="w-4 h-4" />
             </div>
             <div>
-              <p className="text-xs font-bold">Masa Sesi Habis</p>
-              <p className="text-[11px] text-neutral-600 leading-snug mt-0.5">
+              <p className="text-xs font-semibold text-white">Masa Sesi Habis</p>
+              <p className="text-[11px] text-[#A1A1AA] leading-snug mt-0.5">
                 Silakan masukkan kredensial kembali untuk memperbarui sesi.
               </p>
             </div>
@@ -97,39 +88,38 @@ export const LoginFormCard = ({
 
         {/* Error Alert */}
         {formError && (
-          <div className="mb-3.5 bg-rose-50 border border-rose-300 text-rose-800 px-3 py-2 rounded-2xl text-xs font-semibold flex items-center gap-2 animate-in fade-in duration-150 text-left">
-            <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+          <div className="mb-3.5 bg-[#E85432]/15 border border-[#E85432]/40 text-[#FCA5A5] px-3.5 py-2.5 rounded-xl text-xs font-medium flex items-center gap-2 animate-in fade-in duration-150 text-left relative z-10">
+            <AlertTriangle className="w-4 h-4 text-[#E85432] shrink-0" />
             <span className="leading-tight">{formError}</span>
           </div>
         )}
 
-        <form 
+        <form
           onSubmit={(e) => {
             handleButtonClick();
             handleSubmit(e);
-          }} 
-          className="space-y-3.5 text-left relative z-10"
+          }}
+          className="space-y-4 text-left relative z-10"
         >
-          {/* Email / NIK / Nomor Kepesertaan (KPJ) */}
+          {/* ID Pengguna / NIK / KPJ */}
           <div>
-            <div className="flex items-center justify-between mb-1">
-              <label 
+            <div className="flex items-center justify-between mb-1.5">
+              <label
                 htmlFor="identifier"
-                className="block text-[11px] font-bold text-neutral-700 uppercase tracking-wider font-heading"
+                className="block text-[11px] font-medium text-[#A1A1AA] uppercase tracking-wider font-heading"
               >
                 ID Pengguna / NIK / KPJ
               </label>
 
-              {/* Dynamic Role Badge Indicator */}
               {roleDetected && (
-                <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-[#008F4C] border border-emerald-300 shadow-xs animate-in fade-in">
+                <span className="text-[10px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/35 animate-in fade-in">
                   {roleDetected}
                 </span>
               )}
             </div>
 
             <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-neutral-400">
+              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#63636E]">
                 <User className="h-4 w-4" />
               </div>
               <input
@@ -139,7 +129,7 @@ export const LoginFormCard = ({
                 required
                 value={uniqueId}
                 onChange={handleUniqueIdChange}
-                className="block w-full pl-10 pr-3.5 py-2.5 sm:py-3 bg-neutral-50/90 hover:bg-neutral-50 focus:bg-white border border-neutral-300 focus:border-[#008F4C] rounded-2xl text-base sm:text-sm font-semibold text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-4 focus:ring-emerald-500/15 transition-all shadow-xs"
+                className="block w-full pl-10 pr-3.5 py-3 bg-[#18181D] hover:bg-[#1E1E24] focus:bg-[#1E1E24] border border-white/[0.1] focus:border-[#10B981] rounded-xl text-sm font-medium text-white placeholder:text-[#63636E] focus:outline-none focus:ring-2 focus:ring-[#10B981]/20 transition-all tabular-nums"
                 placeholder="Nomor KPJ / NIK / ID Akun"
                 autoComplete="username"
                 disabled={loading}
@@ -149,24 +139,24 @@ export const LoginFormCard = ({
 
           {/* Kata Sandi */}
           <div>
-            <div className="flex items-center justify-between mb-1">
-              <label 
+            <div className="flex items-center justify-between mb-1.5">
+              <label
                 htmlFor="password"
-                className="block text-[11px] font-bold text-neutral-700 uppercase tracking-wider font-heading"
+                className="block text-[11px] font-medium text-[#A1A1AA] uppercase tracking-wider font-heading"
               >
                 Kata Sandi
               </label>
-              <button 
+              <button
                 type="button"
                 onClick={() => setShowForgotTip(!showForgotTip)}
-                className="text-[11px] font-semibold text-[#008F4C] hover:text-emerald-800 transition-colors cursor-pointer"
+                className="text-[11px] font-medium text-[#A78BFA] hover:text-white transition-colors cursor-pointer"
               >
                 Lupa Sandi?
               </button>
             </div>
 
             <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-neutral-400">
+              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#63636E]">
                 <Lock className="h-4 w-4" />
               </div>
               <input
@@ -176,7 +166,7 @@ export const LoginFormCard = ({
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="block w-full pl-10 pr-10 py-2.5 sm:py-3 bg-neutral-50/90 hover:bg-neutral-50 focus:bg-white border border-neutral-300 focus:border-[#008F4C] rounded-2xl text-base sm:text-sm font-semibold text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-4 focus:ring-emerald-500/15 transition-all shadow-xs"
+                className="block w-full pl-10 pr-10 py-3 bg-[#18181D] hover:bg-[#1E1E24] focus:bg-[#1E1E24] border border-white/[0.1] focus:border-[#10B981] rounded-xl text-sm font-medium text-white placeholder:text-[#63636E] focus:outline-none focus:ring-2 focus:ring-[#10B981]/20 transition-all"
                 placeholder="Masukkan kata sandi"
                 autoComplete="current-password"
                 disabled={loading}
@@ -184,7 +174,7 @@ export const LoginFormCard = ({
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-neutral-400 hover:text-neutral-700 transition-colors cursor-pointer"
+                className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#63636E] hover:text-white transition-colors cursor-pointer"
                 disabled={loading}
                 aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
               >
@@ -192,10 +182,9 @@ export const LoginFormCard = ({
               </button>
             </div>
 
-            {/* Collapsible Forgot Password Tip */}
             {showForgotTip && (
-              <div className="mt-2 p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl text-[11px] text-emerald-900 flex items-start gap-2 animate-in fade-in duration-150">
-                <Info className="w-4 h-4 text-[#008F4C] shrink-0 mt-0.5" />
+              <div className="mt-2.5 p-3 bg-[#8B5CF6]/15 border border-[#8B5CF6]/35 rounded-xl text-[11px] text-[#DDD6FE] flex items-start gap-2 animate-in fade-in duration-150">
+                <Info className="w-4 h-4 text-[#A78BFA] shrink-0 mt-0.5" />
                 <p className="leading-snug">
                   Untuk reset kata sandi, silakan hubungi <strong>Layanan Resmi 175</strong> atau Administrator instansi Anda.
                 </p>
@@ -203,31 +192,28 @@ export const LoginFormCard = ({
             )}
           </div>
 
-          {/* Primary Submit Button: Fill sweep dari kiri batas abis button ke kanan dengan arrow */}
+          {/* Primary Submit Button with Traveling Arrow Sweep */}
           <button
             type="submit"
             disabled={loading}
             onClick={handleButtonClick}
-            className="group relative w-full mt-2 h-12 sm:h-13 bg-[#080B09] active:scale-[0.98] disabled:opacity-85 text-white font-extrabold rounded-full shadow-lg shadow-black/20 hover:shadow-xl transition-all duration-300 flex items-center justify-center overflow-hidden cursor-pointer select-none border border-white/10"
+            className="group relative w-full mt-2 h-12 sm:h-13 bg-[#18181D] active:scale-[0.98] disabled:opacity-80 text-white font-semibold rounded-full shadow-[0_0_24px_rgba(16,185,129,0.2)] transition-all duration-300 flex items-center justify-center overflow-hidden cursor-pointer select-none border border-[#10B981]/40"
           >
-            {/* 1. Background Fill Sweep Layer (Sesuai snippet: width 0% -> 100% dari kiri ke kanan) */}
-            <span 
-              className={`absolute inset-0 bg-gradient-to-r from-[#007A40] to-[#008F4C] rounded-full transition-all duration-500 ease-out z-0 pointer-events-none ${
+            <span
+              className={`absolute inset-0 bg-gradient-to-r from-[#008F4C] to-[#10B981] rounded-full transition-all duration-500 ease-out z-0 pointer-events-none ${
                 isClicked || loading ? 'w-full' : 'w-0 group-hover:w-full'
               }`}
             />
 
-            {/* 2. Centered Button Label */}
-            <span className="relative z-10 text-xs sm:text-sm font-heading font-extrabold tracking-wider uppercase transition-colors duration-300 px-10 truncate text-white drop-shadow-xs">
+            <span className="relative z-10 text-xs sm:text-sm font-heading font-semibold tracking-wider uppercase transition-colors duration-300 px-10 truncate text-white">
               {loading ? 'Memverifikasi Akun...' : 'Masuk Sekarang'}
             </span>
 
-            {/* 3. Traveling Arrow: Dimulai dari kiri batas abis button (left-2.5) meluncur ke kanan (left-[calc(100%-40px)]) */}
-            <div 
-              className={`absolute top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-500 ease-out z-10 shadow-sm pointer-events-none ${
+            <div
+              className={`absolute top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-500 ease-out z-10 pointer-events-none ${
                 isClicked || loading
-                  ? 'left-[calc(100%-40px)] bg-[#FCE373] text-[#121214] scale-105'
-                  : 'left-2 sm:left-2.5 bg-white/20 text-white group-hover:left-[calc(100%-40px)] group-hover:bg-[#FCE373] group-hover:text-[#121214] group-hover:scale-105'
+                  ? 'left-[calc(100%-40px)] bg-white text-[#09090B] scale-105'
+                  : 'left-2 sm:left-2.5 bg-[#10B981]/25 text-[#10B981] group-hover:left-[calc(100%-40px)] group-hover:bg-white group-hover:text-[#09090B] group-hover:scale-105'
               }`}
             >
               <ArrowRight className="w-4 h-4 transition-transform duration-300" />
@@ -236,12 +222,12 @@ export const LoginFormCard = ({
         </form>
 
         {/* Card Footer Security Indicator */}
-        <div className="mt-4 pt-3.5 border-t border-neutral-100 flex items-center justify-between text-[11px] text-neutral-500 font-medium">
-          <span className="flex items-center gap-1.5 text-neutral-600">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#008F4C]" />
+        <div className="mt-5 pt-3.5 border-t border-white/[0.08] flex items-center justify-between text-[11px] text-[#63636E] font-medium relative z-10">
+          <span className="flex items-center gap-1.5 text-[#A1A1AA]">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#10B981]" />
             Jaringan Aman SSL 256-Bit
           </span>
-          <span className="text-[10px] font-bold text-[#008F4C] uppercase tracking-wider">
+          <span className="text-[10px] font-semibold text-[#10B981] uppercase tracking-wider">
             BPJSTK RESMI
           </span>
         </div>

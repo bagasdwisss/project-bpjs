@@ -12,7 +12,7 @@ export const Button = ({
   className = '',
   ...props
 }) => {
-  const baseClasses = 'inline-flex items-center justify-center gap-2 font-semibold rounded-full transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] cursor-pointer whitespace-nowrap shrink-0 keep-surface';
+  const baseClasses = 'inline-flex items-center justify-center gap-2 font-semibold rounded-full transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981] cursor-pointer whitespace-nowrap shrink-0 ';
   
   const variants = {
     primary: 'bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] shadow-[0_0_16px_rgba(16,185,129,0.22)]',

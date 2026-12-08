@@ -352,43 +352,43 @@ export default function MenteeAttendance() {
     switch (status?.toLowerCase()) {
       case 'hadir':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-300">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30">
+            <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981]" />
             Hadir
           </span>
         );
       case 'terlambat':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-800 border border-amber-300">
-            <Clock className="w-3.5 h-3.5 text-amber-600" />
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30">
+            <Clock className="w-3.5 h-3.5 text-[#F59E0B]" />
             Terlambat
           </span>
         );
       case 'izin':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-sky-100 text-sky-800 border border-sky-300">
-            <FileText className="w-3.5 h-3.5 text-sky-600" />
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-[#8B5CF6]/15 text-[#A78BFA] border border-sky-300">
+            <FileText className="w-3.5 h-3.5 text-[#A78BFA]" />
             Izin
           </span>
         );
       case 'sakit':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-purple-100 text-purple-800 border border-purple-300">
-            <Info className="w-3.5 h-3.5 text-purple-600" />
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-[#8B5CF6]/15 text-[#A78BFA] border border-purple-300">
+            <Info className="w-3.5 h-3.5 text-[#A78BFA]" />
             Sakit
           </span>
         );
       case 'alfa':
       case 'alpa':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-rose-100 text-rose-800 border border-rose-300">
-            <XCircle className="w-3.5 h-3.5 text-rose-600" />
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-[#E85432]/15 text-[#E85432] border border-[#E85432]/30">
+            <XCircle className="w-3.5 h-3.5 text-[#E85432]" />
             Alpa
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-neutral-100 text-neutral-700">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#1E1E24] text-[#D4D4D8]">
             {status || 'Pending'}
           </span>
         );
@@ -403,13 +403,13 @@ export default function MenteeAttendance() {
         <div className="fixed top-6 right-6 z-50 animate-in fade-in slide-in-from-top duration-300">
           <div className={`px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 border ${
             toastMessage.type === 'error' 
-              ? 'bg-rose-50 border-rose-200 text-rose-800' 
-              : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              ? 'bg-[#E85432]/10 border-[#E85432]/25 text-[#E85432]' 
+              : 'bg-[#10B981]/10 border-[#10B981]/25 text-[#10B981]'
           }`}>
             {toastMessage.type === 'error' ? (
-              <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />
+              <AlertTriangle className="w-5 h-5 text-[#E85432] shrink-0" />
             ) : (
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+              <CheckCircle2 className="w-5 h-5 text-[#10B981] shrink-0" />
             )}
             <p className="text-xs sm:text-sm font-bold">{toastMessage.message}</p>
           </div>
@@ -418,18 +418,18 @@ export default function MenteeAttendance() {
 
       {/* HEADER BANNER */}
       <div className="bento-card bento-card-white p-6 sm:p-8 border border-neutral-200/80 shadow-sm relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-gradient-to-br from-[#008F4C]/10 via-[#FCE373]/10 to-transparent rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute top-0 right-0 w-80 h-80 bg-gradient-to-br from-[#008F4C]/10 via-[#8B5CF6]/10 to-transparent rounded-full blur-3xl pointer-events-none" />
         
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="min-w-0 flex-1">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#E8F5E9] border border-[#008F4C]/30 text-xs font-bold text-[#0C371E] mb-2 shrink-0">
-              <UserCheck className="w-3.5 h-3.5 text-[#008F4C]" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#10B981]/15 border border-[#008F4C]/30 text-xs font-bold text-[#0C371E] mb-2 shrink-0">
+              <UserCheck className="w-3.5 h-3.5 text-[#10B981]" />
               <span>Portal Pembina & Koordinator Lapangan</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-neutral-900 tracking-tight font-heading">
+            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight font-heading">
               Absensi Anak Didik
             </h1>
-            <p className="text-xs sm:text-sm text-neutral-600 mt-1 max-w-2xl leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#A1A1AA] mt-1 max-w-2xl leading-relaxed">
               Pantau riwayat lengkap presensi anak didik binaan Anda per bulan (November, Oktober, dll.), verifikasi bukti izin/sakit, dan unduh laporan resmi untuk arsip BPJS Ketenagakerjaan.
             </p>
           </div>
@@ -440,25 +440,25 @@ export default function MenteeAttendance() {
               onClick={handleTriggerAutoAbsence}
               disabled={processingAction}
               title="Pindai manual & tandai 'Alfa' otomatis bagi anak didik yang belum presensi atau izin melewati batas jam masuk/kerja hari ini (WIB)"
-              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-[#FCE373] hover:bg-[#ebd056] text-[#121214] border-2 border-[#121214] text-xs font-black shadow-[2px_2px_0px_#121214] transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-[#F59E0B]/15 hover:bg-[#F59E0B]/25 text-white border border-white/[0.08] text-xs font-black transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
             >
-              <Clock className="w-3.5 h-3.5 text-[#121214]" />
+              <Clock className="w-3.5 h-3.5 text-white" />
               <span>Evaluasi Auto-Alfa</span>
             </button>
             <button
               type="button"
               onClick={() => { loadAttendanceData(); showToast('Data presensi berhasil diperbarui!'); }}
-              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-white hover:bg-neutral-50 text-neutral-700 border border-neutral-200 text-xs font-bold shadow-xs transition-all cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-[#121216] hover:bg-[#1E1E24] text-[#D4D4D8] border border-white/[0.08] text-xs font-bold shadow-xs transition-all cursor-pointer whitespace-nowrap shrink-0"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#008F4C]' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#10B981]' : ''}`} />
               <span>Segarkan</span>
             </button>
             <button
               type="button"
               onClick={handleExportCSV}
-              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-white hover:bg-neutral-50 text-neutral-700 border border-neutral-200 text-xs font-bold shadow-xs transition-all cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-[#121216] hover:bg-[#1E1E24] text-[#D4D4D8] border border-white/[0.08] text-xs font-bold shadow-xs transition-all cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Download className="w-3.5 h-3.5 text-[#008F4C]" />
+              <Download className="w-3.5 h-3.5 text-[#10B981]" />
               <span>Ekspor CSV</span>
             </button>
             <button
@@ -467,17 +467,17 @@ export default function MenteeAttendance() {
               disabled={processingAction}
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-[#080B09] hover:bg-neutral-900 text-white text-xs font-bold shadow-sm transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
             >
-              <Printer className="w-3.5 h-3.5 text-[#FCE373]" />
+              <Printer className="w-3.5 h-3.5 text-[#F59E0B]" />
               <span>{processingAction ? 'Menyiapkan Cetak...' : 'Cetak Rekap'}</span>
             </button>
           </div>
         </div>
 
         {/* QUICK MONTH SWITCHER TABS (November, Oktober, September, dll.) */}
-        <div className="mt-6 pt-5 border-t border-neutral-100 flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-6 pt-5 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <span className="text-xs font-bold text-neutral-500 mr-1 flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5 text-neutral-400" />
+            <span className="text-xs font-bold text-[#A1A1AA] mr-1 flex items-center gap-1">
+              <Calendar className="w-3.5 h-3.5 text-[#63636E]" />
               Pilih Periode:
             </span>
 
@@ -494,7 +494,7 @@ export default function MenteeAttendance() {
                   className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold transition-all cursor-pointer ${
                     isCurrentSelected 
                       ? 'bg-[#008F4C] text-white shadow-sm' 
-                      : 'bg-neutral-100 hover:bg-neutral-200 text-neutral-700'
+                      : 'bg-[#1E1E24] hover:bg-[#27272A] text-[#D4D4D8]'
                   }`}
                 >
                   {period.label}
@@ -507,7 +507,7 @@ export default function MenteeAttendance() {
               <select
                 value={selectedMonth}
                 onChange={(e) => setSelectedMonth(parseInt(e.target.value, 10))}
-                className="appearance-none bg-neutral-100 hover:bg-neutral-200 text-neutral-800 text-xs font-bold px-3 py-1.5 pr-7 rounded-full border-none focus:outline-none focus:ring-2 focus:ring-[#008F4C] cursor-pointer"
+                className="appearance-none bg-[#1E1E24] hover:bg-[#27272A] text-white text-xs font-bold px-3 py-1.5 pr-7 rounded-full border-none focus:outline-none focus:ring-2 focus:ring-[#10B981]/40 cursor-pointer"
               >
                 {MONTH_NAMES.map((name, idx) => (
                   <option key={idx + 1} value={idx + 1}>
@@ -515,7 +515,7 @@ export default function MenteeAttendance() {
                   </option>
                 ))}
               </select>
-              <ChevronDown className="w-3.5 h-3.5 text-neutral-500 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <ChevronDown className="w-3.5 h-3.5 text-[#A1A1AA] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
 
             {/* Dynamic Year Selector */}
@@ -523,7 +523,7 @@ export default function MenteeAttendance() {
               <select
                 value={selectedYear}
                 onChange={(e) => setSelectedYear(parseInt(e.target.value, 10))}
-                className="appearance-none bg-neutral-100 hover:bg-neutral-200 text-neutral-800 text-xs font-bold px-3 py-1.5 pr-7 rounded-full border-none focus:outline-none focus:ring-2 focus:ring-[#008F4C] cursor-pointer"
+                className="appearance-none bg-[#1E1E24] hover:bg-[#27272A] text-white text-xs font-bold px-3 py-1.5 pr-7 rounded-full border-none focus:outline-none focus:ring-2 focus:ring-[#10B981]/40 cursor-pointer"
               >
                 {availableYears.map((yr) => (
                   <option key={yr} value={yr}>
@@ -531,12 +531,12 @@ export default function MenteeAttendance() {
                   </option>
                 ))}
               </select>
-              <ChevronDown className="w-3.5 h-3.5 text-neutral-500 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <ChevronDown className="w-3.5 h-3.5 text-[#A1A1AA] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
           </div>
 
-          <div className="text-xs font-bold text-neutral-500">
-            Total Anak Didik Binaan: <span className="text-neutral-900 font-extrabold">{menteesList.length} Orang</span>
+          <div className="text-xs font-bold text-[#A1A1AA]">
+            Total Anak Didik Binaan: <span className="text-white font-extrabold">{menteesList.length} Orang</span>
           </div>
         </div>
       </div>
@@ -544,58 +544,58 @@ export default function MenteeAttendance() {
       {/* MONTHLY SUMMARY BENTO CARDS */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
         {/* Total Records */}
-        <div className="bg-white rounded-2xl p-4 border border-neutral-200 shadow-2xs">
-          <p className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider">Total Presensi</p>
-          <p className="text-2xl font-black text-neutral-900 mt-1 font-heading">{stats.total}</p>
-          <span className="text-[10px] text-neutral-400 mt-0.5 block">{MONTH_NAMES[selectedMonth - 1]} {selectedYear}</span>
+        <div className="bg-[#121216] rounded-2xl p-4 border border-white/[0.08] shadow-2xs">
+          <p className="text-[11px] font-bold text-[#A1A1AA] uppercase tracking-wider">Total Presensi</p>
+          <p className="text-2xl font-black text-white mt-1 font-heading">{stats.total}</p>
+          <span className="text-[10px] text-[#63636E] mt-0.5 block">{MONTH_NAMES[selectedMonth - 1]} {selectedYear}</span>
         </div>
 
         {/* Rate Kehadiran */}
-        <div className="bg-white rounded-2xl p-4 border border-neutral-200 shadow-2xs">
-          <p className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider">Tingkat Hadir</p>
-          <p className="text-2xl font-black text-emerald-600 mt-1 font-heading">{stats.rate}%</p>
-          <div className="w-full bg-neutral-100 rounded-full h-1.5 mt-2 overflow-hidden">
+        <div className="bg-[#121216] rounded-2xl p-4 border border-white/[0.08] shadow-2xs">
+          <p className="text-[11px] font-bold text-[#10B981] uppercase tracking-wider">Tingkat Hadir</p>
+          <p className="text-2xl font-black text-[#10B981] mt-1 font-heading">{stats.rate}%</p>
+          <div className="w-full bg-[#1E1E24] rounded-full h-1.5 mt-2 overflow-hidden">
             <div className="bg-emerald-500 h-1.5 rounded-full" style={{ width: `${stats.rate}%` }} />
           </div>
         </div>
 
         {/* Hadir Tepat Waktu */}
-        <div className="bg-white rounded-2xl p-4 border border-neutral-200 shadow-2xs">
-          <p className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider">Tepat Waktu</p>
-          <p className="text-2xl font-black text-neutral-800 mt-1 font-heading">{stats.hadir}</p>
-          <span className="text-[10px] text-emerald-600 font-semibold block mt-0.5">Sesuai jam kerja</span>
+        <div className="bg-[#121216] rounded-2xl p-4 border border-white/[0.08] shadow-2xs">
+          <p className="text-[11px] font-bold text-[#10B981] uppercase tracking-wider">Tepat Waktu</p>
+          <p className="text-2xl font-black text-white mt-1 font-heading">{stats.hadir}</p>
+          <span className="text-[10px] text-[#10B981] font-semibold block mt-0.5">Sesuai jam kerja</span>
         </div>
 
         {/* Terlambat */}
-        <div className="bg-white rounded-2xl p-4 border border-neutral-200 shadow-2xs">
-          <p className="text-[11px] font-bold text-amber-700 uppercase tracking-wider">Terlambat</p>
-          <p className="text-2xl font-black text-amber-600 mt-1 font-heading">{stats.terlambat}</p>
-          <span className="text-[10px] text-neutral-400 block mt-0.5">&gt; 08:00 WIB</span>
+        <div className="bg-[#121216] rounded-2xl p-4 border border-white/[0.08] shadow-2xs">
+          <p className="text-[11px] font-bold text-[#F59E0B] uppercase tracking-wider">Terlambat</p>
+          <p className="text-2xl font-black text-[#F59E0B] mt-1 font-heading">{stats.terlambat}</p>
+          <span className="text-[10px] text-[#63636E] block mt-0.5">&gt; 08:00 WIB</span>
         </div>
 
         {/* Izin & Sakit */}
-        <div className="bg-white rounded-2xl p-4 border border-neutral-200 shadow-2xs">
+        <div className="bg-[#121216] rounded-2xl p-4 border border-white/[0.08] shadow-2xs">
           <p className="text-[11px] font-bold text-sky-700 uppercase tracking-wider">Izin & Sakit</p>
-          <p className="text-2xl font-black text-sky-600 mt-1 font-heading">{stats.izin + stats.sakit}</p>
-          <span className="text-[10px] text-neutral-400 block mt-0.5">{stats.izin} Izin, {stats.sakit} Sakit</span>
+          <p className="text-2xl font-black text-[#A78BFA] mt-1 font-heading">{stats.izin + stats.sakit}</p>
+          <span className="text-[10px] text-[#63636E] block mt-0.5">{stats.izin} Izin, {stats.sakit} Sakit</span>
         </div>
 
         {/* Alpa */}
-        <div className="bg-white rounded-2xl p-4 border border-neutral-200 shadow-2xs">
-          <p className="text-[11px] font-bold text-rose-700 uppercase tracking-wider">Tanpa Keterangan</p>
-          <p className="text-2xl font-black text-rose-600 mt-1 font-heading">{stats.alpa}</p>
-          <span className="text-[10px] text-neutral-400 block mt-0.5">Alpa tercatat</span>
+        <div className="bg-[#121216] rounded-2xl p-4 border border-white/[0.08] shadow-2xs">
+          <p className="text-[11px] font-bold text-[#E85432] uppercase tracking-wider">Tanpa Keterangan</p>
+          <p className="text-2xl font-black text-[#E85432] mt-1 font-heading">{stats.alpa}</p>
+          <span className="text-[10px] text-[#63636E] block mt-0.5">Alpa tercatat</span>
         </div>
       </div>
 
       {/* NAVIGATION TABS (Riwayat, Pengajuan Izin/Sakit, Matriks Bulanan) */}
-      <div className="flex overflow-x-auto no-scrollbar border-b border-neutral-200 gap-4 sm:gap-6 pb-0.5 whitespace-nowrap">
+      <div className="flex overflow-x-auto no-scrollbar border-b border-white/[0.08] gap-4 sm:gap-6 pb-0.5 whitespace-nowrap">
         <button
           onClick={() => setActiveTab('riwayat')}
-          className={`pb-3 text-xs sm:text-sm font-extrabold font-heading tracking-wide border-b-2 transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
+          className={`pb-3 text-xs sm:text-sm font-extrabold font-heading tracking-wide border-b transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
             activeTab === 'riwayat'
-              ? 'border-[#008F4C] text-[#008F4C]'
-              : 'border-transparent text-neutral-500 hover:text-neutral-800'
+              ? 'border-[#10B981]/40 text-[#10B981]'
+              : 'border-transparent text-[#A1A1AA] hover:text-white'
           }`}
         >
           <Calendar className="w-4 h-4" />
@@ -604,10 +604,10 @@ export default function MenteeAttendance() {
 
         <button
           onClick={() => setActiveTab('izin')}
-          className={`pb-3 text-xs sm:text-sm font-extrabold font-heading tracking-wide border-b-2 transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
+          className={`pb-3 text-xs sm:text-sm font-extrabold font-heading tracking-wide border-b transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
             activeTab === 'izin'
-              ? 'border-[#008F4C] text-[#008F4C]'
-              : 'border-transparent text-neutral-500 hover:text-neutral-800'
+              ? 'border-[#10B981]/40 text-[#10B981]'
+              : 'border-transparent text-[#A1A1AA] hover:text-white'
           }`}
         >
           <FileText className="w-4 h-4" />
@@ -621,10 +621,10 @@ export default function MenteeAttendance() {
 
         <button
           onClick={() => setActiveTab('matriks')}
-          className={`pb-3 text-xs sm:text-sm font-extrabold font-heading tracking-wide border-b-2 transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
+          className={`pb-3 text-xs sm:text-sm font-extrabold font-heading tracking-wide border-b transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
             activeTab === 'matriks'
-              ? 'border-[#008F4C] text-[#008F4C]'
-              : 'border-transparent text-neutral-500 hover:text-neutral-800'
+              ? 'border-[#10B981]/40 text-[#10B981]'
+              : 'border-transparent text-[#A1A1AA] hover:text-white'
           }`}
         >
           <TrendingUp className="w-4 h-4" />
@@ -637,15 +637,15 @@ export default function MenteeAttendance() {
         <div className="space-y-4">
           
           {/* FILTER TOOLBAR */}
-          <div className="bg-white rounded-2xl p-4 border border-neutral-200 shadow-2xs flex flex-col md:flex-row items-center justify-between gap-3">
+          <div className="bg-[#121216] rounded-2xl p-4 border border-white/[0.08] shadow-2xs flex flex-col md:flex-row items-center justify-between gap-3">
             <div className="w-full md:w-80 relative">
-              <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-[#63636E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari nama anak didik / NIM..."
-                className="w-full pl-9 pr-3.5 py-2 bg-neutral-50 hover:bg-neutral-100/80 focus:bg-white border border-neutral-300 rounded-xl text-xs font-semibold text-neutral-800 focus:outline-none focus:ring-2 focus:ring-[#008F4C] transition-all"
+                className="w-full pl-9 pr-3.5 py-2 bg-[#18181D] hover:bg-neutral-100/80 focus:bg-[#1E1E24] border border-white/[0.1] rounded-xl text-xs font-semibold text-white focus:outline-none focus:ring-2 focus:ring-[#10B981]/40 transition-all"
               />
             </div>
 
@@ -654,7 +654,7 @@ export default function MenteeAttendance() {
               <select
                 value={selectedMentee}
                 onChange={(e) => setSelectedMentee(e.target.value)}
-                className="w-full sm:w-auto flex-1 sm:flex-initial bg-neutral-50 hover:bg-neutral-100 border border-neutral-300 rounded-xl text-xs font-semibold text-neutral-800 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#008F4C] cursor-pointer"
+                className="w-full sm:w-auto flex-1 sm:flex-initial bg-[#18181D] hover:bg-[#1E1E24] border border-white/[0.1] rounded-xl text-xs font-semibold text-white px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#10B981]/40 cursor-pointer"
               >
                 <option value="all">Semua Anak Didik ({menteesList.length})</option>
                 {menteesList.map(m => (
@@ -668,7 +668,7 @@ export default function MenteeAttendance() {
               <select
                 value={selectedStatus}
                 onChange={(e) => setSelectedStatus(e.target.value)}
-                className="w-full sm:w-auto flex-1 sm:flex-initial bg-neutral-50 hover:bg-neutral-100 border border-neutral-300 rounded-xl text-xs font-semibold text-neutral-800 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#008F4C] cursor-pointer"
+                className="w-full sm:w-auto flex-1 sm:flex-initial bg-[#18181D] hover:bg-[#1E1E24] border border-white/[0.1] rounded-xl text-xs font-semibold text-white px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#10B981]/40 cursor-pointer"
               >
                 <option value="all">Semua Status</option>
                 <option value="Hadir">Hadir</option>
@@ -681,23 +681,23 @@ export default function MenteeAttendance() {
           </div>
 
           {/* ATTENDANCE RECORDS TABLE */}
-          <div className="bg-white rounded-2xl border border-neutral-200 overflow-hidden shadow-2xs">
+          <div className="bg-[#121216] rounded-2xl border border-white/[0.08] overflow-hidden shadow-2xs">
             {loading ? (
               <div className="p-6">
                 <TableSkeleton rows={8} cols={6} />
               </div>
             ) : filteredRecords.length === 0 ? (
-              <div className="p-12 text-center text-neutral-500 space-y-2">
+              <div className="p-12 text-center text-[#A1A1AA] space-y-2">
                 <Calendar className="w-10 h-10 text-neutral-300 mx-auto" />
-                <p className="font-bold text-neutral-800 text-sm">Tidak ada riwayat presensi ditemukan</p>
-                <p className="text-xs text-neutral-500">
+                <p className="font-bold text-white text-sm">Tidak ada riwayat presensi ditemukan</p>
+                <p className="text-xs text-[#A1A1AA]">
                   Tidak ada catatan kehadiran pada {MONTH_NAMES[selectedMonth - 1]} {selectedYear} dengan filter yang dipilih.
                 </p>
               </div>
             ) : (
-              <div className="overflow-x-auto overscroll-x-contain focus:outline-none focus:ring-2 focus:ring-[#121214]" tabIndex={0} role="region" aria-label="Riwayat Presensi Anak Didik">
+              <div className="overflow-x-auto overscroll-x-contain focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Riwayat Presensi Anak Didik">
                 <table className="w-full min-w-[750px] text-left text-xs">
-                  <thead className="bg-neutral-50 border-b border-neutral-200 text-neutral-600 font-bold uppercase tracking-wider text-[10px]">
+                  <thead className="bg-[#18181D] border-b border-white/[0.08] text-[#A1A1AA] font-bold uppercase tracking-wider text-[10px]">
                     <tr>
                       <th className="py-3 px-4">Tanggal</th>
                       <th className="py-3 px-4">Anak Didik</th>
@@ -708,39 +708,39 @@ export default function MenteeAttendance() {
                       <th className="py-3 px-4 text-center">Aksi</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-neutral-100 text-neutral-800 font-medium">
+                  <tbody className="divide-y divide-white/[0.06] text-white font-medium">
                     {filteredRecords.map((rec, idx) => (
-                      <tr key={rec.attendance_id || idx} className="hover:bg-neutral-50/80 transition-colors">
-                        <td className="py-3.5 px-4 font-bold text-neutral-900 whitespace-nowrap">
+                      <tr key={rec.attendance_id || idx} className="hover:bg-[#1E1E24] transition-colors">
+                        <td className="py-3.5 px-4 font-bold text-white whitespace-nowrap">
                           {formatDateIndo(rec.attendance_date)}
                         </td>
                         <td className="py-3.5 px-4">
-                          <div className="font-bold text-neutral-900">{rec.full_name}</div>
-                          <div className="text-[11px] text-neutral-400 font-mono">{rec.unique_id} • {rec.penempatan || 'Umum'}</div>
+                          <div className="font-bold text-white">{rec.full_name}</div>
+                          <div className="text-[11px] text-[#63636E] font-mono">{rec.unique_id} • {rec.penempatan || 'Umum'}</div>
                         </td>
                         <td className="py-3.5 px-4 whitespace-nowrap">
                           {rec.check_in_time ? (
-                            <span className="font-mono font-bold text-neutral-800 flex items-center gap-1">
-                              <Clock className="w-3.5 h-3.5 text-neutral-400" />
+                            <span className="font-mono font-bold text-white flex items-center gap-1">
+                              <Clock className="w-3.5 h-3.5 text-[#63636E]" />
                               {rec.check_in_time} WIB
                             </span>
                           ) : (
-                            <span className="text-neutral-400 italic">Tidak Check-in</span>
+                            <span className="text-[#63636E] italic">Tidak Check-in</span>
                           )}
                         </td>
                         <td className="py-3.5 px-4 whitespace-nowrap">
                           {renderStatusBadge(rec.status)}
                         </td>
                         <td className="py-3.5 px-4 max-w-xs truncate" title={rec.notes}>
-                          {rec.notes || <span className="text-neutral-400 italic">Tidak ada catatan</span>}
+                          {rec.notes || <span className="text-[#63636E] italic">Tidak ada catatan</span>}
                         </td>
                         <td className="py-3.5 px-4">
-                          <div className="flex items-center gap-1 text-[11px] text-neutral-600 max-w-[200px] truncate" title={rec.location_address}>
-                            <MapPin className="w-3.5 h-3.5 text-[#008F4C] shrink-0" />
+                          <div className="flex items-center gap-1 text-[11px] text-[#A1A1AA] max-w-[200px] truncate" title={rec.location_address}>
+                            <MapPin className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
                             <span className="truncate">{rec.location_address || 'Medan'}</span>
                           </div>
                           {rec.distance_meters !== null && rec.distance_meters !== undefined && (
-                            <span className="text-[10px] text-neutral-400 pl-4 block">
+                            <span className="text-[10px] text-[#63636E] pl-4 block">
                               Jarak: ±{rec.distance_meters}m
                             </span>
                           )}
@@ -750,7 +750,7 @@ export default function MenteeAttendance() {
                             <button
                               onClick={() => setDetailModalRecord(rec)}
                               title="Lihat Detail Presensi"
-                              className="p-1.5 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-neutral-700 transition-colors cursor-pointer"
+                              className="p-1.5 rounded-lg bg-[#1E1E24] hover:bg-[#27272A] text-[#D4D4D8] transition-colors cursor-pointer"
                             >
                               <Eye className="w-3.5 h-3.5" />
                             </button>
@@ -761,7 +761,7 @@ export default function MenteeAttendance() {
                                 setVerifyNotes(rec.notes || '');
                               }}
                               title="Verifikasi / Sesuaikan Status"
-                              className="px-2.5 py-1 rounded-lg bg-[#E8F5E9] hover:bg-emerald-200 text-[#008F4C] font-bold text-[11px] transition-colors cursor-pointer flex items-center gap-1"
+                              className="px-2.5 py-1 rounded-lg bg-[#10B981]/15 hover:bg-emerald-200 text-[#10B981] font-bold text-[11px] transition-colors cursor-pointer flex items-center gap-1"
                             >
                               <Check className="w-3 h-3" />
                               <span>Verifikasi</span>
@@ -780,53 +780,53 @@ export default function MenteeAttendance() {
 
       {/* TAB 2: PENGAJUAN IZIN & SAKIT ANAK DIDIK */}
       {activeTab === 'izin' && (
-        <div className="bg-white rounded-2xl border border-neutral-200 overflow-hidden shadow-2xs">
-          <div className="p-4 sm:p-5 border-b border-neutral-100 flex items-center justify-between">
+        <div className="bg-[#121216] rounded-2xl border border-white/[0.08] overflow-hidden shadow-2xs">
+          <div className="p-4 sm:p-5 border-b border-white/[0.06] flex items-center justify-between">
             <div>
-              <h3 className="font-extrabold text-neutral-900 text-sm sm:text-base font-heading">
+              <h3 className="font-extrabold text-white text-sm sm:text-base font-heading">
                 Daftar Permohonan Izin / Sakit Anak Didik
               </h3>
-              <p className="text-xs text-neutral-500 mt-0.5">
+              <p className="text-xs text-[#A1A1AA] mt-0.5">
                 Verifikasi atau setujui surat keterangan sakit / izin ketidakhadiran dari anak didik.
               </p>
             </div>
             <button
               onClick={loadLeavesData}
-              className="p-2 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-600 transition-colors cursor-pointer"
+              className="p-2 rounded-xl bg-[#1E1E24] hover:bg-[#27272A] text-[#A1A1AA] transition-colors cursor-pointer"
             >
               <RefreshCw className="w-4 h-4" />
             </button>
           </div>
 
           {leaveRequests.length === 0 ? (
-            <div className="p-12 text-center text-neutral-500 space-y-2">
+            <div className="p-12 text-center text-[#A1A1AA] space-y-2">
               <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto" />
-              <p className="font-bold text-neutral-800 text-sm">Tidak ada permohonan izin pending</p>
-              <p className="text-xs text-neutral-500">Semua anak didik hadir atau permohonan telah selesai diproses.</p>
+              <p className="font-bold text-white text-sm">Tidak ada permohonan izin pending</p>
+              <p className="text-xs text-[#A1A1AA]">Semua anak didik hadir atau permohonan telah selesai diproses.</p>
             </div>
           ) : (
-            <div className="divide-y divide-neutral-100">
+            <div className="divide-y divide-white/[0.06]">
               {leaveRequests.map(leave => {
                 const targetLeaveId = leave.id || leave.leave_id;
                 const attachmentHref = leave.proof_file_url || leave.attachment_url || leave.proof_url;
                 const isApproved = ['disetujui', 'approved'].includes((leave.status || '').toLowerCase());
                 return (
-                <div key={targetLeaveId} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-neutral-50/80 transition-colors">
+                <div key={targetLeaveId} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#1E1E24] transition-colors">
                   <div className="space-y-1.5">
                     <div className="flex items-center gap-2">
                       <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
-                        leave.leave_type === 'Sakit' ? 'bg-purple-100 text-purple-800' : 'bg-sky-100 text-sky-800'
+                        leave.leave_type === 'Sakit' ? 'bg-[#8B5CF6]/15 text-[#A78BFA]' : 'bg-[#8B5CF6]/15 text-[#A78BFA]'
                       }`}>
                         {leave.leave_type}
                       </span>
-                      <span className="font-bold text-neutral-900 text-sm">{leave.participant_name}</span>
-                      <span className="text-xs text-neutral-400 font-mono">({leave.participant_nim})</span>
+                      <span className="font-bold text-white text-sm">{leave.participant_name}</span>
+                      <span className="text-xs text-[#63636E] font-mono">({leave.participant_nim})</span>
                     </div>
 
-                    <p className="text-xs text-neutral-700">
+                    <p className="text-xs text-[#D4D4D8]">
                       <strong>Periode:</strong> {formatDateIndo(leave.start_date)} s/d {formatDateIndo(leave.end_date)}
                     </p>
-                    <p className="text-xs text-neutral-600">
+                    <p className="text-xs text-[#A1A1AA]">
                       <strong>Alasan:</strong> {leave.reason || '-'}
                     </p>
 
@@ -835,7 +835,7 @@ export default function MenteeAttendance() {
                         href={attachmentHref}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-[11px] font-bold text-[#008F4C] hover:underline pt-0.5"
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-[#10B981] hover:underline pt-0.5"
                       >
                         <Eye className="w-3.5 h-3.5" />
                         <span>Lihat Lampiran Bukti Surat</span>
@@ -857,7 +857,7 @@ export default function MenteeAttendance() {
                         <button
                           disabled={processingAction}
                           onClick={() => handleReviewLeave(targetLeaveId, 'Ditolak')}
-                          className="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                          className="px-3.5 py-2 rounded-xl bg-[#E85432]/10 hover:bg-[#E85432]/20 text-[#E85432] border border-[#E85432]/25 font-bold text-xs transition-all flex items-center gap-1.5 cursor-pointer"
                         >
                           <X className="w-3.5 h-3.5" />
                           <span>Tolak</span>
@@ -865,7 +865,7 @@ export default function MenteeAttendance() {
                       </>
                     ) : (
                       <span className={`px-3 py-1 rounded-full text-xs font-black ${
-                        isApproved ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                        isApproved ? 'bg-[#10B981]/15 text-[#10B981]' : 'bg-[#E85432]/15 text-[#E85432]'
                       }`}>
                         {isApproved ? 'Disetujui' : 'Ditolak'}
                       </span>
@@ -881,12 +881,12 @@ export default function MenteeAttendance() {
 
       {/* TAB 3: MATRIKS KALENDER BULANAN (Visualisasi Kehadiran 1 Bulan Penuh) */}
       {activeTab === 'matriks' && (
-        <div className="bg-white rounded-2xl border border-neutral-200 p-5 shadow-2xs space-y-4">
+        <div className="bg-[#121216] rounded-2xl border border-white/[0.08] p-5 shadow-2xs space-y-4">
           <div>
-            <h3 className="font-extrabold text-neutral-900 text-base font-heading">
+            <h3 className="font-extrabold text-white text-base font-heading">
               Matriks Presensi: {MONTH_NAMES[selectedMonth - 1]} {selectedYear}
             </h3>
-            <p className="text-xs text-neutral-500 mt-0.5">
+            <p className="text-xs text-[#A1A1AA] mt-0.5">
               Gambaran visual kehadiran harian setiap anak didik selama bulan ini.
             </p>
           </div>
@@ -896,32 +896,32 @@ export default function MenteeAttendance() {
             <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-amber-500 inline-block" /> Terlambat</span>
             <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-sky-500 inline-block" /> Izin / Sakit</span>
             <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-rose-500 inline-block" /> Alpa</span>
-            <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-neutral-200 inline-block" /> Libur / Belum ada data</span>
+            <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-[#1E1E24] inline-block" /> Libur / Belum ada data</span>
           </div>
 
-          <div className="overflow-x-auto overscroll-x-contain focus:outline-none focus:ring-2 focus:ring-[#121214]" tabIndex={0} role="region" aria-label="Matriks Presensi Bulanan">
-            <table className="w-full min-w-[980px] text-left text-xs border border-neutral-200">
-              <thead className="bg-neutral-50 text-[10px] text-neutral-600 uppercase font-bold border-b border-neutral-200">
+          <div className="overflow-x-auto overscroll-x-contain focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Matriks Presensi Bulanan">
+            <table className="w-full min-w-[980px] text-left text-xs border border-white/[0.08]">
+              <thead className="bg-[#18181D] text-[10px] text-[#A1A1AA] uppercase font-bold border-b border-white/[0.08]">
                 <tr>
-                  <th className="py-2.5 px-2.5 sm:px-3 border-r border-neutral-200 min-w-[115px] max-w-[115px] sm:min-w-[160px] sm:max-w-[160px] sticky left-0 bg-neutral-50 z-10">Anak Didik</th>
+                  <th className="py-2.5 px-2.5 sm:px-3 border-r border-white/[0.08] min-w-[115px] max-w-[115px] sm:min-w-[160px] sm:max-w-[160px] sticky left-0 bg-[#18181D] z-10">Anak Didik</th>
                   {Array.from({ length: new Date(selectedYear, selectedMonth, 0).getDate() }, (_, i) => i + 1).map(day => (
-                    <th key={day} className="py-2 px-1.5 text-center min-w-[28px] border-r border-neutral-200">
+                    <th key={day} className="py-2 px-1.5 text-center min-w-[28px] border-r border-white/[0.08]">
                       {day}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-100">
+              <tbody className="divide-y divide-white/[0.06]">
                 {menteesList.map(mentee => (
-                  <tr key={mentee.user_id} className="group hover:bg-neutral-50">
-                    <td className="py-2.5 px-2.5 sm:px-3 font-bold text-neutral-900 border-r border-neutral-200 sticky left-0 bg-white group-hover:bg-neutral-50 z-10 truncate min-w-[115px] max-w-[115px] sm:min-w-[160px] sm:max-w-[160px]">
+                  <tr key={mentee.user_id} className="group hover:bg-[#1E1E24]">
+                    <td className="py-2.5 px-2.5 sm:px-3 font-bold text-white border-r border-white/[0.08] sticky left-0 bg-[#121216] group-hover:bg-neutral-50 z-10 truncate min-w-[115px] max-w-[115px] sm:min-w-[160px] sm:max-w-[160px]">
                       {mentee.full_name}
                     </td>
                     {Array.from({ length: new Date(selectedYear, selectedMonth, 0).getDate() }, (_, i) => i + 1).map(day => {
                       const dateStr = `${selectedYear}-${String(selectedMonth).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
                       const rec = attendanceRecords.find(r => r.user_id === mentee.user_id && r.attendance_date?.startsWith(dateStr));
 
-                      let dotClass = 'bg-neutral-100 text-neutral-300';
+                      let dotClass = 'bg-[#1E1E24] text-neutral-300';
                       let letter = '-';
 
                       if (rec) {
@@ -932,7 +932,7 @@ export default function MenteeAttendance() {
                       }
 
                       return (
-                        <td key={day} className="p-1 text-center border-r border-neutral-100" title={`${mentee.full_name} (${dateStr}): ${rec?.status || 'Tidak ada data'}`}>
+                        <td key={day} className="p-1 text-center border-r border-white/[0.06]" title={`${mentee.full_name} (${dateStr}): ${rec?.status || 'Tidak ada data'}`}>
                           <div className={`w-5 h-5 mx-auto rounded-full flex items-center justify-center text-[10px] ${dotClass}`}>
                             {letter}
                           </div>
@@ -949,13 +949,13 @@ export default function MenteeAttendance() {
 
       {/* DETAIL MODAL RECORD */}
       {detailModalRecord && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200 overscroll-contain" role="dialog" aria-modal="true" aria-label="Detail Catatan Kehadiran">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#09090B]/78 backdrop-blur-[8px] backdrop-blur-xs animate-in fade-in duration-200 overscroll-contain" role="dialog" aria-modal="true" aria-label="Detail Catatan Kehadiran">
           <div className="absolute inset-0" onClick={() => setDetailModalRecord(null)} />
-          <div className="relative bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-7 max-w-lg w-full max-h-[88dvh] overflow-y-auto overscroll-contain shadow-2xl border border-neutral-100 z-10 text-left space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-neutral-100 gap-2">
+          <div className="relative bg-[#121216] rounded-2xl sm:rounded-3xl p-4 sm:p-7 max-w-lg w-full max-h-[88dvh] overflow-y-auto overscroll-contain shadow-2xl border border-white/[0.06] z-10 text-left space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-white/[0.06] gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <ShieldCheck className="w-5 h-5 text-[#008F4C] shrink-0" />
-                <h3 className="font-extrabold text-neutral-900 text-sm sm:text-base font-heading truncate">
+                <ShieldCheck className="w-5 h-5 text-[#10B981] shrink-0" />
+                <h3 className="font-extrabold text-white text-sm sm:text-base font-heading truncate">
                   Detail Catatan Kehadiran
                 </h3>
               </div>
@@ -963,57 +963,57 @@ export default function MenteeAttendance() {
                 type="button"
                 onClick={() => setDetailModalRecord(null)}
                 aria-label="Tutup detail"
-                className="w-9 h-9 rounded-full bg-neutral-100 hover:bg-neutral-200 flex items-center justify-center text-neutral-600 transition-colors cursor-pointer shrink-0 touch-target"
+                className="w-9 h-9 rounded-full bg-[#1E1E24] hover:bg-[#27272A] flex items-center justify-center text-[#A1A1AA] transition-colors cursor-pointer shrink-0 touch-target"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="space-y-3 text-xs">
-              <div className="p-3 bg-neutral-50 rounded-2xl flex items-center justify-between">
+              <div className="p-3 bg-[#18181D] rounded-2xl flex items-center justify-between">
                 <div>
-                  <p className="font-bold text-neutral-900 text-sm">{detailModalRecord.full_name}</p>
-                  <p className="text-neutral-500 font-mono text-[11px]">{detailModalRecord.unique_id} • {detailModalRecord.penempatan || 'Umum'}</p>
+                  <p className="font-bold text-white text-sm">{detailModalRecord.full_name}</p>
+                  <p className="text-[#A1A1AA] font-mono text-[11px]">{detailModalRecord.unique_id} • {detailModalRecord.penempatan || 'Umum'}</p>
                 </div>
                 {renderStatusBadge(detailModalRecord.status)}
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
-                <div className="p-3 rounded-2xl bg-neutral-50 border border-neutral-100">
-                  <span className="text-[10px] text-neutral-400 font-bold uppercase">Tanggal</span>
-                  <p className="font-bold text-neutral-800 mt-0.5">{formatDateIndo(detailModalRecord.attendance_date)}</p>
+                <div className="p-3 rounded-2xl bg-[#18181D] border border-white/[0.06]">
+                  <span className="text-[10px] text-[#63636E] font-bold uppercase">Tanggal</span>
+                  <p className="font-bold text-white mt-0.5">{formatDateIndo(detailModalRecord.attendance_date)}</p>
                 </div>
-                <div className="p-3 rounded-2xl bg-neutral-50 border border-neutral-100">
-                  <span className="text-[10px] text-neutral-400 font-bold uppercase">Jam Check-In</span>
-                  <p className="font-bold text-neutral-800 mt-0.5 font-mono">{detailModalRecord.check_in_time ? `${detailModalRecord.check_in_time} WIB` : '-'}</p>
+                <div className="p-3 rounded-2xl bg-[#18181D] border border-white/[0.06]">
+                  <span className="text-[10px] text-[#63636E] font-bold uppercase">Jam Check-In</span>
+                  <p className="font-bold text-white mt-0.5 font-mono">{detailModalRecord.check_in_time ? `${detailModalRecord.check_in_time} WIB` : '-'}</p>
                 </div>
               </div>
 
-              <div className="p-3 rounded-2xl bg-neutral-50 border border-neutral-100 space-y-1">
-                <span className="text-[10px] text-neutral-400 font-bold uppercase">Lokasi & Validasi GPS</span>
-                <p className="font-semibold text-neutral-800 leading-snug">{detailModalRecord.location_address || 'Kantor Cabang BPJSTK'}</p>
-                <p className="text-[10px] text-neutral-500 font-mono">Koordinat: {detailModalRecord.location_coordinates || '-'}</p>
+              <div className="p-3 rounded-2xl bg-[#18181D] border border-white/[0.06] space-y-1">
+                <span className="text-[10px] text-[#63636E] font-bold uppercase">Lokasi & Validasi GPS</span>
+                <p className="font-semibold text-white leading-snug">{detailModalRecord.location_address || 'Kantor Cabang BPJSTK'}</p>
+                <p className="text-[10px] text-[#A1A1AA] font-mono">Koordinat: {detailModalRecord.location_coordinates || '-'}</p>
                 {detailModalRecord.distance_meters !== null && (
-                  <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                  <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#10B981]/15 text-[#10B981]">
                     Radius Kantor: ±{detailModalRecord.distance_meters}m
                   </span>
                 )}
               </div>
 
-              <div className="p-3 rounded-2xl bg-neutral-50 border border-neutral-100 space-y-1">
-                <span className="text-[10px] text-neutral-400 font-bold uppercase">Catatan Aktivitas Anak Didik</span>
-                <p className="text-neutral-700 leading-relaxed italic">
+              <div className="p-3 rounded-2xl bg-[#18181D] border border-white/[0.06] space-y-1">
+                <span className="text-[10px] text-[#63636E] font-bold uppercase">Catatan Aktivitas Anak Didik</span>
+                <p className="text-[#D4D4D8] leading-relaxed italic">
                   "{detailModalRecord.notes || 'Tidak ada catatan harian yang diisi.'}"
                 </p>
               </div>
 
               {detailModalRecord.selfie_image_url && (
                 <div className="space-y-1">
-                  <span className="text-[10px] text-neutral-400 font-bold uppercase">Foto Selfie Validasi Kehadiran</span>
+                  <span className="text-[10px] text-[#63636E] font-bold uppercase">Foto Selfie Validasi Kehadiran</span>
                   <img
                     src={detailModalRecord.selfie_image_url}
                     alt="Selfie Kehadiran"
-                    className="w-full max-h-48 object-cover rounded-2xl border border-neutral-200"
+                    className="w-full max-h-48 object-cover rounded-2xl border border-white/[0.08]"
                   />
                 </div>
               )}
@@ -1021,7 +1021,7 @@ export default function MenteeAttendance() {
 
             <button
               onClick={() => setDetailModalRecord(null)}
-              className="w-full py-2.5 bg-neutral-900 hover:bg-black text-white text-xs font-bold rounded-full transition-colors cursor-pointer"
+              className="w-full py-2.5 bg-neutral-900 hover:bg-[#10B981] text-white text-xs font-bold rounded-full transition-colors cursor-pointer"
             >
               Tutup
             </button>
@@ -1031,36 +1031,36 @@ export default function MenteeAttendance() {
 
       {/* VERIFY / ADJUST ATTENDANCE MODAL */}
       {verifyModalRecord && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200 overscroll-contain" role="dialog" aria-modal="true" aria-label="Verifikasi Status Presensi">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#09090B]/78 backdrop-blur-[8px] backdrop-blur-xs animate-in fade-in duration-200 overscroll-contain" role="dialog" aria-modal="true" aria-label="Verifikasi Status Presensi">
           <div className="absolute inset-0" onClick={() => setVerifyModalRecord(null)} />
-          <div className="relative bg-white rounded-3xl p-6 sm:p-7 max-w-md w-full max-h-[90vh] overflow-y-auto overscroll-contain shadow-2xl border border-neutral-100 z-10 text-left space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-neutral-100">
-              <h3 className="font-extrabold text-neutral-900 text-base font-heading">
+          <div className="relative bg-[#121216] rounded-3xl p-6 sm:p-7 max-w-md w-full max-h-[90vh] overflow-y-auto overscroll-contain shadow-2xl border border-white/[0.06] z-10 text-left space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
+              <h3 className="font-extrabold text-white text-base font-heading">
                 Verifikasi Status Presensi
               </h3>
               <button
                 onClick={() => setVerifyModalRecord(null)}
-                className="w-8 h-8 rounded-full bg-neutral-100 hover:bg-neutral-200 flex items-center justify-center text-neutral-600 transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-full bg-[#1E1E24] hover:bg-[#27272A] flex items-center justify-center text-[#A1A1AA] transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-3 bg-neutral-50 rounded-2xl">
-              <p className="text-xs text-neutral-500">Anak Didik:</p>
-              <p className="font-bold text-neutral-900 text-sm">{verifyModalRecord.full_name}</p>
-              <p className="text-[11px] text-neutral-400 font-mono mt-0.5">{formatDateIndo(verifyModalRecord.attendance_date)}</p>
+            <div className="p-3 bg-[#18181D] rounded-2xl">
+              <p className="text-xs text-[#A1A1AA]">Anak Didik:</p>
+              <p className="font-bold text-white text-sm">{verifyModalRecord.full_name}</p>
+              <p className="text-[11px] text-[#63636E] font-mono mt-0.5">{formatDateIndo(verifyModalRecord.attendance_date)}</p>
             </div>
 
             <form onSubmit={handleVerifySubmit} className="space-y-3.5 text-xs">
               <div>
-                <label className="block text-neutral-700 font-bold uppercase text-[11px] mb-1">
+                <label className="block text-[#D4D4D8] font-bold uppercase text-[11px] mb-1">
                   Ubah / Konfirmasi Status
                 </label>
                 <select
                   value={verifyStatus}
                   onChange={(e) => setVerifyStatus(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-neutral-300 font-semibold focus:ring-2 focus:ring-[#008F4C] focus:outline-none"
+                  className="w-full p-2.5 rounded-xl border border-white/[0.1] font-semibold focus:ring-2 focus:ring-[#10B981]/40 focus:outline-none"
                 >
                   <option value="Hadir">Hadir (Sesuai & Tepat Waktu)</option>
                   <option value="Terlambat">Terlambat</option>
@@ -1071,7 +1071,7 @@ export default function MenteeAttendance() {
               </div>
 
               <div>
-                <label className="block text-neutral-700 font-bold uppercase text-[11px] mb-1">
+                <label className="block text-[#D4D4D8] font-bold uppercase text-[11px] mb-1">
                   Catatan Pembimbing / Koordinator
                 </label>
                 <textarea
@@ -1079,7 +1079,7 @@ export default function MenteeAttendance() {
                   value={verifyNotes}
                   onChange={(e) => setVerifyNotes(e.target.value)}
                   placeholder="Masukkan catatan verifikasi atau alasan penyesuaian status..."
-                  className="w-full p-2.5 rounded-xl border border-neutral-300 font-medium focus:ring-2 focus:ring-[#008F4C] focus:outline-none"
+                  className="w-full p-2.5 rounded-xl border border-white/[0.1] font-medium focus:ring-2 focus:ring-[#10B981]/40 focus:outline-none"
                 />
               </div>
 
@@ -1087,7 +1087,7 @@ export default function MenteeAttendance() {
                 <button
                   type="button"
                   onClick={() => setVerifyModalRecord(null)}
-                  className="flex-1 py-2.5 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-700 font-bold transition-colors cursor-pointer"
+                  className="flex-1 py-2.5 rounded-full bg-[#1E1E24] hover:bg-[#27272A] text-[#D4D4D8] font-bold transition-colors cursor-pointer"
                 >
                   Batal
                 </button>

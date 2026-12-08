@@ -95,26 +95,26 @@ const UserModal = ({ user, onClose, onSave, coordinators, loading = false }) => 
 
   return (
     <div
-      className="fixed inset-0 bg-[#121214]/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 overscroll-contain"
+      className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] backdrop-blur-sm z-50 flex items-center justify-center p-4 overscroll-contain"
       role="dialog"
       aria-modal="true"
       aria-label={user ? 'Edit Pengguna' : 'Tambah Pengguna Baru'}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div className="bg-white rounded-[28px] border border-[#EAE9E4] shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto overscroll-contain animate-in zoom-in-95 duration-150">
+      <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto overscroll-contain animate-in zoom-in-95 duration-150">
         {/* Header */}
-        <div className="px-6 py-5 border-b border-[#EAE9E4] flex items-center justify-between">
+        <div className="px-6 py-5 border-b border-white/[0.08] flex items-center justify-between">
           <div>
-            <h3 className="text-base font-extrabold text-[#121214]">
+            <h3 className="text-base font-extrabold text-white">
               {user ? 'Edit Pengguna' : 'Tambah Pengguna Baru'}
             </h3>
-            <p className="text-xs text-[#6E6D6A] mt-0.5">
+            <p className="text-xs text-[#A1A1AA] mt-0.5">
               Kelola kredensial dan hak akses akun BPJSTK
             </p>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-[#FAF9F6] text-[#121214] hover:bg-[#EAE9E4] flex items-center justify-center transition-colors"
+            className="w-8 h-8 rounded-full bg-[#18181D] text-white hover:bg-[#1E1E24] flex items-center justify-center transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -123,7 +123,7 @@ const UserModal = ({ user, onClose, onSave, coordinators, loading = false }) => 
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           <div>
-            <label className="block text-[11px] font-extrabold text-[#121214] uppercase tracking-wider mb-1.5">
+            <label className="block text-[11px] font-extrabold text-white uppercase tracking-wider mb-1.5">
               ID Pengguna
             </label>
             <input
@@ -133,12 +133,12 @@ const UserModal = ({ user, onClose, onSave, coordinators, loading = false }) => 
               onChange={handleChange}
               required
               placeholder="e.g. PES001 / KO001 / ADM001"
-              className="w-full px-4 py-3 bg-[#FAF9F6] border border-[#EAE9E4] rounded-xl text-xs sm:text-sm font-semibold text-[#121214] focus:outline-none focus:bg-white focus:border-[#121214] focus:ring-2 focus:ring-[#121214]/10 transition"
+              className="w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition"
             />
           </div>
 
           <div>
-            <label className="block text-[11px] font-extrabold text-[#121214] uppercase tracking-wider mb-1.5">
+            <label className="block text-[11px] font-extrabold text-white uppercase tracking-wider mb-1.5">
               Nama Lengkap
             </label>
             <input
@@ -148,13 +148,13 @@ const UserModal = ({ user, onClose, onSave, coordinators, loading = false }) => 
               onChange={handleChange}
               required
               placeholder="Nama lengkap pengguna"
-              className="w-full px-4 py-3 bg-[#FAF9F6] border border-[#EAE9E4] rounded-xl text-xs sm:text-sm font-semibold text-[#121214] focus:outline-none focus:bg-white focus:border-[#121214] focus:ring-2 focus:ring-[#121214]/10 transition"
+              className="w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition"
             />
           </div>
 
           {/* Role Akses Segmented Selector */}
           <div>
-            <label className="block text-[11px] font-extrabold text-[#121214] uppercase tracking-wider mb-1.5">
+            <label className="block text-[11px] font-extrabold text-white uppercase tracking-wider mb-1.5">
               Role Akses Akun
             </label>
             <div className="grid grid-cols-3 gap-2">
@@ -169,15 +169,15 @@ const UserModal = ({ user, onClose, onSave, coordinators, loading = false }) => 
                     key={r.id}
                     type="button"
                     onClick={() => setFormData(prev => ({ ...prev, role_id: r.id }))}
-                    className={`py-2 px-1.5 sm:px-3 rounded-2xl border-2 border-[#121214] text-[11px] sm:text-xs font-bold flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer ${
+                    className={`py-2 px-1.5 sm:px-3 rounded-2xl border border-white/[0.08] text-[11px] sm:text-xs font-bold flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer ${
                       isActive
-                        ? 'bg-[#121214] text-white shadow-[3px_3px_0px_#B8C96E]'
-                        : 'bg-[#FAF9F6] text-[#121214] shadow-[2px_2px_0px_#121214] hover:bg-[#EAE9E4]'
+                        ? 'bg-[#18181D] text-white'
+                        : 'bg-[#18181D] text-white hover:bg-[#1E1E24]'
                     }`}
                   >
                     <span className="truncate max-w-full">{r.label}</span>
                     <span className={`text-[9px] uppercase font-mono px-1.5 py-0.2 rounded ${
-                      isActive ? 'bg-[#FAF9F6] text-[#121214]' : 'bg-[#EAE9E4] text-[#6E6D6A]'
+                      isActive ? 'bg-[#18181D] text-white' : 'bg-[#1E1E24] text-[#A1A1AA]'
                     }`}>
                       {r.badge}
                     </span>
@@ -189,7 +189,7 @@ const UserModal = ({ user, onClose, onSave, coordinators, loading = false }) => 
 
           {/* Penempatan Segmented Selector */}
           <div>
-            <label className="block text-[11px] font-extrabold text-[#121214] uppercase tracking-wider mb-1.5">
+            <label className="block text-[11px] font-extrabold text-white uppercase tracking-wider mb-1.5">
               Penempatan Kerja
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -200,14 +200,14 @@ const UserModal = ({ user, onClose, onSave, coordinators, loading = false }) => 
                     key={p.code}
                     type="button"
                     onClick={() => setFormData(prev => ({ ...prev, penempatan: p.code }))}
-                    className={`p-2.5 rounded-2xl border-2 border-[#121214] text-left transition-all ${
+                    className={`p-2.5 rounded-2xl border border-white/[0.08] text-left transition-all ${
                       isSelected
-                        ? 'bg-[#FCE373] text-[#121214] shadow-[3px_3px_0px_#121214] font-black'
-                        : 'bg-[#FAF9F6] text-[#121214] shadow-[2px_2px_0px_#121214] hover:bg-white'
+                        ? 'bg-[#F59E0B]/15 text-white font-black'
+                        : 'bg-[#18181D] text-white hover:bg-[#1E1E24]'
                     }`}
                   >
                     <div className="text-xs font-black truncate">{p.name}</div>
-                    <div className="text-[10px] text-[#121214]/70 mt-0.5 font-medium truncate">{p.description}</div>
+                    <div className="text-[10px] text-[#A1A1AA] mt-0.5 font-medium truncate">{p.description}</div>
                   </button>
                 );
               })}
@@ -216,13 +216,13 @@ const UserModal = ({ user, onClose, onSave, coordinators, loading = false }) => 
 
           {formData.role_id === '1' && (
             <div>
-              <label className="block text-[11px] font-extrabold text-[#121214] uppercase tracking-wider mb-1.5">
+              <label className="block text-[11px] font-extrabold text-white uppercase tracking-wider mb-1.5">
                 Koordinator Pembimbing
               </label>
               <select
                 value={formData.coordinator_id || ''}
                 onChange={(e) => setFormData({...formData, coordinator_id: e.target.value})}
-                className="w-full px-4 py-3 bg-[#FAF9F6] border border-[#EAE9E4] rounded-xl text-xs sm:text-sm font-semibold text-[#121214] focus:outline-none focus:bg-white focus:border-[#121214] focus:ring-2 focus:ring-[#121214]/10 transition cursor-pointer"
+                className="w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition cursor-pointer"
               >
                 <option value="">-- Pilih Koordinator Pembimbing --</option>
                 {coordinators.map(c => (
@@ -235,7 +235,7 @@ const UserModal = ({ user, onClose, onSave, coordinators, loading = false }) => 
           )}
 
           <div>
-            <label className="block text-[11px] font-extrabold text-[#121214] uppercase tracking-wider mb-1.5">
+            <label className="block text-[11px] font-extrabold text-white uppercase tracking-wider mb-1.5">
               Kata Sandi {user ? '(Opsional)' : ''}
             </label>
             <input
@@ -244,25 +244,25 @@ const UserModal = ({ user, onClose, onSave, coordinators, loading = false }) => 
               value={formData.password}
               onChange={handleChange}
               placeholder={user ? "Kosongkan jika tidak ingin mengubah sandi" : "Kosongkan untuk sandi default sistem"}
-              className="w-full px-4 py-3 bg-[#FAF9F6] border border-[#EAE9E4] rounded-xl text-xs sm:text-sm font-semibold text-[#121214] focus:outline-none focus:bg-white focus:border-[#121214] focus:ring-2 focus:ring-[#121214]/10 transition"
+              className="w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition"
             />
             {passwordError && (
-              <p className="text-[11px] font-bold text-rose-600 mt-1">{passwordError}</p>
+              <p className="text-[11px] font-bold text-[#E85432] mt-1">{passwordError}</p>
             )}
           </div>
 
           {/* Action Buttons */}
-          <div className="pt-4 flex items-center justify-end gap-2.5 border-t border-[#F0EFEA]">
+          <div className="pt-4 flex items-center justify-end gap-2.5 border-t border-white/[0.08]">
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2.5 rounded-full border border-[#EAE9E4] text-xs font-bold text-[#121214] hover:bg-[#F5F4F0] transition-colors"
+              className="px-5 py-2.5 rounded-full border border-white/[0.08] text-xs font-bold text-white hover:bg-[#1E1E24] transition-colors"
             >
               Batal
             </button>
             <button
               type="submit"
-              className="px-6 py-2.5 rounded-full bg-[#121214] text-white text-xs font-bold hover:bg-neutral-800 transition-colors shadow-sm"
+              className="px-6 py-2.5 rounded-full bg-[#008F4C] text-white text-xs font-bold hover:bg-[#10B981] transition-colors shadow-sm hover:text-[#09090B]"
             >
               {user ? 'Simpan Perubahan' : 'Buat Akun'}
             </button>

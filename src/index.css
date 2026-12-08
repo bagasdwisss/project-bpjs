@@ -3,6 +3,7 @@
 /* =========================================================
    INTELLY BPJSTK — NEO-DARK BENTO AI DESIGN SYSTEM
    Obsidian Dark-First • Dual-Accent (Emerald + AI Violet)
+   100% Native CSS Tokens (Zero Override Hacks)
    ========================================================= */
 @theme {
   /* Surfaces */
@@ -10,9 +11,6 @@
   --color-card: #121216;
   --color-nested: #18181d;
   --color-inactive: #1e1e24;
-  --color-canvas-card: #121216;
-  --color-canvas-muted: #18181d;
-  --color-pitch: #09090b;
 
   /* Brand & AI Accents */
   --color-bpjs: #008f4c;
@@ -44,7 +42,6 @@
   --bg-nested: #18181d;
   --bg-inactive: #1e1e24;
   --border-hairline: rgba(255, 255, 255, 0.08);
-  --border-hairline-strong: rgba(255, 255, 255, 0.14);
 
   /* Brand, AI & Semantic Accents */
   --brand-emerald: #008f4c;
@@ -96,7 +93,7 @@
     overflow-wrap: break-word;
   }
 
-  /* Hard protection: interactive controls, pills, badges, tabs never break words internally or collapse */
+  /* Proteksi Layout Global ProjectBPJS */
   button,
   [role="button"],
   input,
@@ -113,12 +110,10 @@
     word-break: normal;
   }
 
-  /* Proteksi Layout Global ProjectBPJS */
   :where(button:not(.multiline), [role="button"]:not(.multiline)) {
     white-space: nowrap;
   }
 
-  /* Native dark select option readability */
   select option {
     background-color: #18181d;
     color: #ffffff;
@@ -126,7 +121,7 @@
 }
 
 /* =========================================================
-   NEO-DARK BENTO SURFACE PRIMITIVES
+   NEO-DARK BENTO PRIMITIVES
    ========================================================= */
 .bento-card {
   background-color: var(--bg-card);
@@ -140,7 +135,7 @@
 }
 
 .bento-card:hover {
-  border-color: rgba(255, 255, 255, 0.13);
+  border-color: rgba(255, 255, 255, 0.14);
 }
 
 .bento-nested {
@@ -152,7 +147,7 @@
 /* AI Spotlight Card (Tanya BPJSTK AI) */
 .bento-ai-spotlight {
   background: var(--ai-gradient);
-  box-shadow: 0 0 28px rgba(139, 92, 246, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  box-shadow: 0 0 24px rgba(139, 92, 246, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.22);
   border: 1px solid rgba(196, 181, 253, 0.35);
   border-radius: var(--radius-bento);
   color: #ffffff;
@@ -163,19 +158,8 @@
   background-color: var(--bg-inactive);
   background-image: repeating-linear-gradient(
     -45deg,
-    rgba(255, 255, 255, 0.07),
-    rgba(255, 255, 255, 0.07) 2px,
-    transparent 2px,
-    transparent 6px
-  );
-}
-
-.pattern-hatch-emerald {
-  background-color: rgba(16, 185, 129, 0.1);
-  background-image: repeating-linear-gradient(
-    -45deg,
-    rgba(16, 185, 129, 0.18),
-    rgba(16, 185, 129, 0.18) 2px,
+    rgba(255, 255, 255, 0.06),
+    rgba(255, 255, 255, 0.06) 2px,
     transparent 2px,
     transparent 6px
   );
@@ -233,124 +217,7 @@
 }
 
 /* =========================================================
-   NEO-DARK LEGACY SUB-PAGE HARMONIZATION LAYER
-   Ensures all 30+ existing sub-pages seamlessly render in Obsidian Dark-First
-   without jarring white boxes or dark-on-dark text, while respecting
-   .keep-surface, .print-light-isolated, and #official-certificate-print-area.
-   ========================================================= */
-.neo-dark-app :is(.bg-white, .bg-\[\#FFFFFF\], .bg-\[\#ffffff\]):not(.keep-surface):not(.print-light-isolated):not(.print-light-isolated *):not(#official-certificate-print-area):not(#official-certificate-print-area *) {
-  background-color: #121216 !important;
-  color: #ffffff;
-}
-
-.neo-dark-app :is(.bg-\[\#FAF9F6\], .bg-\[\#F5F4F0\], .bg-\[\#F0EFEA\], .bg-\[\#EAE9E4\], .bg-gray-50, .bg-slate-50, .bg-neutral-50, .bg-gray-100, .bg-slate-100):not(.keep-surface):not(.print-light-isolated):not(.print-light-isolated *):not(#official-certificate-print-area):not(#official-certificate-print-area *) {
-  background-color: #18181d !important;
-}
-
-.neo-dark-app :is(.bg-\[\#E5E4DE\], .bg-gray-200, .bg-slate-200):not(.keep-surface):not(.print-light-isolated):not(.print-light-isolated *) {
-  background-color: #1e1e24 !important;
-}
-
-/* Soft semantic dark tints for legacy pastel cards */
-.neo-dark-app :is(.bg-\[\#FCE373\], .bg-\[\#FCE373\]\/30, .bg-\[\#FCE373\]\/40, .bg-amber-50, .bg-amber-50\/60, .bg-amber-50\/70, .bg-amber-100, .bg-yellow-50):not(.keep-surface):not(.print-light-isolated):not(.print-light-isolated *) {
-  background-color: rgba(245, 158, 11, 0.14) !important;
-  color: #fde68a !important;
-  border-color: rgba(245, 158, 11, 0.3) !important;
-}
-
-.neo-dark-app :is(.bg-\[\#B8C96E\], .bg-\[\#B8C96E\]\/30, .bg-emerald-50, .bg-emerald-50\/70, .bg-emerald-100, .bg-green-50, .bg-green-100):not(.keep-surface):not(.print-light-isolated):not(.print-light-isolated *) {
-  background-color: rgba(16, 185, 129, 0.14) !important;
-  color: #6ee7b7 !important;
-  border-color: rgba(16, 185, 129, 0.32) !important;
-}
-
-.neo-dark-app :is(.bg-\[\#BDD4F2\], .bg-\[\#BDD4F2\]\/30, .bg-blue-50, .bg-blue-100, .bg-indigo-50, .bg-sky-50):not(.keep-surface):not(.print-light-isolated):not(.print-light-isolated *) {
-  background-color: rgba(139, 92, 246, 0.14) !important;
-  color: #ddd6fe !important;
-  border-color: rgba(139, 92, 246, 0.32) !important;
-}
-
-.neo-dark-app :is(.bg-\[\#F5C6EC\], .bg-\[\#F5C6EC\]\/30, .bg-rose-50, .bg-rose-100, .bg-red-50, .bg-red-100, .bg-pink-50):not(.keep-surface):not(.print-light-isolated):not(.print-light-isolated *) {
-  background-color: rgba(232, 84, 50, 0.14) !important;
-  color: #fca5a5 !important;
-  border-color: rgba(232, 84, 50, 0.32) !important;
-}
-
-/* Primary action dark pills turned luminous emerald/high-contrast */
-.neo-dark-app :is(button.bg-\[\#121214\], a.bg-\[\#121214\]):not(.keep-surface):not(.print-light-isolated):not(.print-light-isolated *) {
-  background-color: #008f4c !important;
-  color: #ffffff !important;
-  border-color: rgba(16, 185, 129, 0.45) !important;
-}
-.neo-dark-app :is(button.bg-\[\#121214\], a.bg-\[\#121214\]):not(.keep-surface):hover {
-  background-color: #10b981 !important;
-  color: #09090b !important;
-}
-
-/* Text contrast harmonization */
-.neo-dark-app :is(.text-\[\#121214\], .text-gray-900, .text-slate-900, .text-neutral-900, .text-gray-800, .text-slate-800):not(.keep-surface):not(.keep-surface *):not(.print-light-isolated):not(.print-light-isolated *):not(#official-certificate-print-area):not(#official-certificate-print-area *) {
-  color: #ffffff !important;
-}
-
-.neo-dark-app :is(.text-\[\#6E6D6A\], .text-\[\#121214\]\/70, .text-\[\#121214\]\/60, .text-\[\#121214\]\/80, .text-gray-700, .text-gray-600, .text-slate-700, .text-slate-600, .text-neutral-600):not(.keep-surface):not(.keep-surface *):not(.print-light-isolated):not(.print-light-isolated *):not(#official-certificate-print-area):not(#official-certificate-print-area *) {
-  color: #a1a1aa !important;
-}
-
-.neo-dark-app :is(.text-\[\#121214\]\/50, .text-\[\#121214\]\/40, .text-gray-500, .text-gray-400, .text-slate-500, .text-slate-400, .text-\[\#8A8985\]):not(.keep-surface):not(.keep-surface *):not(.print-light-isolated):not(.print-light-isolated *) {
-  color: #71717a !important;
-}
-
-.neo-dark-app :is(.text-emerald-900, .text-emerald-800, .text-emerald-950, .text-emerald-700, .text-green-800, .text-green-700):not(.keep-surface):not(.print-light-isolated):not(.print-light-isolated *) {
-  color: #34d399 !important;
-}
-
-.neo-dark-app :is(.text-amber-900, .text-amber-800, .text-amber-950, .text-amber-700, .text-\[\#856B12\]):not(.keep-surface):not(.print-light-isolated):not(.print-light-isolated *) {
-  color: #fbbf24 !important;
-}
-
-.neo-dark-app :is(.text-blue-900, .text-blue-800, .text-blue-700, .text-indigo-800):not(.keep-surface):not(.print-light-isolated):not(.print-light-isolated *) {
-  color: #a78bfa !important;
-}
-
-.neo-dark-app :is(.text-rose-800, .text-rose-700, .text-rose-600, .text-red-700, .text-red-600):not(.keep-surface):not(.print-light-isolated):not(.print-light-isolated *) {
-  color: #fb7185 !important;
-}
-
-/* Hairline border harmonization & removal of harsh black neo-brutalist borders/shadows on legacy cards */
-.neo-dark-app :is(.border-\[\#EAE9E4\], .border-\[\#F0EFEA\], .border-\[\#E0DFDA\], .border-gray-200, .border-gray-300, .border-slate-200, .border-slate-300, .border-\[\#121214\]):not(.keep-surface):not(.print-light-isolated):not(.print-light-isolated *):not(#official-certificate-print-area):not(#official-certificate-print-area *) {
-  border-color: rgba(255, 255, 255, 0.08) !important;
-}
-
-.neo-dark-app :is(.divide-\[\#EAE9E4\], .divide-\[\#F0EFEA\], .divide-gray-200, .divide-slate-200):not(.print-light-isolated):not(.print-light-isolated *) > :not([hidden]) ~ :not([hidden]) {
-  border-color: rgba(255, 255, 255, 0.07) !important;
-}
-
-.neo-dark-app :is(.shadow-\[2px_2px_0px_\#121214\], .shadow-\[3px_3px_0px_\#121214\], .shadow-\[4px_4px_0px_\#121214\], .shadow-\[6px_6px_0px_\#121214\], .shadow-\[8px_8px_0px_\#121214\]):not(.keep-surface):not(.print-light-isolated):not(.print-light-isolated *) {
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
-}
-
-/* Inputs, Selects & Textareas in dark mode */
-.neo-dark-app :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not(.keep-surface):not(.print-light-isolated):not(.print-light-isolated *) {
-  background-color: #18181d !important;
-  color: #ffffff !important;
-  border-color: rgba(255, 255, 255, 0.1) !important;
-}
-.neo-dark-app :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not(.keep-surface):focus {
-  background-color: #1e1e24 !important;
-  border-color: #10b981 !important;
-  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2) !important;
-}
-.neo-dark-app :is(input, textarea)::placeholder {
-  color: #63636e !important;
-}
-
-/* Hover states on dark rows & buttons */
-.neo-dark-app :is(.hover\:bg-\[\#FAF9F6\], .hover\:bg-\[\#F5F4F0\], .hover\:bg-gray-50, .hover\:bg-gray-100, .hover\:bg-slate-50):not(.keep-surface):hover {
-  background-color: #1e1e24 !important;
-}
-
-/* =========================================================
-   BPJS KETENAGAKERJAAN HERO & MICRO-ANIMATION SYSTEM
+   MOTION & MICRO-ANIMATION SYSTEM
    ========================================================= */
 @keyframes heroFadeIn {
   from { opacity: 0; }

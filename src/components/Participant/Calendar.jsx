@@ -227,17 +227,17 @@ const Calendar = () => {
     const title = event.event_title?.toLowerCase() || '';
 
     if (title.includes('ujian') || title.includes('test') || title.includes('assessment')) {
-      return 'bg-[#FCE373] text-[#121214] border border-[#F2CE46]/50';
+      return 'bg-[#F59E0B]/15 text-white border border-[#F59E0B]/30';
     } else if (title.includes('workshop') || title.includes('pelatihan')) {
-      return 'bg-[#BDD4F2] text-[#121214] border border-[#91B6E6]/50';
+      return 'bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/40';
     } else if (title.includes('deadline') || title.includes('pengumpulan')) {
-      return 'bg-[#F5C6EC] text-[#121214] border border-[#E59CD8]/50';
+      return 'bg-[#E85432]/15 text-[#FCA5A5] border border-[#E85432]/40';
     } else if (title.includes('seminar') || title.includes('sharing')) {
-      return 'bg-[#B8C96E] text-[#121214] border border-[#9CB04C]/50';
+      return 'bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/40';
     } else if (title.includes('kuis') || title.includes('quiz')) {
-      return 'bg-[#FCE373] text-[#121214] border border-[#F2CE46]/50';
+      return 'bg-[#F59E0B]/15 text-white border border-[#F59E0B]/30';
     } else {
-      return 'bg-[#FAF9F6] text-[#121214] border border-[#EAE9E4]';
+      return 'bg-[#18181D] text-white border border-white/[0.08]';
     }
   };
 
@@ -376,40 +376,40 @@ const Calendar = () => {
     }
 
     return (
-      <div className="bg-white rounded-[22px] border border-[#EAE9E4] overflow-hidden shadow-sm">
+      <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] overflow-hidden shadow-sm">
         {/* Responsive Table Wrapper */}
-        <div className="overflow-x-auto focus:outline-none focus:ring-2 focus:ring-[#121214]" tabIndex={0} role="region" aria-label="Kalender Kegiatan Bulanan">
+        <div className="overflow-x-auto focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Kalender Kegiatan Bulanan">
           <div className="min-w-[640px]">
             {/* Calendar Header */}
-            <div className="grid grid-cols-7 bg-[#FAF9F6] border-b border-[#EAE9E4]">
+            <div className="grid grid-cols-7 bg-[#18181D] border-b border-white/[0.08]">
               {['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'].map((day) => (
-                <div key={day} className="py-3 text-center text-xs font-bold uppercase tracking-wider text-[#6E6D6A]">
+                <div key={day} className="py-3 text-center text-xs font-bold uppercase tracking-wider text-[#A1A1AA]">
                   {day}
                 </div>
               ))}
             </div>
 
             {/* Calendar Grid */}
-            <div className="grid grid-cols-7 divide-x divide-y divide-[#F0EFEA]">
+            <div className="grid grid-cols-7 divide-x divide-y divide-white/[0.06]">
               {weeks.flat().map((day, index) => (
                 <div 
                   key={index} 
                   className={`min-h-24 sm:min-h-28 p-2 flex flex-col justify-between transition-colors ${
-                    !day.isCurrentMonth ? 'bg-[#FAF9F6]/60 opacity-40' : 'bg-white'
-                  } ${day.isToday ? 'bg-[#F5C6EC]/20' : ''}`}
+                    !day.isCurrentMonth ? 'bg-[#18181D] opacity-40' : 'bg-[#121216]'
+                  } ${day.isToday ? 'bg-[#E85432]/10' : ''}`}
                 >
                   <div className="flex items-center justify-between">
                     <span className={`inline-flex items-center justify-center text-xs font-bold w-6 h-6 rounded-full ${
                       day.isToday 
-                        ? 'bg-[#121214] text-white shadow-sm' 
+                        ? 'bg-[#18181D] text-white shadow-sm' 
                         : !day.isCurrentMonth 
-                          ? 'text-[#A09F9B]' 
-                          : 'text-[#121214]'
+                          ? 'text-[#63636E]' 
+                          : 'text-white'
                     }`}>
                       {day.display}
                     </span>
                     {day.events.length > 0 && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#121214]"></span>
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
                     )}
                   </div>
 
@@ -425,7 +425,7 @@ const Calendar = () => {
                       </div>
                     ))}
                     {day.events.length > 2 && (
-                      <div className="text-[9px] font-bold text-[#6E6D6A] text-center">
+                      <div className="text-[9px] font-bold text-[#A1A1AA] text-center">
                         +{day.events.length - 2} lagi
                       </div>
                     )}
@@ -448,12 +448,12 @@ const Calendar = () => {
           upcomingEvents.map((event) => (
             <div 
               key={event.event_id} 
-              className="bg-white rounded-[20px] border border-[#EAE9E4] p-4 sm:p-5 shadow-sm hover:border-[#121214]/20 transition-all cursor-pointer" 
+              className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-5 shadow-sm hover:border-white/[0.14] transition-all cursor-pointer" 
               onClick={() => setSelectedEvent(event)}
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-start space-x-3.5 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-[#FAF9F6] border border-[#EAE9E4] flex items-center justify-center shrink-0 text-[#121214] font-bold">
+                  <div className="w-10 h-10 rounded-xl bg-[#18181D] border border-white/[0.08] flex items-center justify-center shrink-0 text-white font-bold">
                     {getEventTypeIcon(event)}
                   </div>
                   <div className="min-w-0 flex-1">
@@ -462,14 +462,14 @@ const Calendar = () => {
                         {getEventTypeLabel(event)}
                       </span>
                       {event.batch_name && (
-                        <span className="text-[10px] font-semibold text-[#6E6D6A] bg-[#FAF9F6] px-2 py-0.5 rounded-full border border-[#EAE9E4]">
+                        <span className="text-[10px] font-semibold text-[#A1A1AA] bg-[#18181D] px-2 py-0.5 rounded-full border border-white/[0.08]">
                           {event.batch_name}
                         </span>
                       )}
                     </div>
-                    <h3 className="font-bold text-sm text-[#121214] truncate">{event.event_title}</h3>
+                    <h3 className="font-bold text-sm text-white truncate">{event.event_title}</h3>
                     {event.event_description && (
-                      <p className="text-xs text-[#6E6D6A] mt-0.5 line-clamp-1">
+                      <p className="text-xs text-[#A1A1AA] mt-0.5 line-clamp-1">
                         {event.event_description}
                       </p>
                     )}
@@ -477,8 +477,8 @@ const Calendar = () => {
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0 sm:self-center">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold bg-[#FAF9F6] border border-[#EAE9E4] text-[#121214] px-3 py-1.5 rounded-full">
-                    <Clock className="w-3.5 h-3.5 text-[#6E6D6A]" />
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold bg-[#18181D] border border-white/[0.08] text-white px-3 py-1.5 rounded-full">
+                    <Clock className="w-3.5 h-3.5 text-[#A1A1AA]" />
                     {formatDateForDisplay(event.start_datetime)} • {formatTime(event.start_datetime)}
                   </span>
                 </div>
@@ -486,10 +486,10 @@ const Calendar = () => {
             </div>
           ))
         ) : (
-          <div className="text-center py-12 bg-white rounded-[22px] border border-[#EAE9E4] p-6">
-            <CalendarIcon className="w-10 h-10 text-[#A09F9B] mx-auto mb-3" />
-            <p className="text-sm font-bold text-[#121214]">Tidak ada kegiatan mendatang</p>
-            <p className="text-xs text-[#6E6D6A] mt-1">Semua agenda pelatihan telah diselesaikan.</p>
+          <div className="text-center py-12 bg-[#121216] rounded-[20px] border border-white/[0.08] p-6">
+            <CalendarIcon className="w-10 h-10 text-[#63636E] mx-auto mb-3" />
+            <p className="text-sm font-bold text-white">Tidak ada kegiatan mendatang</p>
+            <p className="text-xs text-[#A1A1AA] mt-1">Semua agenda pelatihan telah diselesaikan.</p>
           </div>
         )}
       </div>
@@ -501,8 +501,8 @@ const Calendar = () => {
     return (
       <Layout>
         <div className="flex flex-col items-center justify-center min-h-[50vh] space-y-3">
-          <div className="w-10 h-10 border-3 border-[#121214] border-t-transparent rounded-full animate-spin"></div>
-          <p className="text-xs font-bold text-[#121214]">Memuat jadwal kegiatan...</p>
+          <div className="w-10 h-10 border-3 border-[#10B981] border-t-transparent rounded-full animate-spin"></div>
+          <p className="text-xs font-bold text-white">Memuat jadwal kegiatan...</p>
         </div>
       </Layout>
     );
@@ -512,13 +512,13 @@ const Calendar = () => {
   if (error) {
     return (
       <Layout>
-        <div className="bg-white rounded-[24px] border border-red-200 p-8 text-center max-w-md mx-auto my-12 space-y-4 shadow-sm">
-          <AlertCircle className="w-10 h-10 text-red-500 mx-auto" />
-          <h3 className="text-base font-bold text-[#121214]">Gagal Memuat Kalender</h3>
-          <p className="text-xs text-[#6E6D6A]">{error}</p>
+        <div className="bg-[#121216] rounded-[20px] border border-[#E85432]/25 p-8 text-center max-w-md mx-auto my-12 space-y-4 shadow-sm">
+          <AlertCircle className="w-10 h-10 text-[#E85432] mx-auto" />
+          <h3 className="text-base font-bold text-white">Gagal Memuat Kalender</h3>
+          <p className="text-xs text-[#A1A1AA]">{error}</p>
           <button 
             onClick={handleRefresh} 
-            className="px-5 py-2.5 bg-[#121214] text-white rounded-full text-xs font-bold hover:bg-neutral-800 transition-colors shadow-sm"
+            className="px-5 py-2.5 bg-[#008F4C] text-white rounded-full text-xs font-bold hover:bg-[#10B981] transition-colors shadow-sm hover:text-[#09090B]"
           >
             Coba Lagi
           </button>
@@ -533,10 +533,10 @@ const Calendar = () => {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#121214] tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
               Kalender Kegiatan & Agenda
             </h1>
-            <p className="text-xs sm:text-sm text-[#6E6D6A] mt-1">
+            <p className="text-xs sm:text-sm text-[#A1A1AA] mt-1">
               Jadwal pelaksanaan sosialisasi, evaluasi ujian, dan agenda bimbingan koordinator
             </p>
           </div>
@@ -544,7 +544,7 @@ const Calendar = () => {
             {isPrivileged && (
               <button 
                 onClick={() => setShowCreateModal(true)} 
-                className="inline-flex items-center gap-2 px-4 py-2 bg-[#121214] text-white border-2 border-[#121214] rounded-full text-xs font-bold hover:bg-neutral-800 shadow-[3px_3px_0px_#121214] transition-all cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2 bg-[#008F4C] text-white border border-white/[0.08] rounded-full text-xs font-bold hover:bg-[#10B981] transition-all cursor-pointer hover:text-[#09090B]"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Tambah Agenda
@@ -553,7 +553,7 @@ const Calendar = () => {
             <button 
               onClick={handleRefresh} 
               disabled={refreshing} 
-              className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-[#EAE9E4] rounded-full text-xs font-bold text-[#121214] hover:bg-[#FAF9F6] shadow-sm transition-all disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-[#121216] border border-white/[0.08] rounded-full text-xs font-bold text-white hover:bg-[#1E1E24] shadow-sm transition-all disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
               Segarkan
@@ -563,46 +563,46 @@ const Calendar = () => {
 
         {/* 3 Bento Stat Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="rounded-[22px] bg-[#FCE373] text-[#121214] p-5 relative overflow-hidden shadow-sm flex flex-col justify-between">
+          <div className="rounded-[20px] bg-[#F59E0B]/15 text-white p-5 relative overflow-hidden shadow-sm flex flex-col justify-between">
             <div className="absolute right-3 -bottom-4 opacity-15 pointer-events-none text-7xl font-black">●</div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#121214]/70">Total Agenda</span>
-            <div className="text-3xl font-black text-[#121214] my-1">{events.length}</div>
-            <span className="text-[10px] font-bold text-[#121214]/70">Kegiatan Terdaftar</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#A1A1AA]">Total Agenda</span>
+            <div className="text-3xl font-black text-white my-1">{events.length}</div>
+            <span className="text-[10px] font-bold text-[#A1A1AA]">Kegiatan Terdaftar</span>
           </div>
 
-          <div className="rounded-[22px] bg-[#F5C6EC] text-[#121214] p-5 relative overflow-hidden shadow-sm flex flex-col justify-between">
+          <div className="rounded-[20px] bg-[#E85432]/15 text-white p-5 relative overflow-hidden shadow-sm flex flex-col justify-between">
             <div className="absolute right-3 -bottom-4 opacity-15 pointer-events-none text-7xl font-black">♥</div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#121214]/70">Akan Datang</span>
-            <div className="text-3xl font-black text-[#121214] my-1">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#A1A1AA]">Akan Datang</span>
+            <div className="text-3xl font-black text-white my-1">
               {events.filter((e) => new Date(e.start_datetime) >= new Date()).length}
             </div>
-            <span className="text-[10px] font-bold text-[#121214]/70">Kegiatan Mendatang</span>
+            <span className="text-[10px] font-bold text-[#A1A1AA]">Kegiatan Mendatang</span>
           </div>
 
-          <div className="rounded-[22px] bg-[#BDD4F2] text-[#121214] p-5 relative overflow-hidden shadow-sm flex flex-col justify-between">
+          <div className="rounded-[20px] bg-[#8B5CF6]/15 text-white p-5 relative overflow-hidden shadow-sm flex flex-col justify-between">
             <div className="absolute right-3 -bottom-4 opacity-15 pointer-events-none text-7xl font-black">★</div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#121214]/70">Ujian & Evaluasi</span>
-            <div className="text-3xl font-black text-[#121214] my-1">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#A1A1AA]">Ujian & Evaluasi</span>
+            <div className="text-3xl font-black text-white my-1">
               {events.filter((e) => 
                 e.event_title?.toLowerCase().includes('ujian') || 
                 e.event_title?.toLowerCase().includes('test')
               ).length}
             </div>
-            <span className="text-[10px] font-bold text-[#121214]/70">Tes Kompetensi</span>
+            <span className="text-[10px] font-bold text-[#A1A1AA]">Tes Kompetensi</span>
           </div>
         </div>
 
         {/* Calendar Controls Bento Card */}
-        <div className="bg-white rounded-[22px] border border-[#EAE9E4] p-4 sm:p-5 shadow-sm">
+        <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-5 shadow-sm">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             {/* View Switcher Pills */}
-            <div className="inline-flex items-center bg-[#FAF9F6] p-1 rounded-full border border-[#EAE9E4]">
+            <div className="inline-flex items-center bg-[#18181D] p-1 rounded-full border border-white/[0.08]">
               <button 
                 onClick={() => setView('month')} 
                 className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
                   view === 'month' 
-                    ? 'bg-[#121214] text-white shadow-sm' 
-                    : 'text-[#6E6D6A] hover:text-[#121214]'
+                    ? 'bg-[#18181D] text-white shadow-sm' 
+                    : 'text-[#A1A1AA] hover:text-white'
                 }`}
               >
                 Tampilan Bulan
@@ -611,8 +611,8 @@ const Calendar = () => {
                 onClick={() => setView('list')} 
                 className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
                   view === 'list' 
-                    ? 'bg-[#121214] text-white shadow-sm' 
-                    : 'text-[#6E6D6A] hover:text-[#121214]'
+                    ? 'bg-[#18181D] text-white shadow-sm' 
+                    : 'text-[#A1A1AA] hover:text-white'
                 }`}
               >
                 Daftar Kegiatan
@@ -626,13 +626,13 @@ const Calendar = () => {
                   type="button"
                   onClick={goToPreviousMonth} 
                   aria-label="Bulan sebelumnya"
-                  className="w-8 h-8 rounded-full bg-[#FAF9F6] hover:bg-[#EAE9E4] border border-[#EAE9E4] flex items-center justify-center transition-colors text-[#121214] touch-target cursor-pointer"
+                  className="w-8 h-8 rounded-full bg-[#18181D] hover:bg-[#1E1E24] border border-white/[0.08] flex items-center justify-center transition-colors text-white touch-target cursor-pointer"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
 
                 {/* Signature Intelly Pink Month Pill */}
-                <span className="px-3.5 sm:px-4 py-1.5 bg-[#F5C6EC] text-[#121214] font-bold text-xs rounded-full shadow-sm">
+                <span className="px-3.5 sm:px-4 py-1.5 bg-[#E85432]/15 text-white font-bold text-xs rounded-full shadow-sm">
                   {currentDate.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}
                 </span>
 
@@ -640,7 +640,7 @@ const Calendar = () => {
                   type="button"
                   onClick={goToNextMonth} 
                   aria-label="Bulan berikutnya"
-                  className="w-8 h-8 rounded-full bg-[#FAF9F6] hover:bg-[#EAE9E4] border border-[#EAE9E4] flex items-center justify-center transition-colors text-[#121214] touch-target cursor-pointer"
+                  className="w-8 h-8 rounded-full bg-[#18181D] hover:bg-[#1E1E24] border border-white/[0.08] flex items-center justify-center transition-colors text-white touch-target cursor-pointer"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -648,7 +648,7 @@ const Calendar = () => {
                 <button 
                   type="button"
                   onClick={goToToday} 
-                  className="px-3.5 py-1.5 bg-[#121214] text-white text-xs font-bold rounded-full hover:bg-neutral-800 transition-colors shadow-sm sm:ml-1 cursor-pointer"
+                  className="px-3.5 py-1.5 bg-[#008F4C] text-white text-xs font-bold rounded-full hover:bg-[#10B981] transition-colors shadow-sm sm:ml-1 cursor-pointer hover:text-[#09090B]"
                 >
                   Hari Ini
                 </button>
@@ -663,79 +663,79 @@ const Calendar = () => {
         {/* Event Detail Modal (Intelly Design) */}
         {selectedEvent && (
           <div
-            className="fixed inset-0 bg-[#121214]/50 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-in fade-in duration-150 overscroll-contain"
+            className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-in fade-in duration-150 overscroll-contain"
             role="dialog"
             aria-modal="true"
             aria-label="Detail Agenda Kegiatan"
             onClick={(e) => { if (e.target === e.currentTarget) setSelectedEvent(null); }}
           >
-            <div className="bg-white rounded-[26px] border border-[#EAE9E4] p-6 sm:p-7 w-full max-w-xl max-h-[90vh] overflow-y-auto overscroll-contain shadow-2xl">
+            <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-6 sm:p-7 w-full max-w-xl max-h-[90vh] overflow-y-auto overscroll-contain shadow-2xl">
               <div className="flex items-start justify-between mb-4">
                 <div className="flex items-center gap-2">
                   <span className={`px-3 py-1 text-xs font-bold rounded-full ${getEventTypeColor(selectedEvent)}`}>
                     {getEventTypeLabel(selectedEvent)}
                   </span>
                   {selectedEvent.batch_name && (
-                    <span className="text-xs font-semibold text-[#6E6D6A] bg-[#FAF9F6] px-2.5 py-1 rounded-full border border-[#EAE9E4]">
+                    <span className="text-xs font-semibold text-[#A1A1AA] bg-[#18181D] px-2.5 py-1 rounded-full border border-white/[0.08]">
                       {selectedEvent.batch_name}
                     </span>
                   )}
                 </div>
                 <button 
                   onClick={() => setSelectedEvent(null)} 
-                  className="w-8 h-8 rounded-full bg-[#FAF9F6] hover:bg-[#EAE9E4] flex items-center justify-center text-[#121214] transition-colors"
+                  className="w-8 h-8 rounded-full bg-[#18181D] hover:bg-[#1E1E24] flex items-center justify-center text-white transition-colors"
                 >
                   ✕
                 </button>
               </div>
 
-              <h3 className="text-xl font-bold text-[#121214] tracking-tight">{selectedEvent.event_title}</h3>
+              <h3 className="text-xl font-bold text-white tracking-tight">{selectedEvent.event_title}</h3>
               
               {selectedEvent.event_description && (
-                <div className="mt-3 p-4 bg-[#FAF9F6] rounded-2xl border border-[#EAE9E4] text-xs text-[#121214] leading-relaxed">
-                  <p className="font-bold mb-1 text-[#121214]">Deskripsi Acara:</p>
+                <div className="mt-3 p-4 bg-[#18181D] rounded-2xl border border-white/[0.08] text-xs text-white leading-relaxed">
+                  <p className="font-bold mb-1 text-white">Deskripsi Acara:</p>
                   <p className="whitespace-pre-wrap">{selectedEvent.event_description}</p>
                 </div>
               )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 pt-4 border-t border-[#F0EFEA] text-xs">
-                <div className="p-3 bg-white rounded-xl border border-[#EAE9E4] flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-[#FAF9F6] flex items-center justify-center text-[#121214]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 pt-4 border-t border-white/[0.08] text-xs">
+                <div className="p-3 bg-[#121216] rounded-xl border border-white/[0.08] flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-[#18181D] flex items-center justify-center text-white">
                     <Clock className="w-4 h-4" />
                   </div>
                   <div>
-                    <p className="font-bold text-[#121214]">Waktu Mulai</p>
-                    <p className="text-[#6E6D6A]">{formatDate(selectedEvent.start_datetime)} • {formatTime(selectedEvent.start_datetime)}</p>
+                    <p className="font-bold text-white">Waktu Mulai</p>
+                    <p className="text-[#A1A1AA]">{formatDate(selectedEvent.start_datetime)} • {formatTime(selectedEvent.start_datetime)}</p>
                   </div>
                 </div>
 
-                <div className="p-3 bg-white rounded-xl border border-[#EAE9E4] flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-[#FAF9F6] flex items-center justify-center text-[#121214]">
+                <div className="p-3 bg-[#121216] rounded-xl border border-white/[0.08] flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-[#18181D] flex items-center justify-center text-white">
                     <Clock className="w-4 h-4" />
                   </div>
                   <div>
-                    <p className="font-bold text-[#121214]">Waktu Selesai</p>
-                    <p className="text-[#6E6D6A]">{formatDate(selectedEvent.end_datetime)} • {formatTime(selectedEvent.end_datetime)}</p>
+                    <p className="font-bold text-white">Waktu Selesai</p>
+                    <p className="text-[#A1A1AA]">{formatDate(selectedEvent.end_datetime)} • {formatTime(selectedEvent.end_datetime)}</p>
                   </div>
                 </div>
 
-                <div className="p-3 bg-white rounded-xl border border-[#EAE9E4] flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-[#FAF9F6] flex items-center justify-center text-[#121214]">
+                <div className="p-3 bg-[#121216] rounded-xl border border-white/[0.08] flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-[#18181D] flex items-center justify-center text-white">
                     <Users className="w-4 h-4" />
                   </div>
                   <div>
-                    <p className="font-bold text-[#121214]">Target Batch</p>
-                    <p className="text-[#6E6D6A]">{selectedEvent.batch_name || 'Semua Batch'}</p>
+                    <p className="font-bold text-white">Target Batch</p>
+                    <p className="text-[#A1A1AA]">{selectedEvent.batch_name || 'Semua Batch'}</p>
                   </div>
                 </div>
 
-                <div className="p-3 bg-white rounded-xl border border-[#EAE9E4] flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-[#FAF9F6] flex items-center justify-center text-[#121214]">
+                <div className="p-3 bg-[#121216] rounded-xl border border-white/[0.08] flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-[#18181D] flex items-center justify-center text-white">
                     <Bell className="w-4 h-4" />
                   </div>
                   <div>
-                    <p className="font-bold text-[#121214]">Penyelenggara</p>
-                    <p className="text-[#6E6D6A]">{selectedEvent.created_by_name || 'Koordinator BPJSTK'}</p>
+                    <p className="font-bold text-white">Penyelenggara</p>
+                    <p className="text-[#A1A1AA]">{selectedEvent.created_by_name || 'Koordinator BPJSTK'}</p>
                   </div>
                 </div>
               </div>
@@ -746,7 +746,7 @@ const Calendar = () => {
                     type="button"
                     onClick={() => handleDeleteEvent(selectedEvent.event_id, selectedEvent.event_title)}
                     disabled={isDeleting}
-                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-rose-50 text-rose-700 border-2 border-rose-300 rounded-full text-xs font-bold hover:bg-rose-100 transition-colors shadow-sm disabled:opacity-50"
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#E85432]/10 text-[#E85432] border border-[#E85432]/30 rounded-full text-xs font-bold hover:bg-[#E85432]/20 transition-colors shadow-sm disabled:opacity-50"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     {isDeleting ? 'Menghapus...' : 'Hapus Agenda'}
@@ -755,7 +755,7 @@ const Calendar = () => {
                 <div>
                   <button
                     onClick={() => setSelectedEvent(null)}
-                    className="w-full sm:w-auto px-5 py-2.5 bg-[#121214] text-white rounded-full text-xs font-bold hover:bg-neutral-800 transition-colors shadow-sm"
+                    className="w-full sm:w-auto px-5 py-2.5 bg-[#008F4C] text-white rounded-full text-xs font-bold hover:bg-[#10B981] transition-colors shadow-sm hover:text-[#09090B]"
                   >
                     Tutup Informasi
                   </button>
@@ -768,26 +768,26 @@ const Calendar = () => {
         {/* Create Event Modal (Intelly Soft Neo-Brutalist) */}
         {showCreateModal && (
           <div
-            className="fixed inset-0 bg-[#121214]/50 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-in fade-in duration-150 overscroll-contain"
+            className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-in fade-in duration-150 overscroll-contain"
             role="dialog"
             aria-modal="true"
             aria-label="Tambah Agenda Kegiatan"
             onClick={(e) => { if (e.target === e.currentTarget && !isSubmitting) setShowCreateModal(false); }}
           >
-            <div className="bg-white rounded-[26px] border-2 border-[#121214] p-6 sm:p-7 w-full max-w-lg max-h-[90vh] overflow-y-auto overscroll-contain shadow-[6px_6px_0px_#121214]">
+            <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-6 sm:p-7 w-full max-w-lg max-h-[90vh] overflow-y-auto overscroll-contain">
               <div className="flex items-center justify-between mb-5">
                 <div>
-                  <h3 className="text-lg font-black text-[#121214] tracking-tight">
+                  <h3 className="text-lg font-black text-white tracking-tight">
                     Tambah Agenda Kegiatan
                   </h3>
-                  <p className="text-xs text-[#6E6D6A] mt-0.5">
+                  <p className="text-xs text-[#A1A1AA] mt-0.5">
                     Agenda baru otomatis memicu notifikasi ke akun peserta dan koordinator
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}
-                  className="w-8 h-8 rounded-full bg-[#FAF9F6] border border-[#EAE9E4] hover:bg-[#EAE9E4] flex items-center justify-center text-[#121214] transition-colors"
+                  className="w-8 h-8 rounded-full bg-[#18181D] border border-white/[0.08] hover:bg-[#1E1E24] flex items-center justify-center text-white transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -795,8 +795,8 @@ const Calendar = () => {
 
               <form onSubmit={handleCreateEvent} className="space-y-4">
                 <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#121214] mb-1.5">
-                    Judul Agenda <span className="text-rose-500">*</span>
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
+                    Judul Agenda <span className="text-[#E85432]">*</span>
                   </label>
                   <input
                     type="text"
@@ -804,12 +804,12 @@ const Calendar = () => {
                     value={formData.event_title}
                     onChange={(e) => setFormData({ ...formData, event_title: e.target.value })}
                     placeholder="Contoh: Evaluasi Tengah Periode / Ujian Kompetensi"
-                    className="w-full px-4 py-3 bg-[#FAF9F6] border border-[#EAE9E4] rounded-xl text-xs sm:text-sm font-semibold text-[#121214] focus:outline-none focus:bg-white focus:border-[#121214] focus:ring-2 focus:ring-[#121214]/10 transition"
+                    className="w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#121214] mb-1.5">
+                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
                     Deskripsi Kegiatan
                   </label>
                   <textarea
@@ -817,7 +817,7 @@ const Calendar = () => {
                     value={formData.event_description}
                     onChange={(e) => setFormData({ ...formData, event_description: e.target.value })}
                     placeholder="Instruksi, ruangan, atau link virtual meeting..."
-                    className="w-full px-4 py-3 bg-[#FAF9F6] border border-[#EAE9E4] rounded-xl text-xs sm:text-sm font-semibold text-[#121214] focus:outline-none focus:bg-white focus:border-[#121214] focus:ring-2 focus:ring-[#121214]/10 transition"
+                    className="w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition"
                   />
                 </div>
 
@@ -853,18 +853,18 @@ const Calendar = () => {
                   />
                 </div>
 
-                <div className="pt-3 border-t border-[#F0EFEA] flex items-center justify-end gap-2.5">
+                <div className="pt-3 border-t border-white/[0.08] flex items-center justify-end gap-2.5">
                   <button
                     type="button"
                     onClick={() => setShowCreateModal(false)}
-                    className="px-4 py-2.5 bg-white border-2 border-[#121214] text-[#121214] rounded-full text-xs font-bold hover:bg-[#FAF9F6] transition-all"
+                    className="px-4 py-2.5 bg-[#121216] border border-white/[0.08] text-white rounded-full text-xs font-bold hover:bg-[#1E1E24] transition-all"
                   >
                     Batal
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="px-5 py-2.5 bg-[#121214] text-white border-2 border-[#121214] rounded-full text-xs font-bold hover:bg-neutral-800 shadow-[3px_3px_0px_#121214] transition-all disabled:opacity-50 flex items-center gap-2"
+                    className="px-5 py-2.5 bg-[#008F4C] text-white border border-white/[0.08] rounded-full text-xs font-bold hover:bg-[#10B981] transition-all disabled:opacity-50 flex items-center gap-2 hover:text-[#09090B]"
                   >
                     {isSubmitting ? 'Menyimpan...' : 'Simpan & Siarkan Agenda'}
                   </button>

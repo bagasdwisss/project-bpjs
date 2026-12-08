@@ -9,7 +9,6 @@ import MaintenanceOverlay from './components/Common/MaintenanceOverlay';
 import PwaUpdateNudge from './components/Common/PwaUpdateNudge';
 import ChunkErrorBoundary from './components/Common/ChunkErrorBoundary';
 import lazyRetry from './utils/lazyRetry';
-import './App.css';
 
 // Public Components (Lazy Loaded with Auto-Retry on Stale Chunks)
 const Login = lazyRetry(() => import('./components/Auth/Login'));

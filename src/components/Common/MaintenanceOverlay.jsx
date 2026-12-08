@@ -58,7 +58,7 @@ const MaintenanceOverlay = () => {
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="w-full py-3 bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] rounded-xl font-semibold text-xs text-white flex items-center justify-center gap-2 transition cursor-pointer keep-surface"
+            className="w-full py-3 bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] rounded-xl font-semibold text-xs text-white flex items-center justify-center gap-2 transition cursor-pointer "
           >
             <RefreshCw className="w-4 h-4" />
             <span>Muat Ulang Halaman</span>

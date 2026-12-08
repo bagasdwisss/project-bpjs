@@ -23,7 +23,7 @@ export const Modal = ({ isOpen, onClose, title, subtitle, children, maxWidth = '
   if (!isOpen) return null;
 
   const content = (
-    <div className="neo-dark-app fixed inset-0 z-50 overflow-y-auto overscroll-contain" role="dialog" aria-modal="true" aria-label={title || 'Dialog'}>
+    <div className="fixed inset-0 z-50 overflow-y-auto overscroll-contain" role="dialog" aria-modal="true" aria-label={title || 'Dialog'}>
       <div 
         className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] animate-in fade-in duration-150" 
         onClick={onClose} 

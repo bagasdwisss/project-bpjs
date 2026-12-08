@@ -235,17 +235,17 @@ const WorkSchedule = () => {
     <Layout>
       <div className="space-y-6">
         {/* Header Banner */}
-        <div className="bg-[#BDD4F2] border-2 border-[#121214] rounded-2xl p-6 shadow-[4px_4px_0px_#121214] relative overflow-hidden">
+        <div className="bg-[#8B5CF6]/15 border border-white/[0.08] rounded-2xl p-6 relative overflow-hidden">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
             <div className="min-w-0 flex-1">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#121214] text-white text-[11px] font-black uppercase tracking-wider mb-2 shadow-[2px_2px_0px_#121214] shrink-0">
-                <Clock className="w-3.5 h-3.5 text-[#FCE373]" />
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white text-[11px] font-black uppercase tracking-wider mb-2 shrink-0 hover:text-[#09090B]">
+                <Clock className="w-3.5 h-3.5 text-[#F59E0B]" />
                 Panel Kendali Dinamis Administrator
               </div>
-              <h1 className="text-2xl sm:text-3xl font-black text-[#121214] tracking-tight">
+              <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
                 Aturan Jam Kerja & Hari Libur Nasional
               </h1>
-              <p className="text-xs sm:text-sm text-[#121214]/80 font-semibold mt-1 max-w-2xl leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#E4E4E7] font-semibold mt-1 max-w-2xl leading-relaxed">
                 Atur jadwal buka dan tutup absensi, batas jam terlambat, toleransi menit, aturan libur akhir pekan (Senin–Jumat), serta daftar hari libur nasional secara dinamis tanpa perlu mengubah baris kode sistem.
               </p>
             </div>
@@ -256,9 +256,9 @@ const WorkSchedule = () => {
                   fetchSettings();
                   fetchHolidays();
                 }}
-                className="px-4 py-2.5 rounded-xl border-2 border-[#121214] bg-white hover:bg-gray-50 active:scale-95 text-xs font-black shadow-[2px_2px_0px_#121214] flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0"
+                className="px-4 py-2.5 rounded-xl border border-white/[0.08] bg-[#121216] hover:bg-[#1E1E24] active:scale-95 text-xs font-black flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0"
               >
-                <RefreshCw className="w-4 h-4 text-[#121214] shrink-0" />
+                <RefreshCw className="w-4 h-4 text-white shrink-0" />
                 <span>Segarkan Data</span>
               </button>
             </div>
@@ -266,13 +266,13 @@ const WorkSchedule = () => {
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex items-center gap-2 sm:gap-3 border-b-2 border-[#121214]/10 pb-2 overflow-x-auto">
+        <div className="flex items-center gap-2 sm:gap-3 border-b border-white/[0.06] pb-2 overflow-x-auto">
           <button
             onClick={() => setActiveTab('jam-kerja')}
-            className={`px-4 py-2.5 rounded-xl border-2 border-[#121214] text-xs font-black transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
+            className={`px-4 py-2.5 rounded-xl border border-white/[0.08] text-xs font-black transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
               activeTab === 'jam-kerja'
-                ? 'bg-[#FCE373] text-[#121214] shadow-[3px_3px_0px_#121214]'
-                : 'bg-white text-gray-600 hover:text-[#121214] hover:bg-gray-100 shadow-[1px_1px_0px_#121214]'
+                ? 'bg-[#F59E0B]/15 text-white'
+                : 'bg-[#121216] text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24]'
             }`}
           >
             <Clock className="w-4 h-4" />
@@ -281,10 +281,10 @@ const WorkSchedule = () => {
 
           <button
             onClick={() => setActiveTab('hari-libur')}
-            className={`px-4 py-2.5 rounded-xl border-2 border-[#121214] text-xs font-black transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
+            className={`px-4 py-2.5 rounded-xl border border-white/[0.08] text-xs font-black transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
               activeTab === 'hari-libur'
-                ? 'bg-[#F5C6EC] text-[#121214] shadow-[3px_3px_0px_#121214]'
-                : 'bg-white text-gray-600 hover:text-[#121214] hover:bg-gray-100 shadow-[1px_1px_0px_#121214]'
+                ? 'bg-[#E85432]/15 text-white'
+                : 'bg-[#121216] text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24]'
             }`}
           >
             <CalendarOff className="w-4 h-4" />
@@ -300,16 +300,16 @@ const WorkSchedule = () => {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 items-start">
               {/* Kolom Kiri: Waktu & Jam Kerja */}
               <div className="space-y-6">
-                <div className="bg-white border-2 border-[#121214] rounded-2xl p-6 shadow-[4px_4px_0px_#121214] space-y-5">
-                  <div className="flex items-center gap-2.5 border-b-2 border-gray-100 pb-3">
-                    <div className="w-8 h-8 rounded-lg bg-[#FCE373] border border-[#121214] flex items-center justify-center text-[#121214] shadow-[2px_2px_0px_#121214]">
+                <div className="bg-[#121216] border border-white/[0.08] rounded-2xl p-6 space-y-5">
+                  <div className="flex items-center gap-2.5 border-b border-white/[0.06] pb-3">
+                    <div className="w-8 h-8 rounded-lg bg-[#F59E0B]/15 border border-white/[0.08] flex items-center justify-center text-white">
                       <Clock className="w-4 h-4" />
                     </div>
                     <div>
-                      <h2 className="text-sm font-black text-[#121214] uppercase tracking-wide">
+                      <h2 className="text-sm font-black text-white uppercase tracking-wide">
                         Jadwal Jam Masuk, Batas Terlambat & Jam Pulang
                       </h2>
-                      <p className="text-xs text-gray-500 font-medium">
+                      <p className="text-xs text-[#A1A1AA] font-medium">
                         Nilai ini langsung dievaluasi oleh server saat peserta menekan tombol absen.
                       </p>
                     </div>
@@ -318,43 +318,43 @@ const WorkSchedule = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {/* Jam Buka Absen */}
                     <div className="space-y-1.5">
-                      <label className="text-xs font-black text-[#121214] flex items-center gap-1.5">
+                      <label className="text-xs font-black text-white flex items-center gap-1.5">
                         Jam Buka Presensi Masuk
-                        <span className="text-red-500">*</span>
+                        <span className="text-[#E85432]">*</span>
                       </label>
                       <input
                         type="time"
                         required
                         value={settings.work_start_time}
                         onChange={(e) => setSettings({ ...settings, work_start_time: e.target.value })}
-                        className="w-full px-3.5 py-2.5 bg-gray-50 border-2 border-[#121214] rounded-xl text-sm font-black text-[#121214] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FCE373] shadow-[2px_2px_0px_#121214]"
+                        className="w-full px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-sm font-black text-white focus:bg-[#1E1E24] focus:outline-none focus:ring-2 focus:ring-[#F59E0B]/40"
                       />
-                      <p className="text-[11px] text-gray-500 font-semibold">
+                      <p className="text-[11px] text-[#A1A1AA] font-semibold">
                         Peserta tidak bisa absen sebelum jam ini.
                       </p>
                     </div>
 
                     {/* Jam Batas Tepat Waktu */}
                     <div className="space-y-1.5">
-                      <label className="text-xs font-black text-[#121214] flex items-center gap-1.5">
+                      <label className="text-xs font-black text-white flex items-center gap-1.5">
                         Batas Jam Tepat Waktu (Hadir)
-                        <span className="text-red-500">*</span>
+                        <span className="text-[#E85432]">*</span>
                       </label>
                       <input
                         type="time"
                         required
                         value={settings.work_ontime_limit}
                         onChange={(e) => setSettings({ ...settings, work_ontime_limit: e.target.value })}
-                        className="w-full px-3.5 py-2.5 bg-gray-50 border-2 border-[#121214] rounded-xl text-sm font-black text-[#121214] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#B8C96E] shadow-[2px_2px_0px_#121214]"
+                        className="w-full px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-sm font-black text-white focus:bg-[#1E1E24] focus:outline-none focus:ring-2 focus:ring-[#10B981]/40"
                       />
-                      <p className="text-[11px] text-gray-500 font-semibold">
-                        Absen di atas jam ini otomatis berstatus <span className="text-amber-600 font-black">Terlambat</span>.
+                      <p className="text-[11px] text-[#A1A1AA] font-semibold">
+                        Absen di atas jam ini otomatis berstatus <span className="text-[#F59E0B] font-black">Terlambat</span>.
                       </p>
                     </div>
 
                     {/* Toleransi Keterlambatan */}
                     <div className="space-y-1.5">
-                      <label className="text-xs font-black text-[#121214] flex items-center gap-1.5">
+                      <label className="text-xs font-black text-white flex items-center gap-1.5">
                         Toleransi Keterlambatan (Menit)
                       </label>
                       <div className="relative">
@@ -364,38 +364,38 @@ const WorkSchedule = () => {
                           max="120"
                           value={settings.late_tolerance_minutes}
                           onChange={(e) => setSettings({ ...settings, late_tolerance_minutes: Math.max(0, parseInt(e.target.value, 10) || 0) })}
-                          className="w-full px-3.5 py-2.5 bg-gray-50 border-2 border-[#121214] rounded-xl text-sm font-black text-[#121214] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#BDD4F2] shadow-[2px_2px_0px_#121214]"
+                          className="w-full px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-sm font-black text-white focus:bg-[#1E1E24] focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/40"
                         />
-                        <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-black text-gray-400">
+                        <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-black text-[#63636E]">
                           Menit
                         </span>
                       </div>
-                      <p className="text-[11px] text-gray-500 font-semibold">
+                      <p className="text-[11px] text-[#A1A1AA] font-semibold">
                         Kompensasi toleransi sebelum dihitung Terlambat (Default: 0 menit).
                       </p>
                     </div>
 
                     {/* Jam Tutup Absen / Jam Pulang */}
                     <div className="space-y-1.5">
-                      <label className="text-xs font-black text-[#121214] flex items-center gap-1.5">
+                      <label className="text-xs font-black text-white flex items-center gap-1.5">
                         Jam Batas Akhir Presensi (Tutup)
-                        <span className="text-red-500">*</span>
+                        <span className="text-[#E85432]">*</span>
                       </label>
                       <input
                         type="time"
                         required
                         value={settings.work_end_time}
                         onChange={(e) => setSettings({ ...settings, work_end_time: e.target.value })}
-                        className="w-full px-3.5 py-2.5 bg-gray-50 border-2 border-[#121214] rounded-xl text-sm font-black text-[#121214] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F5C6EC] shadow-[2px_2px_0px_#121214]"
+                        className="w-full px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-sm font-black text-white focus:bg-[#1E1E24] focus:outline-none focus:ring-2 focus:ring-[#E85432]/40"
                       />
-                      <p className="text-[11px] text-gray-500 font-semibold">
+                      <p className="text-[11px] text-[#A1A1AA] font-semibold">
                         Absensi ditutup setelah jam ini setiap harinya.
                       </p>
                     </div>
 
                     {/* Batas Waktu Inaktivitas Otomatis */}
                     <div className="space-y-1.5 sm:col-span-2">
-                      <label className="text-xs font-black text-[#121214] flex items-center gap-1.5">
+                      <label className="text-xs font-black text-white flex items-center gap-1.5">
                         Batas Waktu Inaktivitas Sesi Akun (Auto-Logout)
                       </label>
                       <div className="relative">
@@ -405,31 +405,31 @@ const WorkSchedule = () => {
                           max="60"
                           value={settings.inactivity_timeout_minutes || 15}
                           onChange={(e) => setSettings({ ...settings, inactivity_timeout_minutes: Math.max(1, parseInt(e.target.value, 10) || 15) })}
-                          className="w-full px-3.5 py-2.5 bg-gray-50 border-2 border-[#121214] rounded-xl text-sm font-black text-[#121214] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FCE373] shadow-[2px_2px_0px_#121214]"
+                          className="w-full px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-sm font-black text-white focus:bg-[#1E1E24] focus:outline-none focus:ring-2 focus:ring-[#F59E0B]/40"
                         />
-                        <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-black text-gray-400">
+                        <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-black text-[#63636E]">
                           Menit
                         </span>
                       </div>
-                      <p className="text-[11px] text-gray-500 font-semibold">
+                      <p className="text-[11px] text-[#A1A1AA] font-semibold">
                         Sesi akun otomatis dikeluarkan demi keamanan jika tidak ada interaksi pengguna selama batas waktu ini (Default: 15 menit).
                       </p>
                     </div>
                   </div>
 
                   {/* Dynamic Simulation Box */}
-                  <div className="p-4 rounded-xl bg-[#F8F9FA] border-2 border-[#121214] shadow-[2px_2px_0px_#121214] space-y-2">
-                    <span className="text-[10px] font-black uppercase text-gray-500 tracking-wider block">
+                  <div className="p-4 rounded-xl bg-[#18181D] border border-white/[0.08] space-y-2">
+                    <span className="text-[10px] font-black uppercase text-[#A1A1AA] tracking-wider block">
                       Preview Aturan Status Otomatis:
                     </span>
-                    <div className="flex flex-wrap gap-2 text-xs font-bold text-[#121214]">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#B8C96E] border border-[#121214]">
+                    <div className="flex flex-wrap gap-2 text-xs font-bold text-white">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#10B981]/15 border border-white/[0.08]">
                         ✓ Tepat Waktu: {settings.work_start_time} - {settings.work_ontime_limit} WIB
                       </span>
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#FCE373] border border-[#121214]">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#F59E0B]/15 border border-white/[0.08]">
                         ⚠ Terlambat: &gt; {settings.work_ontime_limit} s.d. {settings.work_end_time} WIB
                       </span>
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#F5C6EC] border border-[#121214]">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#E85432]/15 border border-white/[0.08]">
                         ✕ Ditutup: &lt; {settings.work_start_time} atau &gt; {settings.work_end_time} WIB
                       </span>
                     </div>
@@ -437,17 +437,17 @@ const WorkSchedule = () => {
                 </div>
 
                 {/* Aturan Akhir Pekan (Sabtu & Minggu) */}
-                <div className="bg-white border-2 border-[#121214] rounded-2xl p-6 shadow-[4px_4px_0px_#121214] space-y-4">
-                  <div className="flex items-center justify-between gap-4 border-b-2 border-gray-100 pb-3">
+                <div className="bg-[#121216] border border-white/[0.08] rounded-2xl p-6 space-y-4">
+                  <div className="flex items-center justify-between gap-4 border-b border-white/[0.06] pb-3">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-lg bg-[#B8C96E] border border-[#121214] flex items-center justify-center text-[#121214] shadow-[2px_2px_0px_#121214]">
+                      <div className="w-8 h-8 rounded-lg bg-[#10B981]/15 border border-white/[0.08] flex items-center justify-center text-white">
                         <ShieldCheck className="w-4 h-4" />
                       </div>
                       <div>
-                        <h2 className="text-sm font-black text-[#121214] uppercase tracking-wide">
+                        <h2 className="text-sm font-black text-white uppercase tracking-wide">
                           Aturan Hari Kerja: Senin s.d. Jumat
                         </h2>
-                        <p className="text-xs text-gray-500 font-medium">
+                        <p className="text-xs text-[#A1A1AA] font-medium">
                           Secara baku jam kantor hanya dari hari Senin hingga Jumat.
                         </p>
                       </div>
@@ -460,18 +460,18 @@ const WorkSchedule = () => {
                         onChange={(e) => setSettings({ ...settings, allow_weekend: e.target.checked })}
                         className="sr-only peer"
                       />
-                      <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#B8C96E] border-2 border-[#121214]"></div>
+                      <div className="w-11 h-6 bg-[#1E1E24] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#008F4C] border border-white/[0.08]"></div>
                     </label>
                   </div>
 
-                  <div className={`p-4 rounded-xl border-2 border-[#121214] shadow-[2px_2px_0px_#121214] ${settings.allow_weekend ? 'bg-amber-50' : 'bg-[#B8C96E]/20'}`}>
+                  <div className={`p-4 rounded-xl border border-white/[0.08] ${settings.allow_weekend ? 'bg-[#F59E0B]/10' : 'bg-[#10B981]/10'}`}>
                     <div className="flex items-start gap-3">
-                      <Info className="w-5 h-5 text-[#121214] shrink-0 mt-0.5" />
+                      <Info className="w-5 h-5 text-white shrink-0 mt-0.5" />
                       <div>
-                        <p className="text-xs font-black text-[#121214]">
+                        <p className="text-xs font-black text-white">
                           Status Akhir Pekan: {settings.allow_weekend ? 'Diizinkan Absen (Mode Khusus / Lembur)' : 'Hari Libur Terkunci (Peserta Tidak Bisa Absen)'}
                         </p>
-                        <p className="text-[11px] text-[#121214]/80 font-semibold mt-0.5">
+                        <p className="text-[11px] text-[#E4E4E7] font-semibold mt-0.5">
                           {settings.allow_weekend
                             ? 'Peringatan: Peserta magang saat ini dapat melakukan presensi pada hari Sabtu dan Minggu.'
                             : 'Sesuai regulasi, pada hari Sabtu dan Minggu tombol absen peserta akan dikunci dan menampilkan pesan libur otomatis.'}
@@ -482,7 +482,7 @@ const WorkSchedule = () => {
 
                   {/* Pesan Kustom Libur Akhir Pekan */}
                   <div className="space-y-1.5">
-                    <label className="text-xs font-black text-[#121214]">
+                    <label className="text-xs font-black text-white">
                       Pesan Pop-up Saat Peserta Coba Absen di Akhir Pekan (Sabtu / Minggu)
                     </label>
                     <textarea
@@ -490,7 +490,7 @@ const WorkSchedule = () => {
                       value={settings.weekend_message}
                       onChange={(e) => setSettings({ ...settings, weekend_message: e.target.value })}
                       placeholder="Masukkan kata-kata pesan kustom..."
-                      className="w-full px-3.5 py-2.5 bg-gray-50 border-2 border-[#121214] rounded-xl text-xs font-bold text-[#121214] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FCE373] shadow-[2px_2px_0px_#121214]"
+                      className="w-full px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-bold text-white focus:bg-[#1E1E24] focus:outline-none focus:ring-2 focus:ring-[#F59E0B]/40"
                     />
                   </div>
                 </div>
@@ -498,16 +498,16 @@ const WorkSchedule = () => {
 
               {/* Kolom Kanan: Pesan Kustom Jam & Tombol Simpan */}
               <div className="space-y-6">
-                <div className="bg-white border-2 border-[#121214] rounded-2xl p-6 shadow-[4px_4px_0px_#121214] space-y-5">
-                  <div className="flex items-center gap-2.5 border-b-2 border-gray-100 pb-3">
-                    <div className="w-8 h-8 rounded-lg bg-[#F5C6EC] border border-[#121214] flex items-center justify-center text-[#121214] shadow-[2px_2px_0px_#121214]">
+                <div className="bg-[#121216] border border-white/[0.08] rounded-2xl p-6 space-y-5">
+                  <div className="flex items-center gap-2.5 border-b border-white/[0.06] pb-3">
+                    <div className="w-8 h-8 rounded-lg bg-[#E85432]/15 border border-white/[0.08] flex items-center justify-center text-white">
                       <Sparkles className="w-4 h-4" />
                     </div>
                     <div>
-                      <h2 className="text-sm font-black text-[#121214] uppercase tracking-wide">
+                      <h2 className="text-sm font-black text-white uppercase tracking-wide">
                         Kustomisasi Pesan Notifikasi Waktu
                       </h2>
-                      <p className="text-xs text-gray-500 font-medium">
+                      <p className="text-xs text-[#A1A1AA] font-medium">
                         Dinamis ditampilkan ke peserta bila absen di luar jendela kerja.
                       </p>
                     </div>
@@ -515,34 +515,34 @@ const WorkSchedule = () => {
 
                   {/* Pesan Sebelum Jam Buka */}
                   <div className="space-y-1.5">
-                    <label className="text-xs font-black text-[#121214] flex items-center justify-between">
+                    <label className="text-xs font-black text-white flex items-center justify-between">
                       <span>Pesan Bila Absen Sebelum Jam Masuk</span>
-                      <span className="text-[10px] text-gray-400 font-bold">Gunakan {'{start_time}'}</span>
+                      <span className="text-[10px] text-[#63636E] font-bold">Gunakan {'{start_time}'}</span>
                     </label>
                     <textarea
                       rows={2}
                       value={settings.before_start_message}
                       onChange={(e) => setSettings({ ...settings, before_start_message: e.target.value })}
-                      className="w-full px-3.5 py-2.5 bg-gray-50 border-2 border-[#121214] rounded-xl text-xs font-bold text-[#121214] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#BDD4F2] shadow-[2px_2px_0px_#121214]"
+                      className="w-full px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-bold text-white focus:bg-[#1E1E24] focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/40"
                     />
-                    <p className="text-[10px] text-gray-500 font-medium">
+                    <p className="text-[10px] text-[#A1A1AA] font-medium">
                       Contoh hasil: {settings.before_start_message.replace('{start_time}', settings.work_start_time + ' WIB')}
                     </p>
                   </div>
 
                   {/* Pesan Setelah Jam Tutup */}
                   <div className="space-y-1.5">
-                    <label className="text-xs font-black text-[#121214] flex items-center justify-between">
+                    <label className="text-xs font-black text-white flex items-center justify-between">
                       <span>Pesan Bila Absen Setelah Jam Tutup</span>
-                      <span className="text-[10px] text-gray-400 font-bold">Gunakan {'{end_time}'}</span>
+                      <span className="text-[10px] text-[#63636E] font-bold">Gunakan {'{end_time}'}</span>
                     </label>
                     <textarea
                       rows={2}
                       value={settings.after_end_message}
                       onChange={(e) => setSettings({ ...settings, after_end_message: e.target.value })}
-                      className="w-full px-3.5 py-2.5 bg-gray-50 border-2 border-[#121214] rounded-xl text-xs font-bold text-[#121214] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F5C6EC] shadow-[2px_2px_0px_#121214]"
+                      className="w-full px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-bold text-white focus:bg-[#1E1E24] focus:outline-none focus:ring-2 focus:ring-[#E85432]/40"
                     />
-                    <p className="text-[10px] text-gray-500 font-medium">
+                    <p className="text-[10px] text-[#A1A1AA] font-medium">
                       Contoh hasil: {settings.after_end_message.replace('{end_time}', settings.work_end_time + ' WIB')}
                     </p>
                   </div>
@@ -552,16 +552,16 @@ const WorkSchedule = () => {
                     <button
                       type="submit"
                       disabled={savingSettings || loadingSettings}
-                      className="w-full py-3.5 px-4 rounded-xl border-2 border-[#121214] bg-[#B8C96E] hover:bg-[#a6b85c] active:scale-95 text-xs font-black text-[#121214] shadow-[4px_4px_0px_#121214] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                      className="w-full py-3.5 px-4 rounded-xl border border-white/[0.08] bg-[#008F4C] hover:bg-[#10B981] active:scale-95 text-xs font-black text-white transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 hover:text-[#09090B]"
                     >
                       {savingSettings ? (
                         <>
-                          <RefreshCw className="w-4 h-4 animate-spin text-[#121214]" />
+                          <RefreshCw className="w-4 h-4 animate-spin text-white" />
                           Menyimpan Pengaturan...
                         </>
                       ) : (
                         <>
-                          <Save className="w-4 h-4 text-[#121214]" />
+                          <Save className="w-4 h-4 text-white" />
                           Simpan Pengaturan Jam Kerja Dinamis
                         </>
                       )}
@@ -570,12 +570,12 @@ const WorkSchedule = () => {
                 </div>
 
                 {/* Quick Info Box */}
-                <div className="p-4 rounded-2xl bg-white border-2 border-[#121214] shadow-[4px_4px_0px_#121214] space-y-2">
-                  <h3 className="text-xs font-black text-[#121214] uppercase tracking-wide flex items-center gap-1.5">
+                <div className="p-4 rounded-2xl bg-[#121216] border border-white/[0.08] space-y-2">
+                  <h3 className="text-xs font-black text-white uppercase tracking-wide flex items-center gap-1.5">
                     <CheckCircle className="w-3.5 h-3.5 text-green-600" />
                     Pemberitahuan Sistem
                   </h3>
-                  <p className="text-[11px] text-gray-600 font-semibold leading-relaxed">
+                  <p className="text-[11px] text-[#A1A1AA] font-semibold leading-relaxed">
                     Perubahan pengaturan jam kerja langsung berlaku saat itu juga untuk seluruh peserta yang sedang mengakses laman presensi tanpa perlu restart server atau re-deploy kode.
                   </p>
                 </div>
@@ -590,17 +590,17 @@ const WorkSchedule = () => {
         {activeTab === 'hari-libur' && (
           <div className="space-y-6">
             {/* Filter and Action Bar */}
-            <div className="bg-white border-2 border-[#121214] rounded-2xl p-4 shadow-[4px_4px_0px_#121214] flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="bg-[#121216] border border-white/[0.08] rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                 {/* Search */}
                 <div className="relative min-w-[240px]">
-                  <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search className="w-4 h-4 text-[#63636E] absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     placeholder="Cari hari libur..."
                     value={searchHoliday}
                     onChange={(e) => setSearchHoliday(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 bg-gray-50 border-2 border-[#121214] rounded-xl text-xs font-bold text-[#121214] focus:bg-white focus:outline-none shadow-[2px_2px_0px_#121214]"
+                    className="w-full pl-9 pr-3 py-2 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-bold text-white focus:bg-[#1E1E24] focus:outline-none"
                   />
                 </div>
 
@@ -608,7 +608,7 @@ const WorkSchedule = () => {
                 <select
                   value={yearFilter}
                   onChange={(e) => setYearFilter(e.target.value)}
-                  className="px-3 py-2 bg-gray-50 border-2 border-[#121214] rounded-xl text-xs font-bold text-[#121214] focus:outline-none shadow-[2px_2px_0px_#121214] cursor-pointer"
+                  className="px-3 py-2 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-bold text-white focus:outline-none cursor-pointer"
                 >
                   <option value="all">Semua Tahun</option>
                   {[-2, -1, 0, 1, 2].map(offset => {
@@ -621,7 +621,7 @@ const WorkSchedule = () => {
               {/* Add Button */}
               <button
                 onClick={() => handleOpenModal()}
-                className="w-full sm:w-auto px-4 py-2.5 rounded-xl border-2 border-[#121214] bg-[#FCE373] hover:bg-[#e7ce5a] active:scale-95 text-xs font-black text-[#121214] shadow-[3px_3px_0px_#121214] flex items-center justify-center gap-2 transition-all cursor-pointer"
+                className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-white/[0.08] bg-[#F59E0B]/15 hover:bg-[#F59E0B]/25 active:scale-95 text-xs font-black text-white flex items-center justify-center gap-2 transition-all cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 Tambah Hari Libur Nasional
@@ -629,38 +629,38 @@ const WorkSchedule = () => {
             </div>
 
             {/* Holiday Table */}
-            <div className="bg-white border-2 border-[#121214] rounded-2xl shadow-[4px_4px_0px_#121214] overflow-hidden">
-              <div className="p-4 border-b-2 border-[#121214] bg-gray-50 flex items-center justify-between">
+            <div className="bg-[#121216] border border-white/[0.08] rounded-2xl overflow-hidden">
+              <div className="p-4 border-b border-white/[0.08] bg-[#18181D] flex items-center justify-between">
                 <div>
-                  <h3 className="text-xs font-black uppercase text-[#121214] tracking-wider">
+                  <h3 className="text-xs font-black uppercase text-white tracking-wider">
                     Daftar Hari Libur Nasional & Cuti Bersama
                   </h3>
-                  <p className="text-[11px] text-gray-500 font-medium">
+                  <p className="text-[11px] text-[#A1A1AA] font-medium">
                     Pada tanggal-tanggal ini, presensi dinonaktifkan otomatis dengan pesan kustom yang Anda tentukan.
                   </p>
                 </div>
-                <span className="text-xs font-black px-2.5 py-1 rounded-lg bg-[#BDD4F2] border border-[#121214] shadow-[1px_1px_0px_#121214]">
+                <span className="text-xs font-black px-2.5 py-1 rounded-lg bg-[#8B5CF6]/15 border border-white/[0.08]">
                   {filteredHolidays.length} Hari Libur Terdaftar
                 </span>
               </div>
 
               {loadingHolidays ? (
                 <div className="p-12 text-center">
-                  <RefreshCw className="w-6 h-6 animate-spin text-[#121214] mx-auto mb-2" />
-                  <p className="text-xs font-bold text-gray-500">Memuat daftar hari libur...</p>
+                  <RefreshCw className="w-6 h-6 animate-spin text-white mx-auto mb-2" />
+                  <p className="text-xs font-bold text-[#A1A1AA]">Memuat daftar hari libur...</p>
                 </div>
               ) : filteredHolidays.length === 0 ? (
                 <div className="p-12 text-center space-y-3">
-                  <CalendarOff className="w-10 h-10 text-gray-400 mx-auto" />
-                  <p className="text-sm font-black text-[#121214]">Tidak Ada Hari Libur Ditemukan</p>
-                  <p className="text-xs text-gray-500 max-w-sm mx-auto">
+                  <CalendarOff className="w-10 h-10 text-[#63636E] mx-auto" />
+                  <p className="text-sm font-black text-white">Tidak Ada Hari Libur Ditemukan</p>
+                  <p className="text-xs text-[#A1A1AA] max-w-sm mx-auto">
                     Belum ada hari libur yang cocok dengan pencarian. Klik tombol "+ Tambah Hari Libur Nasional" di atas.
                   </p>
                 </div>
               ) : (
-                <div className="overflow-x-auto focus:outline-none focus:ring-2 focus:ring-[#121214]" tabIndex={0} role="region" aria-label="Daftar Hari Libur Nasional">
+                <div className="overflow-x-auto focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Daftar Hari Libur Nasional">
                   <table className="w-full text-left text-xs min-w-[650px]">
-                    <thead className="bg-[#121214] text-white uppercase text-[10px] tracking-wider font-black">
+                    <thead className="bg-[#18181D] text-white uppercase text-[10px] tracking-wider font-black">
                       <tr>
                         <th className="py-3 px-4">Tanggal Libur</th>
                         <th className="py-3 px-4">Hari</th>
@@ -670,45 +670,45 @@ const WorkSchedule = () => {
                         <th className="py-3 px-4 text-center">Aksi</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y-2 divide-gray-100 font-semibold text-[#121214]">
+                    <tbody className="divide-y-2 divide-white/[0.06] font-semibold text-white">
                       {filteredHolidays.map((holiday) => {
                         const hDate = new Date(holiday.holiday_date);
                         const isPast = hDate < new Date().setHours(0, 0, 0, 0);
                         const isToday = hDate.toDateString() === new Date().toDateString();
 
                         return (
-                          <tr key={holiday.holiday_id} className="hover:bg-gray-50 transition-colors">
+                          <tr key={holiday.holiday_id} className="hover:bg-[#1E1E24] transition-colors">
                             <td className="py-3.5 px-4 font-black whitespace-nowrap">
                               <span className="flex items-center gap-2">
-                                <span className={`w-2.5 h-2.5 rounded-full border border-[#121214] ${isToday ? 'bg-red-500 animate-pulse' : isPast ? 'bg-gray-300' : 'bg-[#B8C96E]'}`}></span>
+                                <span className={`w-2.5 h-2.5 rounded-full border border-white/[0.08] ${isToday ? 'bg-red-500 animate-pulse' : isPast ? 'bg-gray-300' : 'bg-[#10B981]/15'}`}></span>
                                 {hDate.toLocaleDateString('id-ID', {
                                   day: 'numeric',
                                   month: 'short',
                                   year: 'numeric'
                                 })}
                                 {isToday && (
-                                  <span className="text-[10px] font-black bg-red-100 text-red-700 px-2 py-0.5 rounded-full border border-red-300">
+                                  <span className="text-[10px] font-black bg-[#E85432]/15 text-[#E85432] px-2 py-0.5 rounded-full border border-[#E85432]/30">
                                     Hari Ini
                                   </span>
                                 )}
                               </span>
                             </td>
 
-                            <td className="py-3.5 px-4 font-bold text-gray-600 whitespace-nowrap">
+                            <td className="py-3.5 px-4 font-bold text-[#A1A1AA] whitespace-nowrap">
                               {hDate.toLocaleDateString('id-ID', { weekday: 'long' })}
                             </td>
 
                             <td className="py-3.5 px-4 font-black">
-                              <span className="text-[#121214] block">
+                              <span className="text-white block">
                                 {holiday.holiday_name}
                               </span>
                             </td>
 
-                            <td className="py-3.5 px-4 text-gray-600 max-w-xs truncate">
+                            <td className="py-3.5 px-4 text-[#A1A1AA] max-w-xs truncate">
                               {holiday.description || '-'}
                             </td>
 
-                            <td className="py-3.5 px-4 text-gray-700 max-w-sm truncate italic">
+                            <td className="py-3.5 px-4 text-[#D4D4D8] max-w-sm truncate italic">
                               "{holiday.custom_message || `Hari ini adalah hari libur: ${holiday.holiday_name}. Presensi tidak dapat dilakukan.`}"
                             </td>
 
@@ -716,17 +716,17 @@ const WorkSchedule = () => {
                               <div className="flex items-center justify-center gap-1.5">
                                 <button
                                   onClick={() => handleOpenModal(holiday)}
-                                  className="p-1.5 rounded-lg border border-[#121214] bg-white hover:bg-gray-100 active:scale-95 text-[#121214] transition-all cursor-pointer"
+                                  className="p-1.5 rounded-lg border border-white/[0.08] bg-[#121216] hover:bg-[#1E1E24] active:scale-95 text-white transition-all cursor-pointer"
                                   title="Edit Hari Libur"
                                 >
                                   <Edit3 className="w-3.5 h-3.5" />
                                 </button>
                                 <button
                                   onClick={() => handleDeleteHoliday(holiday)}
-                                  className="p-1.5 rounded-lg border border-[#121214] bg-[#F5C6EC] hover:bg-[#ebacd8] active:scale-95 text-[#121214] transition-all cursor-pointer"
+                                  className="p-1.5 rounded-lg border border-white/[0.08] bg-[#E85432]/15 hover:bg-[#E85432]/25 active:scale-95 text-white transition-all cursor-pointer"
                                   title="Hapus Hari Libur"
                                 >
-                                  <Trash2 className="w-3.5 h-3.5 text-red-700" />
+                                  <Trash2 className="w-3.5 h-3.5 text-[#E85432]" />
                                 </button>
                               </div>
                             </td>
@@ -745,18 +745,18 @@ const WorkSchedule = () => {
         {/* Modal Tambah / Edit Hari Libur */}
         {isModalOpen && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150 overscroll-contain"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#09090B]/78 backdrop-blur-[8px] backdrop-blur-xs animate-in fade-in duration-150 overscroll-contain"
             role="dialog"
             aria-modal="true"
             aria-label={editingHoliday ? 'Edit Hari Libur Nasional' : 'Tambah Hari Libur Nasional Baru'}
             onClick={(e) => { if (e.target === e.currentTarget) setIsModalOpen(false); }}
             onKeyDown={(e) => { if (e.key === 'Escape') setIsModalOpen(false); }}
           >
-            <div className="bg-white border-2 border-[#121214] rounded-2xl w-full max-w-lg max-h-[88dvh] overflow-y-auto overscroll-contain shadow-[4px_4px_0px_#121214] sm:shadow-[8px_8px_0px_#121214] animate-in zoom-in-95 duration-150">
-              <div className="p-3.5 sm:p-4 bg-[#FCE373] border-b-2 border-[#121214] flex items-center justify-between gap-2">
+            <div className="bg-[#121216] border border-white/[0.08] rounded-2xl w-full max-w-lg max-h-[88dvh] overflow-y-auto overscroll-contain animate-in zoom-in-95 duration-150">
+              <div className="p-3.5 sm:p-4 bg-[#F59E0B]/15 border-b border-white/[0.08] flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <Calendar className="w-5 h-5 text-[#121214] shrink-0" />
-                  <h3 className="text-xs sm:text-sm font-black text-[#121214] uppercase tracking-wide truncate">
+                  <Calendar className="w-5 h-5 text-white shrink-0" />
+                  <h3 className="text-xs sm:text-sm font-black text-white uppercase tracking-wide truncate">
                     {editingHoliday ? 'Edit Hari Libur Nasional' : 'Tambah Hari Libur Nasional Baru'}
                   </h3>
                 </div>
@@ -764,7 +764,7 @@ const WorkSchedule = () => {
                   type="button"
                   onClick={() => setIsModalOpen(false)}
                   aria-label="Tutup dialog hari libur"
-                  className="p-1.5 rounded-lg hover:bg-black/10 active:scale-95 transition-all text-[#121214] cursor-pointer shrink-0 touch-target"
+                  className="p-1.5 rounded-lg hover:bg-white/[0.08] active:scale-95 transition-all text-white cursor-pointer shrink-0 touch-target"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -773,24 +773,24 @@ const WorkSchedule = () => {
               <form onSubmit={handleSubmitHoliday} className="p-4 sm:p-6 space-y-4">
                 {/* Tanggal Libur */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-black text-[#121214] flex items-center gap-1.5">
+                  <label className="text-xs font-black text-white flex items-center gap-1.5">
                     Tanggal Hari Libur
-                    <span className="text-red-500">*</span>
+                    <span className="text-[#E85432]">*</span>
                   </label>
                   <input
                     type="date"
                     required
                     value={holidayForm.holiday_date}
                     onChange={(e) => setHolidayForm({ ...holidayForm, holiday_date: e.target.value })}
-                    className="w-full px-3.5 py-2.5 bg-gray-50 border-2 border-[#121214] rounded-xl text-xs font-black text-[#121214] focus:bg-white focus:outline-none shadow-[2px_2px_0px_#121214]"
+                    className="w-full px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-black text-white focus:bg-[#1E1E24] focus:outline-none"
                   />
                 </div>
 
                 {/* Nama Libur */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-black text-[#121214] flex items-center gap-1.5">
+                  <label className="text-xs font-black text-white flex items-center gap-1.5">
                     Nama Hari Libur / Peringatan
-                    <span className="text-red-500">*</span>
+                    <span className="text-[#E85432]">*</span>
                   </label>
                   <input
                     type="text"
@@ -806,13 +806,13 @@ const WorkSchedule = () => {
                         custom_message: holidayForm.custom_message ? holidayForm.custom_message : `Hari ini kantor libur memperingati ${name}. Presensi tidak dapat dilakukan.`
                       });
                     }}
-                    className="w-full px-3.5 py-2.5 bg-gray-50 border-2 border-[#121214] rounded-xl text-xs font-bold text-[#121214] focus:bg-white focus:outline-none shadow-[2px_2px_0px_#121214]"
+                    className="w-full px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-bold text-white focus:bg-[#1E1E24] focus:outline-none"
                   />
                 </div>
 
                 {/* Keterangan */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-black text-[#121214]">
+                  <label className="text-xs font-black text-white">
                     Keterangan Opsional
                   </label>
                   <input
@@ -820,38 +820,38 @@ const WorkSchedule = () => {
                     placeholder="Contoh: Berdasarkan SKB 3 Menteri"
                     value={holidayForm.description}
                     onChange={(e) => setHolidayForm({ ...holidayForm, description: e.target.value })}
-                    className="w-full px-3.5 py-2.5 bg-gray-50 border-2 border-[#121214] rounded-xl text-xs font-bold text-[#121214] focus:bg-white focus:outline-none shadow-[2px_2px_0px_#121214]"
+                    className="w-full px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-bold text-white focus:bg-[#1E1E24] focus:outline-none"
                   />
                 </div>
 
                 {/* Pesan Kustom Saat Absen */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-black text-[#121214] flex items-center justify-between">
+                  <label className="text-xs font-black text-white flex items-center justify-between">
                     <span>Pesan Pop-up Saat Peserta Mencoba Absen</span>
-                    <span className="text-[10px] text-gray-400 font-bold">Kustom</span>
+                    <span className="text-[10px] text-[#63636E] font-bold">Kustom</span>
                   </label>
                   <textarea
                     rows={2}
                     placeholder="Pesan yang akan tampil di layar peserta bila menekan tombol absen..."
                     value={holidayForm.custom_message}
                     onChange={(e) => setHolidayForm({ ...holidayForm, custom_message: e.target.value })}
-                    className="w-full px-3.5 py-2.5 bg-gray-50 border-2 border-[#121214] rounded-xl text-xs font-bold text-[#121214] focus:bg-white focus:outline-none shadow-[2px_2px_0px_#121214]"
+                    className="w-full px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-bold text-white focus:bg-[#1E1E24] focus:outline-none"
                   />
                 </div>
 
                 {/* Modal Buttons */}
-                <div className="pt-3 flex items-center justify-end gap-2 border-t-2 border-gray-100">
+                <div className="pt-3 flex items-center justify-end gap-2 border-t border-white/[0.06]">
                   <button
                     type="button"
                     onClick={() => setIsModalOpen(false)}
-                    className="px-4 py-2.5 rounded-xl border-2 border-[#121214] bg-white hover:bg-gray-100 text-xs font-black text-[#121214] shadow-[2px_2px_0px_#121214] transition-all cursor-pointer"
+                    className="px-4 py-2.5 rounded-xl border border-white/[0.08] bg-[#121216] hover:bg-[#1E1E24] text-xs font-black text-white transition-all cursor-pointer"
                   >
                     Batal
                   </button>
                   <button
                     type="submit"
                     disabled={submittingHoliday}
-                    className="px-5 py-2.5 rounded-xl border-2 border-[#121214] bg-[#B8C96E] hover:bg-[#a5b65b] active:scale-95 text-xs font-black text-[#121214] shadow-[2px_2px_0px_#121214] transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                    className="px-5 py-2.5 rounded-xl border border-white/[0.08] bg-[#008F4C] hover:bg-[#10B981] active:scale-95 text-xs font-black text-white transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50 hover:text-[#09090B]"
                   >
                     {submittingHoliday ? (
                       <>

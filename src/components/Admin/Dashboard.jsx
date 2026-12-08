@@ -411,7 +411,7 @@ const AdminDashboard = () => {
                     type="button"
                     disabled={updatingMaintenance}
                     onClick={handleToggleMaintenance}
-                    className={`px-2.5 py-1 rounded-full text-[10px] font-semibold transition cursor-pointer keep-surface ${
+                    className={`px-2.5 py-1 rounded-full text-[10px] font-semibold transition cursor-pointer ${
                       maintenance.is_active
                         ? 'bg-[#E85432] text-white'
                         : 'bg-[#1E1E24] text-[#A1A1AA] hover:text-white'
@@ -450,7 +450,7 @@ const AdminDashboard = () => {
 
             <Link
               to="/admin/monitoring"
-              className="w-full py-2.5 px-4 rounded-xl bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] text-white font-semibold text-xs transition flex items-center justify-center gap-1.5 keep-surface"
+              className="w-full py-2.5 px-4 rounded-xl bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] text-white font-semibold text-xs transition flex items-center justify-center gap-1.5 "
             >
               <Lock className="w-3.5 h-3.5" />
               <span>Buka Pusat Forensik</span>
@@ -491,7 +491,7 @@ const AdminDashboard = () => {
           </div>
 
           {/* ROW 3 — COL 1: AI System Summary Spotlight */}
-          <div className="bento-ai-spotlight p-5 flex flex-col justify-between gap-4 keep-surface">
+          <div className="bento-ai-spotlight p-5 flex flex-col justify-between gap-4 ">
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider bg-black/25 px-2.5 py-1 rounded-full text-white">
@@ -516,7 +516,7 @@ const AdminDashboard = () => {
                   })
                 )
               }
-              className="w-full py-2.5 px-4 rounded-xl bg-white text-[#09090B] hover:bg-white/90 font-semibold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer keep-surface"
+              className="w-full py-2.5 px-4 rounded-xl bg-white text-[#09090B] hover:bg-white/90 font-semibold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer "
             >
               <span>Jalankan Audit AI</span>
               <ChevronRight className="w-3.5 h-3.5" />
