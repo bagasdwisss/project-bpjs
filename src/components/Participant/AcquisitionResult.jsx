@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { createPortal } from 'react-dom';
-import { Table, Search, Download, Eye, AlertCircle, Upload, CheckCircle, Plus, Edit, XCircle, X } from 'lucide-react';
+import { Table, Search, Download, Eye, AlertCircle, Upload, CheckCircle, Plus, Edit, XCircle, X, Lock } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 import Layout from '../Layout/Layout';
 import api from '../../services/api';
@@ -84,6 +84,7 @@ const Toast = ({ message, type = 'info', onClose, duration = 4000 }) => {
 const AcquisitionResult = () => {
   const { confirm } = useToast();
   const [acquisitionData, setAcquisitionData] = useState([]);
+  const [bpuLock, setBpuLock] = useState({ locked: false });
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedItem, setSelectedItem] = useState(null);
@@ -164,6 +165,9 @@ const AcquisitionResult = () => {
 
         if (response.data?.success) {
           setAcquisitionData(response.data.data || []);
+          if (response.data.bpuLock) {
+            setBpuLock(response.data.bpuLock);
+          }
         } else {
           console.error('Error fetching acquisition data:', response.data?.message);
           showToast(`Gagal mengambil data: ${response.data?.message || 'Error'}`, 'error');
@@ -217,14 +221,20 @@ const AcquisitionResult = () => {
         setAcquisitionData(prev => prev.map(item => 
           item.peserta_id === selectedItem.peserta_id 
             ? { 
-                ...item, 
+                ...item,
+                status_pendaftaran: response.data.data?.status_pendaftaran || (uploadType === 'payment' ? 'MENUNGGU VERIFIKASI' : item.status_pendaftaran),
                 [uploadType === 'payment' ? 'bukti_pembayaran_link' : 'bukti_sosialisasi_link']: 
                   response.data.data?.[uploadType === 'payment' ? 'bukti_pembayaran_link' : 'bukti_sosialisasi_link'] || dataUrl
               }
             : item
         ));
         
-        showToast(`Bukti ${uploadType === 'payment' ? 'pembayaran' : 'sosialisasi'} berhasil diunggah!`, 'success');
+        showToast(
+          uploadType === 'payment'
+            ? 'Bukti pembayaran diunggah! Status otomatis diperbarui ke Menunggu Verifikasi Koordinator.'
+            : 'Bukti sosialisasi berhasil diunggah!',
+          'success'
+        );
         setShowUploadModal(false);
         setUploadFile(null);
       } else {
@@ -232,7 +242,13 @@ const AcquisitionResult = () => {
       }
     } catch (error) {
       console.error('Error uploading proof:', error);
-      showToast(error.response?.data?.message || error.message || 'Terjadi kesalahan saat mengunggah bukti', 'error');
+      if (error.response?.status === 423) {
+        setBpuLock({ locked: true, ...(error.response?.data?.bpuLock || {}) });
+        setShowUploadModal(false);
+        showToast(error.response?.data?.message || 'Input Akuisisi BPU Anda dikunci oleh Koordinator.', 'warning');
+      } else {
+        showToast(error.response?.data?.message || error.message || 'Terjadi kesalahan saat mengunggah bukti', 'error');
+      }
     } finally {
       setUploading(false);
     }
@@ -473,7 +489,13 @@ const AcquisitionResult = () => {
       }
     } catch (error) {
       console.error(`Error ${isEditMode ? 'updating' : 'creating'} data:`, error);
-      showToast(`Terjadi kesalahan saat ${isEditMode ? 'memperbarui' : 'menambahkan'} data: ${error.response?.data?.message || error.message}`, 'error');
+      if (error.response?.status === 423) {
+        setBpuLock({ locked: true, ...(error.response?.data?.bpuLock || {}) });
+        setShowFormModal(false);
+        showToast(error.response?.data?.message || 'Input Akuisisi BPU sedang dibekukan oleh Koordinator.', 'warning');
+      } else {
+        showToast(`Terjadi kesalahan saat ${isEditMode ? 'memperbarui' : 'menambahkan'} data: ${error.response?.data?.message || error.message}`, 'error');
+      }
     } finally {
       setSubmitting(false);
     }
@@ -500,12 +522,20 @@ const AcquisitionResult = () => {
   };
 
   const openAddForm = () => {
+    if (bpuLock?.locked) {
+      showToast('Input Akuisisi BPU Anda sedang dikunci (freeze) oleh Koordinator untuk penilaian.', 'warning');
+      return;
+    }
     resetForm();
     setIsEditMode(false);
     setShowFormModal(true);
   };
 
   const openEditForm = (item) => {
+    if (bpuLock?.locked) {
+      showToast('Perubahan data BPU dikunci sementara oleh Koordinator selama masa penilaian.', 'warning');
+      return;
+    }
     setFormData({
       nama_peserta: item.nama_peserta || item.user?.full_name || '',
       program_terdaftar: item.program_terdaftar || '',
@@ -565,21 +595,44 @@ const AcquisitionResult = () => {
             <button
               type="button"
               onClick={openAddForm}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#008F4C] text-white rounded-full text-xs font-bold hover:bg-[#10B981] shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer hover:text-[#09090B]"
+              disabled={Boolean(bpuLock?.locked)}
+              title={bpuLock?.locked ? 'Input Akuisisi BPU sedang dibekukan oleh Koordinator selama penilaian' : 'Tambah Data Hasil Akuisisi BPU'}
+              className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold shadow-sm transition-all whitespace-nowrap shrink-0 ${
+                bpuLock?.locked
+                  ? 'bg-[#27272A] border border-white/[0.1] text-[#71717A] cursor-not-allowed'
+                  : 'bg-[#008F4C] text-white hover:bg-[#10B981] cursor-pointer hover:text-[#09090B]'
+              }`}
             >
-              <Plus className="w-3.5 h-3.5 shrink-0" />
-              <span>Tambah Hasil Akuisisi</span>
+              {bpuLock?.locked ? <Lock className="w-3.5 h-3.5 shrink-0" /> : <Plus className="w-3.5 h-3.5 shrink-0" />}
+              <span>{bpuLock?.locked ? 'Akuisisi BPU Dikunci Koordinator' : 'Tambah Hasil Akuisisi'}</span>
             </button>
           </div>
         </div>
+
+        {/* Freeze Warning Banner when Koordinator locks BPU acquisition input */}
+        {bpuLock?.locked && (
+          <div className="rounded-[20px] bg-rose-500/12 border border-rose-500/35 p-4 flex items-start gap-3">
+            <div className="w-9 h-9 rounded-xl bg-rose-500/20 border border-rose-500/30 flex items-center justify-center text-rose-300 shrink-0">
+              <Lock className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs sm:text-sm font-bold text-rose-200">
+                Input Akuisisi BPU Dibekukan Sementara (Freeze Mode)
+              </p>
+              <p className="text-xs text-rose-200/80 mt-0.5 leading-relaxed">
+                Koordinator Pembimbing ({bpuLock.locked_by_name || 'Koordinator'}) sedang mengunci tombol penambahan &amp; unggah bukti Akuisisi BPU agar data perhitungan nilai akhir tetap sinkron.
+              </p>
+            </div>
+          </div>
+        )}
 
         {/* 4-Card Bento Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <div className="p-5 rounded-[20px] bg-[#F59E0B]/15 border border-white/[0.08] text-white shadow-sm flex items-center justify-between gap-3 min-w-0">
             <div className="min-w-0">
-              <p className="text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider truncate">Total Peserta BPU</p>
+              <p className="text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider truncate">Total Kunjungan BPU</p>
               <h3 className="text-3xl font-black mt-1 text-white tabular-nums">{acquisitionData.length}</h3>
-              <p className="text-[10px] text-[#A1A1AA] font-medium truncate">Target magang: 20</p>
+              <p className="text-[10px] text-[#A1A1AA] font-medium truncate">Seluruh prospek BPU tercatat</p>
             </div>
             <div className="w-11 h-11 bg-[#18181D] text-[#F59E0B] rounded-[14px] flex items-center justify-center font-bold shrink-0">
               <Table className="w-5 h-5" />
@@ -588,11 +641,11 @@ const AcquisitionResult = () => {
 
           <div className="p-5 rounded-[20px] bg-[#10B981]/15 border border-white/[0.08] text-white shadow-sm flex items-center justify-between gap-3 min-w-0">
             <div className="min-w-0">
-              <p className="text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider truncate">Terbayar / Aktif</p>
+              <p className="text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider truncate">Sudah Daftar (Akuisisi)</p>
               <h3 className="text-3xl font-black mt-1 text-white tabular-nums">
-                {safeData.filter(p => p.status_pendaftaran === 'PEMBAYARAN BERHASIL').length}
+                {safeData.filter(p => p.status_pendaftaran === 'PEMBAYARAN BERHASIL' || p.status_pendaftaran === 'SUDAH DAFTAR' || p.status_pendaftaran === 'LENGKAP').length}
               </h3>
-              <p className="text-[10px] text-[#A1A1AA] font-medium truncate">Iuran lunas</p>
+              <p className="text-[10px] text-[#A1A1AA] font-medium truncate">Terverifikasi lunas oleh Koordinator</p>
             </div>
             <div className="w-11 h-11 bg-[#18181D] text-[#9AE636] rounded-[14px] flex items-center justify-center font-bold shrink-0">
               <CheckCircle className="w-5 h-5" />
@@ -601,15 +654,14 @@ const AcquisitionResult = () => {
 
           <div className="p-5 rounded-[20px] bg-[#8B5CF6]/15 border border-white/[0.08] text-white shadow-sm flex items-center justify-between gap-3 min-w-0">
             <div className="min-w-0">
-              <p className="text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider truncate">Menunggu / Verifikasi</p>
+              <p className="text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider truncate">Menunggu Verifikasi</p>
               <h3 className="text-3xl font-black mt-1 text-white tabular-nums">
                 {safeData.filter(p =>
-                  p.status_pendaftaran === 'MENUNGGU PEMBAYARAN' ||
                   p.status_pendaftaran === 'MENUNGGU VERIFIKASI' ||
                   p.status_pendaftaran === 'MENUNGGU_VERIFIKASI_KOORDINATOR'
                 ).length}
               </h3>
-              <p className="text-[10px] text-[#A1A1AA] font-medium truncate">Dalam proses</p>
+              <p className="text-[10px] text-[#A1A1AA] font-medium truncate">Dalam antrean Koordinator</p>
             </div>
             <div className="w-11 h-11 bg-[#18181D] text-[#A78BFA] rounded-[14px] flex items-center justify-center font-bold shrink-0">
               <AlertCircle className="w-5 h-5" />
@@ -618,11 +670,11 @@ const AcquisitionResult = () => {
 
           <div className="p-5 rounded-[20px] bg-[#E85432]/15 border border-white/[0.08] text-white shadow-sm flex items-center justify-between gap-3 min-w-0">
             <div className="min-w-0">
-              <p className="text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider truncate">Baru Terdaftar</p>
+              <p className="text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider truncate">Percobaan Daftar</p>
               <h3 className="text-3xl font-black mt-1 text-white tabular-nums">
-                {safeData.filter(p => p.status_pendaftaran === 'BARU DAFTAR').length}
+                {safeData.filter(p => p.status_pendaftaran === 'BARU DAFTAR' || p.status_pendaftaran === 'MENUNGGU PEMBAYARAN' || !p.status_pendaftaran).length}
               </h3>
-              <p className="text-[10px] text-[#A1A1AA] font-medium truncate">Form sosialisasi</p>
+              <p className="text-[10px] text-[#A1A1AA] font-medium truncate">Upload bukti / hitung Kunjungan BPU</p>
             </div>
             <div className="w-11 h-11 bg-[#18181D] text-[#FCA5A5] rounded-[14px] flex items-center justify-center font-bold shrink-0">
               <Plus className="w-5 h-5" />
@@ -721,17 +773,35 @@ const AcquisitionResult = () => {
                         {formatProgramTerdaftar(item.program_terdaftar)}
                       </td>
                       <td className="px-4 sm:px-5 py-3.5 whitespace-nowrap">
-                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                          item.status_pendaftaran === 'PEMBAYARAN BERHASIL'
-                            ? 'bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30'
-                            : item.status_pendaftaran === 'MENUNGGU PEMBAYARAN'
-                              ? 'bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30'
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                            (item.status_pendaftaran === 'PEMBAYARAN BERHASIL' || item.status_pendaftaran === 'SUDAH DAFTAR' || item.status_pendaftaran === 'LENGKAP')
+                              ? 'bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30'
                               : (item.status_pendaftaran === 'MENUNGGU VERIFIKASI' || item.status_pendaftaran === 'MENUNGGU_VERIFIKASI_KOORDINATOR')
                                 ? 'bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30'
-                                : 'bg-[#E85432]/15 text-[#FCA5A5] border border-[#E85432]/30'
-                        }`}>
-                          {item.status_pendaftaran}
-                        </span>
+                                : 'bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30'
+                          }`}>
+                            {(item.status_pendaftaran === 'PEMBAYARAN BERHASIL' || item.status_pendaftaran === 'SUDAH DAFTAR' || item.status_pendaftaran === 'LENGKAP')
+                              ? 'SUDAH DAFTAR (AKUISISI BPU)'
+                              : (item.status_pendaftaran === 'MENUNGGU VERIFIKASI' || item.status_pendaftaran === 'MENUNGGU_VERIFIKASI_KOORDINATOR')
+                                ? 'MENUNGGU VERIFIKASI'
+                                : 'PERCOBAAN DAFTAR (KUNJUNGAN BPU)'}
+                          </span>
+                          {!(item.status_pendaftaran === 'PEMBAYARAN BERHASIL' || item.status_pendaftaran === 'SUDAH DAFTAR' || item.status_pendaftaran === 'LENGKAP') && !item.bukti_pembayaran_link && (
+                            <button
+                              type="button"
+                              disabled={Boolean(bpuLock?.locked)}
+                              onClick={() => {
+                                setSelectedItem(item);
+                                setUploadType('payment');
+                                setShowUploadModal(true);
+                              }}
+                              className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                            >
+                              Upload Bukti
+                            </button>
+                          )}
+                        </div>
                       </td>
                       <td className="px-4 sm:px-5 py-3.5 whitespace-nowrap text-xs text-[#A1A1AA]">
                         {item.periode_pelatihan?.replace('bulan', ' Bulan') || '1 Bulan'}
@@ -743,7 +813,8 @@ const AcquisitionResult = () => {
                         <div className="flex items-center justify-end gap-1.5">
                           <button
                             type="button"
-                            className="w-8 h-8 rounded-xl flex items-center justify-center bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] hover:bg-[#10B981] hover:text-[#09090B] transition cursor-pointer"
+                            disabled={Boolean(bpuLock?.locked)}
+                            className="w-8 h-8 rounded-xl flex items-center justify-center bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] hover:bg-[#10B981] hover:text-[#09090B] disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
                             onClick={() => {
                               setSelectedItem(item);
                               setUploadType('payment');
@@ -755,7 +826,8 @@ const AcquisitionResult = () => {
                           </button>
                           <button
                             type="button"
-                            className="w-8 h-8 rounded-xl flex items-center justify-center bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] hover:bg-[#10B981] hover:text-[#09090B] transition cursor-pointer"
+                            disabled={Boolean(bpuLock?.locked)}
+                            className="w-8 h-8 rounded-xl flex items-center justify-center bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] hover:bg-[#10B981] hover:text-[#09090B] disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
                             onClick={() => {
                               setSelectedItem(item);
                               setUploadType('socialization');
@@ -765,10 +837,11 @@ const AcquisitionResult = () => {
                           >
                             <Upload className="w-3.5 h-3.5" />
                           </button>
-                          {item.status_pendaftaran === 'MENUNGGU PEMBAYARAN' && item.bukti_pembayaran_link && (
+                          {(item.status_pendaftaran === 'BARU DAFTAR' || item.status_pendaftaran === 'MENUNGGU PEMBAYARAN') && item.bukti_pembayaran_link && (
                             <button
                               type="button"
-                              className="w-8 h-8 rounded-xl flex items-center justify-center bg-[#10B981]/12 border border-[#10B981]/30 text-[#10B981] hover:bg-[#10B981] hover:text-[#09090B] transition cursor-pointer"
+                              disabled={Boolean(bpuLock?.locked)}
+                              className="w-8 h-8 rounded-xl flex items-center justify-center bg-[#10B981]/12 border border-[#10B981]/30 text-[#10B981] hover:bg-[#10B981] hover:text-[#09090B] disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
                               onClick={() => handleConfirmPayment(item.peserta_id)}
                               title="Ajukan Verifikasi Pembayaran ke Koordinator"
                             >
@@ -777,7 +850,8 @@ const AcquisitionResult = () => {
                           )}
                           <button
                             type="button"
-                            className="w-8 h-8 rounded-xl flex items-center justify-center bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] hover:bg-[#10B981] hover:text-[#09090B] transition cursor-pointer"
+                            disabled={Boolean(bpuLock?.locked)}
+                            className="w-8 h-8 rounded-xl flex items-center justify-center bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] hover:bg-[#10B981] hover:text-[#09090B] disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
                             onClick={() => openEditForm(item)}
                             title="Edit Data"
                           >
@@ -1051,21 +1125,16 @@ const AcquisitionResult = () => {
                   </div>
 
                   <div className="min-w-0">
-                    <NeoSelect
-                      label="Status Pendaftaran"
-                      name="status_pendaftaran"
-                      value={formData.status_pendaftaran}
-                      onChange={handleInputChange}
-                      placeholder=""
-                      options={[
-                        { value: 'BARU DAFTAR', label: 'BARU DAFTAR' },
-                        { value: 'MENUNGGU PEMBAYARAN', label: 'MENUNGGU PEMBAYARAN' },
-                        { value: 'MENUNGGU VERIFIKASI', label: 'MENUNGGU VERIFIKASI' },
-                        ...(formData.status_pendaftaran === 'PEMBAYARAN BERHASIL'
-                          ? [{ value: 'PEMBAYARAN BERHASIL', label: 'PEMBAYARAN BERHASIL (Terverifikasi)' }]
-                          : [])
-                      ]}
-                    />
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
+                      Status Progres Otomatis
+                    </label>
+                    <div className="px-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-semibold text-[#D4D4D8]">
+                      {(formData.status_pendaftaran === 'PEMBAYARAN BERHASIL' || formData.status_pendaftaran === 'SUDAH DAFTAR')
+                        ? 'SUDAH DAFTAR (Terverifikasi Akuisisi BPU)'
+                        : paymentProofFile || formData.status_pendaftaran === 'MENUNGGU VERIFIKASI'
+                          ? 'MENUNGGU VERIFIKASI KOORDINATOR'
+                          : 'PERCOBAAN DAFTAR (Otomatis jadi Kunjungan BPU sampai bukti pembayaran disetujui)'}
+                    </div>
                   </div>
 
                   <div className="min-w-0">

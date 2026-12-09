@@ -10,7 +10,7 @@ import NeoSelect from '../Common/NeoSelect';
 import { 
   Users, Search, RefreshCw, Eye, CheckCircle2, 
   Clock, ShieldAlert, FileText, ExternalLink, X, 
-  Check, Phone, IdCard, Briefcase, DollarSign, Shield
+  Check, Phone, IdCard, Briefcase, DollarSign, Shield, RotateCcw
 } from 'lucide-react';
 import { maskNIK, maskPhone } from '../../utils/pdpMasking';
 
@@ -79,9 +79,9 @@ const BpuAcquisitions = () => {
 
   const handleVerifyPayment = async (item) => {
     const ok = await confirm({
-      title: 'Verifikasi Pembayaran BPU',
-      message: `Konfirmasi bahwa calon peserta BPU "${item.nama_peserta}" telah melunasi iuran pertama?`,
-      confirmText: 'Ya, Konfirmasi Lunas',
+      title: 'Verifikasi Akuisisi BPU',
+      message: `Konfirmasi bahwa calon peserta BPU "${item.nama_peserta}" telah melunasi iuran pertama (otomatis dihitung sebagai Akuisisi BPU)?`,
+      confirmText: 'Ya, Setujui Lunas',
       cancelText: 'Batal',
       type: 'warning'
     });
@@ -90,16 +90,50 @@ const BpuAcquisitions = () => {
     setVerifyingId(item.peserta_id);
     try {
       const res = await api.put(`/coordinator/acquisitions/${item.peserta_id}/verify`, {
+        action: 'approve',
         status_pendaftaran: 'PEMBAYARAN BERHASIL'
       });
       if (res.data?.success) {
-        toast.success(`Pembayaran untuk ${item.nama_peserta} berhasil diverifikasi.`);
+        toast.success(`Akuisisi BPU untuk ${item.nama_peserta} disetujui.`);
         if (selectedItem?.peserta_id === item.peserta_id) {
           setSelectedItem(prev => ({ ...prev, status_pendaftaran: 'PEMBAYARAN BERHASIL' }));
         }
         fetchAcquisitions();
       } else {
         toast.error(res.data?.message || 'Gagal memverifikasi pembayaran.');
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Terjadi kesalahan sistem.');
+    } finally {
+      setVerifyingId(null);
+    }
+  };
+
+  const handleRejectPayment = async (item) => {
+    const ok = await confirm({
+      title: 'Kembalikan ke Percobaan Daftar',
+      message: `Tolak bukti untuk "${item.nama_peserta}" dan minta peserta mengunggah ulang bukti pembayaran? Data tetap dihitung sebagai Kunjungan BPU.`,
+      confirmText: 'Ya, Minta Upload Ulang',
+      cancelText: 'Batal',
+      type: 'danger'
+    });
+    if (!ok) return;
+
+    setVerifyingId(item.peserta_id);
+    try {
+      const res = await api.put(`/coordinator/acquisitions/${item.peserta_id}/verify`, {
+        action: 'reject',
+        status_pendaftaran: 'BARU DAFTAR',
+        reason: 'Bukti pembayaran belum valid atau perlu diunggah ulang oleh peserta.'
+      });
+      if (res.data?.success) {
+        toast.success(`Status ${item.nama_peserta} dikembalikan ke Percobaan Daftar (Minta Upload Ulang).`);
+        if (selectedItem?.peserta_id === item.peserta_id) {
+          setSelectedItem(prev => ({ ...prev, status_pendaftaran: 'BARU DAFTAR' }));
+        }
+        fetchAcquisitions();
+      } else {
+        toast.error(res.data?.message || 'Gagal memproses penolakan.');
       }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Terjadi kesalahan sistem.');
@@ -121,7 +155,11 @@ const BpuAcquisitions = () => {
       (item.no_telepon || '').includes(searchTerm) ||
       (item.intern_name || '').toLowerCase().includes(searchTerm.toLowerCase());
 
-    const matchesStatus = statusFilter === 'all' || item.status_pendaftaran === statusFilter;
+    const matchesStatus =
+      statusFilter === 'all' ||
+      (statusFilter === 'PEMBAYARAN BERHASIL' && (item.status_pendaftaran === 'PEMBAYARAN BERHASIL' || item.status_pendaftaran === 'SUDAH DAFTAR' || item.status_pendaftaran === 'LENGKAP')) ||
+      (statusFilter === 'MENUNGGU VERIFIKASI' && (item.status_pendaftaran === 'MENUNGGU VERIFIKASI' || item.status_pendaftaran === 'MENUNGGU_VERIFIKASI_KOORDINATOR')) ||
+      (statusFilter === 'BARU DAFTAR' && (item.status_pendaftaran === 'BARU DAFTAR' || item.status_pendaftaran === 'MENUNGGU PEMBAYARAN' || !item.status_pendaftaran));
     const matchesIntern = selectedIntern === 'all' || String(item.user_id) === String(selectedIntern);
 
     return matchesSearch && matchesStatus && matchesIntern;
@@ -130,32 +168,27 @@ const BpuAcquisitions = () => {
   const getStatusBadge = (status) => {
     switch (status) {
       case 'PEMBAYARAN BERHASIL':
+      case 'SUDAH DAFTAR':
+      case 'LENGKAP':
         return (
-          <span className="inline-flex items-center gap-1 px-3 py-1 bg-[#10B981]/15 text-white border border-white/[0.08] rounded-full text-[10px] font-black">
+          <span className="inline-flex items-center gap-1 px-3 py-1 bg-[#10B981]/15 text-emerald-300 border border-emerald-500/30 rounded-full text-[10px] font-black">
             <CheckCircle2 className="w-3 h-3" />
-            LUNAS
-          </span>
-        );
-      case 'MENUNGGU PEMBAYARAN':
-        return (
-          <span className="inline-flex items-center gap-1 px-3 py-1 bg-[#F59E0B]/15 text-white border border-white/[0.08] rounded-full text-[10px] font-black">
-            <Clock className="w-3 h-3" />
-            MENUNGGU BAYAR
+            SUDAH DAFTAR (AKUISISI BPU)
           </span>
         );
       case 'MENUNGGU VERIFIKASI':
       case 'MENUNGGU_VERIFIKASI_KOORDINATOR':
         return (
-          <span className="inline-flex items-center gap-1 px-3 py-1 bg-[#8B5CF6]/15 text-white border border-white/[0.08] rounded-full text-[10px] font-black">
+          <span className="inline-flex items-center gap-1 px-3 py-1 bg-[#8B5CF6]/15 text-violet-300 border border-violet-500/30 rounded-full text-[10px] font-black">
             <Clock className="w-3 h-3" />
             MENUNGGU VERIFIKASI
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-3 py-1 bg-[#E85432]/15 text-white border border-white/[0.08] rounded-full text-[10px] font-black">
+          <span className="inline-flex items-center gap-1 px-3 py-1 bg-[#F59E0B]/15 text-amber-300 border border-amber-500/30 rounded-full text-[10px] font-black">
             <ShieldAlert className="w-3 h-3" />
-            BARU DAFTAR
+            PERCOBAAN DAFTAR (KUNJUNGAN BPU)
           </span>
         );
     }
@@ -255,10 +288,9 @@ const BpuAcquisitions = () => {
                 onChange={(e) => setStatusFilter(e.target.value)}
                 options={[
                   { value: 'all', label: 'Semua Status' },
-                  { value: 'PEMBAYARAN BERHASIL', label: 'Lunas (Berhasil)' },
-                  { value: 'MENUNGGU VERIFIKASI', label: 'Menunggu Verifikasi' },
-                  { value: 'MENUNGGU PEMBAYARAN', label: 'Menunggu Pembayaran' },
-                  { value: 'BARU DAFTAR', label: 'Baru Daftar' }
+                  { value: 'PEMBAYARAN BERHASIL', label: 'Sudah Daftar / Lunas (Akuisisi BPU)' },
+                  { value: 'MENUNGGU VERIFIKASI', label: 'Menunggu Verifikasi Koordinator' },
+                  { value: 'BARU DAFTAR', label: 'Percobaan Daftar / Belum Upload Bukti' }
                 ]}
               />
             </div>
@@ -348,16 +380,30 @@ const BpuAcquisitions = () => {
                           </button>
 
                           {item.status_pendaftaran !== 'PEMBAYARAN BERHASIL' && (
-                            <button
-                              type="button"
-                              onClick={() => handleVerifyPayment(item)}
-                              disabled={verifyingId === item.peserta_id}
-                              className="h-8 inline-flex items-center gap-1 px-3 bg-[#008F4C] hover:bg-[#10B981] border border-white/[0.08] rounded-xl text-[11px] font-black text-white transition-all disabled:opacity-50 hover:text-[#09090B] cursor-pointer"
-                              title="Konfirmasi Pembayaran Lunas"
-                            >
-                              <Check className="w-3.5 h-3.5 shrink-0" />
-                              Lunas
-                            </button>
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleVerifyPayment(item)}
+                                disabled={verifyingId === item.peserta_id}
+                                className="h-8 inline-flex items-center gap-1 px-3 bg-[#008F4C] hover:bg-[#10B981] border border-white/[0.08] rounded-xl text-[11px] font-black text-white transition-all disabled:opacity-50 hover:text-[#09090B] cursor-pointer"
+                                title="Setujui sebagai Sudah Daftar (Akuisisi BPU)"
+                              >
+                                <Check className="w-3.5 h-3.5 shrink-0" />
+                                Setujui
+                              </button>
+                              {item.status_pendaftaran === 'MENUNGGU VERIFIKASI' && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleRejectPayment(item)}
+                                  disabled={verifyingId === item.peserta_id}
+                                  className="h-8 inline-flex items-center gap-1 px-2.5 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 rounded-xl text-[11px] font-bold text-rose-300 transition-all disabled:opacity-50 cursor-pointer"
+                                  title="Tolak Bukti & Minta Upload Ulang"
+                                >
+                                  <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                                  Tolak
+                                </button>
+                              )}
+                            </>
                           )}
                         </div>
                       </td>
@@ -515,15 +561,28 @@ const BpuAcquisitions = () => {
                   Tutup
                 </button>
                 {selectedItem.status_pendaftaran !== 'PEMBAYARAN BERHASIL' && (
-                  <button
-                    type="button"
-                    onClick={() => handleVerifyPayment(selectedItem)}
-                    disabled={verifyingId === selectedItem.peserta_id}
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#008F4C] hover:bg-[#10B981] border border-white/[0.08] rounded-full text-xs font-black text-white transition-all disabled:opacity-50 hover:text-[#09090B] cursor-pointer"
-                  >
-                    <Check className="w-4 h-4 shrink-0" />
-                    Konfirmasi Pembayaran Lunas
-                  </button>
+                  <>
+                    {selectedItem.status_pendaftaran === 'MENUNGGU VERIFIKASI' && (
+                      <button
+                        type="button"
+                        onClick={() => handleRejectPayment(selectedItem)}
+                        disabled={verifyingId === selectedItem.peserta_id}
+                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 rounded-full text-xs font-bold text-rose-300 transition-all disabled:opacity-50 cursor-pointer"
+                      >
+                        <RotateCcw className="w-4 h-4 shrink-0" />
+                        Tolak / Minta Upload Ulang
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleVerifyPayment(selectedItem)}
+                      disabled={verifyingId === selectedItem.peserta_id}
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#008F4C] hover:bg-[#10B981] border border-white/[0.08] rounded-full text-xs font-black text-white transition-all disabled:opacity-50 hover:text-[#09090B] cursor-pointer"
+                    >
+                      <Check className="w-4 h-4 shrink-0" />
+                      Setujui Lunas (Akuisisi BPU)
+                    </button>
+                  </>
                 )}
               </div>
             </div>

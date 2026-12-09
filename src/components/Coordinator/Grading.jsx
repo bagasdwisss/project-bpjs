@@ -4,7 +4,7 @@ import Layout from '../Layout/Layout';
 import gradingService from '../../services/gradingService';
 import { AuthContext } from '../../context/AuthContext';
 import axios from 'axios';
-import { FileText, Users, X } from 'lucide-react';
+import { FileText, Users, X, Lock, Unlock, Database, ShieldCheck } from 'lucide-react';
 import { TablePageSkeleton, ListSkeleton } from '../Common/Skeleton';
 
 const Grading = () => {
@@ -29,6 +29,54 @@ const Grading = () => {
   const [loadingParticipants, setLoadingParticipants] = useState(false);
   const [selectedParticipants, setSelectedParticipants] = useState([]); // For tracking selected participants
   const [selectAll, setSelectAll] = useState(false); // For select all functionality
+  const [gradingConfig, setGradingConfig] = useState(null);
+  const [togglingLockId, setTogglingLockId] = useState(null);
+
+  const computeAutoGrade = (data, cfg) => {
+    const s = cfg || {};
+    const t_kbpu = parseInt(s.target_kunjungan_bpu, 10) || 30;
+    const t_abpu = parseInt(s.target_akuisisi_bpu, 10) || 20;
+    const t_kpu = parseInt(s.target_kunjungan_pu, 10) || 7;
+    const t_vid = parseInt(s.target_video, 10) || 1;
+    const t_sem = parseInt(s.target_seminar, 10) || 2;
+    const t_sos = parseInt(s.target_sosialisasi, 10) || 1;
+
+    const k_bpu = Math.min(100, ((Number(data.kunjungan_bpu) || 0) / t_kbpu) * 100);
+    const a_bpu = Math.min(100, ((Number(data.hasil_akuisisi_bpu) || 0) / t_abpu) * 100);
+    const k_pu = Math.min(100, ((Number(data.kunjungan_pu) || 0) / t_kpu) * 100);
+    const video = Math.min(100, ((Number(data.video_viralisasi) || 0) / t_vid) * 100);
+    const seminar = Math.min(100, ((Number(data.kehadiran_seminar) || 0) / t_sem) * 100);
+    const sosialisasi = Math.min(100, ((Number(data.kehadiran_sosialisasi) || 0) / t_sos) * 100);
+
+    const w_abpu = parseFloat(s.weight_akuisisi_bpu) || 0.30;
+    const w_kbpu = parseFloat(s.weight_kunjungan_bpu) || 0.20;
+    const w_kpu = parseFloat(s.weight_kunjungan_pu) || 0.15;
+    const w_vid = parseFloat(s.weight_video) || 0.15;
+    const w_sem = parseFloat(s.weight_seminar) || 0.10;
+    const w_sos = parseFloat(s.weight_sosialisasi) || 0.10;
+
+    const finalScore = Math.round(
+      a_bpu * w_abpu +
+      k_bpu * w_kbpu +
+      k_pu * w_kpu +
+      video * w_vid +
+      seminar * w_sem +
+      sosialisasi * w_sos
+    );
+
+    const c_a = parseInt(s.grade_a_cutoff, 10) || 85;
+    const c_b = parseInt(s.grade_b_cutoff, 10) || 75;
+    const c_c = parseInt(s.grade_c_cutoff, 10) || 65;
+    const c_d = parseInt(s.grade_d_cutoff, 10) || 50;
+
+    let grade = 'E';
+    if (finalScore >= c_a) grade = 'A';
+    else if (finalScore >= c_b) grade = 'B';
+    else if (finalScore >= c_c) grade = 'C';
+    else if (finalScore >= c_d) grade = 'D';
+
+    return { finalScore, grade };
+  };
 
   // Fetch data
   const fetchData = async () => {
@@ -60,6 +108,11 @@ const Grading = () => {
       if (coordinatorsResponse.success) {
         const cList = Array.isArray(coordinatorsResponse.data) ? coordinatorsResponse.data : (coordinatorsResponse.data?.coordinators || []);
         setCoordinators(cList);
+      }
+
+      const configResponse = await gradingService.getConfiguration().catch(() => null);
+      if (configResponse?.success && configResponse?.data) {
+        setGradingConfig(configResponse.data);
       }
     } catch (err) {
       // Ignore cancellation errors
@@ -251,39 +304,20 @@ const Grading = () => {
     setShowGradeModal(true);
   };
 
-  // Save all data (progress components + optional manual score/grade override)
+  // Save all data (Option 1: BPU metrics from DB, Nilai & Grade auto-calculated on server)
   const saveAllData = async () => {
     try {
       setError(null);
       const targetId = selectedAssignment.progress_id || selectedAssignment.user_id || selectedAssignment.id;
 
-      // Update progress components - scores are calculated dynamically from settings
       const response = await gradingService.updateProgress(targetId, {
-        kunjungan_bpu: editData.kunjungan_bpu || 0,
-        hasil_akuisisi_bpu: editData.hasil_akuisisi_bpu || 0,
         kunjungan_pu: editData.kunjungan_pu || 0,
         video_viralisasi: editData.video_viralisasi || 0,
         kehadiran_seminar: editData.kehadiran_seminar || 0,
         kehadiran_sosialisasi: editData.kehadiran_sosialisasi || 0,
       });
 
-      const manualScoreChanged =
-        editData.nilai !== '' &&
-        Number(editData.nilai) !== Number(selectedAssignment.nilai ?? '');
-      const manualGradeChanged =
-        editData.grade && editData.grade !== (selectedAssignment.grade || '');
-
-      let finalProg = response.data?.progress || response.data;
-      if (manualScoreChanged || manualGradeChanged) {
-        const scorePayload = {};
-        if (editData.nilai !== '') scorePayload.nilai = Number(editData.nilai);
-        if (editData.grade) scorePayload.grade = editData.grade;
-        const scoreRes = await gradingService.updateScores(targetId, scorePayload);
-        if (scoreRes.success && scoreRes.data) {
-          finalProg = scoreRes.data;
-        }
-      }
-
+      const finalProg = response.data?.progress || response.data;
       if (response.success && finalProg) {
         setSelectedAssignment(prev => ({
           ...prev,
@@ -299,13 +333,55 @@ const Grading = () => {
         }));
       }
 
-      setSuccessMessage('Semua data berhasil diperbarui!');
+      setSuccessMessage('Komponen penilaian disimpan! Nilai & Grade dihitung otomatis oleh sistem.');
       setShowGradeModal(false);
       await fetchData();
 
-      setTimeout(() => setSuccessMessage(''), 3000);
+      setTimeout(() => setSuccessMessage(''), 3500);
     } catch (err) {
       setError(err.response?.data?.message || err.message || 'Gagal memperbarui data');
+    }
+  };
+
+  const handleToggleUserBpuLock = async (participant) => {
+    const uid = participant.user_id || participant.id;
+    if (!uid) return;
+    const nextLocked = !participant.bpu_locked;
+    setTogglingLockId(uid);
+    setError(null);
+    try {
+      const res = await gradingService.setBpuLock(uid, nextLocked);
+      if (res.success) {
+        setSuccessMessage(res.message);
+        if (selectedAssignment && Number(selectedAssignment.user_id) === Number(uid)) {
+          setSelectedAssignment(prev => ({ ...prev, bpu_locked: nextLocked }));
+        }
+        await fetchData();
+        setTimeout(() => setSuccessMessage(''), 3500);
+      }
+    } catch (err) {
+      setError(err.message || 'Gagal mengubah kunci Akuisisi BPU.');
+    } finally {
+      setTogglingLockId(null);
+    }
+  };
+
+  const handleToggleBulkBpuLock = async () => {
+    const allLocked = participants.length > 0 && participants.every(p => p.bpu_locked);
+    const nextLocked = !allLocked;
+    setTogglingLockId('bulk');
+    setError(null);
+    try {
+      const res = await gradingService.setBulkBpuLock(nextLocked);
+      if (res.success) {
+        setSuccessMessage(res.message);
+        await fetchData();
+        setTimeout(() => setSuccessMessage(''), 4000);
+      }
+    } catch (err) {
+      setError(err.message || 'Gagal mengunci Akuisisi BPU.');
+    } finally {
+      setTogglingLockId(null);
     }
   };
 
@@ -404,6 +480,29 @@ const Grading = () => {
               className="px-4 py-2 bg-[#121216] border border-white/[0.08] text-white rounded-full text-xs font-bold hover:bg-[#1E1E24] shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer"
             >
               Segarkan
+            </button>
+            <button 
+              type="button"
+              onClick={handleToggleBulkBpuLock}
+              disabled={togglingLockId === 'bulk' || participants.length === 0}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 ${
+                participants.length > 0 && participants.every(p => p.bpu_locked)
+                  ? 'bg-amber-500/20 border border-amber-500/40 text-amber-300 hover:bg-amber-500/30'
+                  : 'bg-rose-500/20 border border-rose-500/40 text-rose-200 hover:bg-rose-500/30'
+              }`}
+              title="Bekukan / freeze input Akuisisi BPU di laman peserta saat penilaian berlangsung"
+            >
+              {participants.length > 0 && participants.every(p => p.bpu_locked) ? (
+                <>
+                  <Unlock className="w-3.5 h-3.5" />
+                  <span>BUKA KUNCI AKUISISI BPU</span>
+                </>
+              ) : (
+                <>
+                  <Lock className="w-3.5 h-3.5" />
+                  <span>KUNCI AKUISISI BPU</span>
+                </>
+              )}
             </button>
             <button 
               type="button"
@@ -527,6 +626,22 @@ const Grading = () => {
                           {/* ACTIONS */}
                           <td className="px-4 sm:px-5 py-3.5 whitespace-nowrap text-right text-xs">
                             <div className="flex justify-end items-center gap-1.5">
+                              {canEdit && (
+                                <button
+                                  type="button"
+                                  disabled={togglingLockId === (participant.user_id || participant.id)}
+                                  onClick={() => handleToggleUserBpuLock(participant)}
+                                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-bold border transition-colors cursor-pointer disabled:opacity-50 ${
+                                    participant.bpu_locked
+                                      ? 'bg-rose-500/15 border-rose-500/35 text-rose-300 hover:bg-rose-500/25'
+                                      : 'bg-[#18181D] border-white/[0.08] text-[#A1A1AA] hover:text-white'
+                                  }`}
+                                  title={participant.bpu_locked ? 'Input Akuisisi BPU Terkunci — klik untuk membuka' : 'Kunci input Akuisisi BPU peserta ini'}
+                                >
+                                  {participant.bpu_locked ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
+                                  <span>{participant.bpu_locked ? 'Terkunci' : 'Kunci BPU'}</span>
+                                </button>
+                              )}
                               {canEdit ? (
                                 <button 
                                   type="button"
@@ -730,53 +845,62 @@ const Grading = () => {
 
               <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-                  {/* Scores Section */}
-                  <div className="space-y-4 bg-[#18181D] p-4 sm:p-5 rounded-2xl border border-white/[0.08]">
-                    <h4 className="font-bold text-xs uppercase tracking-wider text-white pb-2 border-b border-white/[0.08]">
-                      Nilai Akhir &amp; Grade
-                    </h4>
+                  {/* Scores Section (Otomatis Anti-Fraud) */}
+                  {(() => {
+                    const livePreview = computeAutoGrade(editData, gradingConfig);
+                    return (
+                      <div className="space-y-4 bg-[#18181D] p-4 sm:p-5 rounded-2xl border border-white/[0.08]">
+                        <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/[0.08]">
+                          <h4 className="font-bold text-xs uppercase tracking-wider text-white">
+                            Nilai Akhir &amp; Grade Otomatis
+                          </h4>
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-bold text-emerald-300">
+                            <ShieldCheck className="w-3 h-3" />
+                            Anti-Fraud Lock
+                          </span>
+                        </div>
 
-                    <div>
-                      <label className="block text-xs font-bold text-white mb-1.5">Skor Akhir (0 - 100%)</label>
-                      <input
-                        type="number"
-                        min="0"
-                        max="100"
-                        value={editData.nilai || ''}
-                        onChange={(e) =>
-                          setEditData({
-                            ...editData,
-                            nilai: e.target.value,
-                          })
-                        }
-                        className="w-full px-4 py-2.5 bg-[#121216] border border-white/[0.08] rounded-xl text-xs font-bold text-white tabular-nums focus:outline-none focus:border-[#10B981] transition"
-                        placeholder="Contoh: 88"
-                      />
-                    </div>
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="p-3.5 rounded-xl bg-[#121216] border border-white/[0.08]">
+                            <p className="text-[11px] font-bold text-[#A1A1AA]">Skor Akhir Sistem</p>
+                            <p className="text-2xl font-black text-white mt-1 tabular-nums">{livePreview.finalScore}%</p>
+                          </div>
+                          <div className="p-3.5 rounded-xl bg-[#121216] border border-white/[0.08]">
+                            <p className="text-[11px] font-bold text-[#A1A1AA]">Grade Otomatis</p>
+                            <p className="text-2xl font-black text-emerald-400 mt-1">{livePreview.grade}</p>
+                          </div>
+                        </div>
 
-                    <div>
-                      <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">Penetapan Grade</label>
-                      <select
-                        value={editData.grade || ''}
-                        onChange={(e) =>
-                          setEditData({
-                            ...editData,
-                            grade: e.target.value,
-                          })
-                        }
-                        className="w-full px-4 py-2.5 bg-[#121216] border border-white/[0.08] rounded-xl text-xs font-bold text-white focus:outline-none focus:border-[#10B981] transition cursor-pointer"
-                      >
-                        <option value="">Pilih Grade</option>
-                        <option value="A">Grade A (Sangat Memuaskan)</option>
-                        <option value="B+">Grade B+ (Memuaskan)</option>
-                        <option value="B">Grade B (Baik)</option>
-                        <option value="C+">Grade C+ (Cukup Baik)</option>
-                        <option value="C">Grade C (Cukup)</option>
-                        <option value="D">Grade D (Kurang)</option>
-                        <option value="E">Grade E (Gagal)</option>
-                      </select>
-                    </div>
-                  </div>
+                        <p className="text-[11px] text-[#A1A1AA] leading-relaxed">
+                          Nilai dan Grade dihitung 100% otomatis oleh sistem berdasarkan bobot resmi dari database agar tidak terjadi manipulasi atau kecurangan penilaian.
+                        </p>
+
+                        <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-white">Status Kunci Akuisisi BPU</p>
+                            <p className="text-[11px] text-[#A1A1AA]">
+                              {selectedAssignment.bpu_locked
+                                ? 'Tombol input Akuisisi BPU peserta sedang dibekukan.'
+                                : 'Peserta masih dapat menambah Akuisisi BPU.'}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleUserBpuLock(selectedAssignment)}
+                            disabled={togglingLockId === selectedAssignment.user_id}
+                            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold shrink-0 cursor-pointer transition-all ${
+                              selectedAssignment.bpu_locked
+                                ? 'bg-amber-500/20 border border-amber-500/35 text-amber-300'
+                                : 'bg-rose-500/20 border border-rose-500/35 text-rose-200'
+                            }`}
+                          >
+                            {selectedAssignment.bpu_locked ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+                            <span>{selectedAssignment.bpu_locked ? 'Buka Kunci' : 'Kunci BPU'}</span>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })()}
 
                   {/* Progress Components Section */}
                   <div className="space-y-4 bg-[#18181D] p-4 sm:p-5 rounded-2xl border border-white/[0.08]">
@@ -786,34 +910,36 @@ const Grading = () => {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
                       <div>
-                        <label className="block text-xs font-bold text-white mb-1">Kunjungan BPU</label>
+                        <label className="flex items-center justify-between text-xs font-bold text-white mb-1">
+                          <span>Kunjungan BPU</span>
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-300">
+                            <Database className="w-3 h-3" />
+                            Auto DB
+                          </span>
+                        </label>
                         <input
                           type="number"
-                          min="0"
+                          readOnly
+                          disabled
                           value={editData.kunjungan_bpu || 0}
-                          onChange={(e) =>
-                            setEditData({
-                              ...editData,
-                              kunjungan_bpu: parseInt(e.target.value) || 0,
-                            })
-                          }
-                          className="w-full px-3 py-2 bg-[#121216] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-medium text-white tabular-nums focus:outline-none focus:border-[#10B981]"
+                          className="w-full px-3 py-2 bg-[#09090B]/60 border border-emerald-500/25 rounded-xl text-xs sm:text-sm font-bold text-emerald-300 tabular-nums cursor-not-allowed"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-xs font-bold text-white mb-1">Hasil Akuisisi</label>
+                        <label className="flex items-center justify-between text-xs font-bold text-white mb-1">
+                          <span>Hasil Akuisisi BPU</span>
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-300">
+                            <Database className="w-3 h-3" />
+                            Auto DB (Lunas)
+                          </span>
+                        </label>
                         <input
                           type="number"
-                          min="0"
+                          readOnly
+                          disabled
                           value={editData.hasil_akuisisi_bpu || 0}
-                          onChange={(e) =>
-                            setEditData({
-                              ...editData,
-                              hasil_akuisisi_bpu: parseInt(e.target.value) || 0,
-                            })
-                          }
-                          className="w-full px-3 py-2 bg-[#121216] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-medium text-white tabular-nums focus:outline-none focus:border-[#10B981]"
+                          className="w-full px-3 py-2 bg-[#09090B]/60 border border-emerald-500/25 rounded-xl text-xs sm:text-sm font-bold text-emerald-300 tabular-nums cursor-not-allowed"
                         />
                       </div>
 

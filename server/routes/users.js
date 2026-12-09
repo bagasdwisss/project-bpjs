@@ -6,6 +6,7 @@ import { authenticateToken, requireRole } from '../middleware/auth.js';
 import { logActivity } from '../utils/logger.js';
 import { globalBloomFilter } from '../utils/bloomFilter.js';
 import { buildFieldChanges, logEntityChange } from '../utils/auditFormatter.js';
+import { syncUserProgressFromDb } from '../utils/progressSync.js';
 
 const router = Router();
 
@@ -534,25 +535,15 @@ router.put('/:id/progress', authenticateToken, requireRole('Koordinator', 'Admin
     const prevProgressRes = await query(`SELECT * FROM progress WHERE user_id = $1 LIMIT 1`, [targetUserId]);
     const prevProgress = prevProgressRes.rows[0] || {};
 
-    const result = await query(
-      `INSERT INTO progress (user_id, kunjungan_bpu, hasil_akuisisi_bpu, kunjungan_pu, video_viralisasi, kehadiran_seminar, kehadiran_sosialisasi, total_poin, nilai, grade, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-       ON CONFLICT (user_id) DO UPDATE SET
-         kunjungan_bpu = EXCLUDED.kunjungan_bpu,
-         hasil_akuisisi_bpu = EXCLUDED.hasil_akuisisi_bpu,
-         kunjungan_pu = EXCLUDED.kunjungan_pu,
-         video_viralisasi = EXCLUDED.video_viralisasi,
-         kehadiran_seminar = EXCLUDED.kehadiran_seminar,
-         kehadiran_sosialisasi = EXCLUDED.kehadiran_sosialisasi,
-         total_poin = EXCLUDED.total_poin,
-         nilai = EXCLUDED.nilai,
-         grade = EXCLUDED.grade,
-         updated_at = CURRENT_TIMESTAMP
-       RETURNING *`,
-      [targetUserId, kunjungan_bpu || 0, hasil_akuisisi_bpu || 0, kunjungan_pu || 0, video_viralisasi || 0, kehadiran_seminar || 0, kehadiran_sosialisasi || 0, total_poin || 0, nilai || 0, grade || 'E']
-    );
+    // Option 1: BPU Akuisisi & Kunjungan BPU always synced from DB; Nilai & Grade always auto-computed
+    const updatedRow = await syncUserProgressFromDb(targetUserId, {
+      kunjungan_pu: kunjungan_pu ?? prevProgress.kunjungan_pu ?? 0,
+      video_viralisasi: video_viralisasi ?? prevProgress.video_viralisasi ?? 0,
+      kehadiran_seminar: kehadiran_seminar ?? prevProgress.kehadiran_seminar ?? 0,
+      kehadiran_sosialisasi: kehadiran_sosialisasi ?? prevProgress.kehadiran_sosialisasi ?? 0
+    });
 
-    const progressChanges = buildFieldChanges(prevProgress, result.rows[0], [
+    const progressChanges = buildFieldChanges(prevProgress, updatedRow, [
       { key: 'nilai', label: 'Nilai Akhir', type: 'number' },
       { key: 'grade', label: 'Grade' },
       { key: 'kunjungan_bpu', label: 'Kunjungan BPU', type: 'number' },
@@ -572,7 +563,7 @@ router.put('/:id/progress', authenticateToken, requireRole('Koordinator', 'Admin
       changes: progressChanges
     });
 
-    return res.json({ success: true, message: 'Progress updated', data: result.rows[0] });
+    return res.json({ success: true, message: 'Progress updated & grade auto-calculated', data: updatedRow });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }

@@ -13,8 +13,8 @@ router.get('/', authenticateToken, async (req, res) => {
     const isPeserta = req.user.role === 'Peserta' || req.user.role_id === 1;
     const params = isPeserta ? [req.user.user_id] : [];
     const whereClause = isPeserta
-      ? `WHERE (d.user_id = $1 OR r.role_name IN ('Administrator', 'Koordinator') OR d.category IN ('guidelines', 'material', 'Panduan', 'Materi'))`
-      : '';
+      ? `WHERE d.category NOT IN ('penugasan_pu', 'penugasan_pu_bukti') AND (d.user_id = $1 OR r.role_name IN ('Administrator', 'Koordinator') OR d.category IN ('guidelines', 'material', 'Panduan', 'Materi'))`
+      : `WHERE d.category NOT IN ('penugasan_pu', 'penugasan_pu_bukti')`;
 
     const result = await query(
       `SELECT d.document_id, d.user_id, d.file_name, d.file_path, d.file_type, d.file_size_kb,

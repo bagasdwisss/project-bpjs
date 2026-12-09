@@ -1,84 +1,20 @@
 import { Router } from 'express';
-import { query } from '../db.js';
+import { query, runWithSystemRls } from '../db.js';
 import { authenticateToken, requireRole } from '../middleware/auth.js';
 import { logActivity } from '../utils/logger.js';
 import { buildFieldChanges, logEntityChange } from '../utils/auditFormatter.js';
+import {
+  getGradingSettings,
+  calculateGrade,
+  getLiveBpuCountsForUser,
+  syncUserProgressFromDb,
+  getBpuLocksMap,
+  getUserBpuLock,
+  setBulkBpuLocks,
+  setUserBpuLock
+} from '../utils/progressSync.js';
 
 const router = Router();
-
-// Helper to retrieve active grading settings from database
-const getGradingSettings = async () => {
-  try {
-    const res = await query(`SELECT * FROM grading_settings ORDER BY id ASC LIMIT 1`);
-    if (res.rows.length > 0) return res.rows[0];
-  } catch (e) {
-    console.warn('Could not fetch grading_settings, using defaults:', e);
-  }
-  return {
-    target_kunjungan_bpu: 30,
-    target_akuisisi_bpu: 20,
-    target_kunjungan_pu: 7,
-    target_video: 1,
-    target_seminar: 2,
-    target_sosialisasi: 1,
-    weight_akuisisi_bpu: 0.30,
-    weight_kunjungan_bpu: 0.20,
-    weight_kunjungan_pu: 0.15,
-    weight_video: 0.15,
-    weight_seminar: 0.10,
-    weight_sosialisasi: 0.10,
-    grade_a_cutoff: 85,
-    grade_b_cutoff: 75,
-    grade_c_cutoff: 65,
-    grade_d_cutoff: 50
-  };
-};
-
-// Dynamic grading formula calculation helper
-const calculateGrade = (p, s = {}) => {
-  const t_kbpu = parseInt(s.target_kunjungan_bpu, 10) || 30;
-  const t_abpu = parseInt(s.target_akuisisi_bpu, 10) || 20;
-  const t_kpu = parseInt(s.target_kunjungan_pu, 10) || 7;
-  const t_vid = parseInt(s.target_video, 10) || 1;
-  const t_sem = parseInt(s.target_seminar, 10) || 2;
-  const t_sos = parseInt(s.target_sosialisasi, 10) || 1;
-
-  const k_bpu = Math.min(100, ((p.kunjungan_bpu || 0) / t_kbpu) * 100);
-  const a_bpu = Math.min(100, ((p.hasil_akuisisi_bpu || 0) / t_abpu) * 100);
-  const k_pu = Math.min(100, ((p.kunjungan_pu || 0) / t_kpu) * 100);
-  const video = Math.min(100, ((p.video_viralisasi || 0) / t_vid) * 100);
-  const seminar = Math.min(100, ((p.kehadiran_seminar || 0) / t_sem) * 100);
-  const sosialisasi = Math.min(100, ((p.kehadiran_sosialisasi || 0) / t_sos) * 100);
-
-  const w_abpu = parseFloat(s.weight_akuisisi_bpu) || 0.30;
-  const w_kbpu = parseFloat(s.weight_kunjungan_bpu) || 0.20;
-  const w_kpu = parseFloat(s.weight_kunjungan_pu) || 0.15;
-  const w_vid = parseFloat(s.weight_video) || 0.15;
-  const w_sem = parseFloat(s.weight_seminar) || 0.10;
-  const w_sos = parseFloat(s.weight_sosialisasi) || 0.10;
-
-  const finalScore = Math.round(
-    (a_bpu * w_abpu) +
-    (k_bpu * w_kbpu) +
-    (k_pu * w_kpu) +
-    (video * w_vid) +
-    (seminar * w_sem) +
-    (sosialisasi * w_sos)
-  );
-
-  const c_a = parseInt(s.grade_a_cutoff, 10) || 85;
-  const c_b = parseInt(s.grade_b_cutoff, 10) || 75;
-  const c_c = parseInt(s.grade_c_cutoff, 10) || 65;
-  const c_d = parseInt(s.grade_d_cutoff, 10) || 50;
-
-  let grade = 'E';
-  if (finalScore >= c_a) grade = 'A';
-  else if (finalScore >= c_b) grade = 'B';
-  else if (finalScore >= c_c) grade = 'C';
-  else if (finalScore >= c_d) grade = 'D';
-
-  return { finalScore, grade };
-};
 
 /**
  * GET /api/grading/configuration
@@ -271,11 +207,59 @@ router.get('/participants/without-progress', authenticateToken, async (req, res)
     sql += ` ORDER BY u.full_name ASC`;
 
     const result = await query(sql, params);
+    const userIds = result.rows.map((r) => parseInt(r.user_id, 10)).filter((id) => Number.isInteger(id) && id > 0);
+
+    const [settings, locksMap, bpuAggMap] = await Promise.all([
+      getGradingSettings(),
+      getBpuLocksMap(),
+      (async () => {
+        const map = {};
+        if (userIds.length === 0) return map;
+        const countsRes = await runWithSystemRls(async () => query(
+          `SELECT
+             user_id,
+             COUNT(*)::int AS total_kunjungan_bpu,
+             COUNT(*) FILTER (
+               WHERE UPPER(status_pendaftaran) IN ('PEMBAYARAN BERHASIL', 'SUDAH DAFTAR', 'LENGKAP')
+             )::int AS verified_akuisisi_bpu
+           FROM peserta
+           WHERE user_id = ANY($1::int[])
+           GROUP BY user_id`,
+          [userIds]
+        ));
+        countsRes.rows.forEach((c) => {
+          map[String(c.user_id)] = {
+            kunjungan_bpu: parseInt(c.total_kunjungan_bpu, 10) || 0,
+            hasil_akuisisi_bpu: parseInt(c.verified_akuisisi_bpu, 10) || 0
+          };
+        });
+        return map;
+      })()
+    ]);
+
+    const enrichedRows = result.rows.map((row) => {
+      const liveBpu = bpuAggMap[String(row.user_id)] || { kunjungan_bpu: 0, hasil_akuisisi_bpu: 0 };
+      const mergedForGrade = {
+        ...row,
+        kunjungan_bpu: liveBpu.kunjungan_bpu,
+        hasil_akuisisi_bpu: liveBpu.hasil_akuisisi_bpu
+      };
+      const { finalScore, grade } = calculateGrade(mergedForGrade, settings);
+      const lockEntry = locksMap[String(row.user_id)];
+      return {
+        ...mergedForGrade,
+        total_poin: finalScore,
+        nilai: finalScore,
+        grade,
+        bpu_locked: Boolean(lockEntry?.locked),
+        bpu_lock_info: lockEntry?.locked ? lockEntry : null
+      };
+    });
 
     return res.json({
       success: true,
-      data: { participants: result.rows },
-      participants: result.rows
+      data: { participants: enrichedRows },
+      participants: enrichedRows
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -287,7 +271,7 @@ router.get('/participants/without-progress', authenticateToken, async (req, res)
  */
 router.post('/participants/create-progress', authenticateToken, requireRole('Koordinator', 'Administrator'), async (req, res) => {
   try {
-    const { user_id, kunjungan_bpu, hasil_akuisisi_bpu, kunjungan_pu, video_viralisasi, kehadiran_seminar, kehadiran_sosialisasi } = req.body;
+    const { user_id, kunjungan_pu, video_viralisasi, kehadiran_seminar, kehadiran_sosialisasi } = req.body;
     const targetUserId = parseInt(user_id, 10);
 
     if (!Number.isInteger(targetUserId) || targetUserId <= 0) {
@@ -302,39 +286,17 @@ router.post('/participants/create-progress', authenticateToken, requireRole('Koo
       }
     }
 
-    const settings = await getGradingSettings();
-    const { finalScore, grade } = calculateGrade(req.body, settings);
     const existingRes = await query(`SELECT * FROM progress WHERE user_id = $1 LIMIT 1`, [targetUserId]);
     const existing = existingRes.rows[0] || {};
 
-    const result = await query(
-      `INSERT INTO progress (user_id, kunjungan_bpu, hasil_akuisisi_bpu, kunjungan_pu, video_viralisasi, kehadiran_seminar, kehadiran_sosialisasi, total_poin, nilai, grade, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-       ON CONFLICT (user_id) DO UPDATE SET
-         kunjungan_bpu = EXCLUDED.kunjungan_bpu,
-         hasil_akuisisi_bpu = EXCLUDED.hasil_akuisisi_bpu,
-         kunjungan_pu = EXCLUDED.kunjungan_pu,
-         video_viralisasi = EXCLUDED.video_viralisasi,
-         kehadiran_seminar = EXCLUDED.kehadiran_seminar,
-         kehadiran_sosialisasi = EXCLUDED.kehadiran_sosialisasi,
-         total_poin = EXCLUDED.total_poin,
-         nilai = EXCLUDED.nilai,
-         grade = EXCLUDED.grade,
-         updated_at = CURRENT_TIMESTAMP
-       RETURNING *`,
-      [
-        targetUserId,
-        kunjungan_bpu || 0,
-        hasil_akuisisi_bpu || 0,
-        kunjungan_pu || 0,
-        video_viralisasi || 0,
-        kehadiran_seminar || 0,
-        kehadiran_sosialisasi || 0,
-        finalScore,
-        finalScore,
-        grade
-      ]
-    );
+    // Option 1: BPU metrics are strictly derived from verified DB `peserta` table, Nilai & Grade auto-calculated
+    const updatedRow = await syncUserProgressFromDb(targetUserId, {
+      kunjungan_pu: kunjungan_pu ?? existing.kunjungan_pu ?? 0,
+      video_viralisasi: video_viralisasi ?? existing.video_viralisasi ?? 0,
+      kehadiran_seminar: kehadiran_seminar ?? existing.kehadiran_seminar ?? 0,
+      kehadiran_sosialisasi: kehadiran_sosialisasi ?? existing.kehadiran_sosialisasi ?? 0
+    });
+    const result = { rows: [updatedRow] };
 
     const savedChanges = buildFieldChanges(existing, result.rows[0], [
       { key: 'nilai', label: 'Nilai Akhir', type: 'number' },
@@ -419,11 +381,59 @@ router.get('/participants', authenticateToken, async (req, res) => {
     sql += ` ORDER BY u.full_name ASC`;
 
     const result = await query(sql, params);
+    const userIds = result.rows.map((r) => parseInt(r.user_id, 10)).filter((id) => Number.isInteger(id) && id > 0);
+
+    const [settings, locksMap, bpuAggMap] = await Promise.all([
+      getGradingSettings(),
+      getBpuLocksMap(),
+      (async () => {
+        const map = {};
+        if (userIds.length === 0) return map;
+        const countsRes = await runWithSystemRls(async () => query(
+          `SELECT
+             user_id,
+             COUNT(*)::int AS total_kunjungan_bpu,
+             COUNT(*) FILTER (
+               WHERE UPPER(status_pendaftaran) IN ('PEMBAYARAN BERHASIL', 'SUDAH DAFTAR', 'LENGKAP')
+             )::int AS verified_akuisisi_bpu
+           FROM peserta
+           WHERE user_id = ANY($1::int[])
+           GROUP BY user_id`,
+          [userIds]
+        ));
+        countsRes.rows.forEach((c) => {
+          map[String(c.user_id)] = {
+            kunjungan_bpu: parseInt(c.total_kunjungan_bpu, 10) || 0,
+            hasil_akuisisi_bpu: parseInt(c.verified_akuisisi_bpu, 10) || 0
+          };
+        });
+        return map;
+      })()
+    ]);
+
+    const enrichedRows = result.rows.map((row) => {
+      const liveBpu = bpuAggMap[String(row.user_id)] || { kunjungan_bpu: 0, hasil_akuisisi_bpu: 0 };
+      const mergedForGrade = {
+        ...row,
+        kunjungan_bpu: liveBpu.kunjungan_bpu,
+        hasil_akuisisi_bpu: liveBpu.hasil_akuisisi_bpu
+      };
+      const { finalScore, grade } = calculateGrade(mergedForGrade, settings);
+      const lockEntry = locksMap[String(row.user_id)];
+      return {
+        ...mergedForGrade,
+        total_poin: finalScore,
+        nilai: finalScore,
+        grade,
+        bpu_locked: Boolean(lockEntry?.locked),
+        bpu_lock_info: lockEntry?.locked ? lockEntry : null
+      };
+    });
 
     return res.json({
       success: true,
-      data: { participants: result.rows },
-      participants: result.rows
+      data: { participants: enrichedRows },
+      participants: enrichedRows
     });
   } catch (error) {
     console.error('Grading participants error:', error);
@@ -475,9 +485,28 @@ router.get('/participants/:progressId', authenticateToken, async (req, res) => {
       return res.status(403).json({ success: false, message: 'Akses dilarang. Peserta ini tidak berada di bawah bimbingan Anda.' });
     }
 
+    const [liveBpu, lockInfo, settings] = await Promise.all([
+      getLiveBpuCountsForUser(row.user_id),
+      getUserBpuLock(row.user_id),
+      getGradingSettings()
+    ]);
+    const syncedRow = {
+      ...row,
+      kunjungan_bpu: liveBpu.kunjungan_bpu,
+      hasil_akuisisi_bpu: liveBpu.hasil_akuisisi_bpu
+    };
+    const { finalScore, grade } = calculateGrade(syncedRow, settings);
+
     return res.json({
       success: true,
-      data: row
+      data: {
+        ...syncedRow,
+        total_poin: finalScore,
+        nilai: finalScore,
+        grade,
+        bpu_locked: Boolean(lockInfo?.locked),
+        bpu_lock_info: lockInfo?.locked ? lockInfo : null
+      }
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -522,55 +551,23 @@ router.put('/participants/:progressId/progress', authenticateToken, requireRole(
     }
 
     const {
-      kunjungan_bpu,
-      hasil_akuisisi_bpu,
       kunjungan_pu,
       video_viralisasi,
       kehadiran_seminar,
       kehadiran_sosialisasi
     } = req.body;
 
-    const settings = await getGradingSettings();
     const existingRes = await query(`SELECT * FROM progress WHERE user_id = $1 LIMIT 1`, [targetUserId]);
     const existing = existingRes.rows[0] || {};
-    const mergedPayload = {
-      kunjungan_bpu: kunjungan_bpu ?? existing.kunjungan_bpu ?? 0,
-      hasil_akuisisi_bpu: hasil_akuisisi_bpu ?? existing.hasil_akuisisi_bpu ?? 0,
+
+    // Option 1: Kunjungan BPU & Akuisisi BPU strictly come from DB `peserta`, Nilai & Grade auto-calculated
+    const updatedRow = await syncUserProgressFromDb(targetUserId, {
       kunjungan_pu: kunjungan_pu ?? existing.kunjungan_pu ?? 0,
       video_viralisasi: video_viralisasi ?? existing.video_viralisasi ?? 0,
       kehadiran_seminar: kehadiran_seminar ?? existing.kehadiran_seminar ?? 0,
       kehadiran_sosialisasi: kehadiran_sosialisasi ?? existing.kehadiran_sosialisasi ?? 0
-    };
-    const { finalScore, grade } = calculateGrade(mergedPayload, settings);
-
-    const result = await query(
-      `INSERT INTO progress (user_id, kunjungan_bpu, hasil_akuisisi_bpu, kunjungan_pu, video_viralisasi, kehadiran_seminar, kehadiran_sosialisasi, total_poin, nilai, grade, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-       ON CONFLICT (user_id) DO UPDATE SET
-         kunjungan_bpu = EXCLUDED.kunjungan_bpu,
-         hasil_akuisisi_bpu = EXCLUDED.hasil_akuisisi_bpu,
-         kunjungan_pu = EXCLUDED.kunjungan_pu,
-         video_viralisasi = EXCLUDED.video_viralisasi,
-         kehadiran_seminar = EXCLUDED.kehadiran_seminar,
-         kehadiran_sosialisasi = EXCLUDED.kehadiran_sosialisasi,
-         total_poin = EXCLUDED.total_poin,
-         nilai = EXCLUDED.nilai,
-         grade = EXCLUDED.grade,
-         updated_at = CURRENT_TIMESTAMP
-       RETURNING *`,
-      [
-        targetUserId,
-        mergedPayload.kunjungan_bpu,
-        mergedPayload.hasil_akuisisi_bpu,
-        mergedPayload.kunjungan_pu,
-        mergedPayload.video_viralisasi,
-        mergedPayload.kehadiran_seminar,
-        mergedPayload.kehadiran_sosialisasi,
-        finalScore,
-        finalScore,
-        grade
-      ]
-    );
+    });
+    const result = { rows: [updatedRow] };
 
     const progressChanges = buildFieldChanges(existing, result.rows[0], [
       { key: 'nilai', label: 'Nilai Akhir', type: 'number' },
@@ -604,78 +601,99 @@ router.put('/participants/:progressId/progress', authenticateToken, requireRole(
 
 /**
  * PUT /api/grading/participants/:progressId/scores
+ * Anti-fraud lock: Nilai & Grade are computed automatically from KPI formula and cannot be manually overridden.
  */
-router.put('/participants/:progressId/scores', authenticateToken, requireRole('Koordinator', 'Administrator'), async (req, res) => {
+router.put('/participants/:progressId/scores', authenticateToken, requireRole('Koordinator', 'Administrator'), async (_req, res) => {
+  return res.status(403).json({
+    success: false,
+    message: 'Anti-Fraud Terkunci: Nilai dan Grade dihitung otomatis oleh sistem dari komponen KPI dan tidak dapat diubah manual.'
+  });
+});
+
+/**
+ * POST /api/grading/participants/bulk-bpu-lock
+ * Coordinator freezes or unfreezes BPU acquisition input for all their mentees at once (Admin applies to all participants).
+ */
+router.post('/participants/bulk-bpu-lock', authenticateToken, requireRole('Koordinator', 'Administrator'), async (req, res) => {
   try {
-    const rawId = parseInt(req.params.progressId, 10);
-    if (!Number.isInteger(rawId) || rawId <= 0) {
-      return res.status(400).json({ success: false, message: 'ID progress tidak valid.' });
+    const locked = req.body?.locked !== false;
+    let sql = `SELECT user_id, full_name, unique_id FROM users WHERE role_id = 1`;
+    const params = [];
+    if (req.user.role === 'Koordinator' || req.user.role_id === 2) {
+      params.push(req.user.user_id);
+      sql += ` AND coordinator_id = $1`;
+    }
+    const menteesRes = await query(sql, params);
+    const userIds = menteesRes.rows.map((u) => u.user_id);
+
+    if (userIds.length === 0) {
+      return res.json({ success: true, message: 'Tidak ada peserta binaan yang perlu diubah.', data: { locked, count: 0 } });
     }
 
-    let target = await query(
-      `SELECT p.id AS progress_id, u.user_id, u.coordinator_id
-       FROM progress p
-       JOIN users u ON p.user_id = u.user_id
-       WHERE p.id = $1 LIMIT 1`,
-      [rawId]
-    );
-    if (target.rows.length === 0) {
-      target = await query(
-        `SELECT NULL::int AS progress_id, user_id, coordinator_id
-         FROM users
-         WHERE user_id = $1 AND role_id = 1 LIMIT 1`,
-        [rawId]
-      );
-    }
-    if (target.rows.length === 0) {
-      return res.status(404).json({ success: false, message: 'Peserta tidak ditemukan.' });
-    }
+    await setBulkBpuLocks(userIds, locked, {
+      user_id: req.user.user_id,
+      full_name: req.user.full_name || 'Koordinator'
+    });
 
-    const { user_id: targetUserId, coordinator_id: targetCoordId } = target.rows[0];
-
-    // Coordinator isolation: verify student belongs to this coordinator
-    if ((req.user.role === 'Koordinator' || req.user.role_id === 2) && targetCoordId !== req.user.user_id) {
-      return res.status(403).json({ success: false, message: 'Akses dilarang. Anda hanya dapat menilai anak didik Anda sendiri.' });
-    }
-
-    const { nilai, grade } = req.body;
-    const numericNilai = nilai !== undefined && nilai !== null ? parseFloat(nilai) : null;
-    if (numericNilai !== null && (isNaN(numericNilai) || numericNilai < 0 || numericNilai > 100)) {
-      return res.status(400).json({ success: false, message: 'Nilai harus berada pada rentang 0 sampai 100.' });
-    }
-
-    const prevRes = await query(`SELECT nilai, grade FROM progress WHERE user_id = $1 LIMIT 1`, [targetUserId]);
-    const prevProgress = prevRes.rows[0] || {};
-
-    const result = await query(
-      `INSERT INTO progress (user_id, nilai, grade, created_at, updated_at)
-       VALUES ($1, COALESCE($2, 0), COALESCE($3, 'E'), CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-       ON CONFLICT (user_id) DO UPDATE SET
-         nilai = COALESCE($2, progress.nilai),
-         grade = COALESCE($3, progress.grade),
-         updated_at = CURRENT_TIMESTAMP
-       RETURNING *`,
-      [targetUserId, numericNilai, grade ?? null]
-    );
-
-    const scoreChanges = buildFieldChanges(prevProgress, result.rows[0], [
-      { key: 'nilai', label: 'Nilai Akhir', type: 'number' },
-      { key: 'grade', label: 'Grade' }
-    ]);
-
-    await logEntityChange({
-      req,
-      targetUserId,
-      action: 'GRADING_SCORES_UPDATED',
-      verb: 'mengubah',
-      entityLabel: 'Skor Akhir & Grade Magang',
-      changes: scoreChanges
+    await logActivity({
+      user_id: req.user.user_id,
+      action: locked ? 'BPU_INPUT_BULK_LOCKED' : 'BPU_INPUT_BULK_UNLOCKED',
+      description: `${req.user.full_name || 'Koordinator'} ${locked ? 'mengunci (freeze)' : 'membuka kunci'} input Akuisisi BPU untuk ${userIds.length} peserta binaan.`
     });
 
     return res.json({
       success: true,
-      message: 'Scores updated successfully',
-      data: result.rows[0]
+      message: locked
+        ? `Input Akuisisi BPU untuk ${userIds.length} peserta berhasil dikunci (freeze).`
+        : `Input Akuisisi BPU untuk ${userIds.length} peserta berhasil dibuka kembali.`,
+      data: { locked, count: userIds.length, userIds }
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+/**
+ * POST /api/grading/participants/:userId/bpu-lock
+ * Coordinator freezes or unfreezes BPU acquisition input for a specific mentee.
+ */
+router.post('/participants/:userId/bpu-lock', authenticateToken, requireRole('Koordinator', 'Administrator'), async (req, res) => {
+  try {
+    const targetUserId = parseInt(req.params.userId, 10);
+    if (!Number.isInteger(targetUserId) || targetUserId <= 0) {
+      return res.status(400).json({ success: false, message: 'userId peserta tidak valid.' });
+    }
+
+    const userCheck = await query(
+      `SELECT user_id, full_name, coordinator_id FROM users WHERE user_id = $1 AND role_id = 1 LIMIT 1`,
+      [targetUserId]
+    );
+    if (userCheck.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Peserta tidak ditemukan.' });
+    }
+    const student = userCheck.rows[0];
+    if ((req.user.role === 'Koordinator' || req.user.role_id === 2) && student.coordinator_id !== req.user.user_id) {
+      return res.status(403).json({ success: false, message: 'Akses dilarang. Peserta ini tidak berada di bawah bimbingan Anda.' });
+    }
+
+    const locked = req.body?.locked !== false;
+    const lockInfo = await setUserBpuLock(targetUserId, locked, {
+      user_id: req.user.user_id,
+      full_name: req.user.full_name || 'Koordinator'
+    });
+
+    await logActivity({
+      user_id: req.user.user_id,
+      action: locked ? 'BPU_INPUT_LOCKED' : 'BPU_INPUT_UNLOCKED',
+      description: `${req.user.full_name || 'Koordinator'} ${locked ? 'mengunci (freeze)' : 'membuka kunci'} input Akuisisi BPU untuk ${student.full_name}.`
+    });
+
+    return res.json({
+      success: true,
+      message: locked
+        ? `Input Akuisisi BPU ${student.full_name} berhasil dikunci.`
+        : `Input Akuisisi BPU ${student.full_name} berhasil dibuka kembali.`,
+      data: { user_id: targetUserId, bpu_locked: Boolean(lockInfo?.locked), bpu_lock_info: lockInfo }
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });

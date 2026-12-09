@@ -50,6 +50,15 @@ import { deduplicateAndRegisterFile, getDeduplicationMetrics } from '../utils/fi
 import { createStagingSandbox, listStagingSandboxes, deleteStagingSandbox } from '../utils/sandboxManager.js';
 import { generatePrintReadySheet } from '../utils/batchQrPrintGenerator.js';
 import { getHolidaysInRange } from '../utils/nationalHolidays.js';
+import {
+  listPuAssignmentsForUser,
+  getPuAssignmentById,
+  createPuAssignment,
+  updatePuAssignment,
+  deletePuAssignment,
+  submitParticipantPuReport,
+  verifyParticipantPuSubmission
+} from '../utils/puAssignments.js';
 
 const router = Router();
 
@@ -4516,6 +4525,247 @@ router.get(['/admin/print/batch-qr-sheet', '/print/batch-qr-sheet'], authenticat
     }
 
     return res.json({ success: true, ...sheetData });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// =========================================================================
+// 67. PENUGASAN KUNJUNGAN PU (PEMBERI UPAH) — KOORDINATOR -> ANAK DIDIK
+// =========================================================================
+router.get('/pu-assignments', authenticateToken, async (req, res) => {
+  try {
+    const items = await listPuAssignmentsForUser(req.user);
+    return res.json({ success: true, data: items });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.get('/pu-assignments/mentees', authenticateToken, requireRole('Koordinator', 'Administrator'), async (req, res) => {
+  try {
+    const isAdmin = req.user.role === 'Administrator' || req.user.role_id === 3;
+    const sql = isAdmin
+      ? `SELECT user_id, unique_id, full_name, penempatan, status FROM users WHERE role_id = 1 AND LOWER(status) = 'aktif' ORDER BY full_name ASC`
+      : `SELECT user_id, unique_id, full_name, penempatan, status FROM users WHERE role_id = 1 AND coordinator_id = $1 AND LOWER(status) = 'aktif' ORDER BY full_name ASC`;
+    const params = isAdmin ? [] : [req.user.user_id];
+    const result = await query(sql, params);
+    return res.json({ success: true, data: result.rows });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.post('/pu-assignments', authenticateToken, requireRole('Koordinator', 'Administrator'), async (req, res) => {
+  try {
+    const {
+      company_name,
+      company_address,
+      subject,
+      details,
+      content,
+      visit_date,
+      target_participant_ids,
+      attachment
+    } = req.body;
+
+    if (!company_name?.trim() || !company_address?.trim() || !subject?.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Nama perusahaan, alamat perusahaan, dan perihal penugasan wajib diisi.'
+      });
+    }
+
+    const targets = Array.isArray(target_participant_ids) ? target_participant_ids : [];
+    if (targets.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Pilih minimal satu peserta binaan yang ditargetkan untuk kunjungan PU ini.'
+      });
+    }
+
+    // Coordinator isolation: verify all target_participant_ids belong to this coordinator
+    const isCoord = (req.user.role === 'Koordinator' || req.user.role_id === 2);
+    if (isCoord) {
+      const check = await query(
+        `SELECT user_id FROM users WHERE user_id = ANY($1::int[]) AND coordinator_id = $2`,
+        [targets.map(Number), req.user.user_id]
+      );
+      if (check.rows.length !== targets.length) {
+        return res.status(403).json({
+          success: false,
+          message: 'Akses dilarang. Anda hanya dapat menugaskan anak didik di bawah bimbingan Anda.'
+        });
+      }
+    }
+
+    const created = await createPuAssignment({
+      coordinator: req.user,
+      company_name,
+      company_address,
+      subject,
+      details,
+      content,
+      visit_date,
+      target_participant_ids: targets,
+      attachment
+    });
+
+    await logActivity({
+      req,
+      userId: req.user.user_id,
+      action: 'PU_ASSIGNMENT_CREATED',
+      description: `Membuat Penugasan PU ke ${company_name} untuk ${targets.length} peserta binaan`
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: `Penugasan PU ke "${company_name}" berhasil dibuat & notifikasi otomatis dikirim ke ${targets.length} peserta!`,
+      data: created
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.put('/pu-assignments/:id', authenticateToken, requireRole('Koordinator', 'Administrator'), async (req, res) => {
+  try {
+    const existing = await getPuAssignmentById(req.params.id);
+    if (!existing) {
+      return res.status(404).json({ success: false, message: 'Penugasan PU tidak ditemukan.' });
+    }
+    const isAdmin = req.user.role === 'Administrator' || req.user.role_id === 3;
+    if (!isAdmin && Number(existing.coordinator_id) !== Number(req.user.user_id)) {
+      return res.status(403).json({ success: false, message: 'Akses dilarang.' });
+    }
+
+    const updated = await updatePuAssignment(req.params.id, req.body, req.user);
+    return res.json({ success: true, message: 'Penugasan PU berhasil diperbarui.', data: updated });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.delete('/pu-assignments/:id', authenticateToken, requireRole('Koordinator', 'Administrator'), async (req, res) => {
+  try {
+    const existing = await getPuAssignmentById(req.params.id);
+    if (!existing) {
+      return res.status(404).json({ success: false, message: 'Penugasan PU tidak ditemukan.' });
+    }
+    const isAdmin = req.user.role === 'Administrator' || req.user.role_id === 3;
+    if (!isAdmin && Number(existing.coordinator_id) !== Number(req.user.user_id)) {
+      return res.status(403).json({ success: false, message: 'Akses dilarang.' });
+    }
+
+    await deletePuAssignment(req.params.id, req.user.user_id);
+    return res.json({ success: true, message: 'Penugasan PU berhasil dihapus.' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.post('/pu-assignments/:id/submit', authenticateToken, async (req, res) => {
+  try {
+    const existing = await getPuAssignmentById(req.params.id);
+    if (!existing) {
+      return res.status(404).json({ success: false, message: 'Penugasan PU tidak ditemukan.' });
+    }
+    if (!existing.target_participant_ids?.map(Number).includes(Number(req.user.user_id))) {
+      return res.status(403).json({ success: false, message: 'Anda tidak termasuk dalam target penugasan PU ini.' });
+    }
+
+    const updated = await submitParticipantPuReport({
+      assignmentId: req.params.id,
+      participant: req.user,
+      notes: req.body?.notes || '',
+      attachment: req.body?.attachment || null
+    });
+
+    return res.json({
+      success: true,
+      message: 'Laporan pelaksanaan kunjungan PU berhasil dikirim ke Koordinator!',
+      data: updated
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.put('/pu-assignments/:id/verify', authenticateToken, requireRole('Koordinator', 'Administrator'), async (req, res) => {
+  try {
+    const existing = await getPuAssignmentById(req.params.id);
+    if (!existing) {
+      return res.status(404).json({ success: false, message: 'Penugasan PU tidak ditemukan.' });
+    }
+    const isAdmin = req.user.role === 'Administrator' || req.user.role_id === 3;
+    if (!isAdmin && Number(existing.coordinator_id) !== Number(req.user.user_id)) {
+      return res.status(403).json({ success: false, message: 'Akses dilarang.' });
+    }
+
+    const participantId = parseInt(req.body?.participant_id, 10);
+    if (!Number.isInteger(participantId) || participantId <= 0) {
+      return res.status(400).json({ success: false, message: 'participant_id wajib diisi.' });
+    }
+
+    const approved = req.body?.approved !== false;
+    const updated = await verifyParticipantPuSubmission({
+      assignmentId: req.params.id,
+      participantId,
+      approved,
+      coordinatorNotes: req.body?.coordinator_notes || '',
+      reviewer: req.user
+    });
+
+    return res.json({
+      success: true,
+      message: approved
+        ? 'Kunjungan PU diverifikasi & 1 poin Kunjungan PU otomatis masuk ke penilaian peserta!'
+        : 'Laporan kunjungan PU dikembalikan untuk revisi.',
+      data: updated
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.get('/pu-assignments/attachment/:docId', authenticateToken, async (req, res) => {
+  try {
+    const docId = parseInt(req.params.docId, 10);
+    if (!Number.isInteger(docId) || docId <= 0) {
+      return res.status(400).json({ success: false, message: 'ID lampiran tidak valid.' });
+    }
+    const docRes = await query(`SELECT * FROM documents WHERE document_id = $1`, [docId]);
+    if (docRes.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Lampiran tidak ditemukan.' });
+    }
+    const doc = docRes.rows[0];
+
+    // Check participant authorization for private penugasan_pu files
+    const isPeserta = req.user.role === 'Peserta' || req.user.role_id === 1;
+    if (isPeserta && doc.user_id !== req.user.user_id) {
+      const visibleAssignments = await listPuAssignmentsForUser(req.user);
+      const hasAccess = visibleAssignments.some(
+        (a) =>
+          Number(a.document_id) === docId ||
+          Number(a.submissions?.[String(req.user.user_id)]?.proof_document_id) === docId
+      );
+      if (!hasAccess) {
+        return res.status(403).json({ success: false, message: 'Akses dilarang. Anda tidak ditargetkan pada lampiran penugasan PU ini.' });
+      }
+    }
+
+    const safeFilename = String(doc.file_name || 'lampiran').replace(/["\r\n]/g, '_');
+    if (doc.file_data && typeof doc.file_data === 'string' && doc.file_data.startsWith('data:')) {
+      const semi = doc.file_data.indexOf(';base64,');
+      if (semi > 5) {
+        const mime = doc.file_data.slice(5, semi);
+        const b64 = doc.file_data.slice(semi + 8);
+        res.setHeader('Content-Disposition', `attachment; filename="${safeFilename}"`);
+        res.setHeader('Content-Type', mime || 'application/octet-stream');
+        return res.send(Buffer.from(b64, 'base64'));
+      }
+    }
+    return res.status(404).json({ success: false, message: 'Data berkas tidak tersedia.' });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }

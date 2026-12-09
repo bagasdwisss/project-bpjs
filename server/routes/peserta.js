@@ -7,8 +7,34 @@ import { applyPdpMasking } from '../utils/pdpMasking.js';
 import { logActivity } from '../utils/logger.js';
 import { computeBlindIndex } from '../utils/blindIndex.js';
 import { buildFieldChanges, logEntityChange } from '../utils/auditFormatter.js';
+import {
+  isVerifiedBpuStatus,
+  isWaitingVerificationBpuStatus,
+  normalizeIncomingBpuStatus,
+  enrichBpuRow,
+  syncUserProgressFromDb,
+  getUserBpuLock
+} from '../utils/progressSync.js';
 
 const router = Router();
+
+/**
+ * Helper to enforce Coordinator BPU Acquisition Freeze (423 Locked) for Participants.
+ */
+async function ensureBpuUnlockedForParticipant(req, res, targetUserId) {
+  const isPeserta = req.user.role === 'Peserta' || req.user.role_id === 1;
+  if (!isPeserta) return true;
+  const lockInfo = await getUserBpuLock(targetUserId);
+  if (lockInfo.locked) {
+    res.status(423).json({
+      success: false,
+      locked: true,
+      message: `Akses Akuisisi BPU telah dikunci (Freeze) oleh ${lockInfo.locked_by_name || 'Koordinator Pembimbing'} karena proses penilaian sedang/sudah berjalan.`
+    });
+    return false;
+  }
+  return true;
+}
 
 /**
  * GET /api/participant/progress
@@ -16,6 +42,9 @@ const router = Router();
 router.get('/progress', authenticateToken, async (req, res) => {
   try {
     const userId = req.user.user_id;
+
+    // Ensure progress reflects live Option 1 database counts (Kunjungan BPU + verified Akuisisi BPU)
+    await syncUserProgressFromDb(userId).catch(() => {});
 
     const result = await query(
       `SELECT p.*, u.full_name, u.unique_id, COALESCE(u.email, u.unique_id || '@bpjsketenagakerjaan.go.id') as email,
@@ -89,27 +118,34 @@ router.get('/acquisition-result', authenticateToken, async (req, res) => {
   try {
     const userId = req.user.user_id;
 
-    const result = await query(
-      `SELECT * FROM peserta WHERE user_id = $1 ORDER BY tanggal_pendaftaran DESC, peserta_id DESC`,
-      [userId]
-    );
+    const [result, bpuLock] = await Promise.all([
+      query(
+        `SELECT * FROM peserta WHERE user_id = $1 ORDER BY tanggal_pendaftaran DESC, peserta_id DESC`,
+        [userId]
+      ),
+      getUserBpuLock(userId)
+    ]);
 
-    // Compute summary statistics
-    const totalRecords = result.rows.length;
-    const paidRecords = result.rows.filter(r => r.status_pendaftaran === 'PEMBAYARAN BERHASIL').length;
-    const pendingRecords = result.rows.filter(r => r.status_pendaftaran === 'MENUNGGU PEMBAYARAN').length;
-    const totalRevenue = result.rows.reduce((acc, r) => acc + (parseFloat(r.biaya) || 0), 0);
+    const enriched = result.rows.map(enrichBpuRow);
+    const totalRecords = enriched.length;
+    const paidRecords = enriched.filter(r => isVerifiedBpuStatus(r.status_pendaftaran)).length;
+    const waitingRecords = enriched.filter(r => isWaitingVerificationBpuStatus(r.status_pendaftaran) || (!isVerifiedBpuStatus(r.status_pendaftaran) && r.bukti_pembayaran_link)).length;
+    const prospectRecords = enriched.filter(r => !isVerifiedBpuStatus(r.status_pendaftaran) && !isWaitingVerificationBpuStatus(r.status_pendaftaran) && !r.bukti_pembayaran_link).length;
+    const totalRevenue = enriched.reduce((acc, r) => acc + (parseFloat(r.biaya) || 0), 0);
 
     // Apply PDP Masking
-    const maskedData = applyPdpMasking(result.rows, req.user.role);
+    const maskedData = applyPdpMasking(enriched, req.user.role);
 
     return res.json({
       success: true,
       data: maskedData,
+      bpuLock,
       statistics: {
         total: totalRecords,
         paid: paidRecords,
-        pending: pendingRecords,
+        waitingVerification: waitingRecords,
+        prospect: prospectRecords,
+        pending: waitingRecords + prospectRecords,
         revenue: totalRevenue
       }
     });
@@ -158,10 +194,12 @@ const getCoordinatorAcquisitionsHandler = async (req, res) => {
       );
     }
 
-    const rows = result.rows;
+    const rows = result.rows.map(enrichBpuRow);
     const totalRecords = rows.length;
-    const paidRecords = rows.filter(r => r.status_pendaftaran === 'PEMBAYARAN BERHASIL').length;
-    const pendingRecords = rows.filter(r => r.status_pendaftaran === 'MENUNGGU PEMBAYARAN' || r.status_pendaftaran === 'MENUNGGU VERIFIKASI' || r.status_pendaftaran === 'BARU DAFTAR').length;
+    const paidRecords = rows.filter(r => isVerifiedBpuStatus(r.status_pendaftaran)).length;
+    const waitingRecords = rows.filter(r => isWaitingVerificationBpuStatus(r.status_pendaftaran) || (!isVerifiedBpuStatus(r.status_pendaftaran) && r.bukti_pembayaran_link)).length;
+    const prospectRecords = rows.filter(r => !isVerifiedBpuStatus(r.status_pendaftaran) && !isWaitingVerificationBpuStatus(r.status_pendaftaran) && !r.bukti_pembayaran_link).length;
+    const pendingRecords = waitingRecords + prospectRecords;
     const totalRevenue = rows.reduce((acc, r) => acc + (parseFloat(r.biaya) || 0), 0);
     const maskedRows = applyPdpMasking(rows, req.user.role);
 
@@ -171,6 +209,8 @@ const getCoordinatorAcquisitionsHandler = async (req, res) => {
       statistics: {
         total: totalRecords,
         paid: paidRecords,
+        waitingVerification: waitingRecords,
+        prospect: prospectRecords,
         pending: pendingRecords,
         revenue: totalRevenue
       }
@@ -189,8 +229,9 @@ router.get('/acquisitions', authenticateToken, getCoordinatorAcquisitionsHandler
 const verifyAcquisitionHandler = async (req, res) => {
   try {
     const { id } = req.params;
-    const { status_pendaftaran } = req.body;
-    const newStatus = status_pendaftaran || 'PEMBAYARAN BERHASIL';
+    const { status_pendaftaran, action, reason } = req.body;
+    const isReject = action === 'reject' || String(status_pendaftaran || '').toUpperCase() === 'DITOLAK' || String(status_pendaftaran || '').toUpperCase() === 'BARU DAFTAR' || String(status_pendaftaran || '').toUpperCase() === 'PERCOBAAN DAFTAR';
+    const newStatus = isReject ? 'BARU DAFTAR' : 'PEMBAYARAN BERHASIL';
 
     const existingRes = await query(
       `SELECT p.*, u.coordinator_id, u.full_name, u.unique_id
@@ -211,11 +252,30 @@ const verifyAcquisitionHandler = async (req, res) => {
 
     const result = await query(
       `UPDATE peserta
-       SET status_pendaftaran = $1, updated_at = CURRENT_TIMESTAMP
-       WHERE peserta_id = $2
+       SET status_pendaftaran = $1,
+           bukti_pembayaran_link = CASE WHEN $2 THEN NULL ELSE bukti_pembayaran_link END,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE peserta_id = $3
        RETURNING *`,
-      [newStatus, id]
+      [newStatus, isReject, id]
     );
+
+    // Sync Option 1 progress (verified Akuisisi BPU + Kunjungan BPU + auto Nilai/Grade)
+    await syncUserProgressFromDb(existingRow.user_id).catch(() => {});
+
+    // Notify participant when approved or requested to re-upload proof
+    await query(
+      `INSERT INTO notifications (user_id, title, message, type, priority, is_read, created_at)
+       VALUES ($1, $2, $3, $4, 'high', FALSE, CURRENT_TIMESTAMP)`,
+      [
+        existingRow.user_id,
+        isReject ? `Bukti BPU Perlu Diunggah Ulang: ${existingRow.nama_peserta}` : `Akuisisi BPU Disetujui: ${existingRow.nama_peserta}`,
+        isReject
+          ? `Bukti pembayaran calon peserta BPU "${existingRow.nama_peserta}" belum dapat disetujui (${reason || 'mohon unggah bukti yang jelas'}). Status dikembalikan ke Percobaan Daftar (Kunjungan BPU).`
+          : `Selamat! Akuisisi calon peserta BPU "${existingRow.nama_peserta}" telah diverifikasi Koordinator (Sudah Daftar / Pembayaran Berhasil) dan masuk ke capaian Akuisisi BPU.`,
+        isReject ? 'warning' : 'success'
+      ]
+    ).catch(() => {});
 
     const changes = buildFieldChanges(existingRow, result.rows[0], [
       { key: 'status_pendaftaran', label: 'Status Pendaftaran' }
@@ -228,8 +288,8 @@ const verifyAcquisitionHandler = async (req, res) => {
         full_name: existingRow.full_name,
         unique_id: existingRow.unique_id
       },
-      action: 'ACQUISITION_VERIFIED',
-      verb: 'memverifikasi/mengubah',
+      action: isReject ? 'ACQUISITION_REJECTED' : 'ACQUISITION_VERIFIED',
+      verb: isReject ? 'mengembalikan ke Percobaan Daftar' : 'memverifikasi lunas (Sudah Daftar)',
       entityLabel: 'Status Akuisisi BPU',
       recordContext: `Calon Peserta BPU: ${existingRow.nama_peserta} (ID #${id})`,
       changes
@@ -237,8 +297,10 @@ const verifyAcquisitionHandler = async (req, res) => {
 
     return res.json({
       success: true,
-      message: `Status akuisisi berhasil diubah menjadi ${newStatus}.`,
-      data: result.rows[0]
+      message: isReject
+        ? `Status dikembalikan ke Percobaan Daftar (Kunjungan BPU) untuk upload ulang bukti.`
+        : `Akuisisi BPU "${existingRow.nama_peserta}" berhasil diverifikasi (Sudah Daftar / Pembayaran Berhasil).`,
+      data: enrichBpuRow(result.rows[0])
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -254,6 +316,8 @@ router.put('/acquisitions/:id/verify', authenticateToken, requireRole('Koordinat
 router.post('/peserta', authenticateToken, async (req, res) => {
   try {
     const userId = req.user.user_id;
+    if (!(await ensureBpuUnlockedForParticipant(req, res, userId))) return;
+
     const {
       nama_peserta,
       nik,
@@ -291,10 +355,8 @@ router.post('/peserta', authenticateToken, async (req, res) => {
     }
 
     const isPeserta = req.user.role === 'Peserta' || req.user.role_id === 1;
-    let initialStatus = status_pendaftaran || 'BARU DAFTAR';
-    if (isPeserta && String(initialStatus).toUpperCase() === 'PEMBAYARAN BERHASIL') {
-      initialStatus = bukti_pembayaran_link ? 'MENUNGGU VERIFIKASI' : 'MENUNGGU PEMBAYARAN';
-    }
+    const hasPaymentProof = Boolean(bukti_pembayaran_link);
+    const initialStatus = normalizeIncomingBpuStatus(status_pendaftaran, hasPaymentProof, isPeserta);
 
     const result = await query(
       `INSERT INTO peserta (
@@ -323,22 +385,17 @@ router.post('/peserta', authenticateToken, async (req, res) => {
       ]
     );
 
-    // Increment hasil_akuisisi_bpu in progress table atomically
-    await query(
-      `INSERT INTO progress (user_id, hasil_akuisisi_bpu, created_at, updated_at)
-       VALUES ($1, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-       ON CONFLICT (user_id) DO UPDATE SET
-         hasil_akuisisi_bpu = progress.hasil_akuisisi_bpu + 1,
-         updated_at = CURRENT_TIMESTAMP`,
-      [userId]
-    );
+    // Option 1: sync live counts from `peserta` (without proof = Kunjungan BPU only; verified = Akuisisi BPU + Kunjungan BPU)
+    await syncUserProgressFromDb(userId);
 
     return res.status(201).json({
       success: true,
-      message: velocity.isSpike 
-        ? 'Data peserta tersimpan. Catatan: Lonjakan input terdeteksi dan ditandai untuk peninjauan koordinator.' 
-        : 'Data peserta berhasil ditambahkan.',
-      data: result.rows[0],
+      message: velocity.isSpike
+        ? 'Data prospek tersimpan & dihitung sebagai Kunjungan BPU. Catatan: Lonjakan input terdeteksi.'
+        : hasPaymentProof
+          ? 'Data berhasil dikirim ke pemeriksaan Koordinator (Menunggu Verifikasi).'
+          : 'Data Percobaan Daftar tersimpan sebagai Kunjungan BPU. Unggah bukti pembayaran untuk mengajukan Akuisisi BPU.',
+      data: enrichBpuRow(result.rows[0]),
       velocity_alert: velocity.isSpike ? velocity.reason : null
     });
   } catch (error) {
@@ -396,6 +453,7 @@ router.put('/peserta/:id', authenticateToken, async (req, res) => {
     if ((req.user.role === 'Peserta' || req.user.role_id === 1) && ownerId !== req.user.user_id) {
       return res.status(403).json({ success: false, message: 'Akses dilarang. Anda hanya dapat mengubah data akuisisi Anda sendiri.' });
     }
+    if (!(await ensureBpuUnlockedForParticipant(req, res, ownerId))) return;
 
     if (req.user.role === 'Koordinator' || req.user.role_id === 2) {
       const uCheck = await query(`SELECT coordinator_id FROM users WHERE user_id = $1`, [ownerId]);
@@ -421,9 +479,18 @@ router.put('/peserta/:id', authenticateToken, async (req, res) => {
 
     const nikBlindIndex = nik ? computeBlindIndex(nik) : undefined;
     const isPeserta = req.user.role === 'Peserta' || req.user.role_id === 1;
+    const effectiveProof = bukti_pembayaran_link ?? prevPeserta.bukti_pembayaran_link;
     let safeStatus = status_pendaftaran;
-    if (isPeserta && safeStatus && String(safeStatus).toUpperCase() === 'PEMBAYARAN BERHASIL') {
-      safeStatus = undefined; // Peserta cannot self-approve final payment
+    if (isPeserta) {
+      if (isVerifiedBpuStatus(prevPeserta.status_pendaftaran)) {
+        safeStatus = prevPeserta.status_pendaftaran; // Cannot downgrade or mutate approved payment status
+      } else if (bukti_pembayaran_link) {
+        safeStatus = 'MENUNGGU VERIFIKASI';
+      } else if (safeStatus) {
+        safeStatus = normalizeIncomingBpuStatus(safeStatus, Boolean(effectiveProof), true);
+      }
+    } else if (safeStatus) {
+      safeStatus = normalizeIncomingBpuStatus(safeStatus, Boolean(effectiveProof), false);
     }
 
     const result = await query(
@@ -450,6 +517,8 @@ router.put('/peserta/:id', authenticateToken, async (req, res) => {
         bukti_pembayaran_link, bukti_sosialisasi_link, id
       ]
     );
+
+    await syncUserProgressFromDb(ownerId).catch(() => {});
 
     const changes = buildFieldChanges(prevPeserta, result.rows[0], [
       { key: 'nama_peserta', label: 'Nama Calon BPU' },
@@ -500,6 +569,7 @@ router.delete('/peserta/:id', authenticateToken, async (req, res) => {
     if ((req.user.role === 'Peserta' || req.user.role_id === 1) && ownerId !== req.user.user_id) {
       return res.status(403).json({ success: false, message: 'Akses dilarang. Anda hanya dapat menghapus data akuisisi Anda sendiri.' });
     }
+    if (!(await ensureBpuUnlockedForParticipant(req, res, ownerId))) return;
 
     if (req.user.role === 'Koordinator' || req.user.role_id === 2) {
       const uCheck = await query(`SELECT coordinator_id FROM users WHERE user_id = $1`, [ownerId]);
@@ -509,13 +579,7 @@ router.delete('/peserta/:id', authenticateToken, async (req, res) => {
     }
 
     await query(`DELETE FROM peserta WHERE peserta_id = $1`, [id]);
-    await query(
-      `UPDATE progress
-       SET hasil_akuisisi_bpu = GREATEST(0, hasil_akuisisi_bpu - 1),
-           updated_at = CURRENT_TIMESTAMP
-       WHERE user_id = $1`,
-      [ownerId]
-    );
+    await syncUserProgressFromDb(ownerId).catch(() => {});
 
     await logEntityChange({
       req,
@@ -552,6 +616,7 @@ const handleProofUpload = (fieldType) => async (req, res) => {
     if ((req.user.role === 'Peserta' || req.user.role_id === 1) && ownerId !== req.user.user_id) {
       return res.status(403).json({ success: false, message: 'Akses dilarang.' });
     }
+    if (!(await ensureBpuUnlockedForParticipant(req, res, ownerId))) return;
     if (req.user.role === 'Koordinator' || req.user.role_id === 2) {
       const uCheck = await query(`SELECT coordinator_id FROM users WHERE user_id = $1`, [ownerId]);
       if (uCheck.rows.length === 0 || uCheck.rows[0].coordinator_id !== req.user.user_id) {
@@ -579,10 +644,14 @@ const handleProofUpload = (fieldType) => async (req, res) => {
       [proofVal, fieldType, pesertaId]
     );
 
+    await syncUserProgressFromDb(ownerId).catch(() => {});
+
     return res.json({
       success: true,
-      message: `Bukti ${fieldType === 'payment' ? 'pembayaran' : 'sosialisasi'} berhasil disimpan.`,
-      data: applyPdpMasking(result.rows[0], req.user.role)
+      message: fieldType === 'payment'
+        ? 'Bukti pembayaran berhasil diunggah & diajukan ke Koordinator (Menunggu Verifikasi).'
+        : 'Bukti sosialisasi berhasil disimpan.',
+      data: applyPdpMasking(enrichBpuRow(result.rows[0]), req.user.role)
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -612,6 +681,7 @@ router.put('/acquisition-result/:id/confirm-payment', authenticateToken, async (
       if (ownerId !== req.user.user_id) {
         return res.status(403).json({ success: false, message: 'Akses dilarang.' });
       }
+      if (!(await ensureBpuUnlockedForParticipant(req, res, ownerId))) return;
       if (!check.rows[0].bukti_pembayaran_link && !req.body?.bukti_pembayaran_link) {
         return res.status(403).json({
           success: false,
@@ -647,6 +717,8 @@ router.put('/acquisition-result/:id/confirm-payment', authenticateToken, async (
       [id]
     );
 
+    await syncUserProgressFromDb(ownerId).catch(() => {});
+
     const changes = buildFieldChanges(prevPeserta, result.rows[0], [
       { key: 'status_pendaftaran', label: 'Status Pendaftaran' }
     ]);
@@ -661,7 +733,7 @@ router.put('/acquisition-result/:id/confirm-payment', authenticateToken, async (
       changes
     });
 
-    return res.json({ success: true, message: 'Status pembayaran berhasil dikonfirmasi.', data: result.rows[0] });
+    return res.json({ success: true, message: 'Status pembayaran berhasil dikonfirmasi.', data: enrichBpuRow(result.rows[0]) });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }

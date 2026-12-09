@@ -15,6 +15,7 @@ import Login from './components/Auth/Login';
 // Public Components (Login loaded eagerly so /login has zero skeleton loading)
 const VerifyCertificate = lazyRetry(routeLoaders['/verify-certificate']);
 const DigitalBrochureCatalog = lazyRetry(routeLoaders['/participant/brochures']);
+const PuAssignments = lazyRetry(routeLoaders['/participant/pu-assignments']);
 
 // Participant Components
 const ParticipantDashboard = lazyRetry(routeLoaders['/participant/dashboard']);
@@ -118,6 +119,11 @@ function App() {
                 <ParticipantAcquisitionResult />
               </ProtectedRoute>
             } />
+            <Route path="/participant/pu-assignments" element={
+              <ProtectedRoute allowedRoles={['Peserta']}>
+                <PuAssignments />
+              </ProtectedRoute>
+            } />
             <Route path="/participant/brochures" element={
               <ProtectedRoute allowedRoles={['Peserta']}>
                 <DigitalBrochureCatalog />
@@ -188,6 +194,11 @@ function App() {
             <Route path="/coordinator/bpu-acquisitions" element={
               <ProtectedRoute allowedRoles={['Koordinator', 'Administrator']}>
                 <CoordinatorBpuAcquisitions />
+              </ProtectedRoute>
+            } />
+            <Route path="/coordinator/pu-assignments" element={
+              <ProtectedRoute allowedRoles={['Koordinator', 'Administrator']}>
+                <PuAssignments />
               </ProtectedRoute>
             } />
             <Route path="/coordinator/brochures" element={

@@ -5,7 +5,7 @@ import {
   FolderOpen, Bell, Users, Award, 
   BarChart3, Download, Clock,
   Database, Radio, LogOut, X, ChevronRight, Sparkles, MessageSquare,
-  MapPin, Target, Calculator, ShieldCheck, Compass
+  MapPin, Target, Calculator, ShieldCheck, Compass, Building2
 } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 import { prefetchRoute } from '../../utils/routePrefetch';
@@ -62,6 +62,7 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
           { path: '/coordinator/dashboard', icon: Home, label: 'Dashboard' },
           { path: '/coordinator/participants', icon: Users, label: 'Data Peserta' },
           { path: '/coordinator/bpu-acquisitions', icon: Database, label: 'Akuisisi BPU' },
+          { path: '/coordinator/pu-assignments', icon: Building2, label: 'Penugasan PU' },
           { path: '/coordinator/grading', icon: Award, label: 'Penilaian Peserta' },
           { path: '/coordinator/certificates', icon: FileText, label: 'Sertifikat Magang' },
           { path: '/coordinator/analysis', icon: BarChart3, label: 'Analisis Metrik' },
@@ -85,6 +86,7 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
         { path: '/participant/calendar', icon: Calendar, label: 'Jadwal & Kalender' },
         { path: '/participant/progress', icon: TrendingUp, label: 'Progress Saya' },
         { path: '/participant/acquisition-result', icon: Database, label: 'Akuisisi BPU' },
+        { path: '/participant/pu-assignments', icon: Building2, label: 'Penugasan PU' },
       ];
 
       return {

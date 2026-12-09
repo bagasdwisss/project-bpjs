@@ -113,6 +113,27 @@ const gradingService = {
       throw new Error(errorMessage);
     }
   },
+
+  // Coordinator BPU Acquisition Freeze / Lock (individual or bulk)
+  setBpuLock: async (userId, locked) => {
+    try {
+      const response = await api.post(`/grading/participants/${userId}/bpu-lock`, { locked });
+      return response.data;
+    } catch (error) {
+      const errorMessage = error.response?.data?.message || error.message;
+      throw new Error(errorMessage);
+    }
+  },
+
+  setBulkBpuLock: async (locked) => {
+    try {
+      const response = await api.post('/grading/participants/bulk-bpu-lock', { locked });
+      return response.data;
+    } catch (error) {
+      const errorMessage = error.response?.data?.message || error.message;
+      throw new Error(errorMessage);
+    }
+  },
 };
 
 export default gradingService;

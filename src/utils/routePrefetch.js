@@ -15,6 +15,7 @@ export const routeLoaders = {
   '/participant/forum': () => import('../components/Participant/Forum'),
   '/participant/notifications': () => import('../components/Participant/Notifications'),
   '/participant/acquisition-result': () => import('../components/Participant/AcquisitionResult'),
+  '/participant/pu-assignments': () => import('../components/Common/PuAssignments'),
   '/participant/brochures': () => import('../components/Common/DigitalBrochureCatalog'),
   '/participant/id-card': () => import('../pages/DigitalIdCardPage'),
 
@@ -31,6 +32,7 @@ export const routeLoaders = {
   '/coordinator/reminders': () => import('../components/Coordinator/Reminders'),
   '/coordinator/calendar': () => import('../components/Participant/Calendar'),
   '/coordinator/bpu-acquisitions': () => import('../components/Coordinator/BpuAcquisitions'),
+  '/coordinator/pu-assignments': () => import('../components/Common/PuAssignments'),
   '/coordinator/brochures': () => import('../components/Common/DigitalBrochureCatalog'),
 
   // Admin
