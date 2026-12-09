@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import bcrypt from 'bcryptjs';
 import { query, runWithSystemRls } from '../db.js';
 import { authenticateToken, requireRole } from '../middleware/auth.js';
 import { logActivity } from '../utils/logger.js';
@@ -15,6 +16,42 @@ import {
 } from '../utils/progressSync.js';
 
 const router = Router();
+
+/**
+ * Verifies the coordinator/admin account password before allowing sensitive BPU lock/unlock actions.
+ */
+async function verifyActorPassword(userId, password) {
+  if (!password || !String(password).trim()) {
+    return {
+      ok: false,
+      status: 400,
+      message: 'Kata sandi otorisasi akun Koordinator wajib dimasukkan.'
+    };
+  }
+  const authRes = await query(`SELECT password_hash FROM users WHERE user_id = $1 LIMIT 1`, [userId]);
+  const storedHash = authRes.rows[0]?.password_hash;
+  if (!storedHash) {
+    return {
+      ok: false,
+      status: 401,
+      message: 'Akun otorisasi tidak valid.'
+    };
+  }
+  let isMatch = false;
+  if (storedHash.startsWith('$2a$') || storedHash.startsWith('$2b$')) {
+    isMatch = await bcrypt.compare(String(password), storedHash);
+  } else {
+    isMatch = String(password).trim() === storedHash.trim();
+  }
+  if (!isMatch) {
+    return {
+      ok: false,
+      status: 401,
+      message: 'Kata sandi Koordinator salah. Perubahan kunci Akuisisi BPU ditolak demi keamanan.'
+    };
+  }
+  return { ok: true };
+}
 
 /**
  * GET /api/grading/configuration
@@ -616,6 +653,11 @@ router.put('/participants/:progressId/scores', authenticateToken, requireRole('K
  */
 router.post('/participants/bulk-bpu-lock', authenticateToken, requireRole('Koordinator', 'Administrator'), async (req, res) => {
   try {
+    const pwdCheck = await verifyActorPassword(req.user.user_id, req.body?.password);
+    if (!pwdCheck.ok) {
+      return res.status(pwdCheck.status).json({ success: false, message: pwdCheck.message });
+    }
+
     const locked = req.body?.locked !== false;
     let sql = `SELECT user_id, full_name, unique_id FROM users WHERE role_id = 1`;
     const params = [];
@@ -659,6 +701,11 @@ router.post('/participants/bulk-bpu-lock', authenticateToken, requireRole('Koord
  */
 router.post('/participants/:userId/bpu-lock', authenticateToken, requireRole('Koordinator', 'Administrator'), async (req, res) => {
   try {
+    const pwdCheck = await verifyActorPassword(req.user.user_id, req.body?.password);
+    if (!pwdCheck.ok) {
+      return res.status(pwdCheck.status).json({ success: false, message: pwdCheck.message });
+    }
+
     const targetUserId = parseInt(req.params.userId, 10);
     if (!Number.isInteger(targetUserId) || targetUserId <= 0) {
       return res.status(400).json({ success: false, message: 'userId peserta tidak valid.' });

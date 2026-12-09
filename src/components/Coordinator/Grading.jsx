@@ -4,8 +4,9 @@ import Layout from '../Layout/Layout';
 import gradingService from '../../services/gradingService';
 import { AuthContext } from '../../context/AuthContext';
 import axios from 'axios';
-import { FileText, Users, X, Lock, Unlock, Database, ShieldCheck } from 'lucide-react';
+import { FileText, Users, X, Lock, Unlock, Database, ShieldCheck, KeyRound, Eye, EyeOff, AlertTriangle } from 'lucide-react';
 import { TablePageSkeleton, ListSkeleton } from '../Common/Skeleton';
+import Modal from '../Common/Modal';
 
 const Grading = () => {
   const { user } = useContext(AuthContext);
@@ -31,6 +32,15 @@ const Grading = () => {
   const [selectAll, setSelectAll] = useState(false); // For select all functionality
   const [gradingConfig, setGradingConfig] = useState(null);
   const [togglingLockId, setTogglingLockId] = useState(null);
+  const [lockAuthModal, setLockAuthModal] = useState({
+    open: false,
+    mode: 'bulk', // 'bulk' | 'single'
+    participant: null,
+    nextLocked: true,
+  });
+  const [lockAuthPassword, setLockAuthPassword] = useState('');
+  const [showLockPassword, setShowLockPassword] = useState(false);
+  const [lockAuthError, setLockAuthError] = useState('');
 
   const computeAutoGrade = (data, cfg) => {
     const s = cfg || {};
@@ -343,43 +353,77 @@ const Grading = () => {
     }
   };
 
-  const handleToggleUserBpuLock = async (participant) => {
-    const uid = participant.user_id || participant.id;
-    if (!uid) return;
-    const nextLocked = !participant.bpu_locked;
-    setTogglingLockId(uid);
-    setError(null);
-    try {
-      const res = await gradingService.setBpuLock(uid, nextLocked);
-      if (res.success) {
-        setSuccessMessage(res.message);
-        if (selectedAssignment && Number(selectedAssignment.user_id) === Number(uid)) {
-          setSelectedAssignment(prev => ({ ...prev, bpu_locked: nextLocked }));
-        }
-        await fetchData();
-        setTimeout(() => setSuccessMessage(''), 3500);
-      }
-    } catch (err) {
-      setError(err.message || 'Gagal mengubah kunci Akuisisi BPU.');
-    } finally {
-      setTogglingLockId(null);
-    }
+  const openLockAuthModal = ({ mode, participant = null, nextLocked }) => {
+    setLockAuthPassword('');
+    setShowLockPassword(false);
+    setLockAuthError('');
+    setLockAuthModal({
+      open: true,
+      mode,
+      participant,
+      nextLocked,
+    });
   };
 
-  const handleToggleBulkBpuLock = async () => {
-    const allLocked = participants.length > 0 && participants.every(p => p.bpu_locked);
-    const nextLocked = !allLocked;
-    setTogglingLockId('bulk');
+  const closeLockAuthModal = () => {
+    if (togglingLockId) return;
+    setLockAuthModal((prev) => ({ ...prev, open: false }));
+    setLockAuthPassword('');
+    setLockAuthError('');
+  };
+
+  const handleToggleUserBpuLock = (participant) => {
+    const uid = participant?.user_id || participant?.id;
+    if (!uid) return;
+    openLockAuthModal({
+      mode: 'single',
+      participant,
+      nextLocked: !participant.bpu_locked,
+    });
+  };
+
+  const handleToggleBulkBpuLock = () => {
+    const allLocked = participants.length > 0 && participants.every((p) => p.bpu_locked);
+    openLockAuthModal({
+      mode: 'bulk',
+      participant: null,
+      nextLocked: !allLocked,
+    });
+  };
+
+  const submitLockAuth = async (e) => {
+    e.preventDefault();
+    if (!lockAuthPassword.trim()) {
+      setLockAuthError('Masukkan kata sandi akun Koordinator terlebih dahulu.');
+      return;
+    }
+
+    const { mode, participant, nextLocked } = lockAuthModal;
+    const uid = participant?.user_id || participant?.id;
+    setTogglingLockId(mode === 'bulk' ? 'bulk' : uid);
+    setLockAuthError('');
     setError(null);
+
     try {
-      const res = await gradingService.setBulkBpuLock(nextLocked);
+      const res =
+        mode === 'bulk'
+          ? await gradingService.setBulkBpuLock(nextLocked, lockAuthPassword)
+          : await gradingService.setBpuLock(uid, nextLocked, lockAuthPassword);
+
       if (res.success) {
         setSuccessMessage(res.message);
+        if (mode === 'single' && selectedAssignment && Number(selectedAssignment.user_id) === Number(uid)) {
+          setSelectedAssignment((prev) => ({ ...prev, bpu_locked: nextLocked }));
+        } else if (mode === 'bulk' && selectedAssignment) {
+          setSelectedAssignment((prev) => ({ ...prev, bpu_locked: nextLocked }));
+        }
+        setLockAuthModal((prev) => ({ ...prev, open: false }));
+        setLockAuthPassword('');
         await fetchData();
         setTimeout(() => setSuccessMessage(''), 4000);
       }
     } catch (err) {
-      setError(err.message || 'Gagal mengunci Akuisisi BPU.');
+      setLockAuthError(err.message || 'Gagal memverifikasi kata sandi Koordinator.');
     } finally {
       setTogglingLockId(null);
     }
@@ -1128,6 +1172,139 @@ const Grading = () => {
           </div>,
           document.body
         )}
+        {/* BPU Lock Password Authorization Modal */}
+        <Modal
+          isOpen={lockAuthModal.open}
+          onClose={closeLockAuthModal}
+          title={
+            lockAuthModal.nextLocked
+              ? lockAuthModal.mode === 'bulk'
+                ? 'Otorisasi Kunci Akuisisi BPU (Semua Peserta)'
+                : `Otorisasi Kunci Akuisisi BPU — ${lockAuthModal.participant?.full_name || 'Peserta'}`
+              : lockAuthModal.mode === 'bulk'
+                ? 'Otorisasi Buka Kunci Akuisisi BPU (Semua Peserta)'
+                : `Otorisasi Buka Kunci BPU — ${lockAuthModal.participant?.full_name || 'Peserta'}`
+          }
+          subtitle="Masukkan kata sandi akun Koordinator Anda untuk mencegah perubahan tidak disengaja."
+          maxWidth="max-w-md"
+          footer={
+            <>
+              <button
+                type="button"
+                onClick={closeLockAuthModal}
+                disabled={Boolean(togglingLockId)}
+                className="w-full sm:w-auto px-5 py-2.5 rounded-full border border-white/[0.08] bg-[#121216] text-xs font-bold text-white hover:bg-[#1E1E24] transition cursor-pointer disabled:opacity-50"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                form="bpu-lock-auth-form"
+                disabled={Boolean(togglingLockId) || !lockAuthPassword.trim()}
+                className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold transition shadow-sm cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                  lockAuthModal.nextLocked
+                    ? 'bg-rose-600 hover:bg-rose-500 text-white'
+                    : 'bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B]'
+                }`}
+              >
+                {lockAuthModal.nextLocked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                <span>
+                  {togglingLockId
+                    ? 'Memverifikasi...'
+                    : lockAuthModal.nextLocked
+                      ? 'Konfirmasi & Kunci BPU'
+                      : 'Konfirmasi & Buka Kunci'}
+                </span>
+              </button>
+            </>
+          }
+        >
+          <form id="bpu-lock-auth-form" onSubmit={submitLockAuth} className="space-y-4">
+            <div
+              className={`p-3.5 rounded-2xl border flex items-start gap-3 ${
+                lockAuthModal.nextLocked
+                  ? 'bg-rose-500/12 border-rose-500/30 text-rose-200'
+                  : 'bg-emerald-500/12 border-emerald-500/30 text-emerald-200'
+              }`}
+            >
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <div className="text-xs leading-relaxed">
+                {lockAuthModal.nextLocked ? (
+                  lockAuthModal.mode === 'bulk' ? (
+                    <>
+                      Tombol <strong>Tambah Hasil Akuisisi</strong> dan unggah bukti untuk{' '}
+                      <strong>seluruh peserta binaan ({participants.length} peserta)</strong> akan dibekukan sementara
+                      selama penilaian berlangsung.
+                    </>
+                  ) : (
+                    <>
+                      Tombol <strong>Tambah Hasil Akuisisi</strong> dan unggah bukti untuk{' '}
+                      <strong>{lockAuthModal.participant?.full_name}</strong> akan dibekukan sementara agar tidak
+                      mengubah data setelah penilaian.
+                    </>
+                  )
+                ) : lockAuthModal.mode === 'bulk' ? (
+                  <>
+                    Akses tambah &amp; unggah bukti Akuisisi BPU untuk{' '}
+                    <strong>seluruh peserta binaan ({participants.length} peserta)</strong> akan dibuka kembali.
+                  </>
+                ) : (
+                  <>
+                    Akses tambah &amp; unggah bukti Akuisisi BPU untuk{' '}
+                    <strong>{lockAuthModal.participant?.full_name}</strong> akan dibuka kembali.
+                  </>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="bpu-lock-coord-password"
+                className="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <KeyRound className="w-3.5 h-3.5 text-emerald-400" />
+                  Kata Sandi Otorisasi Koordinator
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-[10px] font-bold text-rose-300 normal-case">
+                  Wajib
+                </span>
+              </label>
+              <div className="relative">
+                <input
+                  id="bpu-lock-coord-password"
+                  type={showLockPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  autoFocus
+                  value={lockAuthPassword}
+                  onChange={(e) => {
+                    setLockAuthPassword(e.target.value);
+                    if (lockAuthError) setLockAuthError('');
+                  }}
+                  placeholder="Masukkan kata sandi login akun Anda..."
+                  className="w-full pl-4 pr-11 py-2.5 bg-[#18181D] border border-white/[0.1] rounded-xl text-sm text-white placeholder-[#71717A] focus:outline-none focus:border-emerald-500/60"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowLockPassword((prev) => !prev)}
+                  aria-label={showLockPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg text-[#A1A1AA] hover:text-white hover:bg-white/[0.06] flex items-center justify-center cursor-pointer"
+                >
+                  {showLockPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+              <p className="text-[11px] text-[#71717A] mt-1.5">
+                Verifikasi sandi mencegah kunci Akuisisi BPU aktif tanpa sengaja dan mencatat otorisasi di log audit.
+              </p>
+            </div>
+
+            {lockAuthError && (
+              <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/35 text-xs font-semibold text-rose-200">
+                {lockAuthError}
+              </div>
+            )}
+          </form>
+        </Modal>
       </div>
     </Layout>
   );
