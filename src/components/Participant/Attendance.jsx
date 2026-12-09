@@ -664,7 +664,7 @@ const Attendance = () => {
     return map;
   }, [attendanceHistory]);
 
-  // Fast holiday lookup map by ISO date
+  // Fast holiday lookup map by ISO date (full list for calendar & validation)
   const holidaysByIso = useMemo(() => {
     const map = new Map();
     (holidaysList || []).forEach((h) => {
@@ -674,6 +674,17 @@ const Attendance = () => {
       if (iso) map.set(iso, h);
     });
     return map;
+  }, [holidaysList]);
+
+  // Only upcoming holidays (today and future in Asia/Jakarta WIB) for the Presensi Holiday Card
+  const upcomingHolidays = useMemo(() => {
+    const todayWib = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+    return (holidaysList || []).filter((h) => {
+      const iso = typeof h.holiday_date === 'string'
+        ? h.holiday_date.slice(0, 10)
+        : (h.holiday_date ? new Date(h.holiday_date).toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' }) : '');
+      return iso >= todayWib;
+    });
   }, [holidaysList]);
 
   // Live frontend validation for leave date range (weekends, national holidays, already attended, overlap)
@@ -1226,8 +1237,8 @@ const Attendance = () => {
               </div>
             </div>
 
-            {/* Row 2: Full Scrollable Attendance History + Official National Holidays (Symmetrical Equal-Height Row) */}
-            <div className={`grid grid-cols-1 ${holidaysList && holidaysList.length > 0 ? 'lg:grid-cols-2' : ''} gap-4 sm:gap-6 items-stretch`}>
+            {/* Row 2: Full Scrollable Attendance History + Upcoming Official National Holidays (Symmetrical Equal-Height Row) */}
+            <div className={`grid grid-cols-1 ${upcomingHolidays.length > 0 ? 'lg:grid-cols-2' : ''} gap-4 sm:gap-6 items-stretch`}>
               {/* Full Scrollable History Card */}
               <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 flex flex-col min-w-0 h-full">
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/[0.08]">
@@ -1275,8 +1286,8 @@ const Attendance = () => {
                 </div>
               </div>
 
-              {/* Official Auto-Integrated National Holidays Card */}
-              {holidaysList && holidaysList.length > 0 && (
+              {/* Official Auto-Integrated Upcoming National Holidays Card */}
+              {upcomingHolidays.length > 0 && (
                 <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 flex flex-col min-w-0 h-full">
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/[0.08]">
                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -1287,15 +1298,15 @@ const Attendance = () => {
                         <h3 className="font-black text-xs uppercase tracking-wider text-white truncate">
                           Hari Libur Nasional &amp; Cuti Bersama
                         </h3>
-                        <p className="text-[10px] text-[#A1A1AA] font-medium truncate">Terintegrasi otomatis SKB 3 Menteri (Kemnaker) &amp; ketetapan Admin</p>
+                        <p className="text-[10px] text-[#A1A1AA] font-medium truncate">Jadwal libur mendatang — terintegrasi otomatis SKB 3 Menteri (Kemnaker)</p>
                       </div>
                     </div>
                     <span className="text-[10px] font-black bg-[#8B5CF6]/15 text-[#A78BFA] px-2.5 py-1 rounded-full border border-[#8B5CF6]/30 shrink-0 whitespace-nowrap tabular-nums">
-                      {holidaysList.length} Terjadwal
+                      {upcomingHolidays.length} Mendatang
                     </span>
                   </div>
                   <div className="space-y-3 flex-1 max-h-[380px] overflow-y-auto overscroll-contain pr-1.5 pt-3">
-                    {holidaysList.map((h) => (
+                    {upcomingHolidays.map((h) => (
                       <HolidayDetailCard key={h.holiday_id || h.id || h.holiday_date} holiday={h} compact />
                     ))}
                   </div>

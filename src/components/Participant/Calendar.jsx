@@ -35,6 +35,7 @@ const Calendar = () => {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [events, setEvents] = useState([]);
   const [holidays, setHolidays] = useState([]);
+  const [holidayScopeFilter, setHolidayScopeFilter] = useState('upcoming'); // 'upcoming' | 'all'
   const [selectedHoliday, setSelectedHoliday] = useState(null);
   const [batches, setBatches] = useState([]);
   const [selectedEvent, setSelectedEvent] = useState(null);
@@ -434,11 +435,16 @@ const Calendar = () => {
               {weeks.flat().map((day, index) => (
                 <div 
                   key={index} 
+                  onClick={() => {
+                    if (day.holiday) setSelectedHoliday(day.holiday);
+                  }}
                   className={`min-h-24 sm:min-h-28 p-2 flex flex-col justify-start gap-1.5 transition-colors ${
+                    day.holiday ? 'cursor-pointer' : ''
+                  } ${
                     day.isToday
                       ? 'bg-[#10B981]/10 ring-1 ring-inset ring-[#10B981]/35'
                       : day.holiday && day.isCurrentMonth
-                        ? 'bg-[#E85432]/[0.08]'
+                        ? 'bg-[#E85432]/[0.08] hover:bg-[#E85432]/15'
                         : day.isWeekend && day.isCurrentMonth
                           ? 'bg-[#18181D]/55'
                           : !day.isCurrentMonth
@@ -472,7 +478,10 @@ const Calendar = () => {
                     {day.holiday && (
                       <button
                         type="button"
-                        onClick={() => setSelectedHoliday(day.holiday)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedHoliday(day.holiday);
+                        }}
                         title={`${day.holiday.holiday_type || 'Hari Libur'}: ${day.holiday.holiday_name}`}
                         className="w-full text-left text-[10px] px-1.5 py-1 rounded-lg bg-[#E85432]/15 text-[#FCA5A5] border border-[#E85432]/35 font-bold truncate hover:bg-[#E85432]/25 transition-colors cursor-pointer"
                       >
@@ -483,7 +492,10 @@ const Calendar = () => {
                       <div 
                         key={event.event_id} 
                         className={`text-[10px] px-1.5 py-1 rounded-lg ${getEventTypeColor(event)} cursor-pointer font-semibold truncate hover:opacity-80 transition-opacity`} 
-                        onClick={() => setSelectedEvent(event)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedEvent(event);
+                        }}
                         title={event.event_title}
                       >
                         {event.event_title}
@@ -510,37 +522,63 @@ const Calendar = () => {
     );
   };
 
-  const HolidaysView = () => (
-    <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/[0.08]">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-[#E85432]/15 border border-[#E85432]/30 flex items-center justify-center shrink-0">
-            <CalendarOff className="w-4 h-4 text-[#FCA5A5]" />
+  const upcomingHolidaysList = holidays.filter((h) => {
+    const todayWib = toWibDateStr(new Date());
+    const hIso = typeof h.holiday_date === 'string' ? h.holiday_date.slice(0, 10) : toWibDateStr(h.holiday_date);
+    return hIso >= todayWib;
+  });
+
+  const HolidaysView = () => {
+    const displayed = holidayScopeFilter === 'upcoming' ? upcomingHolidaysList : holidays;
+    return (
+      <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/[0.08]">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-[#E85432]/15 border border-[#E85432]/30 flex items-center justify-center shrink-0">
+              <CalendarOff className="w-4 h-4 text-[#FCA5A5]" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-sm font-black text-white uppercase tracking-wider truncate">
+                Hari Libur Nasional &amp; Cuti Bersama Resmi
+              </h2>
+              <p className="text-[11px] text-[#A1A1AA]">
+                Terintegrasi otomatis dari SKB 3 Menteri (Kemnaker) dan ketetapan tambahan Administrator
+              </p>
+            </div>
           </div>
-          <div className="min-w-0">
-            <h2 className="text-sm font-black text-white uppercase tracking-wider truncate">
-              Hari Libur Nasional &amp; Cuti Bersama Resmi
-            </h2>
-            <p className="text-[11px] text-[#A1A1AA]">
-              Terintegrasi otomatis dari SKB 3 Menteri (Kemnaker) dan ketetapan tambahan Administrator
-            </p>
+          <div className="inline-flex items-center bg-[#18181D] p-1 rounded-full border border-white/[0.08] gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => setHolidayScopeFilter('upcoming')}
+              className={`px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
+                holidayScopeFilter === 'upcoming' ? 'bg-[#008F4C] text-white' : 'text-[#A1A1AA] hover:text-white'
+              }`}
+            >
+              Akan Datang ({upcomingHolidaysList.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setHolidayScopeFilter('all')}
+              className={`px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
+                holidayScopeFilter === 'all' ? 'bg-[#008F4C] text-white' : 'text-[#A1A1AA] hover:text-white'
+              }`}
+            >
+              Semua ({holidays.length})
+            </button>
           </div>
         </div>
-        <span className="text-xs font-bold px-3 py-1 rounded-full bg-[#E85432]/15 text-[#FCA5A5] border border-[#E85432]/30 tabular-nums shrink-0">
-          {holidays.length} Hari Libur
-        </span>
+        {displayed.length === 0 ? (
+          <div className="py-10 text-center text-xs text-[#A1A1AA]">Tidak ada jadwal hari libur untuk filter ini.</div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {displayed.map((h) => (
+              <HolidayDetailCard key={h.holiday_id || h.holiday_date} holiday={h} />
+            ))}
+          </div>
+        )}
       </div>
-      {holidays.length === 0 ? (
-        <div className="py-10 text-center text-xs text-[#A1A1AA]">Belum ada data hari libur terdaftar.</div>
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {holidays.map((h) => (
-            <HolidayDetailCard key={h.holiday_id || h.holiday_date} holiday={h} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
+    );
+  };
 
   const ListView = () => {
     const upcomingEvents = getUpcomingEvents();
@@ -695,8 +733,8 @@ const Calendar = () => {
 
           <div className="rounded-[20px] bg-[#E85432]/15 border border-white/[0.08] text-white p-4 sm:p-5 relative overflow-hidden shadow-sm flex flex-col justify-between min-w-0">
             <div className="absolute right-3 -bottom-4 opacity-15 pointer-events-none text-7xl font-black">✦</div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#A1A1AA]">Hari Libur Resmi</span>
-            <div className="text-2xl sm:text-3xl font-black text-white my-1 tabular-nums">{holidays.length}</div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#A1A1AA]">Libur Mendatang</span>
+            <div className="text-2xl sm:text-3xl font-black text-white my-1 tabular-nums">{upcomingHolidaysList.length}</div>
             <span className="text-[10px] font-bold text-[#FCA5A5]">SKB 3 Menteri &amp; Admin</span>
           </div>
         </div>
@@ -737,7 +775,7 @@ const Calendar = () => {
                     : 'text-[#A1A1AA] hover:text-white'
                 }`}
               >
-                Hari Libur ({holidays.length})
+                Hari Libur ({upcomingHolidaysList.length})
               </button>
             </div>
 

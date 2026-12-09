@@ -8,8 +8,10 @@ import {
   ChevronRight,
   X,
   CalendarOff,
-  CheckCircle2
+  CheckCircle2,
+  Info
 } from 'lucide-react';
+import HolidayDetailCard from './HolidayDetailCard';
 
 const DAYS_HEADER = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 const MONTHS_ID = [
@@ -69,7 +71,8 @@ const NeoDatePicker = ({
 
   const [isOpen, setIsOpen] = useState(false);
   const [popoverCoords, setPopoverCoords] = useState({ top: 0, left: 0, width: 320, mobileCentered: false });
-  const [hoveredInfo, setHoveredInfo] = useState(null);
+  const [inspectedHoliday, setInspectedHoliday] = useState(null);
+  const [inspectedNotice, setInspectedNotice] = useState(null);
 
   const { datePart, timePart } = useMemo(() => parseValueParts(value, type), [value, type]);
 
@@ -144,12 +147,12 @@ const NeoDatePicker = ({
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     if (vw < 640) {
-      setPopoverCoords({ top: 0, left: 0, width: Math.min(vw - 24, 340), mobileCentered: true });
+      setPopoverCoords({ top: 0, left: 0, width: Math.min(vw - 24, 360), mobileCentered: true });
       return;
     }
 
     const rect = triggerRef.current.getBoundingClientRect();
-    const popW = type === 'time' ? 240 : 320;
+    const popW = type === 'time' ? 240 : 360;
     const popH = type === 'datetime-local' ? 430 : type === 'time' ? 250 : 375;
 
     let left = rect.left;
@@ -168,7 +171,11 @@ const NeoDatePicker = ({
   };
 
   useEffect(() => {
-    if (!isOpen) return undefined;
+    if (!isOpen) {
+      setInspectedHoliday(null);
+      setInspectedNotice(null);
+      return undefined;
+    }
     updatePosition();
 
     const onKeyDown = (e) => {
@@ -205,14 +212,42 @@ const NeoDatePicker = ({
     }
   };
 
-  const handleSelectIsoDate = (isoStr) => {
-    if (getDateBlockReason(isoStr)) return;
+  const handleCellClick = (cell) => {
+    // If clicking a holiday cell that cannot be selected (e.g. Leave form), show full official holiday detail card on tap/click (desktop + mobile)
+    if (cell.holiday && cell.isBlocked) {
+      setInspectedNotice(null);
+      setInspectedHoliday(cell.holiday);
+      return;
+    }
+    // If clicking another blocked cell (weekend / already attended / out of min-max), show clear inline reason (works on mobile tap too!)
+    if (cell.isBlocked) {
+      setInspectedHoliday(null);
+      setInspectedNotice({
+        iso: cell.iso,
+        text: cell.disabledReason
+      });
+      return;
+    }
+    // Valid selectable date
+    setInspectedHoliday(null);
+    setInspectedNotice(null);
     if (type === 'datetime-local') {
-      emitChange(`${isoStr}T${timePart || '08:00'}`);
+      emitChange(`${cell.iso}T${timePart || '08:00'}`);
     } else {
-      emitChange(isoStr);
+      emitChange(cell.iso);
       setIsOpen(false);
     }
+  };
+
+  const handleSelectIsoDate = (isoStr) => {
+    const hol = holidayMap.get(isoStr) || null;
+    const reason = getDateBlockReason(isoStr);
+    handleCellClick({
+      iso: isoStr,
+      holiday: hol,
+      isBlocked: Boolean(reason),
+      disabledReason: reason
+    });
   };
 
   const handleTimePartChange = (newHours, newMins) => {
@@ -346,10 +381,11 @@ const NeoDatePicker = ({
               width: `${popoverCoords.width}px`
             }
       }
-      className={`z-[200] bg-[#121216] border border-white/[0.12] rounded-[22px] shadow-[0_24px_64px_rgba(0,0,0,0.8)] text-white overflow-hidden animate-in fade-in zoom-in-95 duration-150 ${
-        popoverCoords.mobileCentered ? 'w-full max-w-[340px]' : ''
+      className={`z-[200] bg-[#121216] border border-white/[0.12] rounded-[22px] shadow-[0_24px_64px_rgba(0,0,0,0.8)] text-white overflow-hidden max-h-[88dvh] flex flex-col animate-in fade-in zoom-in-95 duration-150 ${
+        popoverCoords.mobileCentered ? 'w-full max-w-[360px]' : ''
       }`}
     >
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
       {type !== 'time' && (
         <>
           {/* Calendar Header */}
@@ -419,6 +455,8 @@ const NeoDatePicker = ({
               {calendarDays.map((cell) => {
                 const tooltip = cell.disabledReason
                   || (cell.holiday ? `${cell.holiday.holiday_type || 'Hari Libur'}: ${cell.holiday.holiday_name}` : '');
+                const isInspected = inspectedHoliday?.holiday_date?.slice(0, 10) === cell.iso
+                  || inspectedNotice?.iso === cell.iso;
 
                 let cellStyle = 'bg-transparent text-white hover:bg-[#1E1E24] border-transparent';
                 if (!cell.inCurrentMonth) {
@@ -428,13 +466,19 @@ const NeoDatePicker = ({
                   cellStyle = 'bg-[#E85432]/[0.06] text-[#FCA5A5]/80 hover:bg-[#E85432]/15 border-transparent';
                 }
                 if (cell.holiday && cell.inCurrentMonth) {
-                  cellStyle = 'bg-[#E85432]/15 text-[#FCA5A5] border-[#E85432]/30 hover:bg-[#E85432]/25';
+                  cellStyle = 'bg-[#E85432]/15 text-[#FCA5A5] border-[#E85432]/35 hover:bg-[#E85432]/25';
                 }
-                if (cell.isBlocked) {
-                  cellStyle = 'bg-[#18181D]/60 text-[#52525B] border-transparent cursor-not-allowed line-through decoration-[#E85432]/40';
+                if (cell.isBlocked && !cell.holiday) {
+                  cellStyle = 'bg-[#18181D]/60 text-[#63636E] border-transparent line-through decoration-[#E85432]/40 hover:bg-[#1E1E24]/70';
+                }
+                if (cell.isBlocked && cell.holiday) {
+                  cellStyle = 'bg-[#E85432]/15 text-[#FCA5A5] border-[#E85432]/40 hover:bg-[#E85432]/25';
                 }
                 if (cell.isToday && !cell.isSelected) {
                   cellStyle += ' ring-1 ring-[#8B5CF6] text-[#DDD6FE]';
+                }
+                if (isInspected && !cell.isSelected) {
+                  cellStyle += ' ring-2 ring-[#F59E0B]';
                 }
                 if (cell.isSelected) {
                   cellStyle = 'bg-[#008F4C] text-white border-[#10B981] shadow-[0_0_14px_rgba(16,185,129,0.4)] font-black';
@@ -444,18 +488,14 @@ const NeoDatePicker = ({
                   <button
                     key={cell.iso}
                     type="button"
-                    disabled={cell.isBlocked}
+                    aria-disabled={cell.isBlocked || undefined}
                     title={tooltip || undefined}
-                    onMouseEnter={() => setHoveredInfo(tooltip ? { iso: cell.iso, text: tooltip, isHoliday: Boolean(cell.holiday) } : null)}
-                    onMouseLeave={() => setHoveredInfo(null)}
-                    onClick={() => handleSelectIsoDate(cell.iso)}
-                    className={`relative h-9 rounded-xl border text-xs font-bold tabular-nums flex flex-col items-center justify-center transition-all ${
-                      cell.isBlocked ? 'cursor-not-allowed' : 'cursor-pointer active:scale-95'
-                    } ${cellStyle}`}
+                    onClick={() => handleCellClick(cell)}
+                    className={`relative h-9 rounded-xl border text-xs font-bold tabular-nums flex flex-col items-center justify-center transition-all cursor-pointer active:scale-95 ${cellStyle}`}
                   >
                     <span>{cell.dayNum}</span>
                     {cell.holiday && (
-                      <span className={`w-1 h-1 rounded-full absolute bottom-1 ${cell.isSelected ? 'bg-white' : 'bg-[#E85432]'}`} />
+                      <span className={`w-1.5 h-1.5 rounded-full absolute bottom-1 ${cell.isSelected ? 'bg-white' : 'bg-[#E85432]'}`} />
                     )}
                     {!cell.holiday && cell.isToday && !cell.isSelected && (
                       <span className="w-1 h-1 rounded-full absolute bottom-1 bg-[#8B5CF6]" />
@@ -465,11 +505,42 @@ const NeoDatePicker = ({
               })}
             </div>
 
-            {/* Live Hover Context Banner */}
-            {hoveredInfo && (
-              <div className="mt-2.5 px-2.5 py-1.5 rounded-xl bg-[#18181D] border border-white/[0.08] flex items-center gap-2 text-[10px] font-semibold text-[#E4E4E7]">
-                <CalendarOff className="w-3.5 h-3.5 text-[#FCA5A5] shrink-0" />
-                <span className="truncate">{hoveredInfo.text}</span>
+            {/* Click/Tap Holiday Official Description Card (Works identically on Desktop & Mobile!) */}
+            {inspectedHoliday && (
+              <div className="mt-3 space-y-2 animate-in fade-in slide-in-from-top-1 duration-150">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-[#FCA5A5] flex items-center gap-1">
+                    <CalendarOff className="w-3 h-3 shrink-0" />
+                    Detail Hari Libur (Tidak dapat dipilih untuk cuti)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setInspectedHoliday(null)}
+                    aria-label="Tutup detail hari libur"
+                    className="p-1 rounded-lg bg-[#18181D] hover:bg-[#1E1E24] text-[#A1A1AA] hover:text-white cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+                <HolidayDetailCard holiday={inspectedHoliday} compact />
+              </div>
+            )}
+
+            {/* Click/Tap Blocked Non-Holiday Reason Banner (Weekend / Already Attended) */}
+            {inspectedNotice && !inspectedHoliday && (
+              <div className="mt-3 p-2.5 rounded-xl bg-[#E85432]/12 border border-[#E85432]/35 flex items-start justify-between gap-2 text-[11px] font-semibold text-[#FCA5A5] animate-in fade-in duration-150">
+                <div className="flex items-start gap-2 min-w-0">
+                  <Info className="w-3.5 h-3.5 text-[#E85432] shrink-0 mt-0.5" />
+                  <span className="leading-snug break-words">{inspectedNotice.text}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setInspectedNotice(null)}
+                  aria-label="Tutup info"
+                  className="p-0.5 text-[#FCA5A5] hover:text-white cursor-pointer shrink-0"
+                >
+                  <X className="w-3 h-3" />
+                </button>
               </div>
             )}
 
@@ -483,11 +554,11 @@ const NeoDatePicker = ({
                   <span className="w-2 h-2 rounded-full bg-[#8B5CF6]" /> Hari Ini
                 </span>
                 {holidayMap.size > 0 && (
-                  <span className="inline-flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-full bg-[#E85432]" /> Libur Nasional
+                  <span className="inline-flex items-center gap-1 text-[#FCA5A5]">
+                    <span className="w-2 h-2 rounded-full bg-[#E85432]" /> Libur (Klik/Tap untuk info)
                   </span>
                 )}
-                {(disableWeekends || disableHolidays || disabledDatesMap) && (
+                {(disableWeekends || disabledDatesMap) && (
                   <span className="inline-flex items-center gap-1 text-[#71717A]">
                     <span className="line-through">12</span> Tidak tersedia
                   </span>
@@ -534,9 +605,10 @@ const NeoDatePicker = ({
           </div>
         </div>
       )}
+      </div>
 
       {/* Footer Actions */}
-      <div className="px-3.5 py-2.5 bg-[#18181D] border-t border-white/[0.08] flex items-center justify-between gap-2">
+      <div className="shrink-0 px-3.5 py-2.5 bg-[#18181D] border-t border-white/[0.08] flex items-center justify-between gap-2">
         {type !== 'time' ? (
           <button
             type="button"
