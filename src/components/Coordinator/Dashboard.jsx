@@ -378,8 +378,8 @@ const CoordinatorDashboard = () => {
             </Link>
           </div>
 
-          {/* ROW 1 — KPI CARD 3: Pengajuan Izin Pending */}
-          <div className="bento-card p-5 flex flex-col justify-between min-w-0">
+          {/* ROW 1 — KPI CARD 3: Pengajuan Izin Pending (Balanced across md & xl, enriched with live status) */}
+          <div className="bento-card p-5 md:col-span-2 xl:col-span-1 flex flex-col justify-between gap-3.5 min-w-0">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-[#A1A1AA] truncate">Pengajuan Izin Pending</span>
               <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full tabular-nums shrink-0 ${
@@ -390,17 +390,34 @@ const CoordinatorDashboard = () => {
                 {pendingLeaves.length > 0 ? `${pendingLeaves.length} Menunggu` : 'Terkendali'}
               </span>
             </div>
-            <div className="my-3">
-              <div className="text-[38px] font-normal text-white leading-[1.1] tabular-nums">
-                <AnimatedNumber value={pendingLeaves.length} />
+
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 gap-3 items-center">
+              <div>
+                <div className="text-[38px] font-normal text-white leading-[1.1] tabular-nums">
+                  <AnimatedNumber value={pendingLeaves.length} />
+                </div>
+                <p className="text-[11px] text-[#63636E] mt-1.5">
+                  Izin / Sakit multi-hari (auto-override Alfa)
+                </p>
               </div>
-              <p className="text-[11px] text-[#63636E] mt-1.5">
-                Izin / Sakit multi-hari (auto-override Alfa)
-              </p>
+
+              <div className="bento-nested p-3 space-y-1.5 text-[11px]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[#A1A1AA]">Batas Hari Kerja</span>
+                  <span className="text-white font-semibold">Senin – Jumat</span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[#A1A1AA]">Status Antrean</span>
+                  <span className={`font-semibold ${pendingLeaves.length > 0 ? 'text-[#F59E0B]' : 'text-[#10B981]'}`}>
+                    {pendingLeaves.length > 0 ? 'Perlu Verifikasi' : 'Semua Terproses'}
+                  </span>
+                </div>
+              </div>
             </div>
+
             <Link
               to="/coordinator/mentee-attendance"
-              className="text-[11px] font-medium text-[#10B981] hover:text-white inline-flex items-center gap-1"
+              className="text-[11px] font-medium text-[#10B981] hover:text-white inline-flex items-center gap-1 transition-colors"
             >
               <span>Absensi &amp; Rekap A4</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
@@ -408,7 +425,7 @@ const CoordinatorDashboard = () => {
           </div>
 
           {/* ROW 1-2 — COL 4 VERTICAL CARD: Heatmap Kehadiran Anak Didik + AI Forecast */}
-          <div className="bento-card p-5 xl:row-span-2 flex flex-col justify-between gap-4 min-w-0">
+          <div className="bento-card p-5 md:col-span-2 xl:col-span-1 xl:row-span-2 flex flex-col justify-between gap-4 min-w-0">
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">

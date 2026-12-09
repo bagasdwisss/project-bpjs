@@ -435,8 +435,8 @@ const ParticipantDashboard = () => {
             </Link>
           </div>
 
-          {/* ROW 1 — KPI CARD 3: Sisa Kuota Izin (x/3) */}
-          <div className="bento-card p-5 flex flex-col justify-between min-w-0">
+          {/* ROW 1 — KPI CARD 3: Sisa Kuota Izin (Balanced across md & xl, enriched with policy & quick action) */}
+          <div className="bento-card p-5 md:col-span-2 xl:col-span-1 flex flex-col justify-between gap-3.5 min-w-0">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-[#A1A1AA] truncate">Sisa Kuota Izin</span>
               <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full tabular-nums shrink-0 ${
@@ -447,31 +447,57 @@ const ParticipantDashboard = () => {
                 Bulan Ini
               </span>
             </div>
-            <div className="my-3">
-              <div className="text-[38px] font-normal text-white leading-[1.1] tabular-nums">
-                {remainingLeaves}
-                <span className="text-base text-[#63636E] font-normal ml-1">/ {leaveQuota.max}</span>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 gap-3 items-center">
+              <div>
+                <div className="text-[38px] font-normal text-white leading-[1.1] tabular-nums">
+                  {remainingLeaves}
+                  <span className="text-base text-[#63636E] font-normal ml-1">/ {leaveQuota.max}</span>
+                </div>
+                <p className="text-[11px] text-[#63636E] mt-1.5 tabular-nums">
+                  Terpakai {leaveQuota.used} kali • Termasuk Izin/Cuti
+                </p>
               </div>
-              <p className="text-[11px] text-[#63636E] mt-1.5 tabular-nums">
-                Terpakai {leaveQuota.used} kali • Termasuk Izin/Sakit
-              </p>
+
+              <div className="bento-nested p-3 space-y-1.5 text-[11px]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[#A1A1AA]">Hari Kerja</span>
+                  <span className="text-white font-semibold">Senin – Jumat</span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[#A1A1AA]">Status Kuota</span>
+                  <span className={`font-semibold ${remainingLeaves > 0 ? 'text-[#10B981]' : 'text-[#E85432]'}`}>
+                    {remainingLeaves > 0 ? 'Tersedia' : 'Habis Bulan Ini'}
+                  </span>
+                </div>
+              </div>
             </div>
-            <div className="flex gap-1.5">
-              {Array.from({ length: Math.min(6, Math.max(1, leaveQuota.max)) }).map((_, i) => (
-                <div
-                  key={i}
-                  className={`flex-1 h-2 rounded-full ${
-                    i < remainingLeaves
-                      ? 'bg-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.45)]'
-                      : 'pattern-hatch border border-white/[0.06]'
-                  }`}
-                />
-              ))}
+
+            <div className="space-y-2.5">
+              <div className="flex gap-1.5">
+                {Array.from({ length: Math.min(6, Math.max(1, leaveQuota.max)) }).map((_, i) => (
+                  <div
+                    key={i}
+                    className={`flex-1 h-2 rounded-full transition-all duration-300 ${
+                      i < remainingLeaves
+                        ? 'bg-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.45)]'
+                        : 'pattern-hatch border border-white/[0.06]'
+                    }`}
+                  />
+                ))}
+              </div>
+              <Link
+                to="/participant/attendance"
+                className="text-[11px] font-medium text-[#10B981] hover:text-white inline-flex items-center gap-1 transition-colors"
+              >
+                <span>Ajukan Izin / Cuti</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </Link>
             </div>
           </div>
 
           {/* ROW 1-2 — COL 4 VERTICAL CARD: Presensi Cepat & Geofence Status */}
-          <div className="bento-card p-5 xl:row-span-2 flex flex-col justify-between gap-4 min-w-0">
+          <div className="bento-card p-5 md:col-span-2 xl:col-span-1 xl:row-span-2 flex flex-col justify-between gap-4 min-w-0">
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-medium text-white truncate">Presensi &amp; Geofence</h3>
