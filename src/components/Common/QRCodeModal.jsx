@@ -58,13 +58,13 @@ const QRCodeModal = ({ isOpen, onClose, user }) => {
       aria-modal="true"
       aria-label="QR Code Referral BPU"
       onClick={(e) => { if (e.target === e.currentTarget) onClose?.(); }}
-      className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-[#09090B]/78 backdrop-blur-[8px] overscroll-contain animate-in fade-in duration-150"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-[#09090B]/78 backdrop-blur-[8px] overflow-hidden overscroll-contain animate-in fade-in duration-150"
     >
-      <div className="bg-[#121216] border border-white/[0.1] rounded-[20px] shadow-[0_24px_64px_rgba(0,0,0,0.65)] w-full max-w-md max-h-[88dvh] overflow-y-auto overscroll-contain flex flex-col">
+      <div className="bg-[#121216] border border-white/[0.1] rounded-[20px] shadow-[0_24px_64px_rgba(0,0,0,0.65)] w-full max-w-md max-h-[88dvh] overflow-hidden flex flex-col">
         
         {/* Header */}
-        <div className="flex items-center justify-between gap-2 p-4 sm:p-5 border-b border-white/[0.08] bg-[#18181D]">
-          <div className="flex items-center space-x-3 min-w-0 flex-1">
+        <div className="shrink-0 flex items-center justify-between gap-2 p-4 sm:p-5 border-b border-white/[0.08] bg-[#18181D]">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
             <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#008F4C]/15 border border-[#10B981]/30 flex items-center justify-center shrink-0">
               <QrCode className="w-5 h-5 text-[#10B981]" />
             </div>
@@ -77,14 +77,14 @@ const QRCodeModal = ({ isOpen, onClose, user }) => {
             type="button"
             onClick={onClose}
             aria-label="Tutup QR Code"
-            className="p-2 rounded-xl border border-white/[0.08] bg-[#121216] hover:bg-[#1E1E24] text-[#A1A1AA] hover:text-white transition-colors shrink-0 touch-target cursor-pointer"
+            className="w-9 h-9 rounded-xl border border-white/[0.08] bg-[#121216] hover:bg-[#1E1E24] text-[#A1A1AA] hover:text-white flex items-center justify-center transition-colors shrink-0 touch-target cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="p-4 sm:p-6 flex flex-col items-center text-center space-y-4">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 flex flex-col items-center text-center space-y-4">
           
           {/* Badge */}
           <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-[#10B981]/15 border border-[#10B981]/30 text-xs font-bold text-[#10B981]">
@@ -134,20 +134,20 @@ const QRCodeModal = ({ isOpen, onClose, user }) => {
         </div>
 
         {/* Actions */}
-        <div className="p-4 border-t border-white/[0.08] bg-[#18181D] grid grid-cols-1 min-[360px]:grid-cols-2 gap-2.5">
+        <div className="shrink-0 p-4 border-t border-white/[0.08] bg-[#18181D] grid grid-cols-1 min-[360px]:grid-cols-2 gap-2.5">
           <button
             type="button"
             onClick={handleCopyLink}
-            className="flex items-center justify-center space-x-1.5 py-2.5 px-3 rounded-xl border border-white/[0.1] bg-[#121216] hover:bg-[#1E1E24] font-bold text-xs text-white transition-all cursor-pointer"
+            className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border border-white/[0.1] bg-[#121216] hover:bg-[#1E1E24] font-bold text-xs text-white transition-all cursor-pointer"
           >
             {copied ? (
               <>
-                <Check className="w-4 h-4 text-[#10B981]" />
+                <Check className="w-4 h-4 text-[#10B981] shrink-0" />
                 <span className="text-[#10B981]">Link Tersalin!</span>
               </>
             ) : (
               <>
-                <Copy className="w-4 h-4" />
+                <Copy className="w-4 h-4 shrink-0" />
                 <span>Salin Tautan</span>
               </>
             )}
@@ -156,9 +156,9 @@ const QRCodeModal = ({ isOpen, onClose, user }) => {
           <button
             type="button"
             onClick={handleDownloadQR}
-            className="flex items-center justify-center space-x-1.5 py-2.5 px-3 rounded-xl bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] font-bold text-xs text-white transition-all cursor-pointer"
+            className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] font-bold text-xs text-white transition-all cursor-pointer"
           >
-            <Download className="w-4 h-4" />
+            <Download className="w-4 h-4 shrink-0" />
             <span>Unduh QR (PNG)</span>
           </button>
         </div>

@@ -157,6 +157,17 @@ const CoordinatorDashboard = () => {
     loadPendingLeaves();
   }, []);
 
+  useEffect(() => {
+    if (!reviewModal.isOpen) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape' && !reviewModal.submitting) {
+        setReviewModal((p) => ({ ...p, isOpen: false }));
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [reviewModal.isOpen, reviewModal.submitting]);
+
   const openReviewModal = (leave, status) => {
     setReviewModal({
       isOpen: true,
@@ -253,15 +264,19 @@ const CoordinatorDashboard = () => {
 
   return (
     <Layout>
-      <div className="space-y-4">
+      <div className="space-y-4 sm:space-y-5 w-full min-w-0">
         {/* Top Greeting & Action Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-1">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pb-1">
           <div className="min-w-0 flex-1">
-            <h1 className="text-xl sm:text-[22px] font-medium text-white tracking-tight truncate">
+            <h1 className="text-xl sm:text-[22px] font-medium text-white tracking-tight">
               Dashboard Koordinator — {getTimeGreeting()}, {user?.full_name?.split(' ')[0] || 'Koordinator'}
             </h1>
-            <p className="text-xs text-[#A1A1AA] mt-1">
-              Membimbing <span className="font-semibold text-white tabular-nums">{totalCount} Anak Didik Aktif</span> • {liveStats.activeBatchName} • Total Akuisisi <span className="font-semibold text-[#10B981] tabular-nums">{totalAkuisisi} BPU</span>
+            <p className="text-xs text-[#A1A1AA] mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span>Membimbing <span className="font-semibold text-white tabular-nums">{totalCount} Anak Didik Aktif</span></span>
+              <span className="text-[#63636E]">•</span>
+              <span>{liveStats.activeBatchName}</span>
+              <span className="text-[#63636E]">•</span>
+              <span>Total Akuisisi <span className="font-semibold text-[#10B981] tabular-nums">{totalAkuisisi} BPU</span></span>
             </p>
           </div>
 
@@ -308,9 +323,9 @@ const CoordinatorDashboard = () => {
         {/* =================================================================
             NEO-DARK BENTO 4-COLUMN GRID — KOORDINATOR (Spec Section 4C)
         ================================================================== */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch stagger-grid">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-stretch stagger-grid">
           {/* ROW 1 — KPI CARD 1: Total Anak Didik */}
-          <div className="bento-card p-5 flex flex-col justify-between">
+          <div className="bento-card p-5 flex flex-col justify-between min-w-0">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-[#A1A1AA] truncate">Total Anak Didik</span>
               <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30 shrink-0">
@@ -335,7 +350,7 @@ const CoordinatorDashboard = () => {
           </div>
 
           {/* ROW 1 — KPI CARD 2: Antrean Verifikasi BPU */}
-          <div className="bento-card p-5 flex flex-col justify-between">
+          <div className="bento-card p-5 flex flex-col justify-between min-w-0">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-[#A1A1AA] truncate">Antrean Verifikasi BPU</span>
               <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full tabular-nums shrink-0 ${
@@ -364,7 +379,7 @@ const CoordinatorDashboard = () => {
           </div>
 
           {/* ROW 1 — KPI CARD 3: Pengajuan Izin Pending */}
-          <div className="bento-card p-5 flex flex-col justify-between">
+          <div className="bento-card p-5 flex flex-col justify-between min-w-0">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-[#A1A1AA] truncate">Pengajuan Izin Pending</span>
               <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full tabular-nums shrink-0 ${
@@ -393,7 +408,7 @@ const CoordinatorDashboard = () => {
           </div>
 
           {/* ROW 1-2 — COL 4 VERTICAL CARD: Heatmap Kehadiran Anak Didik + AI Forecast */}
-          <div className="bento-card p-5 lg:row-span-2 flex flex-col justify-between gap-4">
+          <div className="bento-card p-5 xl:row-span-2 flex flex-col justify-between gap-4 min-w-0">
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
@@ -431,7 +446,7 @@ const CoordinatorDashboard = () => {
           </div>
 
           {/* ROW 2 — COLS 1-2: Grafik Capaian BPU Lintas Minggu (Glowing Line/Area Chart) */}
-          <div className="bento-card p-5 md:col-span-2 flex flex-col justify-between gap-3">
+          <div className="bento-card p-5 md:col-span-2 flex flex-col justify-between gap-3 min-w-0">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <h3 className="text-sm font-medium text-white truncate">Capaian Akuisisi BPU Lintas Minggu</h3>
@@ -452,7 +467,7 @@ const CoordinatorDashboard = () => {
           </div>
 
           {/* ROW 2 — COL 3: AI-Derived Early Warning Drop-Off */}
-          <div className="bento-card p-5 flex flex-col justify-between gap-3">
+          <div className="bento-card p-5 flex flex-col justify-between gap-3 min-w-0">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 min-w-0">
                 <ShieldAlert className="w-4 h-4 text-[#A78BFA] shrink-0" />
@@ -512,7 +527,7 @@ const CoordinatorDashboard = () => {
           </div>
 
           {/* ROW 3 — COL 1: AI Spotlight Card */}
-          <div className="bento-ai-spotlight p-5 flex flex-col justify-between gap-4 ">
+          <div className="bento-ai-spotlight p-5 flex flex-col justify-between gap-4 min-w-0">
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider bg-black/25 px-2.5 py-1 rounded-full text-white">
@@ -545,7 +560,7 @@ const CoordinatorDashboard = () => {
           </div>
 
           {/* ROW 3 — COLS 2-3: Distribusi Penempatan Kantor vs Lapangan (Hatched Donut) + Quick Pending Leaves */}
-          <div className="bento-card p-5 md:col-span-2 flex flex-col justify-between gap-4">
+          <div className="bento-card p-5 md:col-span-2 flex flex-col justify-between gap-4 min-w-0">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <h3 className="text-sm font-medium text-white truncate">Distribusi Penempatan Kantor vs Lapangan</h3>
@@ -579,8 +594,8 @@ const CoordinatorDashboard = () => {
                     Tidak ada pengajuan izin yang menunggu.
                   </p>
                 ) : (
-                  <div className="space-y-2 max-h-32 overflow-y-auto pr-1">
-                    {pendingLeaves.slice(0, 2).map((lv) => (
+                  <div className="space-y-2 max-h-40 overflow-y-auto overscroll-contain pr-1">
+                    {pendingLeaves.slice(0, 4).map((lv) => (
                       <div key={lv.id} className="p-2.5 rounded-lg bg-[#121216] border border-white/[0.06] flex items-center justify-between gap-2">
                         <div className="min-w-0">
                           <p className="text-xs font-semibold text-white truncate">{lv.participant_name}</p>
@@ -613,7 +628,7 @@ const CoordinatorDashboard = () => {
           </div>
 
           {/* ROW 3 — COL 4: Radial Gauge Kelulusan Batch */}
-          <div className="bento-card p-5 flex flex-col items-center justify-between gap-2">
+          <div className="bento-card p-5 md:col-span-2 xl:col-span-1 flex flex-col items-center justify-between gap-2 min-w-0">
             <div className="w-full flex items-center justify-between gap-2">
               <h3 className="text-sm font-medium text-white truncate">Kelulusan Batch</h3>
               <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30 tabular-nums">
@@ -642,51 +657,54 @@ const CoordinatorDashboard = () => {
         {/* Leave Review Modal via Portal */}
         {reviewModal.isOpen && typeof document !== 'undefined' && createPortal(
           <div
-            className="fixed inset-0 z-50 bg-[#09090B]/78 backdrop-blur-[8px] flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-[#09090B]/78 backdrop-blur-[8px] flex items-center justify-center p-3 sm:p-4 overflow-hidden overscroll-contain"
             role="dialog"
             aria-modal="true"
             aria-label="Verifikasi Pengajuan Izin"
             onClick={(e) => { if (e.target === e.currentTarget && !reviewModal.submitting) setReviewModal((p) => ({ ...p, isOpen: false })); }}
           >
-            <div className="bg-[#121216] text-white border border-white/[0.12] rounded-[20px] max-w-md w-full p-5 sm:p-6 space-y-4 shadow-2xl">
-              <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
-                <h3 className="text-sm font-semibold text-white">
+            <div className="bg-[#121216] text-white border border-white/[0.12] rounded-[20px] max-w-md w-full max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl">
+              <div className="shrink-0 flex items-center justify-between gap-2 px-4 py-4 sm:px-6 sm:py-5 border-b border-white/[0.08]">
+                <h3 className="text-sm sm:text-base font-semibold text-white truncate">
                   {reviewModal.status === 'Disetujui' ? 'Setujui Pengajuan Izin' : 'Tolak Pengajuan Izin'}
                 </h3>
                 <button
                   type="button"
                   onClick={() => setReviewModal((p) => ({ ...p, isOpen: false }))}
-                  className="p-1.5 rounded-lg bg-[#18181D] text-[#A1A1AA] hover:text-white cursor-pointer"
+                  aria-label="Tutup dialog"
+                  className="w-8 h-8 rounded-full bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] hover:text-white flex items-center justify-center shrink-0 touch-target cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <form onSubmit={handleConfirmReview} className="space-y-4">
-                <div className="bento-nested p-3 text-xs space-y-1">
-                  <p className="font-semibold text-white">{reviewModal.leave?.participant_name}</p>
-                  <p className="text-[#A1A1AA]">{reviewModal.leave?.leave_type}: {reviewModal.leave?.reason}</p>
+              <form onSubmit={handleConfirmReview} className="flex-1 min-h-0 flex flex-col overflow-hidden">
+                <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
+                  <div className="bento-nested p-3 text-xs space-y-1">
+                    <p className="font-semibold text-white">{reviewModal.leave?.participant_name}</p>
+                    <p className="text-[#A1A1AA]">{reviewModal.leave?.leave_type}: {reviewModal.leave?.reason}</p>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-[#A1A1AA] mb-1.5">Catatan Koordinator</label>
+                    <textarea
+                      rows={3}
+                      value={reviewModal.note}
+                      onChange={(e) => setReviewModal((p) => ({ ...p, note: e.target.value }))}
+                      className="w-full rounded-xl bg-[#18181D] border border-white/[0.1] p-3 text-xs text-white focus:outline-none focus:border-[#10B981]"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-[11px] font-medium text-[#A1A1AA] mb-1.5">Catatan Koordinator</label>
-                  <textarea
-                    rows={3}
-                    value={reviewModal.note}
-                    onChange={(e) => setReviewModal((p) => ({ ...p, note: e.target.value }))}
-                    className="w-full rounded-xl bg-[#18181D] border border-white/[0.1] p-3 text-xs text-white focus:outline-none focus:border-[#10B981]"
-                  />
-                </div>
-                <div className="flex justify-end gap-2">
+                <div className="shrink-0 px-4 py-3.5 sm:px-6 sm:py-4 bg-[#18181D] border-t border-white/[0.08] flex flex-col-reverse sm:flex-row justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => setReviewModal((p) => ({ ...p, isOpen: false }))}
-                    className="px-4 py-2 rounded-xl bg-[#1E1E24] text-[#A1A1AA] hover:text-white text-xs font-semibold cursor-pointer"
+                    className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#1E1E24] text-[#A1A1AA] hover:text-white text-xs font-semibold cursor-pointer"
                   >
                     Batal
                   </button>
                   <button
                     type="submit"
                     disabled={reviewModal.submitting}
-                    className={`px-5 py-2 rounded-xl text-white text-xs font-semibold cursor-pointer ${
+                    className={`w-full sm:w-auto px-5 py-2.5 rounded-xl text-white text-xs font-semibold cursor-pointer ${
                       reviewModal.status === 'Disetujui' ? 'bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B]' : 'bg-[#E85432] hover:bg-[#d64524]'
                     }`}
                   >

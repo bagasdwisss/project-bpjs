@@ -20,15 +20,11 @@ const ChangePasswordModal = ({ isOpen, onClose }) => {
 
   useEffect(() => {
     if (!isOpen) return;
-    document.body.style.overflow = 'hidden';
-    document.body.classList.add('modal-open');
     const onKey = (e) => {
       if (e.key === 'Escape' && !loading) onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => {
-      document.body.style.overflow = 'unset';
-      document.body.classList.remove('modal-open');
       window.removeEventListener('keydown', onKey);
     };
   }, [isOpen, loading, onClose]);
@@ -100,22 +96,22 @@ const ChangePasswordModal = ({ isOpen, onClose }) => {
 
   const modalNode = (
     <div
-      className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] flex items-center justify-center p-3 sm:p-4 z-50 animate-in fade-in duration-200 overscroll-contain"
+      className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] flex items-center justify-center p-3 sm:p-4 z-50 overflow-hidden animate-in fade-in duration-200 overscroll-contain"
       role="dialog"
       aria-modal="true"
       aria-label="Ganti Kata Sandi"
       onClick={(e) => { if (e.target === e.currentTarget && !loading) handleClose(); }}
     >
-      <div className="bg-[#121216] text-white rounded-[20px] border border-white/[0.1] shadow-2xl w-full max-w-md max-h-[88dvh] overflow-y-auto overscroll-contain">
+      <div className="bg-[#121216] text-white rounded-[20px] border border-white/[0.1] shadow-2xl w-full max-w-md max-h-[90dvh] flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 p-5 border-b border-white/[0.08]">
-          <div className="flex items-center space-x-2.5 min-w-0 flex-1">
+        <div className="shrink-0 flex items-center justify-between gap-3 p-4 sm:p-5 border-b border-white/[0.08]">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <div className="w-9 h-9 rounded-xl bg-[#8B5CF6]/15 border border-[#8B5CF6]/35 flex items-center justify-center text-[#A78BFA] shrink-0">
               <Key className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-base font-semibold text-white">Ganti Kata Sandi</h2>
-              <p className="text-xs text-[#A1A1AA]">Amankan akun Anda dengan kata sandi baru</p>
+              <h2 className="text-base font-semibold text-white truncate">Ganti Kata Sandi</h2>
+              <p className="text-xs text-[#A1A1AA] truncate">Amankan akun Anda dengan kata sandi baru</p>
             </div>
           </div>
           <button
@@ -129,7 +125,7 @@ const ChangePasswordModal = ({ isOpen, onClose }) => {
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
           {[
             { label: 'Password Saat Ini', name: 'currentPassword', show: showCurrentPassword, toggle: () => setShowCurrentPassword(!showCurrentPassword), ph: 'Masukkan kata sandi saat ini' },
             { label: 'Password Baru', name: 'newPassword', show: showNewPassword, toggle: () => setShowNewPassword(!showNewPassword), ph: 'Min. 6 karakter' },
@@ -172,11 +168,11 @@ const ChangePasswordModal = ({ isOpen, onClose }) => {
             </div>
           )}
 
-          <div className="flex gap-2.5 pt-2">
+          <div className="flex flex-col-reverse sm:flex-row gap-2.5 pt-2">
             <button
               type="button"
               onClick={handleClose}
-              className="flex-1 px-4 py-2.5 text-xs font-semibold text-[#A1A1AA] hover:text-white bg-[#1E1E24] border border-white/[0.1] rounded-full transition-colors disabled:opacity-50 cursor-pointer"
+              className="w-full sm:flex-1 px-4 py-2.5 text-xs font-semibold text-[#A1A1AA] hover:text-white bg-[#1E1E24] border border-white/[0.1] rounded-full transition-colors disabled:opacity-50 cursor-pointer"
               disabled={loading}
             >
               Batal
@@ -184,7 +180,7 @@ const ChangePasswordModal = ({ isOpen, onClose }) => {
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 px-4 py-2.5 text-xs font-semibold text-white bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] rounded-full transition-colors disabled:opacity-50 flex items-center justify-center cursor-pointer"
+              className="w-full sm:flex-1 px-4 py-2.5 text-xs font-semibold text-white bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] rounded-full transition-colors disabled:opacity-50 flex items-center justify-center cursor-pointer"
             >
               {loading ? (
                 <>

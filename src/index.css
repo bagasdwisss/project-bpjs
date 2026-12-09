@@ -114,6 +114,22 @@
     white-space: nowrap;
   }
 
+  @media (max-width: 420px) {
+    :where(button.w-full, button.flex-1) {
+      white-space: normal;
+    }
+  }
+
+  .no-scrollbar,
+  .scrollbar-none {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar,
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+
   select option {
     background-color: #18181d;
     color: #ffffff;
@@ -330,7 +346,7 @@
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: none;
   }
 }
 
@@ -354,6 +370,7 @@
 .fade-in { --neo-enter-opacity: 0; }
 .zoom-in-95 { --neo-enter-scale: 0.95; }
 .slide-in-from-top-3 { --neo-enter-y: -12px; }
+.slide-in-from-top-4 { --neo-enter-y: -16px; }
 .slide-in-from-bottom-2 { --neo-enter-y: 8px; }
 .slide-in-from-bottom-6 { --neo-enter-y: 20px; }
 .duration-150 { --neo-enter-duration: 150ms; }

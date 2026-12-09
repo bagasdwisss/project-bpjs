@@ -160,7 +160,7 @@ const Header = ({ toggleSidebar }) => {
           </div>
 
           {/* Floating Obsidian Pill Search Bar */}
-          <form onSubmit={handleHeaderSearch} className="flex-1 max-w-xl hidden md:flex items-center bg-[#121216] rounded-full px-1.5 py-1.5 border border-white/[0.08] focus-within:border-[#10B981]/45 transition-colors">
+          <form onSubmit={handleHeaderSearch} className="flex-1 min-w-0 max-w-xl hidden md:flex items-center bg-[#121216] rounded-full px-1.5 py-1.5 border border-white/[0.08] focus-within:border-[#10B981]/45 transition-colors">
             <button
               type="submit"
               aria-label="Cari di portal"
@@ -174,10 +174,10 @@ const Header = ({ toggleSidebar }) => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari data peserta, riwayat absensi, penilaian..." 
-              className="!bg-transparent !border-none !shadow-none outline-none text-xs text-white placeholder-[#63636E] px-3 flex-1 font-normal"
+              className="!bg-transparent !border-none !shadow-none outline-none text-xs text-white placeholder-[#63636E] px-3 flex-1 min-w-0 font-normal"
             />
 
-            <div className="flex items-center gap-1 text-[11px] shrink-0 pr-1">
+            <div className="hidden lg:flex items-center gap-1 text-[11px] shrink-0 pr-1">
               <span className="text-[#63636E] font-medium text-[10px] uppercase tracking-wider ml-1">In:</span>
               {['Peserta', 'Batch', 'Status'].map((tab) => {
                 const isAct = activeFilter === tab;
@@ -302,7 +302,7 @@ const Header = ({ toggleSidebar }) => {
                     >
                       <Bell className="w-4 h-4" />
                       {unreadCount > 0 ? (
-                        <span className="absolute -top-1 -right-1 bg-[#8B5CF6] text-white font-bold text-[9px] px-1.5 py-0.2 rounded-full border border-[#09090B] leading-tight min-w-[16px] text-center shadow-[0_0_10px_rgba(139,92,246,0.7)] tabular-nums">
+                        <span className="absolute -top-1 -right-1 bg-[#8B5CF6] text-white font-bold text-[9px] px-1.5 py-0.5 rounded-full border border-[#09090B] leading-tight min-w-[16px] text-center shadow-[0_0_10px_rgba(139,92,246,0.7)] tabular-nums">
                           {unreadCount > 9 ? '9+' : unreadCount}
                         </span>
                       ) : (
@@ -408,60 +408,69 @@ const Header = ({ toggleSidebar }) => {
               <div className="relative">
                 <button
                   type="button"
-                  onClick={() => setShowProfileDropdown(!showProfileDropdown)}
-                  className="flex items-center space-x-2 pl-1 pr-2 py-0.5 rounded-full hover:bg-[#1E1E24] transition-colors cursor-pointer"
+                  onClick={() => {
+                    setShowProfileDropdown(!showProfileDropdown);
+                    setShowNotifDropdown(false);
+                  }}
+                  className="flex items-center gap-2 pl-1 pr-2 py-0.5 rounded-full hover:bg-[#1E1E24] transition-colors cursor-pointer"
                 >
-                  <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#008F4C] to-[#10B981] text-white flex items-center justify-center font-bold text-xs shadow-inner">
+                  <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#008F4C] to-[#10B981] text-white flex items-center justify-center font-bold text-xs shadow-inner shrink-0">
                     {user?.full_name?.charAt(0) || 'U'}
                   </div>
                   <span className="text-xs font-medium max-w-[100px] truncate hidden sm:inline text-white">
                     {user?.full_name?.split(' ')[0] || 'User'}
                   </span>
-                  <ChevronDown className="w-3.5 h-3.5 text-[#A1A1AA]" />
+                  <ChevronDown className="w-3.5 h-3.5 text-[#A1A1AA] shrink-0" />
                 </button>
 
                 {/* Profile Dropdown */}
                 {showProfileDropdown && (
-                  <div className="absolute right-0 mt-3 w-56 max-w-[calc(100vw-1.5rem)] bg-[#121216] rounded-[18px] shadow-2xl border border-white/[0.1] p-2 z-50 animate-in fade-in zoom-in-95 duration-150">
-                    <div className="px-3 py-2.5 border-b border-white/[0.08]">
-                      <p className="text-xs font-semibold text-white truncate">{user?.full_name}</p>
-                      <p className="text-[11px] text-[#A1A1AA] font-medium truncate tabular-nums">{user?.role} • {user?.unique_id}</p>
-                    </div>
+                  <>
+                    <div
+                      className="fixed inset-0 z-40"
+                      onClick={() => setShowProfileDropdown(false)}
+                    />
+                    <div className="absolute right-0 mt-3 w-56 max-w-[calc(100vw-1.5rem)] bg-[#121216] rounded-[18px] shadow-2xl border border-white/[0.1] p-2 z-50 animate-in fade-in zoom-in-95 duration-150">
+                      <div className="px-3 py-2.5 border-b border-white/[0.08]">
+                        <p className="text-xs font-semibold text-white truncate">{user?.full_name}</p>
+                        <p className="text-[11px] text-[#A1A1AA] font-medium truncate tabular-nums">{user?.role} • {user?.unique_id}</p>
+                      </div>
 
-                    <div className="py-1">
-                      <button
-                        type="button"
-                        onClick={handleChangePassword}
-                        className="flex items-center w-full px-3 py-2 text-xs font-medium text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24] rounded-xl transition-colors cursor-pointer"
-                      >
-                        <Key className="w-3.5 h-3.5 mr-2.5 text-[#A78BFA]" />
-                        Ganti Password
-                      </button>
+                      <div className="py-1">
+                        <button
+                          type="button"
+                          onClick={handleChangePassword}
+                          className="flex items-center w-full px-3 py-2 text-xs font-medium text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24] rounded-xl transition-colors cursor-pointer"
+                        >
+                          <Key className="w-3.5 h-3.5 mr-2.5 text-[#A78BFA] shrink-0" />
+                          Ganti Password
+                        </button>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowProfileDropdown(false);
-                          window.dispatchEvent(new CustomEvent('open-whistleblowing'));
-                        }}
-                        className="flex items-center w-full px-3 py-2 text-xs font-medium text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24] rounded-xl transition-colors cursor-pointer"
-                      >
-                        <ShieldCheck className="w-3.5 h-3.5 mr-2.5 text-[#10B981]" />
-                        Konseling &amp; Pengaduan
-                      </button>
-                    </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowProfileDropdown(false);
+                            window.dispatchEvent(new CustomEvent('open-whistleblowing'));
+                          }}
+                          className="flex items-center w-full px-3 py-2 text-xs font-medium text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24] rounded-xl transition-colors cursor-pointer"
+                        >
+                          <ShieldCheck className="w-3.5 h-3.5 mr-2.5 text-[#10B981] shrink-0" />
+                          Konseling &amp; Pengaduan
+                        </button>
+                      </div>
 
-                    <div className="border-t border-white/[0.08] pt-1">
-                      <button
-                        type="button"
-                        onClick={handleLogout}
-                        className="flex items-center w-full px-3 py-2 text-xs font-semibold text-[#E85432] hover:bg-[#E85432]/10 rounded-xl transition-colors cursor-pointer"
-                      >
-                        <LogOut className="w-3.5 h-3.5 mr-2.5" />
-                        Keluar
-                      </button>
+                      <div className="border-t border-white/[0.08] pt-1">
+                        <button
+                          type="button"
+                          onClick={handleLogout}
+                          className="flex items-center w-full px-3 py-2 text-xs font-semibold text-[#E85432] hover:bg-[#E85432]/10 rounded-xl transition-colors cursor-pointer"
+                        >
+                          <LogOut className="w-3.5 h-3.5 mr-2.5 shrink-0" />
+                          Keluar
+                        </button>
+                      </div>
                     </div>
-                  </div>
+                  </>
                 )}
               </div>
             </div>

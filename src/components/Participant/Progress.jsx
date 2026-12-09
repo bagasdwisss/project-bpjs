@@ -154,180 +154,187 @@ const Progress = () => {
 
   return (
     <Layout>
-      <div className="space-y-6">
+      <div className="space-y-6 w-full min-w-0">
         {/* Top Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="min-w-0 flex-1">
-            <div className="inline-flex items-center gap-2 bg-[#121216] border border-white/[0.08] px-3.5 py-1 rounded-full text-xs font-bold text-white mb-2 shadow-sm shrink-0">
-              <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-              NIM/ID: {progressData.userInfo?.nim || user?.unique_id}
+            <div className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 max-w-full bg-[#121216] border border-white/[0.08] px-3.5 py-1.5 rounded-2xl sm:rounded-full text-xs font-bold text-white mb-2 shadow-sm">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+              <span className="tabular-nums">NIM/ID: {progressData.userInfo?.nim || user?.unique_id}</span>
               <span className="text-[#63636E]">•</span>
-              Koordinator: {progressData.userInfo?.koordinator && progressData.userInfo?.koordinator !== '-' ? progressData.userInfo?.koordinator : (user?.coordinator_name || coordinator?.full_name || 'Belum Ditugaskan')}
+              <span className="break-words">Koordinator: {progressData.userInfo?.koordinator && progressData.userInfo?.koordinator !== '-' ? progressData.userInfo?.koordinator : (user?.coordinator_name || coordinator?.full_name || 'Belum Ditugaskan')}</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-              Progress & Capaian Magang
+              Progress &amp; Capaian Magang
             </h1>
             <p className="text-xs sm:text-sm text-[#A1A1AA] mt-0.5 max-w-2xl leading-relaxed">
               Pantau target akuisisi kepesertaan BPU, kunjungan lapangan, dan evaluasi poin kumulatif
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <button
+              type="button"
               onClick={fetchDataFromAPI}
               className="inline-flex items-center gap-2 px-4 py-2 bg-[#121216] border border-white/[0.08] rounded-full text-xs font-bold text-white hover:bg-[#1E1E24] shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5 shrink-0" />
               <span>Segarkan</span>
             </button>
-            <span className="text-xs font-bold bg-[#008F4C] hover:bg-[#10B981] text-white px-3.5 py-2 rounded-full shadow-sm whitespace-nowrap shrink-0 hover:text-[#09090B]">
+            <span className="text-xs font-bold bg-[#008F4C] border border-[#10B981]/30 text-white px-3.5 py-2 rounded-full shadow-sm whitespace-nowrap shrink-0">
               Grade {progressData.userInfo?.grade || '-'}
             </span>
           </div>
         </div>
 
-        {/* 4 Pastel Bento Grid Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 sm:gap-5">
-          {/* Card 1: Akuisisi BPU (Yellow - lg:col-span-6) */}
-          <div className="lg:col-span-6 rounded-[20px] bg-[#F59E0B]/15 text-white p-5 sm:p-6 relative overflow-hidden flex flex-col justify-between shadow-sm">
+        {/* 4 Bento Grid Cards — Symmetric 2x2 */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 items-stretch">
+          {/* Card 1: Akuisisi BPU */}
+          <div className="rounded-[20px] bg-[#F59E0B]/15 border border-white/[0.08] text-white p-4 sm:p-6 relative overflow-hidden flex flex-col justify-between shadow-sm min-w-0">
             <div className="absolute right-3 -bottom-4 opacity-15 pointer-events-none text-8xl font-black">
               ●
             </div>
-            <div>
-              <div className="flex items-center justify-between mb-3">
+            <div className="relative z-10">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#A1A1AA]">
                   Target Akuisisi Kepesertaan BPU
                 </span>
-                <span className="text-xs font-bold bg-[#18181D] text-white px-2.5 py-0.5 rounded-full">
+                <span className="text-xs font-bold bg-[#18181D] border border-white/[0.08] text-white px-2.5 py-0.5 rounded-full shrink-0 tabular-nums">
                   Target: {targetAkuisisi} Peserta
                 </span>
               </div>
 
-              <div className="flex items-baseline gap-2 mt-2">
-                <span className="text-4xl font-black text-white">{akuisisiBPU}</span>
-                <span className="text-xs font-bold text-[#A1A1AA]">dari {targetAkuisisi} BPU ({progressPercentage}%)</span>
+              <div className="flex flex-wrap items-baseline gap-2 mt-2">
+                <span className="text-4xl font-black text-white tabular-nums">{akuisisiBPU}</span>
+                <span className="text-xs font-bold text-[#A1A1AA] tabular-nums">dari {targetAkuisisi} BPU ({progressPercentage}%)</span>
               </div>
 
               {/* Progress bar */}
-              <div className="w-full h-3 bg-[#18181D] rounded-full mt-4 overflow-hidden">
+              <div className="w-full h-3 bg-[#18181D] border border-white/[0.08] rounded-full mt-4 overflow-hidden">
                 <div 
-                  className="h-full bg-[#18181D] rounded-full transition-all duration-500" 
+                  className="h-full bg-gradient-to-r from-[#F59E0B] to-[#10B981] rounded-full transition-all duration-500" 
                   style={{ width: `${progressPercentage}%` }}
                 />
               </div>
             </div>
 
-            <div className="pt-4 mt-3 border-t border-white/[0.08] flex items-center justify-between text-xs font-bold">
+            <div className="relative z-10 pt-4 mt-3 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-2 text-xs font-bold tabular-nums">
               <span>Sisa Target: {Math.max(0, targetAkuisisi - akuisisiBPU)} Pekerja BPU</span>
               <span>Status: {progressPercentage >= 100 ? 'Target Terpenuhi' : 'Berjalan'}</span>
             </div>
           </div>
 
-          {/* Card 2: Total Poin & Nilai (Green - lg:col-span-6) */}
-          <div className="lg:col-span-6 rounded-[20px] bg-[#10B981]/15 text-white p-5 sm:p-6 relative overflow-hidden flex flex-col justify-between shadow-sm">
+          {/* Card 2: Total Poin & Nilai */}
+          <div className="rounded-[20px] bg-[#10B981]/15 border border-white/[0.08] text-white p-4 sm:p-6 relative overflow-hidden flex flex-col justify-between shadow-sm min-w-0">
             <div className="absolute right-4 -bottom-4 opacity-15 pointer-events-none text-8xl font-black">
               ▲
             </div>
-            <div>
-              <div className="flex items-center justify-between mb-3">
+            <div className="relative z-10">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#A1A1AA]">
-                  Total Poin & Nilai Akhir
+                  Total Poin &amp; Nilai Akhir
                 </span>
-                <span className="text-xs font-bold bg-[#18181D] text-white px-2.5 py-0.5 rounded-full">
+                <span className="text-xs font-bold bg-[#18181D] border border-white/[0.08] text-white px-2.5 py-0.5 rounded-full shrink-0">
                   Predikat: Grade {progressData.userInfo?.grade || '-'}
                 </span>
               </div>
 
               <div className="grid grid-cols-2 gap-4 mt-2">
-                <div>
+                <div className="min-w-0">
                   <p className="text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider">Total Poin</p>
-                  <p className="text-4xl font-black text-white mt-0.5">{progressData.metrics?.totalPoin || 0}</p>
+                  <p className="text-4xl font-black text-white mt-0.5 tabular-nums">{progressData.metrics?.totalPoin || 0}</p>
                   <p className="text-[10px] text-[#A1A1AA] font-medium">Poin aktivitas magang</p>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider">Nilai Rata-Rata</p>
-                  <p className="text-4xl font-black text-white mt-0.5">{progressData.metrics?.nilai ?? 0}</p>
+                  <p className="text-4xl font-black text-white mt-0.5 tabular-nums">{progressData.metrics?.nilai ?? 0}</p>
                   <p className="text-[10px] text-[#A1A1AA] font-medium">Skala 100</p>
                 </div>
               </div>
             </div>
 
-            <div className="pt-4 mt-3 border-t border-white/[0.08] flex items-center justify-between text-xs font-bold">
+            <div className="relative z-10 pt-4 mt-3 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
               <span>Batas Kelulusan: 75.0</span>
               <span>{(progressData.metrics?.nilai ?? 0) >= 75 ? 'Status: Memenuhi Standar' : 'Status: Dalam Progress'}</span>
             </div>
           </div>
 
-          {/* Card 3: Kunjungan BPU & PU (Pink - lg:col-span-6) */}
-          <div className="lg:col-span-6 rounded-[20px] bg-[#E85432]/15 text-white p-5 sm:p-6 relative overflow-hidden flex flex-col justify-between shadow-sm">
+          {/* Card 3: Kunjungan BPU & PU */}
+          <div className="rounded-[20px] bg-[#E85432]/15 border border-white/[0.08] text-white p-4 sm:p-6 relative overflow-hidden flex flex-col justify-between shadow-sm min-w-0">
             <div className="absolute right-4 -bottom-4 opacity-15 pointer-events-none text-8xl font-black">
               ♥
             </div>
-            <div>
-              <div className="flex items-center justify-between mb-3">
+            <div className="relative z-10">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#A1A1AA]">
                   Aktivitas Kunjungan Lapangan
                 </span>
-                <span className="text-xs font-bold bg-[#18181D] text-white px-2.5 py-0.5 rounded-full">
+                <span className="text-xs font-bold bg-[#18181D] border border-white/[0.08] text-white px-2.5 py-0.5 rounded-full shrink-0">
                   Sosialisasi
                 </span>
               </div>
 
               <div className="grid grid-cols-2 gap-4 mt-2">
-                <div>
+                <div className="min-w-0">
                   <p className="text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider">Kunjungan BPU</p>
-                  <p className="text-3xl font-black text-white mt-0.5">{progressData.metrics?.kunjunganBPU || 0}x</p>
+                  <p className="text-3xl font-black text-white mt-0.5 tabular-nums">{progressData.metrics?.kunjunganBPU || 0}x</p>
                   <p className="text-[10px] text-[#A1A1AA] font-medium">Bukan Penerima Upah</p>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider">Kunjungan PU</p>
-                  <p className="text-3xl font-black text-white mt-0.5">{progressData.metrics?.kunjunganPU || 0}x</p>
+                  <p className="text-3xl font-black text-white mt-0.5 tabular-nums">{progressData.metrics?.kunjunganPU || 0}x</p>
                   <p className="text-[10px] text-[#A1A1AA] font-medium">Penerima Upah (Badan Usaha)</p>
                 </div>
               </div>
             </div>
 
-            <div className="pt-4 mt-3 border-t border-white/[0.08] flex items-center justify-between text-xs font-bold">
+            <div className="relative z-10 pt-4 mt-3 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-2 text-xs font-bold tabular-nums">
               <span>Total Kunjungan: {(progressData.metrics?.kunjunganBPU || 0) + (progressData.metrics?.kunjunganPU || 0)} Lokasi</span>
               <span>GPS Verified</span>
             </div>
           </div>
 
-          {/* Card 4: Viralisasi & Seminar (Sky Blue - lg:col-span-6) */}
-          <div className="lg:col-span-6 rounded-[20px] bg-[#8B5CF6]/15 text-white p-5 sm:p-6 relative overflow-hidden flex flex-col justify-between shadow-sm">
+          {/* Card 4: Viralisasi & Seminar */}
+          <div className="rounded-[20px] bg-[#8B5CF6]/15 border border-white/[0.08] text-white p-4 sm:p-6 relative overflow-hidden flex flex-col justify-between shadow-sm min-w-0">
             <div className="absolute right-4 -bottom-4 opacity-15 pointer-events-none text-8xl font-black">
               ★
             </div>
-            <div>
-              <div className="flex items-center justify-between mb-3">
+            <div className="relative z-10">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#A1A1AA]">
-                  Edukasi & Viralisasi Konten
+                  Edukasi &amp; Viralisasi Konten
                 </span>
-                <span className="text-xs font-bold bg-[#18181D] text-white px-2.5 py-0.5 rounded-full">
-                  Media & Seminar
+                <span className="text-xs font-bold bg-[#18181D] border border-white/[0.08] text-white px-2.5 py-0.5 rounded-full shrink-0">
+                  Media &amp; Seminar
                 </span>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 mt-2">
-                <div>
+              <div className="grid grid-cols-3 gap-2 sm:gap-3 mt-2">
+                <div className="min-w-0 flex flex-col justify-between">
                   <p className="text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider">Video Viralisasi</p>
-                  <p className="text-3xl font-black text-white mt-0.5">{progressData.metrics?.videoVirialisasi || 0}</p>
-                  <p className="text-[10px] text-[#A1A1AA] font-medium">Konten edukasi</p>
+                  <div>
+                    <p className="text-3xl font-black text-white mt-1 tabular-nums">{progressData.metrics?.videoVirialisasi || 0}</p>
+                    <p className="text-[10px] text-[#A1A1AA] font-medium">Konten edukasi</p>
+                  </div>
                 </div>
-                <div>
+                <div className="min-w-0 flex flex-col justify-between">
                   <p className="text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider">Seminar</p>
-                  <p className="text-3xl font-black text-white mt-0.5">{progressData.metrics?.kehadiranSeminar || 0}</p>
-                  <p className="text-[10px] text-[#A1A1AA] font-medium">Kehadiran sesi</p>
+                  <div>
+                    <p className="text-3xl font-black text-white mt-1 tabular-nums">{progressData.metrics?.kehadiranSeminar || 0}</p>
+                    <p className="text-[10px] text-[#A1A1AA] font-medium">Kehadiran sesi</p>
+                  </div>
                 </div>
-                <div>
+                <div className="min-w-0 flex flex-col justify-between">
                   <p className="text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider">Sosialisasi</p>
-                  <p className="text-3xl font-black text-white mt-0.5">{progressData.metrics?.kehadiranSosialisasi || 0}</p>
-                  <p className="text-[10px] text-[#A1A1AA] font-medium">Sesi komunitas</p>
+                  <div>
+                    <p className="text-3xl font-black text-white mt-1 tabular-nums">{progressData.metrics?.kehadiranSosialisasi || 0}</p>
+                    <p className="text-[10px] text-[#A1A1AA] font-medium">Sesi komunitas</p>
+                  </div>
                 </div>
               </div>
             </div>
 
-            <div className="pt-4 mt-3 border-t border-white/[0.08] flex items-center justify-between text-xs font-bold">
+            <div className="relative z-10 pt-4 mt-3 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
               <span>Keikutsertaan Terpenuhi</span>
               <span>Terakreditasi</span>
             </div>
@@ -335,21 +342,21 @@ const Progress = () => {
         </div>
 
         {/* Guidance Information Bento Card */}
-        <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-5 sm:p-6 shadow-sm space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm sm:text-base font-bold text-white">Ketentuan & Penghitungan Skor Magang</h3>
-            <span className="text-xs font-bold bg-[#18181D] border border-white/[0.08] text-white px-3 py-1 rounded-full">
+        <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 shadow-sm space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm sm:text-base font-bold text-white">Ketentuan &amp; Penghitungan Skor Magang</h3>
+            <span className="text-xs font-bold bg-[#18181D] border border-white/[0.08] text-white px-3 py-1 rounded-full shrink-0">
               Pedoman Resmi BPJSTK
             </span>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-[#A1A1AA] pt-1">
-            <div className="p-3 bg-[#18181D] rounded-xl border border-white/[0.08] space-y-1">
+            <div className="p-3.5 bg-[#18181D] rounded-xl border border-white/[0.08] space-y-1.5">
               <p><strong className="text-white">• Target Akuisisi BPU:</strong> Minimal 20 pekerja mandiri (Bukan Penerima Upah) terdaftar aktif.</p>
-              <p><strong className="text-white">• Kunjungan Lapangan:</strong> Setiap kunjungan divalidasi melalui foto geotag & laporan koordinator.</p>
+              <p><strong className="text-white">• Kunjungan Lapangan:</strong> Setiap kunjungan divalidasi melalui foto geotag &amp; laporan koordinator.</p>
             </div>
-            <div className="p-3 bg-[#18181D] rounded-xl border border-white/[0.08] space-y-1">
+            <div className="p-3.5 bg-[#18181D] rounded-xl border border-white/[0.08] space-y-1.5">
               <p><strong className="text-white">• Video Viralisasi:</strong> Konten kreatif diunggah ke kanal media sosial resmi peserta/kelompok.</p>
-              <p><strong className="text-white">• Rekapitulasi Otomatis:</strong> Nilai akhir dihitung terpusat dari akumulasi seluruh tugas & presensi.</p>
+              <p><strong className="text-white">• Rekapitulasi Otomatis:</strong> Nilai akhir dihitung terpusat dari akumulasi seluruh tugas &amp; presensi.</p>
             </div>
           </div>
         </div>

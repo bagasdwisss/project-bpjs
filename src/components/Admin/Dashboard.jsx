@@ -217,14 +217,14 @@ const AdminDashboard = () => {
 
   return (
     <Layout>
-      <div className="space-y-4">
+      <div className="space-y-6 w-full min-w-0">
         {/* Top Greeting & System Status Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-1">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-1">
           <div className="min-w-0 flex-1">
-            <h1 className="text-xl sm:text-[22px] font-medium text-white tracking-tight truncate">
+            <h1 className="text-xl sm:text-[22px] font-semibold text-white tracking-tight leading-snug">
               Dashboard Administrator — {getTimeGreeting()}, {user?.full_name?.split(' ')[0] || 'Admin'}
             </h1>
-            <p className="text-xs text-[#A1A1AA] mt-1 tabular-nums">
+            <p className="text-xs text-[#A1A1AA] mt-1 tabular-nums leading-relaxed">
               <span className="font-semibold text-white">{stats.totalUsers} Akun Terdaftar</span> • <span className="font-semibold text-[#10B981]">{stats.activeParticipants} Peserta Aktif</span> • {stats.totalBatches} Batch • Circuit Breaker <span className="font-mono text-[#10B981]">{healthInfo.circuitState}</span>
             </p>
           </div>
@@ -261,9 +261,9 @@ const AdminDashboard = () => {
         {/* =================================================================
             NEO-DARK BENTO 4-COLUMN GRID — ADMINISTRATOR (Spec Section 4D)
         ================================================================== */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch stagger-grid">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-stretch stagger-grid">
           {/* ROW 1 — KPI CARD 1: Pengguna Aktif */}
-          <div className="bento-card p-5 flex flex-col justify-between">
+          <div className="bento-card p-5 flex flex-col justify-between min-w-0">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-[#A1A1AA] truncate">Pengguna Aktif</span>
               <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30 tabular-nums shrink-0">
@@ -288,7 +288,7 @@ const AdminDashboard = () => {
           </div>
 
           {/* ROW 1 — KPI CARD 2: Presensi Hari Ini */}
-          <div className="bento-card p-5 flex flex-col justify-between">
+          <div className="bento-card p-5 flex flex-col justify-between min-w-0">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-[#A1A1AA] truncate">Presensi Hari Ini</span>
               <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full tabular-nums shrink-0 ${
@@ -317,7 +317,7 @@ const AdminDashboard = () => {
           </div>
 
           {/* ROW 1 — KPI CARD 3: Permohonan Reissue Sertifikat */}
-          <div className="bento-card p-5 flex flex-col justify-between">
+          <div className="bento-card p-5 md:col-span-2 xl:col-span-1 flex flex-col justify-between min-w-0">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-[#A1A1AA] truncate">Reissue Sertifikat</span>
               <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full tabular-nums shrink-0 ${
@@ -346,8 +346,8 @@ const AdminDashboard = () => {
           </div>
 
           {/* ROW 1-2 — COL 4 VERTICAL CARD: Security & Forensics Pulse */}
-          <div className="bento-card p-5 lg:row-span-2 flex flex-col justify-between gap-4">
-            <div className="space-y-3.5">
+          <div className="bento-card p-5 md:col-span-2 xl:col-span-1 xl:row-span-2 flex flex-col justify-between gap-4 min-w-0">
+            <div className="space-y-3.5 min-w-0">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-medium text-white truncate">Security &amp; Forensics Pulse</h3>
                 <ShieldCheck className="w-4 h-4 text-[#10B981] shrink-0" />
@@ -355,9 +355,9 @@ const AdminDashboard = () => {
 
               {/* Merkle Hash Chain Status */}
               <div className="bento-nested p-3.5 space-y-2">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[11px] text-[#A1A1AA] font-medium">Merkle Hash Chain</span>
-                  <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                  <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
                     merkleStatus?.valid === false
                       ? 'bg-[#E85432]/15 text-[#E85432] border border-[#E85432]/35'
                       : 'bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/35'
@@ -369,7 +369,7 @@ const AdminDashboard = () => {
                   type="button"
                   onClick={handleVerifyMerkle}
                   disabled={verifyingMerkle}
-                  className="w-full py-1.5 px-3 rounded-lg bg-[#121216] hover:bg-[#1E1E24] border border-white/[0.08] text-[11px] font-semibold text-white transition cursor-pointer disabled:opacity-50"
+                  className="w-full py-2 px-3 rounded-lg bg-[#121216] hover:bg-[#1E1E24] border border-white/[0.08] text-[11px] font-semibold text-white transition cursor-pointer disabled:opacity-50 multiline whitespace-normal text-center"
                 >
                   {verifyingMerkle ? 'Memverifikasi SHA-256...' : 'Verifikasi Rantai Audit'}
                 </button>
@@ -377,41 +377,41 @@ const AdminDashboard = () => {
 
               {/* Neon DB Circuit Breaker & Intrusion Counters */}
               <div className="grid grid-cols-2 gap-2.5">
-                <div className="bento-nested p-3">
-                  <p className="text-[10px] text-[#63636E] uppercase tracking-wider">Circuit DB</p>
-                  <p className={`text-sm font-semibold font-mono mt-1 ${
+                <div className="bento-nested p-3 min-w-0">
+                  <p className="text-[10px] text-[#63636E] uppercase tracking-wider truncate">Circuit DB</p>
+                  <p className={`text-sm font-semibold font-mono mt-1 truncate ${
                     healthInfo.circuitState === 'CLOSED' ? 'text-[#10B981]' : 'text-[#E85432]'
                   }`}>
                     {healthInfo.circuitState}
                   </p>
                 </div>
-                <div className="bento-nested p-3">
-                  <p className="text-[10px] text-[#63636E] uppercase tracking-wider">Honeytoken</p>
-                  <p className="text-sm font-semibold text-[#F59E0B] tabular-nums mt-1">
+                <div className="bento-nested p-3 min-w-0">
+                  <p className="text-[10px] text-[#63636E] uppercase tracking-wider truncate">Honeytoken</p>
+                  <p className="text-sm font-semibold text-[#F59E0B] tabular-nums mt-1 truncate">
                     {securityCounts.honeytokens} <span className="text-[10px] font-normal text-[#63636E]">trap</span>
                   </p>
                 </div>
-                <div className="bento-nested p-3 col-span-2 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
+                <div className="bento-nested p-3 col-span-2 flex items-center justify-between gap-2 min-w-0">
+                  <div className="flex items-center gap-2 min-w-0">
                     <ShieldAlert className="w-4 h-4 text-[#E85432] shrink-0" />
-                    <span className="text-xs text-[#A1A1AA]">IP Terblokir (Jailed IPs)</span>
+                    <span className="text-xs text-[#A1A1AA] truncate">IP Terblokir (Jailed IPs)</span>
                   </div>
-                  <span className="text-sm font-semibold text-white tabular-nums">{securityCounts.jailedIps}</span>
+                  <span className="text-sm font-semibold text-white tabular-nums shrink-0">{securityCounts.jailedIps}</span>
                 </div>
               </div>
 
               {/* High-Risk Admin Controls (Maintenance + PIN-protected DB Ops) */}
               <div className="bento-nested p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-white flex items-center gap-1.5">
-                    <Wrench className="w-3.5 h-3.5 text-[#F59E0B]" />
-                    <span>Maintenance Mode</span>
+                  <span className="text-xs font-medium text-white flex items-center gap-1.5 min-w-0">
+                    <Wrench className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
+                    <span className="truncate">Maintenance Mode</span>
                   </span>
                   <button
                     type="button"
                     disabled={updatingMaintenance}
                     onClick={handleToggleMaintenance}
-                    className={`px-2.5 py-1 rounded-full text-[10px] font-semibold transition cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-full text-[10px] font-semibold transition cursor-pointer shrink-0 ${
                       maintenance.is_active
                         ? 'bg-[#E85432] text-white'
                         : 'bg-[#1E1E24] text-[#A1A1AA] hover:text-white'
@@ -430,7 +430,7 @@ const AdminDashboard = () => {
                     }}
                     className="py-2 px-2.5 rounded-lg bg-[#121216] hover:bg-[#E85432]/15 border border-white/[0.08] hover:border-[#E85432]/40 text-[11px] font-medium text-[#A1A1AA] hover:text-white transition flex items-center justify-center gap-1 cursor-pointer"
                   >
-                    <Database className="w-3 h-3 text-[#E85432]" />
+                    <Database className="w-3 h-3 text-[#E85432] shrink-0" />
                     <span>VACUUM</span>
                   </button>
                   <button
@@ -441,7 +441,7 @@ const AdminDashboard = () => {
                     }}
                     className="py-2 px-2.5 rounded-lg bg-[#121216] hover:bg-[#E85432]/15 border border-white/[0.08] hover:border-[#E85432]/40 text-[11px] font-medium text-[#A1A1AA] hover:text-white transition flex items-center justify-center gap-1 cursor-pointer"
                   >
-                    <Archive className="w-3 h-3 text-[#F59E0B]" />
+                    <Archive className="w-3 h-3 text-[#F59E0B] shrink-0" />
                     <span>Archive</span>
                   </button>
                 </div>
@@ -450,22 +450,22 @@ const AdminDashboard = () => {
 
             <Link
               to="/admin/monitoring"
-              className="w-full py-2.5 px-4 rounded-xl bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] text-white font-semibold text-xs transition flex items-center justify-center gap-1.5 "
+              className="w-full py-2.5 px-4 rounded-xl bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] text-white font-semibold text-xs transition flex items-center justify-center gap-1.5 text-center"
             >
-              <Lock className="w-3.5 h-3.5" />
+              <Lock className="w-3.5 h-3.5 shrink-0" />
               <span>Buka Pusat Forensik</span>
             </Link>
           </div>
 
           {/* ROW 2 — COLS 1-2: Telemetri Latensi API & Aktivitas Sistem (Glowing Line Chart) */}
-          <div className="bento-card p-5 md:col-span-2 flex flex-col justify-between gap-3">
+          <div className="bento-card p-5 md:col-span-2 flex flex-col justify-between gap-3 min-w-0">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <h3 className="text-sm font-medium text-white truncate">Telemetri Latensi API &amp; Aktivitas Sistem</h3>
                 <p className="text-[11px] text-[#A1A1AA] truncate">Profil respons Serverless API &amp; Neon PostgreSQL (ms)</p>
               </div>
               <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#A78BFA] bg-[#8B5CF6]/15 border border-[#8B5CF6]/35 px-2.5 py-1 rounded-full tabular-nums shrink-0">
-                <Activity className="w-3 h-3" />
+                <Activity className="w-3 h-3 shrink-0" />
                 {telemetrySeries[telemetrySeries.length - 1]} ms
               </span>
             </div>
@@ -480,7 +480,7 @@ const AdminDashboard = () => {
           </div>
 
           {/* ROW 2 — COL 3: Komparasi Performa Koordinator (Segmented Bars) */}
-          <div className="bento-card p-5 flex flex-col justify-between gap-3">
+          <div className="bento-card p-5 flex flex-col justify-between gap-3 min-w-0">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-medium text-white truncate">Performa Koordinator</h3>
               <Link to="/admin/reports" className="text-[11px] text-[#10B981] hover:underline shrink-0">
@@ -491,14 +491,14 @@ const AdminDashboard = () => {
           </div>
 
           {/* ROW 3 — COL 1: AI System Summary Spotlight */}
-          <div className="bento-ai-spotlight p-5 flex flex-col justify-between gap-4 ">
+          <div className="bento-ai-spotlight p-5 flex flex-col justify-between gap-4 min-w-0">
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider bg-black/25 px-2.5 py-1 rounded-full text-white">
-                  <Sparkles className="w-3 h-3" />
+                  <Sparkles className="w-3 h-3 shrink-0" />
                   AI System Summary
                 </span>
-                <Bot className="w-4 h-4 text-white/80" />
+                <Bot className="w-4 h-4 text-white/80 shrink-0" />
               </div>
               <h3 className="text-base font-semibold text-white leading-snug">
                 Asisten Audit &amp; Operasional Admin
@@ -516,15 +516,15 @@ const AdminDashboard = () => {
                   })
                 )
               }
-              className="w-full py-2.5 px-4 rounded-xl bg-white text-[#09090B] hover:bg-white/90 font-semibold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer "
+              className="w-full py-2.5 px-4 rounded-xl bg-white text-[#09090B] hover:bg-white/90 font-semibold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer multiline whitespace-normal text-center"
             >
               <span>Jalankan Audit AI</span>
-              <ChevronRight className="w-3.5 h-3.5" />
+              <ChevronRight className="w-3.5 h-3.5 shrink-0" />
             </button>
           </div>
 
           {/* ROW 3 — COLS 2-3: Distribusi Role & Batch (Donut Chart) + Recent Activity */}
-          <div className="bento-card p-5 md:col-span-2 flex flex-col justify-between gap-4">
+          <div className="bento-card p-5 md:col-span-2 flex flex-col justify-between gap-4 min-w-0">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <h3 className="text-sm font-medium text-white truncate">Distribusi Role &amp; Log Aktivitas Terkini</h3>
@@ -536,25 +536,27 @@ const AdminDashboard = () => {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
-              <HatchedDonutChart
-                size={136}
-                centerValue={stats.totalUsers}
-                centerLabel="Akun"
-                segments={[
-                  { label: 'Peserta Magang', value: stats.activeParticipants || 0, color: '#10B981' },
-                  { label: 'Koordinator', value: stats.totalCoordinators || 0, color: '#8B5CF6' },
-                  { label: 'Administrator', value: stats.totalAdmins ?? 1, color: '#F59E0B', hatched: false }
-                ]}
-              />
+              <div className="min-w-0">
+                <HatchedDonutChart
+                  size={136}
+                  centerValue={stats.totalUsers}
+                  centerLabel="Akun"
+                  segments={[
+                    { label: 'Peserta Magang', value: stats.activeParticipants || 0, color: '#10B981' },
+                    { label: 'Koordinator', value: stats.totalCoordinators || 0, color: '#8B5CF6' },
+                    { label: 'Administrator', value: stats.totalAdmins ?? 1, color: '#F59E0B', hatched: false }
+                  ]}
+                />
+              </div>
 
               {/* Compact Recent Forensic Activity List */}
-              <div className="bento-nested p-3.5 space-y-2">
+              <div className="bento-nested p-3.5 space-y-2 min-w-0">
                 <span className="text-[11px] font-semibold text-white block">Aktivitas Terbaru</span>
                 {activities.length === 0 ? (
                   <p className="text-[11px] text-[#63636E] py-3 text-center">Belum ada log aktivitas baru.</p>
                 ) : (
-                  <div className="space-y-1.5 max-h-32 overflow-y-auto pr-1">
-                    {activities.slice(0, 3).map((act, idx) => (
+                  <div className="space-y-1.5 max-h-44 overflow-y-auto overscroll-contain pr-1">
+                    {activities.slice(0, 4).map((act, idx) => (
                       <div key={act.log_id || idx} className="p-2 rounded-lg bg-[#121216] border border-white/[0.06] flex items-center justify-between gap-2">
                         <div className="min-w-0">
                           <p className="text-[11px] font-semibold text-white truncate">{act.activity_type || 'SYSTEM_EVENT'}</p>
@@ -570,10 +572,10 @@ const AdminDashboard = () => {
           </div>
 
           {/* ROW 3 — COL 4: System Health Score (Segmented Radial Gauge) */}
-          <div className="bento-card p-5 flex flex-col items-center justify-between gap-2">
+          <div className="bento-card p-5 md:col-span-2 xl:col-span-1 flex flex-col items-center justify-between gap-2 min-w-0">
             <div className="w-full flex items-center justify-between gap-2">
               <h3 className="text-sm font-medium text-white truncate">System Health</h3>
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30">
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30 shrink-0">
                 Enterprise
               </span>
             </div>

@@ -148,7 +148,7 @@ export default function DigitalIdCard() {
   const barcodeBars = generateCode128Bars(barcodeValue);
 
   return (
-    <div className="w-full max-w-md mx-auto my-2 sm:my-8 px-1 sm:px-0">
+    <div className="w-full max-w-md mx-auto">
       
       {/* Action Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3 px-1 text-xs font-bold">
@@ -188,7 +188,7 @@ export default function DigitalIdCard() {
 
         {/* Card Header with Official BPJS Ketenagakerjaan Branding */}
         <div className="flex items-start justify-between border-b border-[#10B981]/25 pb-4 mb-4 gap-3">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
             <div className="w-12 h-12 rounded-2xl bg-white border border-white/20 flex items-center justify-center p-1 shadow-md shrink-0">
               <img 
                 src={logo} 
@@ -197,11 +197,11 @@ export default function DigitalIdCard() {
                 loading="eager"
               />
             </div>
-            <div>
+            <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
-                <span className="font-extrabold text-sm tracking-wide uppercase text-white">BPJS KETENAGAKERJAAN</span>
+                <span className="font-extrabold text-sm tracking-wide uppercase text-white truncate">BPJS KETENAGAKERJAAN</span>
               </div>
-              <p className="text-[10px] font-bold text-[#10B981] tracking-wider uppercase">
+              <p className="text-[10px] font-bold text-[#10B981] tracking-wider uppercase truncate">
                 REPUBLIK INDONESIA
               </p>
               <span className="inline-block mt-0.5 text-[9px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#F59E0B]/20 text-[#FDE68A] border border-[#F59E0B]/40">
@@ -232,13 +232,13 @@ export default function DigitalIdCard() {
 
           {/* Grid Information: NIM & Coordinator */}
           <div className="grid grid-cols-2 gap-2 pt-1 border-t border-emerald-400/20 text-xs">
-            <div>
+            <div className="min-w-0">
               <span className="block text-[9px] font-extrabold uppercase text-emerald-300">NIM / ID Magang</span>
-              <span className="font-mono font-black text-white bg-black/30 px-2 py-0.5 rounded border border-white/20 inline-block text-[11px]">
+              <span className="font-mono font-black text-white bg-black/30 px-2 py-0.5 rounded border border-white/20 inline-block text-[11px] max-w-full truncate">
                 {card.uniqueId}
               </span>
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="block text-[9px] font-extrabold uppercase text-emerald-300">Gelombang / Batch</span>
               <span className="font-bold text-white text-[11px] truncate block">
                 {card.batch}
@@ -249,7 +249,7 @@ export default function DigitalIdCard() {
           {/* Dedicated Field: Koordinator Pembina */}
           <div className="pt-1.5 border-t border-emerald-400/20 flex items-start gap-2 text-xs">
             <User className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />
-            <div className="overflow-hidden">
+            <div className="min-w-0 flex-1 overflow-hidden">
               <span className="block text-[9px] font-extrabold uppercase text-emerald-300">
                 Koordinator Pembina Lapangan
               </span>
@@ -262,7 +262,7 @@ export default function DigitalIdCard() {
           {/* Placement */}
           <div className="pt-1 border-t border-emerald-400/20 flex items-center gap-2 text-xs">
             <MapPin className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
-            <div className="text-[11px] text-emerald-100 truncate">
+            <div className="text-[11px] text-emerald-100 truncate min-w-0 flex-1">
               <strong className="text-white font-bold">Penempatan: </strong> {card.penempatan}
             </div>
           </div>
@@ -272,7 +272,7 @@ export default function DigitalIdCard() {
         <div className="bg-[#121216] rounded-2xl p-4 text-white border border-white/[0.1] flex flex-col items-center">
           
           {/* Code Switcher Bar */}
-          <div className="flex items-center justify-between w-full mb-3 pb-2.5 border-b border-white/[0.08]">
+          <div className="flex flex-wrap items-center justify-between gap-2 w-full mb-3 pb-2.5 border-b border-white/[0.08]">
             <div className="flex items-center gap-1 bg-[#18181D] p-1 rounded-xl border border-white/[0.08]">
               <button
                 type="button"
@@ -381,7 +381,7 @@ export default function DigitalIdCard() {
         </div>
 
         {/* Card Footer */}
-        <div className="mt-4 flex items-center justify-between text-[10px] text-emerald-200/90 font-bold border-t border-emerald-400/20 pt-2.5">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-[10px] text-emerald-200/90 font-bold border-t border-emerald-400/20 pt-2.5">
           <span className="flex items-center gap-1">
             <Award className="w-3 h-3 text-[#F59E0B]" />
             Keaslian Terlindungi Kriptografi

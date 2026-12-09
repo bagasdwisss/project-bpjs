@@ -96,35 +96,36 @@ const UserModal = ({ user, onClose, onSave, coordinators, loading = false }) => 
 
   const modalContent = (
     <div
-      className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] z-[100] flex items-center justify-center p-3 sm:p-4 overscroll-contain animate-in fade-in duration-150"
+      className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] z-[120] flex items-center justify-center p-3 sm:p-4 overflow-hidden overscroll-contain animate-in fade-in duration-150"
       role="dialog"
       aria-modal="true"
       aria-label={user ? 'Edit Pengguna' : 'Tambah Pengguna Baru'}
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      onClick={(e) => { if (e.target === e.currentTarget && !loading) onClose(); }}
     >
-      <div className="bg-[#121216] rounded-[20px] border border-white/[0.1] shadow-[0_24px_64px_rgba(0,0,0,0.75)] max-w-lg w-full max-h-[90dvh] flex flex-col overflow-hidden overscroll-contain animate-in zoom-in-95 duration-150">
+      <div className="bg-[#121216] rounded-[22px] sm:rounded-[26px] border border-white/[0.1] shadow-[0_24px_64px_rgba(0,0,0,0.75)] max-w-lg w-full max-h-[90dvh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150">
         {/* Header */}
-        <div className="px-6 py-5 border-b border-white/[0.08] flex items-center justify-between shrink-0 bg-[#121216]">
-          <div>
-            <h3 className="text-base font-extrabold text-white">
+        <div className="px-4 sm:px-6 py-4 border-b border-white/[0.08] flex items-center justify-between gap-3 shrink-0 bg-[#121216]">
+          <div className="min-w-0 flex-1">
+            <h3 className="text-base font-extrabold text-white truncate">
               {user ? 'Edit Pengguna' : 'Tambah Pengguna Baru'}
             </h3>
-            <p className="text-xs text-[#A1A1AA] mt-0.5">
+            <p className="text-xs text-[#A1A1AA] mt-0.5 truncate">
               Kelola kredensial dan hak akses akun BPJSTK
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
+            disabled={loading}
             aria-label="Tutup dialog"
-            className="w-8 h-8 rounded-full bg-[#18181D] text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24] border border-white/[0.08] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            className="w-9 h-9 rounded-full bg-[#18181D] text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24] border border-white/[0.08] flex items-center justify-center transition-colors cursor-pointer shrink-0 touch-target"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto overscroll-contain flex-1">
+        <form id="user-modal-form" onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 overflow-y-auto overscroll-contain flex-1 min-h-0">
           <div>
             <label className="block text-[11px] font-extrabold text-white uppercase tracking-wider mb-1.5">
               ID Pengguna
@@ -136,7 +137,7 @@ const UserModal = ({ user, onClose, onSave, coordinators, loading = false }) => 
               onChange={handleChange}
               required
               placeholder="e.g. PES001 / KO001 / ADM001"
-              className="w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition"
+              className="w-full min-h-[42px] px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white placeholder-[#63636E] focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition"
             />
           </div>
 
@@ -151,7 +152,7 @@ const UserModal = ({ user, onClose, onSave, coordinators, loading = false }) => 
               onChange={handleChange}
               required
               placeholder="Nama lengkap pengguna"
-              className="w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition"
+              className="w-full min-h-[42px] px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white placeholder-[#63636E] focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition"
             />
           </div>
 
@@ -172,7 +173,7 @@ const UserModal = ({ user, onClose, onSave, coordinators, loading = false }) => 
                     key={r.id}
                     type="button"
                     onClick={() => setFormData(prev => ({ ...prev, role_id: r.id }))}
-                    className={`py-2.5 px-1.5 sm:px-3 rounded-2xl border text-[11px] sm:text-xs font-bold flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
+                    className={`min-w-0 py-2.5 px-2 sm:px-3 rounded-2xl border text-[11px] sm:text-xs font-bold flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
                       isActive
                         ? 'bg-[#008F4C]/20 border-[#10B981]/60 text-white shadow-[0_0_16px_rgba(16,185,129,0.2)]'
                         : 'bg-[#18181D] border-white/[0.08] text-[#A1A1AA] hover:bg-[#1E1E24] hover:text-white'
@@ -203,14 +204,14 @@ const UserModal = ({ user, onClose, onSave, coordinators, loading = false }) => 
                     key={p.code}
                     type="button"
                     onClick={() => setFormData(prev => ({ ...prev, penempatan: p.code }))}
-                    className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+                    className={`min-w-0 p-3 rounded-2xl border text-left transition-all cursor-pointer multiline whitespace-normal ${
                       isSelected
-                        ? 'bg-[#F59E0B]/15 border-[#F59E0B]/55 text-white font-black'
+                        ? 'bg-[#F59E0B]/15 border-[#F59E0B]/55 text-white'
                         : 'bg-[#18181D] border-white/[0.08] text-[#A1A1AA] hover:bg-[#1E1E24] hover:text-white'
                     }`}
                   >
-                    <div className="text-xs font-black truncate">{p.name}</div>
-                    <div className="text-[10px] text-[#A1A1AA] mt-0.5 font-medium truncate">{p.description}</div>
+                    <div className="text-xs font-black text-white">{p.name}</div>
+                    <div className="text-[11px] text-[#A1A1AA] mt-0.5 font-medium line-clamp-2 leading-snug">{p.description}</div>
                   </button>
                 );
               })}
@@ -225,7 +226,7 @@ const UserModal = ({ user, onClose, onSave, coordinators, loading = false }) => 
               <select
                 value={formData.coordinator_id || ''}
                 onChange={(e) => setFormData({...formData, coordinator_id: e.target.value})}
-                className="w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition cursor-pointer"
+                className="w-full min-h-[42px] px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition cursor-pointer"
               >
                 <option value="">-- Pilih Koordinator Pembimbing --</option>
                 {coordinators.map(c => (
@@ -247,30 +248,33 @@ const UserModal = ({ user, onClose, onSave, coordinators, loading = false }) => 
               value={formData.password}
               onChange={handleChange}
               placeholder={user ? "Kosongkan jika tidak ingin mengubah sandi" : "Kosongkan untuk sandi default sistem"}
-              className="w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition"
+              className="w-full min-h-[42px] px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white placeholder-[#63636E] focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition"
             />
             {passwordError && (
               <p className="text-[11px] font-bold text-[#E85432] mt-1">{passwordError}</p>
             )}
           </div>
-
-          {/* Action Buttons */}
-          <div className="pt-4 flex items-center justify-end gap-2.5 border-t border-white/[0.08]">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-5 py-2.5 rounded-full border border-white/[0.08] text-xs font-bold text-white hover:bg-[#1E1E24] transition-colors"
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              className="px-6 py-2.5 rounded-full bg-[#008F4C] text-white text-xs font-bold hover:bg-[#10B981] transition-colors shadow-sm hover:text-[#09090B]"
-            >
-              {user ? 'Simpan Perubahan' : 'Buat Akun'}
-            </button>
-          </div>
         </form>
+
+        {/* Pinned Action Buttons Footer */}
+        <div className="shrink-0 px-4 sm:px-6 py-4 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 border-t border-white/[0.08] bg-[#121216]">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={loading}
+            className="w-full sm:w-auto px-5 py-2.5 rounded-full bg-[#18181D] border border-white/[0.08] text-xs font-bold text-white hover:bg-[#1E1E24] transition-colors cursor-pointer disabled:opacity-50"
+          >
+            Batal
+          </button>
+          <button
+            type="submit"
+            form="user-modal-form"
+            disabled={loading}
+            className="w-full sm:w-auto px-6 py-2.5 rounded-full bg-[#008F4C] text-white text-xs font-bold hover:bg-[#10B981] transition-colors shadow-sm hover:text-[#09090B] cursor-pointer disabled:opacity-50"
+          >
+            {loading ? 'Menyimpan...' : (user ? 'Simpan Perubahan' : 'Buat Akun')}
+          </button>
+        </div>
       </div>
     </div>
   );

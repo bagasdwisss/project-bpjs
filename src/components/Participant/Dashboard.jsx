@@ -255,14 +255,14 @@ const ParticipantDashboard = () => {
 
   return (
     <Layout>
-      <div className="space-y-4">
+      <div className="space-y-4 sm:space-y-5 w-full min-w-0">
         {/* Top Greeting & Action Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-1">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pb-1">
           <div className="min-w-0 flex-1">
-            <h1 className="text-xl sm:text-[22px] font-medium text-white tracking-tight truncate">
+            <h1 className="text-xl sm:text-[22px] font-medium text-white tracking-tight">
               {getTimeGreeting()}, {user?.full_name?.split(' ')[0] || 'Peserta'}
             </h1>
-            <p className="text-xs text-[#A1A1AA] mt-1 flex flex-wrap items-center gap-x-2">
+            <p className="text-xs text-[#A1A1AA] mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
               <span>Penempatan: <span className="font-semibold text-white capitalize">{user?.penempatan || 'Kantor Cabang'}</span></span>
               <span className="text-[#63636E]">•</span>
               <span>Koordinator: <span className="font-semibold text-white">{dashboardData?.coordinator?.full_name || coordinator?.full_name || user?.coordinator_name || 'Belum Ditugaskan'}</span></span>
@@ -320,21 +320,21 @@ const ParticipantDashboard = () => {
               ? Number(certificate.score_average).toFixed(1)
               : '-';
           return (
-            <div className="rounded-[20px] bg-gradient-to-r from-[#064E3B] via-[#008F4C] to-[#065F46] text-white p-5 border border-[#10B981]/40 shadow-[0_0_28px_rgba(16,185,129,0.2)] ">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="flex items-center gap-3.5 min-w-0">
+            <div className="rounded-[20px] bg-gradient-to-r from-[#064E3B] via-[#008F4C] to-[#065F46] text-white p-4 sm:p-5 border border-[#10B981]/40 shadow-[0_0_28px_rgba(16,185,129,0.2)]">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
                   <div className="w-11 h-11 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center text-[#9AE636] shrink-0">
                     <Award className="w-6 h-6" />
                   </div>
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#09090B]/40 text-[#9AE636] text-[10px] font-semibold uppercase tracking-wider mb-1">
-                      <Check className="w-3 h-3" />
+                      <Check className="w-3 h-3 shrink-0" />
                       <span>{certTitleLabel} Resmi Diterbitkan</span>
                     </div>
-                    <h2 className="text-sm sm:text-base font-semibold text-white truncate">
+                    <h2 className="text-sm sm:text-base font-semibold text-white break-words">
                       E-{certTitleLabel} Magang Resmi BPJSTK Anda Telah Terbit
                     </h2>
-                    <p className="text-xs text-emerald-100/90 mt-0.5 tabular-nums truncate">
+                    <p className="text-xs text-emerald-100/90 mt-0.5 tabular-nums break-words">
                       No. Seri: <strong className="font-mono text-white">{certificate.certificate_number}</strong> • Predikat: <strong className="text-[#9AE636]">{certificate.predicate || 'Sangat Memuaskan'}</strong> • Rata-Rata: <strong className="text-white">{scoreLabel}</strong>
                     </p>
                   </div>
@@ -380,9 +380,9 @@ const ParticipantDashboard = () => {
         {/* =================================================================
             NEO-DARK BENTO 4-COLUMN GRID — PESERTA MAGANG (Spec Section 4B)
         ================================================================== */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch stagger-grid">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-stretch stagger-grid">
           {/* ROW 1 — KPI CARD 1: Kehadiran Bulan Ini (%) */}
-          <div className="bento-card p-5 flex flex-col justify-between">
+          <div className="bento-card p-5 flex flex-col justify-between min-w-0">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-[#A1A1AA] truncate">Kehadiran Bulan Ini</span>
               <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full tabular-nums shrink-0 ${
@@ -410,7 +410,7 @@ const ParticipantDashboard = () => {
           </div>
 
           {/* ROW 1 — KPI CARD 2: Total Akuisisi BPU (Verified) */}
-          <div className="bento-card p-5 flex flex-col justify-between">
+          <div className="bento-card p-5 flex flex-col justify-between min-w-0">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-[#A1A1AA] truncate">Total Akuisisi BPU</span>
               <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30 tabular-nums shrink-0">
@@ -436,7 +436,7 @@ const ParticipantDashboard = () => {
           </div>
 
           {/* ROW 1 — KPI CARD 3: Sisa Kuota Izin (x/3) */}
-          <div className="bento-card p-5 flex flex-col justify-between">
+          <div className="bento-card p-5 flex flex-col justify-between min-w-0">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-[#A1A1AA] truncate">Sisa Kuota Izin</span>
               <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full tabular-nums shrink-0 ${
@@ -456,11 +456,11 @@ const ParticipantDashboard = () => {
                 Terpakai {leaveQuota.used} kali • Termasuk Izin/Sakit
               </p>
             </div>
-            <div className="grid grid-cols-3 gap-1.5">
-              {Array.from({ length: Math.min(6, leaveQuota.max) }).map((_, i) => (
+            <div className="flex gap-1.5">
+              {Array.from({ length: Math.min(6, Math.max(1, leaveQuota.max)) }).map((_, i) => (
                 <div
                   key={i}
-                  className={`h-2 rounded-full ${
+                  className={`flex-1 h-2 rounded-full ${
                     i < remainingLeaves
                       ? 'bg-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.45)]'
                       : 'pattern-hatch border border-white/[0.06]'
@@ -471,7 +471,7 @@ const ParticipantDashboard = () => {
           </div>
 
           {/* ROW 1-2 — COL 4 VERTICAL CARD: Presensi Cepat & Geofence Status */}
-          <div className="bento-card p-5 lg:row-span-2 flex flex-col justify-between gap-4">
+          <div className="bento-card p-5 xl:row-span-2 flex flex-col justify-between gap-4 min-w-0">
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-medium text-white truncate">Presensi &amp; Geofence</h3>
@@ -532,7 +532,7 @@ const ParticipantDashboard = () => {
           </div>
 
           {/* ROW 2 — COLS 1-2: Grafik Tren Aktivitas / Akuisisi BPU (Glowing Line Chart) */}
-          <div className="bento-card p-5 md:col-span-2 flex flex-col justify-between gap-3">
+          <div className="bento-card p-5 md:col-span-2 flex flex-col justify-between gap-3 min-w-0">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <h3 className="text-sm font-medium text-white truncate">Tren Aktivitas &amp; Akuisisi BPU</h3>
@@ -553,7 +553,7 @@ const ParticipantDashboard = () => {
           </div>
 
           {/* ROW 2 — COL 3: Perbandingan 6 KPI Magang (Segmented Horizontal Bars) */}
-          <div className="bento-card p-5 flex flex-col justify-between gap-3">
+          <div className="bento-card p-5 flex flex-col justify-between gap-3 min-w-0">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-medium text-white truncate">6 KPI Magang</h3>
               <Link to="/participant/progress" className="text-[11px] text-[#10B981] hover:underline shrink-0">
@@ -564,7 +564,7 @@ const ParticipantDashboard = () => {
           </div>
 
           {/* ROW 3 — COL 1: AI Spotlight Card (Purple Gradient) */}
-          <div className="bento-ai-spotlight p-5 flex flex-col justify-between gap-4 ">
+          <div className="bento-ai-spotlight p-5 flex flex-col justify-between gap-4 min-w-0">
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider bg-black/25 px-2.5 py-1 rounded-full text-white">
@@ -597,7 +597,7 @@ const ParticipantDashboard = () => {
           </div>
 
           {/* ROW 3 — COLS 2-3: Digital ID Card Preview & Status Sertifikat + Agenda */}
-          <div className="bento-card p-5 md:col-span-2 flex flex-col justify-between gap-4">
+          <div className="bento-card p-5 md:col-span-2 flex flex-col justify-between gap-4 min-w-0">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <h3 className="text-sm font-medium text-white truncate">Digital ID Card &amp; Status Sertifikat</h3>
@@ -674,7 +674,7 @@ const ParticipantDashboard = () => {
           </div>
 
           {/* ROW 3 — COL 4: Segmented Radial Gauge (Grade / Skor Akhir Magang) */}
-          <div className="bento-card p-5 flex flex-col items-center justify-between gap-2">
+          <div className="bento-card p-5 md:col-span-2 xl:col-span-1 flex flex-col items-center justify-between gap-2 min-w-0">
             <div className="w-full flex items-center justify-between gap-2">
               <h3 className="text-sm font-medium text-white truncate">Skor Akhir</h3>
               <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30">

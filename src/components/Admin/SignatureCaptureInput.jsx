@@ -208,10 +208,10 @@ const SignatureCaptureInput = ({ label, roleTitle, signerName, value, onChange }
               <img 
                 src={value} 
                 alt={`Tanda Tangan ${signerName}`} 
-                className="max-h-24 max-w-[280px] object-contain drop-shadow-sm select-none"
+                className="max-h-24 max-w-full object-contain drop-shadow-sm select-none"
               />
             ) : (
-              <div className="text-center space-y-1">
+              <div className="text-center space-y-1 px-2">
                 <PenTool className="w-6 h-6 text-zinc-400 mx-auto" />
                 <p className="text-[11px] font-bold text-zinc-600">Belum ada tanda tangan digital</p>
                 <p className="text-[10px] text-zinc-400">Pilih metode input di bawah untuk menambahkan tanda tangan</p>
@@ -224,29 +224,29 @@ const SignatureCaptureInput = ({ label, roleTitle, signerName, value, onChange }
             <button
               type="button"
               onClick={() => setMode('draw')}
-              className="flex-1 min-w-[140px] px-3 py-2 rounded-xl bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 text-[#A78BFA] font-bold text-xs border border-[#8B5CF6]/30 transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
+              className="flex-1 min-w-[120px] px-3 py-2 rounded-xl bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 text-[#A78BFA] font-bold text-xs border border-[#8B5CF6]/30 transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 multiline whitespace-normal text-center"
             >
-              <PenTool className="w-3.5 h-3.5" />
-              <span>✍️ Lukis Langsung</span>
+              <PenTool className="w-3.5 h-3.5 shrink-0" />
+              <span>Lukis Langsung</span>
             </button>
 
             <button
               type="button"
               onClick={() => setMode('upload')}
-              className="flex-1 min-w-[140px] px-3 py-2 rounded-xl bg-[#F59E0B]/15 hover:bg-[#F59E0B]/25 text-[#F59E0B] font-bold text-xs border border-[#F59E0B]/30 transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
+              className="flex-1 min-w-[120px] px-3 py-2 rounded-xl bg-[#F59E0B]/15 hover:bg-[#F59E0B]/25 text-[#F59E0B] font-bold text-xs border border-[#F59E0B]/30 transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 multiline whitespace-normal text-center"
             >
-              <Upload className="w-3.5 h-3.5" />
-              <span>📁 Ekstrak dari Foto</span>
+              <Upload className="w-3.5 h-3.5 shrink-0" />
+              <span>Ekstrak Foto</span>
             </button>
 
             {value && (
               <button
                 type="button"
                 onClick={handleRemoveSignature}
-                className="px-3 py-2 rounded-xl bg-[#E85432]/15 hover:bg-[#E85432]/25 text-[#E85432] font-bold text-xs border border-[#E85432]/30 transition-all flex items-center gap-1 cursor-pointer"
+                className="px-3 py-2 rounded-xl bg-[#E85432]/15 hover:bg-[#E85432]/25 text-[#E85432] font-bold text-xs border border-[#E85432]/30 transition-all flex items-center justify-center gap-1 cursor-pointer shrink-0"
                 title="Hapus tanda tangan ini"
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Trash2 className="w-3.5 h-3.5 shrink-0" />
                 <span>Hapus</span>
               </button>
             )}
@@ -257,11 +257,11 @@ const SignatureCaptureInput = ({ label, roleTitle, signerName, value, onChange }
       {/* MODE 1: LUKIS LANGSUNG PADA KANVAS */}
       {mode === 'draw' && (
         <div className="space-y-3 animate-in fade-in duration-200">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
             <span className="text-[11px] font-bold text-white uppercase tracking-wide">
               Kanvas Tanda Tangan Digital
             </span>
-            <span className="text-[10px] text-[#A1A1AA] font-medium">Goreskan mouse atau jari Anda pada kotak di bawah</span>
+            <span className="text-[10px] text-[#A1A1AA] font-medium">Goreskan mouse atau jari pada kotak di bawah</span>
           </div>
 
           <div className="border-2 border-[#10B981] rounded-xl overflow-hidden bg-white shadow-inner relative">
@@ -269,7 +269,7 @@ const SignatureCaptureInput = ({ label, roleTitle, signerName, value, onChange }
               ref={canvasRef}
               width={480}
               height={140}
-              className="w-full h-32 touch-none cursor-crosshair block"
+              className="w-full aspect-[24/7] h-auto touch-none cursor-crosshair block"
               onMouseDown={startDrawing}
               onMouseMove={draw}
               onMouseUp={stopDrawing}
@@ -283,21 +283,21 @@ const SignatureCaptureInput = ({ label, roleTitle, signerName, value, onChange }
             </div>
           </div>
 
-          <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="flex flex-col-reverse xl:flex-row xl:items-center justify-between gap-2.5">
             <button
               type="button"
               onClick={clearCanvas}
-              className="w-full sm:w-auto px-3 py-2 sm:py-1.5 rounded-xl bg-[#1E1E24] hover:bg-[#27272A] text-[#A1A1AA] hover:text-white font-bold text-xs border border-white/[0.08] flex items-center justify-center gap-1 cursor-pointer"
+              className="w-full xl:w-auto px-3 py-2 rounded-xl bg-[#121216] hover:bg-[#1E1E24] text-[#A1A1AA] hover:text-white font-bold text-xs border border-white/[0.08] flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Ulangi / Bersihkan</span>
+              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+              <span>Bersihkan</span>
             </button>
 
-            <div className="flex flex-wrap sm:flex-nowrap items-center justify-end gap-2">
+            <div className="flex flex-wrap items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setMode('preview')}
-                className="flex-1 sm:flex-initial px-3 py-2 sm:py-1.5 rounded-xl bg-[#121216] hover:bg-[#1E1E24] text-[#A1A1AA] hover:text-white font-bold text-xs border border-white/[0.08] cursor-pointer"
+                className="flex-1 xl:flex-initial px-3 py-2 rounded-xl bg-[#121216] hover:bg-[#1E1E24] text-[#A1A1AA] hover:text-white font-bold text-xs border border-white/[0.08] cursor-pointer"
               >
                 Batal
               </button>
@@ -305,10 +305,10 @@ const SignatureCaptureInput = ({ label, roleTitle, signerName, value, onChange }
                 type="button"
                 onClick={handleSaveCanvasSignature}
                 disabled={!hasDrawn}
-                className="flex-1 sm:flex-initial px-4 py-2 sm:py-1.5 rounded-xl bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 transition-colors"
+                className="flex-1 xl:flex-initial px-4 py-2 rounded-xl bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 transition-colors multiline whitespace-normal text-center"
               >
                 <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                <span>Gunakan Tanda Tangan Ini</span>
+                <span>Terapkan TTD</span>
               </button>
             </div>
           </div>
@@ -318,12 +318,12 @@ const SignatureCaptureInput = ({ label, roleTitle, signerName, value, onChange }
       {/* MODE 2: UNGGAH FOTO & EKSTRAKSI BACKGROUND TRANSPARAN */}
       {mode === 'upload' && (
         <div className="space-y-3 animate-in fade-in duration-200">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
             <span className="text-[11px] font-bold text-white uppercase tracking-wide flex items-center gap-1">
-              <Sparkles className="w-3.5 h-3.5 text-[#F59E0B]" />
-              Ekstraksi Gambar Tanda Tangan Transparan
+              <Sparkles className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
+              <span>Ekstraksi Gambar Tanda Tangan</span>
             </span>
-            <span className="text-[10px] text-[#A1A1AA]">Mendukung JPG, PNG, WEBP</span>
+            <span className="text-[10px] text-[#A1A1AA]">JPG, PNG, WEBP</span>
           </div>
 
           <div className="p-3.5 bg-[#121216] rounded-xl border border-white/[0.08] text-center space-y-2">
@@ -336,12 +336,12 @@ const SignatureCaptureInput = ({ label, roleTitle, signerName, value, onChange }
             />
             <label
               htmlFor={`upload-${roleTitle.replace(/\s+/g, '-')}`}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#18181D] hover:bg-[#1E1E24] text-white border border-white/[0.12] text-xs font-bold cursor-pointer active:scale-95 transition-all"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#18181D] hover:bg-[#1E1E24] text-white border border-white/[0.12] text-xs font-bold cursor-pointer active:scale-95 transition-all max-w-full"
             >
-              <ImageIcon className="w-4 h-4 text-[#10B981]" />
-              <span>Pilih Foto Tanda Tangan di Kertas</span>
+              <ImageIcon className="w-4 h-4 text-[#10B981] shrink-0" />
+              <span>Pilih Foto Tanda Tangan</span>
             </label>
-            <p className="text-[10px] text-[#A1A1AA]">
+            <p className="text-[10px] text-[#A1A1AA] leading-relaxed">
               Sistem akan otomatis menghapus warna kertas putih dan menyisakan goresan tinta transparan berkualitas tinggi.
             </p>
           </div>
@@ -358,7 +358,7 @@ const SignatureCaptureInput = ({ label, roleTitle, signerName, value, onChange }
                 Hasil Ekstraksi Transparan (Siap Digunakan):
               </span>
               <div 
-                className="h-24 rounded-xl border border-[#10B981]/50 flex items-center justify-center p-2"
+                className="h-24 rounded-xl border border-[#10B981]/50 flex items-center justify-center p-2 overflow-hidden"
                 style={{
                   backgroundColor: '#FFFFFF',
                   backgroundImage: 'radial-gradient(#D4D4D8 0.75px, transparent 0.75px)',
@@ -368,25 +368,25 @@ const SignatureCaptureInput = ({ label, roleTitle, signerName, value, onChange }
                 <img 
                   src={previewExtracted} 
                   alt="Hasil Ekstraksi" 
-                  className="max-h-20 max-w-[260px] object-contain drop-shadow"
+                  className="max-h-20 max-w-full object-contain drop-shadow"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-1">
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2 pt-1">
                 <button
                   type="button"
                   onClick={() => setPreviewExtracted(null)}
-                  className="px-3 py-1.5 rounded-xl bg-[#1E1E24] hover:bg-[#27272A] text-[#A1A1AA] hover:text-white font-bold text-xs cursor-pointer"
+                  className="w-full sm:w-auto px-3 py-2 rounded-xl bg-[#121216] border border-white/[0.08] hover:bg-[#1E1E24] text-[#A1A1AA] hover:text-white font-bold text-xs cursor-pointer"
                 >
                   Ulangi
                 </button>
                 <button
                   type="button"
                   onClick={handleApplyExtractedSignature}
-                  className="px-4 py-1.5 rounded-xl bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-colors"
+                  className="w-full sm:w-auto px-4 py-2 rounded-xl bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                 >
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>Terapkan Hasil Ekstraksi</span>
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>Terapkan Hasil</span>
                 </button>
               </div>
             </div>

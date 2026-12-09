@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { ChevronDown } from 'lucide-react';
 
 /**
@@ -9,23 +9,25 @@ const NeoSelect = ({
   value,
   onChange,
   options = [],
-  placeholder ='Pilih salah satu',
+  placeholder = 'Pilih salah satu',
   name,
   disabled = false,
   required = false,
-  className ='',
+  className = '',
   helperText,
   icon: Icon
 }) => {
+  const selectId = useId();
+
   return (
-    <div className={`space-y-1.5 ${className}`}>
+    <div className={`w-full min-w-0 space-y-1.5 ${className}`}>
       {label && (
-        <label className="block text-[11px] font-bold uppercase tracking-wider text-[#A1A1AA]">
+        <label htmlFor={selectId} className="block text-[11px] font-bold uppercase tracking-wider text-[#A1A1AA]">
           {label} {required && <span className="text-[#E85432]">*</span>}
         </label>
       )}
 
-      <div className="relative group">
+      <div className="relative group w-full min-w-0">
         {Icon && (
           <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#A1A1AA] z-10">
             <Icon className="w-4 h-4" />
@@ -33,13 +35,14 @@ const NeoSelect = ({
         )}
 
         <select
+          id={selectId}
           name={name}
           value={value}
           onChange={onChange}
           disabled={disabled}
           required={required}
-          className={`w-full appearance-none bg-[#18181D] border border-white/[0.08] hover:border-white/[0.16] focus:border-[#10B981] rounded-xl py-2.5 pr-10 text-xs font-bold text-white focus:outline-none focus:bg-[#1E1E24] transition-all cursor-pointer ${
-            Icon ? 'pl-10' : 'pl-4'
+          className={`w-full min-w-0 min-h-[42px] truncate appearance-none bg-[#18181D] border border-white/[0.08] hover:border-white/[0.16] focus:border-[#10B981] rounded-xl py-2.5 pr-10 text-xs font-bold text-white focus:outline-none focus:bg-[#1E1E24] transition-all cursor-pointer ${
+            Icon ? 'pl-10' : 'pl-3.5'
           } ${disabled ? 'opacity-50 cursor-not-allowed bg-[#1E1E24]' : ''}`}
         >
           {placeholder && <option value="" className="bg-[#121216] text-[#A1A1AA]">{placeholder}</option>}

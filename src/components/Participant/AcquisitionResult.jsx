@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useContext } from 'react';
-import { Table, Search, Download, Eye, AlertCircle, Upload, CheckCircle, Plus, Edit, XCircle } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Table, Search, Download, Eye, AlertCircle, Upload, CheckCircle, Plus, Edit, XCircle, X } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 import Layout from '../Layout/Layout';
 import api from '../../services/api';
@@ -52,8 +53,8 @@ const Toast = ({ message, type = 'info', onClose, duration = 4000 }) => {
   const { bg, icon, badge } = getColorConfig();
 
   return (
-    <div className="fixed top-4 left-3 right-3 sm:left-auto sm:top-5 sm:right-5 sm:max-w-sm z-[9999] animate-in slide-in-from-top-3 duration-200">
-      <div className={`${bg} px-4 py-3 rounded-2xl border border-white/[0.08] flex items-start justify-between gap-3 w-full`}>
+    <div className="animate-in slide-in-from-top-3 duration-200 pointer-events-auto">
+      <div className={`${bg} bg-[#121216]/95 backdrop-blur-md px-4 py-3 rounded-2xl border border-white/[0.12] shadow-2xl flex items-start justify-between gap-3 w-full`}>
         <div className="flex items-start gap-2.5 min-w-0">
           <div className="w-6 h-6 rounded-lg bg-[#18181D] text-white flex items-center justify-center shrink-0 mt-0.5">
             {icon}
@@ -549,7 +550,7 @@ const AcquisitionResult = () => {
 
   return (
     <Layout>
-      <div className="space-y-6">
+      <div className="space-y-6 w-full min-w-0">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="min-w-0 flex-1">
@@ -562,8 +563,9 @@ const AcquisitionResult = () => {
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <button
+              type="button"
               onClick={openAddForm}
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#008F4C] text-white rounded-full text-xs font-bold hover:bg-[#10B981] shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer hover:text-[#09090B]"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#008F4C] text-white rounded-full text-xs font-bold hover:bg-[#10B981] shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer hover:text-[#09090B]"
             >
               <Plus className="w-3.5 h-3.5 shrink-0" />
               <span>Tambah Hasil Akuisisi</span>
@@ -571,77 +573,77 @@ const AcquisitionResult = () => {
           </div>
         </div>
 
-        {/* 4-Card Pastel Bento Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-5 rounded-[20px] bg-[#F59E0B]/15 text-white shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider">Total Peserta BPU</p>
-              <h3 className="text-3xl font-black mt-1 text-white">{acquisitionData.length}</h3>
-              <p className="text-[10px] text-[#A1A1AA] font-medium">Target magang: 20</p>
+        {/* 4-Card Bento Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div className="p-5 rounded-[20px] bg-[#F59E0B]/15 border border-white/[0.08] text-white shadow-sm flex items-center justify-between gap-3 min-w-0">
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider truncate">Total Peserta BPU</p>
+              <h3 className="text-3xl font-black mt-1 text-white tabular-nums">{acquisitionData.length}</h3>
+              <p className="text-[10px] text-[#A1A1AA] font-medium truncate">Target magang: 20</p>
             </div>
-            <div className="w-11 h-11 bg-[#18181D] text-[#F59E0B] rounded-[14px] flex items-center justify-center font-bold">
+            <div className="w-11 h-11 bg-[#18181D] text-[#F59E0B] rounded-[14px] flex items-center justify-center font-bold shrink-0">
               <Table className="w-5 h-5" />
             </div>
           </div>
 
-          <div className="p-5 rounded-[20px] bg-[#10B981]/15 text-white shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider">Terbayar / Aktif</p>
-              <h3 className="text-3xl font-black mt-1 text-white">
+          <div className="p-5 rounded-[20px] bg-[#10B981]/15 border border-white/[0.08] text-white shadow-sm flex items-center justify-between gap-3 min-w-0">
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider truncate">Terbayar / Aktif</p>
+              <h3 className="text-3xl font-black mt-1 text-white tabular-nums">
                 {safeData.filter(p => p.status_pendaftaran === 'PEMBAYARAN BERHASIL').length}
               </h3>
-              <p className="text-[10px] text-[#A1A1AA] font-medium">Iuran lunas</p>
+              <p className="text-[10px] text-[#A1A1AA] font-medium truncate">Iuran lunas</p>
             </div>
-            <div className="w-11 h-11 bg-[#18181D] text-[#9AE636] rounded-[14px] flex items-center justify-center font-bold">
+            <div className="w-11 h-11 bg-[#18181D] text-[#9AE636] rounded-[14px] flex items-center justify-center font-bold shrink-0">
               <CheckCircle className="w-5 h-5" />
             </div>
           </div>
 
-          <div className="p-5 rounded-[20px] bg-[#8B5CF6]/15 text-white shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider">Menunggu / Verifikasi</p>
-              <h3 className="text-3xl font-black mt-1 text-white">
+          <div className="p-5 rounded-[20px] bg-[#8B5CF6]/15 border border-white/[0.08] text-white shadow-sm flex items-center justify-between gap-3 min-w-0">
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider truncate">Menunggu / Verifikasi</p>
+              <h3 className="text-3xl font-black mt-1 text-white tabular-nums">
                 {safeData.filter(p =>
                   p.status_pendaftaran === 'MENUNGGU PEMBAYARAN' ||
                   p.status_pendaftaran === 'MENUNGGU VERIFIKASI' ||
                   p.status_pendaftaran === 'MENUNGGU_VERIFIKASI_KOORDINATOR'
                 ).length}
               </h3>
-              <p className="text-[10px] text-[#A1A1AA] font-medium">Dalam proses</p>
+              <p className="text-[10px] text-[#A1A1AA] font-medium truncate">Dalam proses</p>
             </div>
-            <div className="w-11 h-11 bg-[#18181D] text-[#A78BFA] rounded-[14px] flex items-center justify-center font-bold">
+            <div className="w-11 h-11 bg-[#18181D] text-[#A78BFA] rounded-[14px] flex items-center justify-center font-bold shrink-0">
               <AlertCircle className="w-5 h-5" />
             </div>
           </div>
 
-          <div className="p-5 rounded-[20px] bg-[#E85432]/15 text-white shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider">Baru Terdaftar</p>
-              <h3 className="text-3xl font-black mt-1 text-white">
+          <div className="p-5 rounded-[20px] bg-[#E85432]/15 border border-white/[0.08] text-white shadow-sm flex items-center justify-between gap-3 min-w-0">
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider truncate">Baru Terdaftar</p>
+              <h3 className="text-3xl font-black mt-1 text-white tabular-nums">
                 {safeData.filter(p => p.status_pendaftaran === 'BARU DAFTAR').length}
               </h3>
-              <p className="text-[10px] text-[#A1A1AA] font-medium">Form sosialisasi</p>
+              <p className="text-[10px] text-[#A1A1AA] font-medium truncate">Form sosialisasi</p>
             </div>
-            <div className="w-11 h-11 bg-[#18181D] text-[#FCA5A5] rounded-[14px] flex items-center justify-center font-bold">
+            <div className="w-11 h-11 bg-[#18181D] text-[#FCA5A5] rounded-[14px] flex items-center justify-center font-bold shrink-0">
               <Plus className="w-5 h-5" />
             </div>
           </div>
         </div>
 
         {/* Search and Controls */}
-        <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-3.5 shadow-sm flex flex-col sm:flex-row justify-between items-center gap-3">
-          <div className="relative flex-1 w-full max-w-md">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#63636E] w-4 h-4" />
+        <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-3.5 sm:p-4 shadow-sm flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
+          <div className="relative flex-1 w-full sm:max-w-md min-w-0">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#63636E] w-4 h-4 pointer-events-none" />
             <input
               type="text"
               placeholder="Cari berdasarkan NIK, nama, atau email..."
-              className="pl-9 pr-4 py-2 w-full bg-[#18181D] border border-white/[0.08] rounded-full text-xs font-medium text-white placeholder-[#63636E] focus:outline-none focus:ring-2 focus:ring-[#10B981]/40"
+              className="pl-9 pr-4 py-2.5 w-full bg-[#18181D] border border-white/[0.08] rounded-full text-xs font-medium text-white placeholder-[#63636E] focus:outline-none focus:ring-2 focus:ring-[#10B981]/40"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button 
               type="button"
               onClick={async () => {
@@ -673,9 +675,9 @@ const AcquisitionResult = () => {
                   showToast('Gagal mengekspor Excel: ' + err.message, 'error');
                 }
               }}
-              className="flex items-center px-4 py-2 bg-[#121216] border border-white/[0.08] text-white rounded-full text-xs font-bold hover:bg-[#1E1E24] transition-colors cursor-pointer"
+              className="w-full sm:w-auto flex items-center justify-center px-4 py-2.5 bg-[#18181D] border border-white/[0.08] text-white rounded-full text-xs font-bold hover:bg-[#1E1E24] transition-colors cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5 mr-1.5" />
+              <Download className="w-3.5 h-3.5 mr-1.5 shrink-0" />
               Export Data
             </button>
           </div>
@@ -686,61 +688,62 @@ const AcquisitionResult = () => {
         {loading ? (
           <TableSkeleton rows={5} cols={7} />
         ) : (
-          <div className="overflow-x-auto focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Tabel Hasil Akuisisi BPU">
+          <div className="overflow-x-auto overscroll-x-contain focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Tabel Hasil Akuisisi BPU">
             <table className="min-w-full divide-y divide-white/[0.06] text-xs">
               <thead className="bg-[#18181D] text-[#A1A1AA] uppercase text-[10px] font-bold tracking-wider">
                 <tr>
-                  <th className="px-5 py-3.5 text-left">Nama Peserta</th>
-                  <th className="px-5 py-3.5 text-left">NIK</th>
-                  <th className="px-5 py-3.5 text-left">Tgl Daftar</th>
-                  <th className="px-5 py-3.5 text-left">Pekerjaan</th>
-                  <th className="px-5 py-3.5 text-left">Email</th>
-                  <th className="px-5 py-3.5 text-left">Program</th>
-                  <th className="px-5 py-3.5 text-left">Status</th>
-                  <th className="px-5 py-3.5 text-left">Periode</th>
-                  <th className="px-5 py-3.5 text-left">Iuran</th>
-                  <th className="px-5 py-3.5 text-right">Aksi</th>
+                  <th className="px-4 sm:px-5 py-3.5 text-left whitespace-nowrap">Nama Peserta</th>
+                  <th className="px-4 sm:px-5 py-3.5 text-left whitespace-nowrap">NIK</th>
+                  <th className="px-4 sm:px-5 py-3.5 text-left whitespace-nowrap">Tgl Daftar</th>
+                  <th className="px-4 sm:px-5 py-3.5 text-left whitespace-nowrap">Pekerjaan</th>
+                  <th className="px-4 sm:px-5 py-3.5 text-left whitespace-nowrap">Email</th>
+                  <th className="px-4 sm:px-5 py-3.5 text-left whitespace-nowrap">Program</th>
+                  <th className="px-4 sm:px-5 py-3.5 text-left whitespace-nowrap">Status</th>
+                  <th className="px-4 sm:px-5 py-3.5 text-left whitespace-nowrap">Periode</th>
+                  <th className="px-4 sm:px-5 py-3.5 text-left whitespace-nowrap">Iuran</th>
+                  <th className="px-4 sm:px-5 py-3.5 text-right whitespace-nowrap">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[0.06] bg-[#121216]">
                 {filteredData.length > 0 ? (
                   filteredData.map((item) => (
                     <tr key={item.peserta_id} className="hover:bg-[#1E1E24] transition-colors">
-                      <td className="px-5 py-4 whitespace-nowrap text-xs font-bold text-white">
+                      <td className="px-4 sm:px-5 py-3.5 whitespace-nowrap text-xs font-bold text-white">
                         {item.nama_peserta || 'Peserta BPU'}
                       </td>
-                      <td className="px-5 py-4 whitespace-nowrap text-xs font-mono text-[#A1A1AA]">{item.nik}</td>
-                      <td className="px-5 py-4 whitespace-nowrap text-xs text-[#A1A1AA]">
+                      <td className="px-4 sm:px-5 py-3.5 whitespace-nowrap text-xs font-mono text-[#A1A1AA] tabular-nums">{item.nik}</td>
+                      <td className="px-4 sm:px-5 py-3.5 whitespace-nowrap text-xs text-[#A1A1AA] tabular-nums">
                         {new Date(item.tanggal_pendaftaran).toLocaleDateString('id-ID')}
                       </td>
-                      <td className="px-5 py-4 whitespace-nowrap text-xs text-[#A1A1AA]">{item.pekerjaan || '-'}</td>
-                      <td className="px-5 py-4 whitespace-nowrap text-xs text-[#A1A1AA]">{item.email || '-'}</td>
-                      <td className="px-5 py-4 whitespace-nowrap text-xs font-semibold text-white">
+                      <td className="px-4 sm:px-5 py-3.5 whitespace-nowrap text-xs text-[#A1A1AA]">{item.pekerjaan || '-'}</td>
+                      <td className="px-4 sm:px-5 py-3.5 whitespace-nowrap text-xs text-[#A1A1AA]">{item.email || '-'}</td>
+                      <td className="px-4 sm:px-5 py-3.5 whitespace-nowrap text-xs font-semibold text-white">
                         {formatProgramTerdaftar(item.program_terdaftar)}
                       </td>
-                      <td className="px-5 py-4 whitespace-nowrap">
+                      <td className="px-4 sm:px-5 py-3.5 whitespace-nowrap">
                         <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
                           item.status_pendaftaran === 'PEMBAYARAN BERHASIL'
-                            ? 'bg-[#10B981]/15 text-white'
+                            ? 'bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30'
                             : item.status_pendaftaran === 'MENUNGGU PEMBAYARAN'
-                              ? 'bg-[#F59E0B]/15 text-white'
+                              ? 'bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30'
                               : (item.status_pendaftaran === 'MENUNGGU VERIFIKASI' || item.status_pendaftaran === 'MENUNGGU_VERIFIKASI_KOORDINATOR')
-                                ? 'bg-[#8B5CF6]/15 text-white'
-                                : 'bg-[#E85432]/15 text-white'
+                                ? 'bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30'
+                                : 'bg-[#E85432]/15 text-[#FCA5A5] border border-[#E85432]/30'
                         }`}>
                           {item.status_pendaftaran}
                         </span>
                       </td>
-                      <td className="px-5 py-4 whitespace-nowrap text-xs text-[#A1A1AA]">
+                      <td className="px-4 sm:px-5 py-3.5 whitespace-nowrap text-xs text-[#A1A1AA]">
                         {item.periode_pelatihan?.replace('bulan', ' Bulan') || '1 Bulan'}
                       </td>
-                      <td className="px-5 py-4 whitespace-nowrap text-xs font-bold text-white">
+                      <td className="px-4 sm:px-5 py-3.5 whitespace-nowrap text-xs font-bold text-white tabular-nums">
                         {formatRupiah(item.biaya)}
                       </td>
-                      <td className="px-5 py-4 whitespace-nowrap text-right">
+                      <td className="px-4 sm:px-5 py-3.5 whitespace-nowrap text-right">
                         <div className="flex items-center justify-end gap-1.5">
                           <button
-                            className="w-7 h-7 rounded-xl flex items-center justify-center bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] hover:bg-[#10B981] hover:text-white transition"
+                            type="button"
+                            className="w-8 h-8 rounded-xl flex items-center justify-center bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] hover:bg-[#10B981] hover:text-[#09090B] transition cursor-pointer"
                             onClick={() => {
                               setSelectedItem(item);
                               setUploadType('payment');
@@ -751,7 +754,8 @@ const AcquisitionResult = () => {
                             <Upload className="w-3.5 h-3.5" />
                           </button>
                           <button
-                            className="w-7 h-7 rounded-xl flex items-center justify-center bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] hover:bg-[#10B981] hover:text-white transition"
+                            type="button"
+                            className="w-8 h-8 rounded-xl flex items-center justify-center bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] hover:bg-[#10B981] hover:text-[#09090B] transition cursor-pointer"
                             onClick={() => {
                               setSelectedItem(item);
                               setUploadType('socialization');
@@ -763,7 +767,8 @@ const AcquisitionResult = () => {
                           </button>
                           {item.status_pendaftaran === 'MENUNGGU PEMBAYARAN' && item.bukti_pembayaran_link && (
                             <button
-                              className="w-7 h-7 rounded-xl flex items-center justify-center bg-[#10B981]/12 border border-[#10B981]/30 text-[#10B981] hover:bg-[#10B981] hover:text-white transition"
+                              type="button"
+                              className="w-8 h-8 rounded-xl flex items-center justify-center bg-[#10B981]/12 border border-[#10B981]/30 text-[#10B981] hover:bg-[#10B981] hover:text-[#09090B] transition cursor-pointer"
                               onClick={() => handleConfirmPayment(item.peserta_id)}
                               title="Ajukan Verifikasi Pembayaran ke Koordinator"
                             >
@@ -771,7 +776,8 @@ const AcquisitionResult = () => {
                             </button>
                           )}
                           <button
-                            className="w-7 h-7 rounded-xl flex items-center justify-center bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] hover:bg-[#10B981] hover:text-white transition"
+                            type="button"
+                            className="w-8 h-8 rounded-xl flex items-center justify-center bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] hover:bg-[#10B981] hover:text-[#09090B] transition cursor-pointer"
                             onClick={() => openEditForm(item)}
                             title="Edit Data"
                           >
@@ -797,26 +803,37 @@ const AcquisitionResult = () => {
         )}
       </div>
 
-      {/* Upload Modal */}
-      {showUploadModal && selectedItem && (
+      {/* Upload Modal (Portaled) */}
+      {showUploadModal && selectedItem && typeof document !== 'undefined' && createPortal(
         <div
-          className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] backdrop-blur-sm flex items-center justify-center z-50 p-4 overscroll-contain"
+          className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] flex items-center justify-center z-50 p-3 sm:p-4 overflow-hidden overscroll-contain"
           role="dialog"
           aria-modal="true"
           aria-label="Unggah Bukti"
           onClick={(e) => { if (e.target === e.currentTarget && !uploading) { setShowUploadModal(false); setUploadFile(null); } }}
           onKeyDown={(e) => { if (e.key === 'Escape' && !uploading) { setShowUploadModal(false); setUploadFile(null); } }}
         >
-          <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto overscroll-contain p-6 sm:p-7 animate-in fade-in zoom-in-95 duration-200">
-            <h3 className="text-base sm:text-lg font-bold text-white mb-2">
-              Unggah {uploadType === 'payment' ? 'Bukti Pembayaran' : 'Bukti Sosialisasi'}
-            </h3>
+          <div className="bg-[#121216] rounded-[20px] border border-white/[0.1] shadow-2xl max-w-md w-full max-h-[90dvh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <div className="shrink-0 px-4 py-4 sm:px-6 sm:py-5 border-b border-white/[0.08] flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="text-base sm:text-lg font-bold text-white truncate">
+                  Unggah {uploadType === 'payment' ? 'Bukti Pembayaran' : 'Bukti Sosialisasi'}
+                </h3>
+                <p className="text-xs text-[#A1A1AA] truncate mt-0.5">
+                  Peserta: <strong className="text-white">{selectedItem.nama_peserta || 'Nama Tidak Tersedia'}</strong> (NIK: {selectedItem.nik})
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => { setShowUploadModal(false); setUploadFile(null); }}
+                aria-label="Tutup dialog"
+                className="w-9 h-9 rounded-full bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] hover:text-white flex items-center justify-center shrink-0 touch-target cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
 
-            <p className="text-xs text-[#A1A1AA] mb-4">
-              Peserta: <strong className="text-white">{selectedItem.nama_peserta || 'Nama Tidak Tersedia'}</strong> (NIK: {selectedItem.nik})
-            </p>
-
-            <div className="mb-5">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6">
               <label className="block text-xs font-bold text-white mb-2">
                 Pilih file {uploadType === 'payment' ? 'bukti pembayaran' : 'bukti sosialisasi'}:
               </label>
@@ -831,14 +848,14 @@ const AcquisitionResult = () => {
               </p>
             </div>
 
-            <div className="flex justify-end items-center gap-2.5 pt-3 border-t border-white/[0.08]">
+            <div className="shrink-0 px-4 py-3.5 sm:px-6 sm:py-4 bg-[#18181D] border-t border-white/[0.08] flex flex-col-reverse sm:flex-row justify-end items-stretch sm:items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => {
                   setShowUploadModal(false);
                   setUploadFile(null);
                 }}
-                className="px-5 py-2.5 rounded-full border border-white/[0.08] text-xs font-bold text-white hover:bg-[#1E1E24] transition"
+                className="w-full sm:w-auto px-5 py-2.5 rounded-full border border-white/[0.08] text-xs font-bold text-white hover:bg-[#1E1E24] transition cursor-pointer"
               >
                 Batal
               </button>
@@ -846,328 +863,341 @@ const AcquisitionResult = () => {
                 type="button"
                 onClick={handleUploadProof}
                 disabled={!uploadFile || uploading}
-                className={`px-6 py-2.5 rounded-full text-xs font-bold transition shadow-sm ${
+                className={`w-full sm:w-auto px-6 py-2.5 rounded-full text-xs font-bold transition shadow-sm ${
                   !uploadFile || uploading
                     ? 'bg-white/[0.08] text-[#63636E] cursor-not-allowed'
-                    : 'bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B]'
+                    : 'bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] cursor-pointer'
                 }`}
               >
                 {uploading ? 'Mengunggah...' : 'Unggah File'}
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {/* Form Modal */}
-      {showFormModal && (
+      {/* Form Modal (Portaled) */}
+      {showFormModal && typeof document !== 'undefined' && createPortal(
         <div
-          className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] backdrop-blur-sm flex items-center justify-center z-50 p-4 overscroll-contain"
+          className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] flex items-center justify-center z-50 p-3 sm:p-4 overflow-hidden overscroll-contain"
           role="dialog"
           aria-modal="true"
           aria-label={isEditMode ? 'Edit Data Peserta BPJSTK BPU' : 'Tambah Data Akuisisi BPJSTK BPU'}
           onClick={(e) => { if (e.target === e.currentTarget && !submitting) { setShowFormModal(false); resetForm(); } }}
           onKeyDown={(e) => { if (e.key === 'Escape' && !submitting) { setShowFormModal(false); resetForm(); } }}
         >
-          <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] max-w-2xl w-full max-h-[90vh] overflow-y-auto overscroll-contain p-6 sm:p-7 animate-in fade-in zoom-in-95 duration-200">
-            <h3 className="text-base sm:text-lg font-black text-white mb-3">
-              {isEditMode ? 'Edit Data Peserta BPJSTK BPU' : 'Tambah Data Akuisisi BPJSTK BPU'}
-            </h3>
-
-            {/* Catatan wajib diisi */}
-            <div className="mb-4 p-3.5 bg-[#F59E0B]/12 border border-white/[0.08] rounded-2xl text-xs font-bold text-white">
-              <span className="font-black">Perhatian:</span> Kolom bertanda <span className="text-[#E85432] font-black">*</span> wajib diisi dengan data valid.
+          <div className="bg-[#121216] rounded-[20px] border border-white/[0.1] max-w-2xl w-full max-h-[90dvh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <div className="shrink-0 px-4 py-4 sm:px-6 sm:py-5 border-b border-white/[0.08] flex items-center justify-between gap-3">
+              <h3 className="text-base sm:text-lg font-black text-white truncate">
+                {isEditMode ? 'Edit Data Peserta BPJSTK BPU' : 'Tambah Data Akuisisi BPJSTK BPU'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => { setShowFormModal(false); resetForm(); }}
+                aria-label="Tutup dialog"
+                className="w-9 h-9 rounded-full bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] hover:text-white flex items-center justify-center shrink-0 touch-target cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
 
-            <form onSubmit={handleFormSubmit}>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 mb-6">
-                <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
-                    Nama Peserta <span className="text-[#E85432]">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    name="nama_peserta"
-                    value={formData.nama_peserta}
-                    onChange={handleInputChange}
-                    className={`w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition ${
-                      formErrors.nama_peserta ? 'border-rose-500 ring-2 ring-rose-400' : ''
-                    }`}
-                    placeholder="Masukkan nama peserta"
-                  />
-                  {formErrors.nama_peserta && (
-                    <p className="mt-1 text-[11px] font-bold text-[#E85432]">{formErrors.nama_peserta}</p>
-                  )}
+            <form onSubmit={handleFormSubmit} className="flex-1 min-h-0 flex flex-col overflow-hidden">
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6">
+                {/* Catatan wajib diisi */}
+                <div className="mb-4 p-3.5 bg-[#F59E0B]/12 border border-[#F59E0B]/30 rounded-2xl text-xs font-bold text-white">
+                  <span className="font-black">Perhatian:</span> Kolom bertanda <span className="text-[#E85432] font-black">*</span> wajib diisi dengan data valid.
                 </div>
 
-                <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
-                    NIK <span className="text-[#E85432]">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    name="nik"
-                    value={formData.nik}
-                    onChange={handleInputChange}
-                    className={`w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition ${
-                      formErrors.nik ? 'border-rose-500 ring-2 ring-rose-400' : ''
-                    }`}
-                    placeholder="Masukkan NIK (minimal 16 digit)"
-                  />
-                  {formErrors.nik && (
-                    <p className="mt-1 text-[11px] font-bold text-[#E85432]">{formErrors.nik}</p>
-                  )}
-                </div>
-
-                <div>
-                  <NeoDatePicker
-                    label="Tanggal Pendaftaran"
-                    required
-                    name="tanggal_pendaftaran"
-                    value={formData.tanggal_pendaftaran}
-                    onChange={handleInputChange}
-                    quickChips={true}
-                    helperText={formErrors.tanggal_pendaftaran}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
-                    No. Telepon
-                  </label>
-                  <input
-                    type="text"
-                    name="no_telepon"
-                    value={formData.no_telepon}
-                    onChange={handleInputChange}
-                    className={`w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition ${
-                      formErrors.no_telepon ? 'border-rose-500 ring-2 ring-rose-400' : ''
-                    }`}
-                    placeholder="Masukkan no. telepon"
-                  />
-                  {formErrors.no_telepon && (
-                    <p className="mt-1 text-[11px] font-bold text-[#E85432]">{formErrors.no_telepon}</p>
-                  )}
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
-                    Pekerjaan
-                  </label>
-                  <input
-                    type="text"
-                    name="pekerjaan"
-                    value={formData.pekerjaan}
-                    onChange={handleInputChange}
-                    className="w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition"
-                    placeholder="Contoh: Petani, Ojek Online, Pedagang"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
-                    Email
-                  </label>
-                  <input
-                    type="email"
-                    name="email"
-                    value={formData.email}
-                    onChange={handleInputChange}
-                    className={`w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition ${
-                      formErrors.email ? 'border-rose-500 ring-2 ring-rose-400' : ''
-                    }`}
-                    placeholder="Masukkan email peserta"
-                  />
-                  {formErrors.email && (
-                    <p className="mt-1 text-[11px] font-bold text-[#E85432]">{formErrors.email}</p>
-                  )}
-                </div>
-
-                <div className="md:col-span-2">
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
-                    Program Terdaftar
-                  </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                    {[
-                      { id: 'jkk', label: 'JKK (Jaminan Kecelakaan Kerja)', desc: '1% upah (min Rp 10.000)' },
-                      { id: 'jkm', label: 'JKM (Jaminan Kematian)', desc: 'Rp 6.800 flat/bulan' },
-                      { id: 'jht', label: 'JHT (Jaminan Hari Tua)', desc: '2% upah (min Rp 20.000)' }
-                    ].map((prog) => {
-                      const isChecked = formData.program_terdaftar.split(',').includes(prog.id.toUpperCase());
-                      return (
-                        <label
-                          key={prog.id}
-                          className={`p-3 rounded-2xl border border-white/[0.08] flex items-start gap-2.5 cursor-pointer transition-all ${
-                            isChecked
-                              ? 'bg-[#8B5CF6]/15'
-                              : 'bg-[#18181D] hover:bg-[#1E1E24]'
-                          }`}
-                        >
-                          <input
-                            type="checkbox"
-                            id={prog.id}
-                            name={prog.id}
-                            checked={isChecked}
-                            onChange={handleProgramChange}
-                            className="mt-0.5 h-4 w-4 accent-[#10B981] rounded cursor-pointer"
-                          />
-                          <div>
-                            <span className="block text-xs font-black text-white">{prog.label}</span>
-                            <span className="block text-[10px] text-[#A1A1AA] font-medium mt-0.5">{prog.desc}</span>
-                          </div>
-                        </label>
-                      );
-                    })}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+                  <div className="min-w-0">
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
+                      Nama Peserta <span className="text-[#E85432]">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      name="nama_peserta"
+                      value={formData.nama_peserta}
+                      onChange={handleInputChange}
+                      className={`w-full px-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition ${
+                        formErrors.nama_peserta ? 'border-rose-500 ring-2 ring-rose-400' : ''
+                      }`}
+                      placeholder="Masukkan nama peserta"
+                    />
+                    {formErrors.nama_peserta && (
+                      <p className="mt-1 text-[11px] font-bold text-[#E85432]">{formErrors.nama_peserta}</p>
+                    )}
                   </div>
-                </div>
 
-                <div>
-                  <NeoSelect
-                    label="Status Pendaftaran"
-                    name="status_pendaftaran"
-                    value={formData.status_pendaftaran}
-                    onChange={handleInputChange}
-                    placeholder=""
-                    options={[
-                      { value: 'BARU DAFTAR', label: 'BARU DAFTAR' },
-                      { value: 'MENUNGGU PEMBAYARAN', label: 'MENUNGGU PEMBAYARAN' },
-                      { value: 'MENUNGGU VERIFIKASI', label: 'MENUNGGU VERIFIKASI' },
-                      ...(formData.status_pendaftaran === 'PEMBAYARAN BERHASIL'
-                        ? [{ value: 'PEMBAYARAN BERHASIL', label: 'PEMBAYARAN BERHASIL (Terverifikasi)' }]
-                        : [])
-                    ]}
-                  />
-                </div>
+                  <div className="min-w-0">
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
+                      NIK <span className="text-[#E85432]">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      name="nik"
+                      value={formData.nik}
+                      onChange={handleInputChange}
+                      className={`w-full px-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition ${
+                        formErrors.nik ? 'border-rose-500 ring-2 ring-rose-400' : ''
+                      }`}
+                      placeholder="Masukkan NIK (minimal 16 digit)"
+                    />
+                    {formErrors.nik && (
+                      <p className="mt-1 text-[11px] font-bold text-[#E85432]">{formErrors.nik}</p>
+                    )}
+                  </div>
 
-                <div>
-                  <NeoSelect
-                    label="Periode Pendaftaran"
-                    name="periode_pelatihan"
-                    value={formData.periode_pelatihan}
-                    onChange={handleInputChange}
-                    placeholder=""
-                    options={[
-                      { value: '1bulan', label: '1 Bulan' },
-                      { value: '2bulan', label: '2 Bulan' },
-                      { value: '3bulan', label: '3 Bulan' },
-                      { value: '4bulan', label: '4 Bulan' },
-                      { value: '5bulan', label: '5 Bulan' },
-                      { value: '6bulan', label: '6 Bulan' },
-                      { value: '7bulan', label: '7 Bulan' },
-                      { value: '8bulan', label: '8 Bulan' },
-                      { value: '9bulan', label: '9 Bulan' },
-                      { value: '10bulan', label: '10 Bulan' },
-                      { value: '11bulan', label: '11 Bulan' },
-                      { value: '12bulan', label: '12 Bulan' }
-                    ]}
-                  />
-                </div>
+                  <div className="min-w-0">
+                    <NeoDatePicker
+                      label="Tanggal Pendaftaran"
+                      required
+                      name="tanggal_pendaftaran"
+                      value={formData.tanggal_pendaftaran}
+                      onChange={handleInputChange}
+                      quickChips={true}
+                      helperText={formErrors.tanggal_pendaftaran}
+                    />
+                  </div>
 
-                <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
-                    Biaya Iuran
-                  </label>
-                  <input
-                    type="text"
-                    name="biaya"
-                    value={formatRupiah(formData.biaya)}
-                    onChange={handleBiayaChange}
-                    className={`w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition ${
-                      formErrors.biaya ? 'border-rose-500 ring-2 ring-rose-400' : ''
-                    }`}
-                    placeholder="Masukkan biaya"
-                  />
-                  {formErrors.biaya && (
-                    <p className="mt-1 text-[11px] font-bold text-[#E85432]">{formErrors.biaya}</p>
-                  )}
-                  <p className="text-[10px] text-[#A1A1AA] font-semibold mt-1">
-                    Format: {formatRupiah(formData.biaya)}
-                  </p>
-                </div>
+                  <div className="min-w-0">
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
+                      No. Telepon
+                    </label>
+                    <input
+                      type="text"
+                      name="no_telepon"
+                      value={formData.no_telepon}
+                      onChange={handleInputChange}
+                      className={`w-full px-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition ${
+                        formErrors.no_telepon ? 'border-rose-500 ring-2 ring-rose-400' : ''
+                      }`}
+                      placeholder="Masukkan no. telepon"
+                    />
+                    {formErrors.no_telepon && (
+                      <p className="mt-1 text-[11px] font-bold text-[#E85432]">{formErrors.no_telepon}</p>
+                    )}
+                  </div>
 
-                <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
-                    Upload Bukti Pembayaran
-                  </label>
-                  <input
-                    type="file"
-                    accept=".jpg,.jpeg,.png,.pdf"
-                    onChange={handlePaymentProofChange}
-                    className="w-full text-xs text-[#A1A1AA] file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border file:border-white/[0.1] file:text-xs file:font-bold file:bg-[#18181D] file:text-white hover:file:bg-[#008F4C] file:cursor-pointer file:transition"
-                  />
-                  <p className="text-[10px] text-[#A1A1AA] font-medium mt-1">
-                    JPG, PNG, PDF (Maks. 5MB)
-                  </p>
+                  <div className="min-w-0">
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
+                      Pekerjaan
+                    </label>
+                    <input
+                      type="text"
+                      name="pekerjaan"
+                      value={formData.pekerjaan}
+                      onChange={handleInputChange}
+                      className="w-full px-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition"
+                      placeholder="Contoh: Petani, Ojek Online, Pedagang"
+                    />
+                  </div>
 
-                  {isAnalyzingOcr && (
-                    <div className="mt-2 p-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs flex items-center gap-2 text-[#A1A1AA]">
-                      <div className="w-3.5 h-3.5 border-2 border-[#10B981] border-t-transparent rounded-full animate-spin"></div>
-                      <span>Menganalisis piksel & OCR bukti transfer...</span>
+                  <div className="min-w-0">
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
+                      Email
+                    </label>
+                    <input
+                      type="email"
+                      name="email"
+                      value={formData.email}
+                      onChange={handleInputChange}
+                      className={`w-full px-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition ${
+                        formErrors.email ? 'border-rose-500 ring-2 ring-rose-400' : ''
+                      }`}
+                      placeholder="Masukkan email peserta"
+                    />
+                    {formErrors.email && (
+                      <p className="mt-1 text-[11px] font-bold text-[#E85432]">{formErrors.email}</p>
+                    )}
+                  </div>
+
+                  <div className="md:col-span-2 min-w-0">
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
+                      Program Terdaftar
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      {[
+                        { id: 'jkk', label: 'JKK (Jaminan Kecelakaan Kerja)', desc: '1% upah (min Rp 10.000)' },
+                        { id: 'jkm', label: 'JKM (Jaminan Kematian)', desc: 'Rp 6.800 flat/bulan' },
+                        { id: 'jht', label: 'JHT (Jaminan Hari Tua)', desc: '2% upah (min Rp 20.000)' }
+                      ].map((prog) => {
+                        const isChecked = formData.program_terdaftar.split(',').includes(prog.id.toUpperCase());
+                        return (
+                          <label
+                            key={prog.id}
+                            className={`p-3 rounded-2xl border flex items-start gap-2.5 cursor-pointer transition-all min-w-0 ${
+                              isChecked
+                                ? 'bg-[#8B5CF6]/15 border-[#8B5CF6]/45'
+                                : 'bg-[#18181D] border-white/[0.08] hover:bg-[#1E1E24]'
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              id={prog.id}
+                              name={prog.id}
+                              checked={isChecked}
+                              onChange={handleProgramChange}
+                              className="mt-0.5 h-4 w-4 accent-[#10B981] rounded cursor-pointer shrink-0"
+                            />
+                            <div className="min-w-0">
+                              <span className="block text-xs font-black text-white">{prog.label}</span>
+                              <span className="block text-[10px] text-[#A1A1AA] font-medium mt-0.5">{prog.desc}</span>
+                            </div>
+                          </label>
+                        );
+                      })}
                     </div>
-                  )}
+                  </div>
 
-                  {ocrAnalysis && !isAnalyzingOcr && (
-                    <div className={`mt-2 p-3 rounded-xl border text-xs space-y-1.5 ${
-                      ocrAnalysis.isSuspectedFake
-                        ? 'bg-[#E85432]/10 border-rose-500 text-[#E85432]'
-                        : 'bg-[#10B981]/10 border-[#10B981]/30 text-[#10B981]'
-                    }`}>
-                      <div className="flex items-center justify-between font-black">
-                        <span className="flex items-center gap-1.5">
-                          {ocrAnalysis.isSuspectedFake ? <AlertCircle className="w-4 h-4 text-[#E85432]" /> : <CheckCircle className="w-4 h-4 text-[#9AE636]" />}
-                          {ocrAnalysis.isSuspectedFake ? 'Deteksi Anomali Bukti Transfer' : 'OCR Bukti Transfer Terverifikasi'}
-                        </span>
-                        <span className="text-[10px] uppercase px-2 py-0.5 rounded-full border border-current font-bold">
-                          {ocrAnalysis.bank}
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-2 gap-1 text-[11px] font-medium">
-                        <div>Nominal: <strong>Rp {ocrAnalysis.nominal.toLocaleString('id-ID')}</strong></div>
-                        <div>No. Ref: <strong>{ocrAnalysis.refNumber}</strong></div>
-                      </div>
-                      {ocrAnalysis.warnings.length > 0 && (
-                        <p className="text-[10px] font-bold text-[#E85432]">
-                          {ocrAnalysis.warnings.join(' ')}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </div>
+                  <div className="min-w-0">
+                    <NeoSelect
+                      label="Status Pendaftaran"
+                      name="status_pendaftaran"
+                      value={formData.status_pendaftaran}
+                      onChange={handleInputChange}
+                      placeholder=""
+                      options={[
+                        { value: 'BARU DAFTAR', label: 'BARU DAFTAR' },
+                        { value: 'MENUNGGU PEMBAYARAN', label: 'MENUNGGU PEMBAYARAN' },
+                        { value: 'MENUNGGU VERIFIKASI', label: 'MENUNGGU VERIFIKASI' },
+                        ...(formData.status_pendaftaran === 'PEMBAYARAN BERHASIL'
+                          ? [{ value: 'PEMBAYARAN BERHASIL', label: 'PEMBAYARAN BERHASIL (Terverifikasi)' }]
+                          : [])
+                      ]}
+                    />
+                  </div>
 
-                <div className="md:col-span-2">
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
-                    Upload Bukti Sosialisasi
-                  </label>
-                  <input
-                    type="file"
-                    accept=".jpg,.jpeg,.png,.pdf"
-                    onChange={handleSocializationProofChange}
-                    className="w-full text-xs text-[#A1A1AA] file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border file:border-white/[0.1] file:text-xs file:font-bold file:bg-[#18181D] file:text-white hover:file:bg-[#008F4C] file:cursor-pointer file:transition"
-                  />
-                  <p className="text-[10px] text-[#A1A1AA] font-medium mt-1">
-                    JPG, PNG, PDF (Maks. 5MB)
-                  </p>
+                  <div className="min-w-0">
+                    <NeoSelect
+                      label="Periode Pendaftaran"
+                      name="periode_pelatihan"
+                      value={formData.periode_pelatihan}
+                      onChange={handleInputChange}
+                      placeholder=""
+                      options={[
+                        { value: '1bulan', label: '1 Bulan' },
+                        { value: '2bulan', label: '2 Bulan' },
+                        { value: '3bulan', label: '3 Bulan' },
+                        { value: '4bulan', label: '4 Bulan' },
+                        { value: '5bulan', label: '5 Bulan' },
+                        { value: '6bulan', label: '6 Bulan' },
+                        { value: '7bulan', label: '7 Bulan' },
+                        { value: '8bulan', label: '8 Bulan' },
+                        { value: '9bulan', label: '9 Bulan' },
+                        { value: '10bulan', label: '10 Bulan' },
+                        { value: '11bulan', label: '11 Bulan' },
+                        { value: '12bulan', label: '12 Bulan' }
+                      ]}
+                    />
+                  </div>
+
+                  <div className="min-w-0">
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
+                      Biaya Iuran
+                    </label>
+                    <input
+                      type="text"
+                      name="biaya"
+                      value={formatRupiah(formData.biaya)}
+                      onChange={handleBiayaChange}
+                      className={`w-full px-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white tabular-nums focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition ${
+                        formErrors.biaya ? 'border-rose-500 ring-2 ring-rose-400' : ''
+                      }`}
+                      placeholder="Masukkan biaya"
+                    />
+                    {formErrors.biaya && (
+                      <p className="mt-1 text-[11px] font-bold text-[#E85432]">{formErrors.biaya}</p>
+                    )}
+                    <p className="text-[10px] text-[#A1A1AA] font-semibold mt-1 tabular-nums">
+                      Format: {formatRupiah(formData.biaya)}
+                    </p>
+                  </div>
+
+                  <div className="min-w-0">
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
+                      Upload Bukti Pembayaran
+                    </label>
+                    <input
+                      type="file"
+                      accept=".jpg,.jpeg,.png,.pdf"
+                      onChange={handlePaymentProofChange}
+                      className="w-full text-xs text-[#A1A1AA] file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border file:border-white/[0.1] file:text-xs file:font-bold file:bg-[#18181D] file:text-white hover:file:bg-[#008F4C] file:cursor-pointer file:transition"
+                    />
+                    <p className="text-[10px] text-[#A1A1AA] font-medium mt-1">
+                      JPG, PNG, PDF (Maks. 5MB)
+                    </p>
+
+                    {isAnalyzingOcr && (
+                      <div className="mt-2 p-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs flex items-center gap-2 text-[#A1A1AA]">
+                        <div className="w-3.5 h-3.5 border-2 border-[#10B981] border-t-transparent rounded-full animate-spin shrink-0"></div>
+                        <span>Menganalisis piksel &amp; OCR bukti transfer...</span>
+                      </div>
+                    )}
+
+                    {ocrAnalysis && !isAnalyzingOcr && (
+                      <div className={`mt-2 p-3 rounded-xl border text-xs space-y-1.5 ${
+                        ocrAnalysis.isSuspectedFake
+                          ? 'bg-[#E85432]/10 border-rose-500 text-[#E85432]'
+                          : 'bg-[#10B981]/10 border-[#10B981]/30 text-[#10B981]'
+                      }`}>
+                        <div className="flex flex-wrap items-center justify-between gap-1.5 font-black">
+                          <span className="flex items-center gap-1.5">
+                            {ocrAnalysis.isSuspectedFake ? <AlertCircle className="w-4 h-4 text-[#E85432] shrink-0" /> : <CheckCircle className="w-4 h-4 text-[#9AE636] shrink-0" />}
+                            {ocrAnalysis.isSuspectedFake ? 'Deteksi Anomali Bukti Transfer' : 'OCR Bukti Transfer Terverifikasi'}
+                          </span>
+                          <span className="text-[10px] uppercase px-2 py-0.5 rounded-full border border-current font-bold shrink-0">
+                            {ocrAnalysis.bank}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px] font-medium tabular-nums">
+                          <div>Nominal: <strong>Rp {ocrAnalysis.nominal.toLocaleString('id-ID')}</strong></div>
+                          <div className="truncate">No. Ref: <strong>{ocrAnalysis.refNumber}</strong></div>
+                        </div>
+                        {ocrAnalysis.warnings.length > 0 && (
+                          <p className="text-[10px] font-bold text-[#E85432]">
+                            {ocrAnalysis.warnings.join(' ')}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="md:col-span-2 min-w-0">
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
+                      Upload Bukti Sosialisasi
+                    </label>
+                    <input
+                      type="file"
+                      accept=".jpg,.jpeg,.png,.pdf"
+                      onChange={handleSocializationProofChange}
+                      className="w-full text-xs text-[#A1A1AA] file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border file:border-white/[0.1] file:text-xs file:font-bold file:bg-[#18181D] file:text-white hover:file:bg-[#008F4C] file:cursor-pointer file:transition"
+                    />
+                    <p className="text-[10px] text-[#A1A1AA] font-medium mt-1">
+                      JPG, PNG, PDF (Maks. 5MB)
+                    </p>
+                  </div>
                 </div>
               </div>
 
-              <div className="flex justify-end items-center gap-3 pt-4 border-t border-white/[0.08]">
+              <div className="shrink-0 px-4 py-3.5 sm:px-6 sm:py-4 bg-[#18181D] border-t border-white/[0.08] flex flex-col-reverse sm:flex-row justify-end items-stretch sm:items-center gap-2.5">
                 <button
                   type="button"
                   onClick={() => {
                     setShowFormModal(false);
                     resetForm();
                   }}
-                  className="px-5 py-2.5 rounded-2xl border border-white/[0.08] bg-[#121216] text-xs font-bold text-white hover:bg-[#1E1E24] transition active:translate-y-0.5"
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-2xl border border-white/[0.08] bg-[#121216] text-xs font-bold text-white hover:bg-[#1E1E24] transition cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className={`px-6 py-2.5 rounded-2xl border border-white/[0.08] text-xs font-black transition-all hover:-translate-y-0.5 active:translate-y-0 ${
+                  className={`w-full sm:w-auto px-6 py-2.5 rounded-2xl border border-white/[0.08] text-xs font-black transition-all ${
                     submitting
                       ? 'bg-[#1E1E24] text-[#63636E] cursor-not-allowed shadow-none'
-                      : 'bg-[#10B981]/15 hover:bg-[#10B981] text-white'
+                      : 'bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] cursor-pointer'
                   }`}
                 >
                   {submitting ? 'Menyimpan...' : isEditMode ? 'Perbarui Data' : 'Simpan Data'}
@@ -1175,18 +1205,24 @@ const AcquisitionResult = () => {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {/* Render semua toast */}
-      {toasts.map(toast => (
-        <Toast
-          key={toast.id}
-          message={toast.message}
-          type={toast.type}
-          onClose={() => removeToast(toast.id)}
-        />
-      ))}
+      {/* Render semua toast dalam stack */}
+      {toasts.length > 0 && typeof document !== 'undefined' && createPortal(
+        <div className="fixed top-4 left-3 right-3 sm:left-auto sm:top-5 sm:right-5 sm:max-w-sm sm:w-full z-[9999] flex flex-col gap-2 pointer-events-none">
+          {toasts.map(toast => (
+            <Toast
+              key={toast.id}
+              message={toast.message}
+              type={toast.type}
+              onClose={() => removeToast(toast.id)}
+            />
+          ))}
+        </div>,
+        document.body
+      )}
       </div>
     </Layout>
   );

@@ -1,5 +1,6 @@
 // src/components/Admin/Monitoring.jsx
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import Layout from '../Layout/Layout';
 import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
@@ -8,7 +9,7 @@ import {
   Activity, Server, Users, RefreshCw, Clock, ShieldCheck, 
   Database, Cpu, AlertTriangle, Globe, BarChart3, Building,
   ShieldAlert, Smartphone, Laptop, CheckCircle, Sparkles,
-  Award, Trash2, XCircle, FileEdit, Check, AlertOctagon, Search
+  Award, Trash2, XCircle, FileEdit, Check, AlertOctagon, Search, X
 } from 'lucide-react';
 
 const Monitoring = () => {
@@ -185,11 +186,11 @@ const Monitoring = () => {
 
   return (
     <Layout>
-      <div className="space-y-6">
+      <div className="space-y-6 w-full min-w-0">
         
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="min-w-0">
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
               Pemantauan Sistem & Forensik Audit
             </h1>
@@ -197,136 +198,147 @@ const Monitoring = () => {
               Audit jejak forensik keamanan, deteksi anomali login, dan komparasi kinerja antar batch & wilayah.
             </p>
           </div>
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap shrink-0">
             <button
+              type="button"
               onClick={fetchMonitoringData}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-[#121216] border border-white/[0.08] rounded-full text-xs font-black text-white hover:bg-[#1E1E24] transition-all cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#121216] border border-white/[0.08] rounded-full text-xs font-bold text-white hover:bg-[#1E1E24] transition-all cursor-pointer whitespace-nowrap"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-              Segarkan Data Forensik
+              <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${loading ? 'animate-spin' : ''}`} />
+              <span>Segarkan Data Forensik</span>
             </button>
           </div>
         </div>
 
-        {/* 4 Pastel Bento Stat Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Card 1: Anomali Alert (Soft Pink) */}
-          <div className="p-5 rounded-2xl bg-[#E85432]/15 border border-white/[0.08] text-white flex flex-col justify-between space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black text-[#A1A1AA] uppercase tracking-wider">Deteksi Anomali</span>
-              <span className="bg-[#18181D] text-white text-[10px] font-black px-2 py-0.5 rounded-full">AI Guard</span>
+        {/* 4 Bento Stat Cards */}
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+          {/* Card 1: Anomali Alert */}
+          <div className="p-4 sm:p-5 rounded-[20px] bg-[#E85432]/12 border border-[#E85432]/30 text-white flex flex-col justify-between gap-3 min-w-0">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-black text-[#A1A1AA] uppercase tracking-wider truncate">Deteksi Anomali</span>
+              <span className="bg-[#18181D] border border-white/[0.08] text-white text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">AI Guard</span>
             </div>
-            <div>
-              <p className="text-3xl font-black text-white">{auditSummary.totalAnomalies} Terdeteksi</p>
-              <p className="text-[10px] font-bold text-[#FCA5A5] mt-1">IP tak wajar & percobaan akses luar jam</p>
+            <div className="min-w-0">
+              <p className="text-2xl sm:text-3xl font-black text-white tabular-nums">
+                {auditSummary.totalAnomalies} <span className="text-xs sm:text-sm font-bold text-[#FCA5A5]">Terdeteksi</span>
+              </p>
+              <p className="text-[11px] font-medium text-[#FCA5A5] mt-1 leading-snug">IP tak wajar & percobaan akses luar jam</p>
             </div>
-            <p className="text-[10px] text-[#A1A1AA] font-medium">Auto-Flagged Security Engine</p>
+            <p className="text-[10px] text-[#A1A1AA] font-medium truncate">Auto-Flagged Security Engine</p>
           </div>
 
-          {/* Card 2: Kapasitas Basis Data (Olive Green) */}
-          <div className="p-5 rounded-2xl bg-[#10B981]/15 border border-white/[0.08] text-white flex flex-col justify-between space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black text-[#A1A1AA] uppercase tracking-wider">Kapasitas Basis Data</span>
-              <span className="bg-[#18181D] text-white text-[10px] font-black px-2 py-0.5 rounded-full">Optimal</span>
+          {/* Card 2: Kapasitas Basis Data */}
+          <div className="p-4 sm:p-5 rounded-[20px] bg-[#10B981]/12 border border-[#10B981]/30 text-white flex flex-col justify-between gap-3 min-w-0">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-black text-[#A1A1AA] uppercase tracking-wider truncate">Kapasitas Basis Data</span>
+              <span className="bg-[#18181D] border border-white/[0.08] text-[#10B981] text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">Optimal</span>
             </div>
-            <div>
-              <p className="text-3xl font-black text-white">{systemStatus.storage}%</p>
-              <p className="text-[10px] font-bold text-[#E4E4E7] mt-1">Penyimpanan Arsip Presensi & BPU</p>
+            <div className="min-w-0">
+              <p className="text-2xl sm:text-3xl font-black text-white tabular-nums">{systemStatus.storage}%</p>
+              <p className="text-[11px] font-medium text-[#D4D4D8] mt-1 leading-snug">Penyimpanan Arsip Presensi & BPU</p>
             </div>
-            <p className="text-[10px] text-[#A1A1AA] font-medium">Integritas Data Terverifikasi</p>
+            <p className="text-[10px] text-[#A1A1AA] font-medium truncate">Integritas Data Terverifikasi</p>
           </div>
 
-          {/* Card 3: Ketersediaan Layanan (Pastel Yellow) */}
-          <div className="p-5 rounded-2xl bg-[#F59E0B]/15 border border-white/[0.08] text-white flex flex-col justify-between space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black text-[#A1A1AA] uppercase tracking-wider">Ketersediaan Layanan</span>
-              <span className="bg-[#18181D] text-white text-[10px] font-black px-2 py-0.5 rounded-full">Aktif</span>
+          {/* Card 3: Ketersediaan Layanan */}
+          <div className="p-4 sm:p-5 rounded-[20px] bg-[#F59E0B]/12 border border-[#F59E0B]/30 text-white flex flex-col justify-between gap-3 min-w-0">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-black text-[#A1A1AA] uppercase tracking-wider truncate">Ketersediaan Layanan</span>
+              <span className="bg-[#18181D] border border-white/[0.08] text-[#F59E0B] text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">Aktif</span>
             </div>
-            <div>
-              <p className="text-3xl font-black text-white">{systemStatus.uptime}</p>
-              <p className="text-[10px] font-bold text-[#E4E4E7] mt-1">SLA Operasional Jam Kerja</p>
+            <div className="min-w-0">
+              <p className="text-2xl sm:text-3xl font-black text-white tabular-nums truncate">{systemStatus.uptime}</p>
+              <p className="text-[11px] font-medium text-[#D4D4D8] mt-1 leading-snug">SLA Operasional Jam Kerja</p>
             </div>
-            <p className="text-[10px] text-[#A1A1AA] font-medium">Layanan Presensi & Bimbingan Online</p>
+            <p className="text-[10px] text-[#A1A1AA] font-medium truncate">Layanan Presensi & Bimbingan Online</p>
           </div>
 
-          {/* Card 4: IP Unik Audit (Pastel Blue) */}
-          <div className="p-5 rounded-2xl bg-[#8B5CF6]/15 border border-white/[0.08] text-white flex flex-col justify-between space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-black text-[#A1A1AA] uppercase tracking-wider">Entitas IP Unik</span>
-              <span className="bg-[#18181D] text-white text-[10px] font-black px-2 py-0.5 rounded-full">Audit Log</span>
+          {/* Card 4: IP Unik Audit */}
+          <div className="p-4 sm:p-5 rounded-[20px] bg-[#8B5CF6]/12 border border-[#8B5CF6]/30 text-white flex flex-col justify-between gap-3 min-w-0">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-black text-[#A1A1AA] uppercase tracking-wider truncate">Entitas IP Unik</span>
+              <span className="bg-[#18181D] border border-white/[0.08] text-[#A78BFA] text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">Audit Log</span>
             </div>
-            <div>
-              <p className="text-3xl font-black text-white">{auditSummary.uniqueIps} Alamat IP</p>
-              <p className="text-[10px] font-bold text-[#E4E4E7] mt-1">Total {auditSummary.totalLogs} Log Rekaman</p>
+            <div className="min-w-0">
+              <p className="text-2xl sm:text-3xl font-black text-white tabular-nums">
+                {auditSummary.uniqueIps} <span className="text-xs sm:text-sm font-bold text-[#A78BFA]">IP</span>
+              </p>
+              <p className="text-[11px] font-medium text-[#D4D4D8] mt-1 leading-snug tabular-nums">Total {auditSummary.totalLogs} Log Rekaman</p>
             </div>
-            <p className="text-[10px] text-[#A1A1AA] font-medium">Geo-IP & User-Agent Trace</p>
+            <p className="text-[10px] text-[#A1A1AA] font-medium truncate">Geo-IP & User-Agent Trace</p>
           </div>
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex space-x-2 border-b border-white/[0.08] pb-1 overflow-x-auto">
+        <div className="flex items-center gap-2 border-b border-white/[0.08] pb-2.5 overflow-x-auto no-scrollbar">
           <button
+            type="button"
             onClick={() => setActiveTab('audit')}
-            className={`px-4 py-2 rounded-xl border border-white/[0.08] font-black text-xs transition-all whitespace-nowrap ${
+            className={`px-4 py-2 rounded-xl border font-bold text-xs transition-all whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'audit'
-                ? 'bg-[#18181D] text-white'
-                : 'bg-[#121216] text-[#D4D4D8] hover:bg-[#1E1E24]'
+                ? 'bg-[#008F4C] border-[#10B981]/50 text-white'
+                : 'bg-[#121216] border-white/[0.08] text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24]'
             }`}
           >
             Audit Trail Forensik & Anomali
           </button>
           <button
+            type="button"
             onClick={() => setActiveTab('telemetry')}
-            className={`px-4 py-2 rounded-xl border border-white/[0.08] font-black text-xs transition-all whitespace-nowrap ${
+            className={`px-4 py-2 rounded-xl border font-bold text-xs transition-all whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'telemetry'
-                ? 'bg-[#18181D] text-white'
-                : 'bg-[#121216] text-[#D4D4D8] hover:bg-[#1E1E24]'
+                ? 'bg-[#008F4C] border-[#10B981]/50 text-white'
+                : 'bg-[#121216] border-white/[0.08] text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24]'
             }`}
           >
             Telemetri Server & BRIN Index
           </button>
           <button
+            type="button"
             onClick={() => setActiveTab('honeytoken')}
-            className={`px-4 py-2 rounded-xl border border-white/[0.08] font-black text-xs transition-all whitespace-nowrap ${
+            className={`px-4 py-2 rounded-xl border font-bold text-xs transition-all whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'honeytoken'
-                ? 'bg-[#18181D] text-white'
-                : 'bg-[#121216] text-[#D4D4D8] hover:bg-[#1E1E24]'
+                ? 'bg-[#008F4C] border-[#10B981]/50 text-white'
+                : 'bg-[#121216] border-white/[0.08] text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24]'
             }`}
           >
             Honeytoken & IP Jailing ({jailedIps.length})
           </button>
           <button
+            type="button"
             onClick={() => setActiveTab('whistleblowing')}
-            className={`px-4 py-2 rounded-xl border border-white/[0.08] font-black text-xs transition-all whitespace-nowrap ${
+            className={`px-4 py-2 rounded-xl border font-bold text-xs transition-all whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'whistleblowing'
-                ? 'bg-[#18181D] text-white'
-                : 'bg-[#121216] text-[#D4D4D8] hover:bg-[#1E1E24]'
+                ? 'bg-[#008F4C] border-[#10B981]/50 text-white'
+                : 'bg-[#121216] border-white/[0.08] text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24]'
             }`}
           >
             Saluran Pengaduan Anonim ({whistleblowingReports.length})
           </button>
           <button
+            type="button"
             onClick={() => setActiveTab('komparasi')}
-            className={`px-4 py-2 rounded-xl border border-white/[0.08] font-black text-xs transition-all whitespace-nowrap ${
+            className={`px-4 py-2 rounded-xl border font-bold text-xs transition-all whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'komparasi'
-                ? 'bg-[#18181D] text-white'
-                : 'bg-[#121216] text-[#D4D4D8] hover:bg-[#1E1E24]'
+                ? 'bg-[#008F4C] border-[#10B981]/50 text-white'
+                : 'bg-[#121216] border-white/[0.08] text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24]'
             }`}
           >
             Komparasi Batch & Wilayah
           </button>
           <button
+            type="button"
             onClick={() => setActiveTab('certificates')}
-            className={`px-4 py-2 rounded-xl border border-white/[0.08] font-black text-xs transition-all whitespace-nowrap flex items-center gap-1.5 ${
+            className={`px-4 py-2 rounded-xl border font-bold text-xs transition-all whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'certificates'
-                ? 'bg-[#18181D] text-white'
-                : 'bg-[#121216] text-[#D4D4D8] hover:bg-[#1E1E24]'
+                ? 'bg-[#008F4C] border-[#10B981]/50 text-white'
+                : 'bg-[#121216] border-white/[0.08] text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24]'
             }`}
           >
-            <Award className="w-3.5 h-3.5 text-emerald-400" />
+            <Award className="w-3.5 h-3.5 text-current shrink-0" />
             <span>Pengawasan Sertifikat & Anti-Fraud</span>
             {certSummary.pending_reissues > 0 && (
-              <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping ml-0.5" />
+              <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping ml-0.5 shrink-0" />
             )}
           </button>
         </div>
@@ -346,21 +358,21 @@ const Monitoring = () => {
             : logs;
 
           return (
-            <div className="bg-[#121216] rounded-2xl border border-white/[0.08] overflow-hidden space-y-4 p-5">
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-white/[0.08]">
-                <div>
-                  <h2 className="text-base font-black text-white flex items-center space-x-2">
-                    <ShieldAlert className="w-5 h-5 text-[#E85432]" />
+            <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] overflow-hidden space-y-4 p-4 sm:p-6">
+              <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pb-3.5 border-b border-white/[0.08]">
+                <div className="min-w-0">
+                  <h2 className="text-base font-black text-white flex items-center gap-2">
+                    <ShieldAlert className="w-5 h-5 text-[#E85432] shrink-0" />
                     <span>Rekaman Audit Trail &amp; Integritas Data</span>
                   </h2>
-                  <p className="text-xs text-[#A1A1AA] font-medium">
+                  <p className="text-xs text-[#A1A1AA] font-medium mt-0.5">
                     Pencatatan perubahan status/nilai (pelaku, anak didik, sebelum → sesudah, jam &amp; tanggal WIB), IP address, perangkat, dan anomali
                   </p>
                 </div>
 
                 {/* Search + Category + Anomaly Filters */}
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="relative">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <div className="relative w-full sm:w-64">
                     <Search className="w-3.5 h-3.5 text-[#63636E] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="text"
@@ -368,45 +380,45 @@ const Monitoring = () => {
                       onChange={(e) => setAuditSearch(e.target.value)}
                       placeholder="Cari koordinator, anak didik, status..."
                       aria-label="Cari log audit forensik"
-                      className="pl-8 pr-3 py-1.5 w-60 sm:w-64 rounded-xl border border-white/[0.08] text-xs font-bold bg-[#18181D] focus:bg-[#1E1E24] focus:outline-none"
+                      className="w-full min-h-[38px] pl-8 pr-3 py-1.5 rounded-xl border border-white/[0.08] text-xs font-semibold text-white placeholder-[#63636E] bg-[#18181D] focus:bg-[#1E1E24] focus:border-[#10B981]/50 focus:outline-none"
                     />
                   </div>
                   <button
                     type="button"
                     onClick={() => setAuditCategory(auditCategory === 'mutations' ? 'all' : 'mutations')}
-                    className={`px-3 py-1.5 rounded-xl border border-white/[0.08] text-xs font-black transition-all flex items-center space-x-1.5 cursor-pointer ${
+                    className={`min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-bold transition-all inline-flex items-center gap-1.5 cursor-pointer ${
                       auditCategory === 'mutations'
-                        ? 'bg-[#F59E0B]/15 text-white'
-                        : 'bg-[#18181D] text-[#D4D4D8] hover:bg-[#27272A]'
+                        ? 'bg-[#F59E0B]/15 border-[#F59E0B]/50 text-[#F59E0B]'
+                        : 'bg-[#18181D] border-white/[0.08] text-[#D4D4D8] hover:bg-[#27272A]'
                     }`}
                   >
-                    <FileEdit className="w-3.5 h-3.5" />
+                    <FileEdit className="w-3.5 h-3.5 shrink-0" />
                     <span>{auditCategory === 'mutations' ? 'Perubahan & Verifikasi' : 'Filter Perubahan'}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setAnomalyOnly(!anomalyOnly)}
-                    className={`px-3 py-1.5 rounded-xl border border-white/[0.08] text-xs font-black transition-all flex items-center space-x-1.5 cursor-pointer ${
+                    className={`min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-bold transition-all inline-flex items-center gap-1.5 cursor-pointer ${
                       anomalyOnly
-                        ? 'bg-[#E85432]/15 text-white'
-                        : 'bg-[#18181D] text-[#A1A1AA] hover:bg-[#27272A]'
+                        ? 'bg-[#E85432]/15 border-[#E85432]/50 text-[#E85432]'
+                        : 'bg-[#18181D] border-white/[0.08] text-[#A1A1AA] hover:text-white hover:bg-[#27272A]'
                     }`}
                   >
-                    <AlertTriangle className="w-3.5 h-3.5 text-[#E85432]" />
+                    <AlertTriangle className="w-3.5 h-3.5 text-[#E85432] shrink-0" />
                     <span>{anomalyOnly ? 'Anomali Saja' : 'Filter Anomali'}</span>
                   </button>
                 </div>
               </div>
 
-              <div className="overflow-x-auto overscroll-x-contain max-h-[520px] focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Log Audit Forensik">
-                <table className="w-full min-w-[720px] divide-y divide-white/[0.06] text-xs">
-                  <thead className="bg-[#18181D] text-[#A1A1AA] uppercase text-[10px] font-black tracking-wider sticky top-0">
+              <div className="overflow-x-auto overscroll-x-contain max-h-[520px] rounded-xl border border-white/[0.08] focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Log Audit Forensik">
+                <table className="w-full min-w-[760px] divide-y divide-white/[0.06] text-xs">
+                  <thead className="bg-[#18181D] text-[#A1A1AA] uppercase text-[10px] font-bold tracking-wider sticky top-0 z-10">
                     <tr>
-                      <th className="px-4 py-3 text-left">Pengguna &amp; Peran</th>
-                      <th className="px-4 py-3 text-left">Aktivitas</th>
-                      <th className="px-4 py-3 text-left">Rincian Perubahan &amp; Operasi</th>
-                      <th className="px-4 py-3 text-left">Alamat IP &amp; Perangkat</th>
-                      <th className="px-4 py-3 text-left">Waktu Akses</th>
+                      <th className="px-4 py-3 text-left whitespace-nowrap">Pengguna &amp; Peran</th>
+                      <th className="px-4 py-3 text-left whitespace-nowrap">Aktivitas</th>
+                      <th className="px-4 py-3 text-left whitespace-nowrap">Rincian Perubahan &amp; Operasi</th>
+                      <th className="px-4 py-3 text-left whitespace-nowrap">Alamat IP &amp; Perangkat</th>
+                      <th className="px-4 py-3 text-left whitespace-nowrap">Waktu Akses</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/[0.06] bg-[#121216]">
@@ -476,85 +488,85 @@ const Monitoring = () => {
         {activeTab === 'telemetry' && (
           <div className="space-y-6">
             {/* Telemetry Stats Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-[#121216] p-5 rounded-2xl border border-white/[0.08]">
-                <div className="flex items-center justify-between text-xs font-black uppercase text-[#A1A1AA] mb-2">
-                  <span>Cold-Start Durasi</span>
-                  <Clock className="w-4 h-4 text-white" />
+            <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 tabular-nums">
+              <div className="bg-[#121216] p-4 sm:p-5 rounded-[20px] border border-white/[0.08] min-w-0">
+                <div className="flex items-center justify-between gap-2 text-[11px] font-bold uppercase text-[#A1A1AA] mb-2">
+                  <span className="truncate">Cold-Start Durasi</span>
+                  <Clock className="w-4 h-4 text-white shrink-0" />
                 </div>
                 <p className="text-2xl sm:text-3xl font-black text-white">
-                  {telemetry?.serverInstance?.coldStartDurationMs ?? 0} ms
+                  {telemetry?.serverInstance?.coldStartDurationMs ?? 0} <span className="text-xs font-bold text-[#A1A1AA]">ms</span>
                 </p>
-                <p className="text-[11px] text-[#A1A1AA] font-semibold mt-1">
+                <p className="text-[11px] text-[#A1A1AA] font-medium mt-1 truncate">
                   Uptime: {telemetry?.serverInstance?.uptimeSeconds ?? 0}s (Node.js)
                 </p>
               </div>
 
-              <div className="bg-[#121216] p-5 rounded-2xl border border-white/[0.08]">
-                <div className="flex items-center justify-between text-xs font-black uppercase text-[#A1A1AA] mb-2">
-                  <span>P95 / P99 Latency</span>
-                  <Activity className="w-4 h-4 text-[#10B981]" />
+              <div className="bg-[#121216] p-4 sm:p-5 rounded-[20px] border border-white/[0.08] min-w-0">
+                <div className="flex items-center justify-between gap-2 text-[11px] font-bold uppercase text-[#A1A1AA] mb-2">
+                  <span className="truncate">P95 / P99 Latency</span>
+                  <Activity className="w-4 h-4 text-[#10B981] shrink-0" />
                 </div>
-                <p className="text-2xl sm:text-3xl font-black text-[#10B981]">
-                  {telemetry?.performance?.p95LatencyMs ?? 0} / {telemetry?.performance?.p99LatencyMs ?? 0} ms
+                <p className="text-xl sm:text-2xl font-black text-[#10B981]">
+                  {telemetry?.performance?.p95LatencyMs ?? 0} / {telemetry?.performance?.p99LatencyMs ?? 0} <span className="text-xs font-bold">ms</span>
                 </p>
-                <p className="text-[11px] text-[#A1A1AA] font-semibold mt-1">
+                <p className="text-[11px] text-[#A1A1AA] font-medium mt-1 truncate">
                   P50 Rata-rata: {telemetry?.performance?.p50LatencyMs ?? 0} ms
                 </p>
               </div>
 
-              <div className="bg-[#121216] p-5 rounded-2xl border border-white/[0.08]">
-                <div className="flex items-center justify-between text-xs font-black uppercase text-[#A1A1AA] mb-2">
-                  <span>Database Ping</span>
-                  <Database className="w-4 h-4 text-[#A78BFA]" />
+              <div className="bg-[#121216] p-4 sm:p-5 rounded-[20px] border border-white/[0.08] min-w-0">
+                <div className="flex items-center justify-between gap-2 text-[11px] font-bold uppercase text-[#A1A1AA] mb-2">
+                  <span className="truncate">Database Ping</span>
+                  <Database className="w-4 h-4 text-[#A78BFA] shrink-0" />
                 </div>
                 <p className="text-2xl sm:text-3xl font-black text-[#A78BFA]">
-                  {telemetry?.performance?.databasePingMs ?? 0} ms
+                  {telemetry?.performance?.databasePingMs ?? 0} <span className="text-xs font-bold">ms</span>
                 </p>
-                <p className="text-[11px] text-[#A1A1AA] font-semibold mt-1">
+                <p className="text-[11px] text-[#A1A1AA] font-medium mt-1 truncate">
                   Neon PostgreSQL Serverless
                 </p>
               </div>
 
-              <div className="bg-[#121216] p-5 rounded-2xl border border-white/[0.08]">
-                <div className="flex items-center justify-between text-xs font-black uppercase text-[#A1A1AA] mb-2">
-                  <span>Alokasi Heap Memori</span>
-                  <Cpu className="w-4 h-4 text-[#A78BFA]" />
+              <div className="bg-[#121216] p-4 sm:p-5 rounded-[20px] border border-white/[0.08] min-w-0">
+                <div className="flex items-center justify-between gap-2 text-[11px] font-bold uppercase text-[#A1A1AA] mb-2">
+                  <span className="truncate">Alokasi Heap Memori</span>
+                  <Cpu className="w-4 h-4 text-[#A78BFA] shrink-0" />
                 </div>
                 <p className="text-2xl sm:text-3xl font-black text-[#A78BFA]">
-                  {telemetry?.memory?.heapUsedMb ?? 0} MB
+                  {telemetry?.memory?.heapUsedMb ?? 0} <span className="text-xs font-bold">MB</span>
                 </p>
-                <p className="text-[11px] text-[#A1A1AA] font-semibold mt-1">
+                <p className="text-[11px] text-[#A1A1AA] font-medium mt-1 truncate">
                   Total RSS: {telemetry?.memory?.rssMb ?? 0} MB
                 </p>
               </div>
             </div>
 
             {/* BRIN Index Optimization Bento Box */}
-            <div className="bg-[#121216] rounded-2xl border border-white/[0.08] p-5 sm:p-6 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/[0.08] pb-3">
-                <div>
+            <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/[0.08] pb-3.5">
+                <div className="min-w-0">
                   <h3 className="font-black text-base text-white flex items-center gap-2">
-                    <Database className="w-5 h-5 text-[#A78BFA]" />
+                    <Database className="w-5 h-5 text-[#A78BFA] shrink-0" />
                     <span>Optimasi Penyimpanan: BRIN (Block Range Indexing)</span>
                   </h3>
-                  <p className="text-xs text-[#A1A1AA] font-medium">
+                  <p className="text-xs text-[#A1A1AA] font-medium mt-0.5">
                     Efisiensi indeks time-series tabel presensi, log, dan riwayat pesan di PostgreSQL
                   </p>
                 </div>
-                <span className="px-3 py-1 rounded-full text-xs font-black bg-[#10B981]/15 text-white border border-white/[0.08] self-start sm:self-auto">
+                <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30 self-start sm:self-auto shrink-0">
                   {brinStatus?.compressionEstimatedSavings ? `Penghematan ~${brinStatus.compressionEstimatedSavings}` : 'Menghitung...'}
                 </span>
               </div>
 
-              <div className="overflow-x-auto overscroll-x-contain focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Status Indeks BRIN PostgreSQL">
+              <div className="overflow-x-auto overscroll-x-contain rounded-xl border border-white/[0.08] focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Status Indeks BRIN PostgreSQL">
                 <table className="w-full min-w-[600px] divide-y divide-white/[0.06] text-xs">
-                  <thead className="bg-[#18181D] text-[#A1A1AA] uppercase text-[10px] font-black tracking-wider">
+                  <thead className="bg-[#18181D] text-[#A1A1AA] uppercase text-[10px] font-bold tracking-wider">
                     <tr>
-                      <th className="px-4 py-3 text-left">Nama Indeks</th>
-                      <th className="px-4 py-3 text-left">Tabel Target</th>
-                      <th className="px-4 py-3 text-left">Tipe Indeks</th>
-                      <th className="px-4 py-3 text-left">Ukuran pada Disk</th>
+                      <th className="px-4 py-3 text-left whitespace-nowrap">Nama Indeks</th>
+                      <th className="px-4 py-3 text-left whitespace-nowrap">Tabel Target</th>
+                      <th className="px-4 py-3 text-left whitespace-nowrap">Tipe Indeks</th>
+                      <th className="px-4 py-3 text-left whitespace-nowrap">Ukuran pada Disk</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/[0.06] bg-[#121216]">
@@ -598,23 +610,23 @@ const Monitoring = () => {
             </div>
 
             {/* Jailed IPs Table */}
-            <div className="bg-[#121216] rounded-2xl border border-white/[0.08] p-5 sm:p-6 space-y-4">
-              <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+            <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 space-y-4">
+              <div className="flex items-center justify-between border-b border-white/[0.08] pb-3.5">
                 <h3 className="font-black text-base text-white flex items-center gap-2">
-                  <ShieldAlert className="w-5 h-5 text-[#E85432]" />
+                  <ShieldAlert className="w-5 h-5 text-[#E85432] shrink-0" />
                   <span>Daftar Alamat IP yang Dibekukan ({jailedIps.length})</span>
                 </h3>
               </div>
 
-              <div className="overflow-x-auto overscroll-x-contain focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Daftar Alamat IP yang Dibekukan">
-                <table className="w-full min-w-[620px] divide-y divide-white/[0.06] text-xs">
-                  <thead className="bg-[#18181D] text-[#A1A1AA] uppercase text-[10px] font-black tracking-wider">
+              <div className="overflow-x-auto overscroll-x-contain rounded-xl border border-white/[0.08] focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Daftar Alamat IP yang Dibekukan">
+                <table className="w-full min-w-[640px] divide-y divide-white/[0.06] text-xs">
+                  <thead className="bg-[#18181D] text-[#A1A1AA] uppercase text-[10px] font-bold tracking-wider">
                     <tr>
-                      <th className="px-4 py-3 text-left">Alamat IP Penyerang</th>
-                      <th className="px-4 py-3 text-left">Alasan Pembekuan</th>
-                      <th className="px-4 py-3 text-left">Waktu Dibekukan</th>
-                      <th className="px-4 py-3 text-left">Status Jail</th>
-                      <th className="px-4 py-3 text-right">Aksi Administrator</th>
+                      <th className="px-4 py-3 text-left whitespace-nowrap">Alamat IP Penyerang</th>
+                      <th className="px-4 py-3 text-left whitespace-nowrap">Alasan Pembekuan</th>
+                      <th className="px-4 py-3 text-left whitespace-nowrap">Waktu Dibekukan</th>
+                      <th className="px-4 py-3 text-left whitespace-nowrap">Status Jail</th>
+                      <th className="px-4 py-3 text-right whitespace-nowrap">Aksi Administrator</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/[0.06] bg-[#121216]">
@@ -627,20 +639,21 @@ const Monitoring = () => {
                     ) : (
                       jailedIps.map((j) => (
                         <tr key={j.ip} className="hover:bg-[#1E1E24]">
-                          <td className="px-4 py-3 font-mono font-bold text-[#E85432]">{j.ip}</td>
+                          <td className="px-4 py-3 font-mono font-bold text-[#E85432] whitespace-nowrap">{j.ip}</td>
                           <td className="px-4 py-3 font-medium text-white">{j.reason}</td>
-                          <td className="px-4 py-3 text-[11px] font-mono text-[#A1A1AA]">
+                          <td className="px-4 py-3 text-[11px] font-mono text-[#A1A1AA] whitespace-nowrap tabular-nums">
                             {new Date(j.jailed_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })} WIB
                           </td>
-                          <td className="px-4 py-3">
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-[#E85432]/15 text-white border border-white/[0.08]">
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#E85432]/15 text-[#E85432] border border-[#E85432]/30">
                               JAILED (24 Jam)
                             </span>
                           </td>
-                          <td className="px-4 py-3 text-right">
+                          <td className="px-4 py-3 text-right whitespace-nowrap">
                             <button
+                              type="button"
                               onClick={() => handleUnbanIp(j.ip)}
-                              className="px-3 py-1 bg-[#121216] hover:bg-[#1E1E24] text-white border border-white/[0.08] rounded-lg text-xs font-bold transition shadow-xs"
+                              className="px-3 py-1.5 bg-[#18181D] hover:bg-[#1E1E24] text-white border border-white/[0.08] rounded-lg text-xs font-bold transition cursor-pointer"
                             >
                               Cabut Blokir
                             </button>
@@ -658,32 +671,32 @@ const Monitoring = () => {
         {/* TAB 4: WHISTLEBLOWING & COUNSELING ADMIN REVIEW */}
         {activeTab === 'whistleblowing' && (
           <div className="space-y-6">
-            <div className="bg-[#121216] rounded-2xl border border-white/[0.08] p-5 sm:p-6 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
-                <div>
+            <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/[0.08] pb-3.5">
+                <div className="min-w-0">
                   <h3 className="font-black text-base text-white flex items-center gap-2">
-                    <ShieldCheck className="w-5 h-5 text-[#A78BFA]" />
+                    <ShieldCheck className="w-5 h-5 text-[#A78BFA] shrink-0" />
                     <span>Laporan Masuk: Saluran Pengaduan & Konseling Rahasia</span>
                   </h3>
-                  <p className="text-xs text-[#A1A1AA] font-medium">
+                  <p className="text-xs text-[#A1A1AA] font-medium mt-0.5">
                     Seluruh identitas pengirim terenkripsi & anonim demi perlindungan penuh
                   </p>
                 </div>
-                <span className="px-3 py-1 rounded-full text-xs font-black bg-[#F59E0B]/15 text-white border border-white/[0.08]">
+                <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30 self-start sm:self-auto shrink-0 tabular-nums">
                   {whistleblowingReports.length} Laporan
                 </span>
               </div>
 
-              <div className="overflow-x-auto overscroll-x-contain focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Laporan Whistleblowing">
-                <table className="w-full min-w-[680px] divide-y divide-white/[0.06] text-xs">
-                  <thead className="bg-[#18181D] text-[#A1A1AA] uppercase text-[10px] font-black tracking-wider">
+              <div className="overflow-x-auto overscroll-x-contain rounded-xl border border-white/[0.08] focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Laporan Whistleblowing">
+                <table className="w-full min-w-[700px] divide-y divide-white/[0.06] text-xs">
+                  <thead className="bg-[#18181D] text-[#A1A1AA] uppercase text-[10px] font-bold tracking-wider">
                     <tr>
-                      <th className="px-4 py-3 text-left">Kode Tiket</th>
-                      <th className="px-4 py-3 text-left">Kategori & Lokasi</th>
-                      <th className="px-4 py-3 text-left">Perihal & Uraian</th>
-                      <th className="px-4 py-3 text-left">Status</th>
-                      <th className="px-4 py-3 text-left">Tanggal</th>
-                      <th className="px-4 py-3 text-right">Tindak Lanjut</th>
+                      <th className="px-4 py-3 text-left whitespace-nowrap">Kode Tiket</th>
+                      <th className="px-4 py-3 text-left whitespace-nowrap">Kategori & Lokasi</th>
+                      <th className="px-4 py-3 text-left whitespace-nowrap">Perihal & Uraian</th>
+                      <th className="px-4 py-3 text-left whitespace-nowrap">Status</th>
+                      <th className="px-4 py-3 text-left whitespace-nowrap">Tanggal</th>
+                      <th className="px-4 py-3 text-right whitespace-nowrap">Tindak Lanjut</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/[0.06] bg-[#121216]">
@@ -696,37 +709,38 @@ const Monitoring = () => {
                     ) : (
                       whistleblowingReports.map((wb) => (
                         <tr key={wb.report_id} className="hover:bg-[#1E1E24]">
-                          <td className="px-4 py-3 font-mono font-black text-white">{wb.ticket_code}</td>
-                          <td className="px-4 py-3">
-                            <span className="font-black text-white">{wb.category}</span>
+                          <td className="px-4 py-3 font-mono font-black text-white whitespace-nowrap">{wb.ticket_code}</td>
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <span className="font-bold text-white">{wb.category}</span>
                             <div className="text-[10px] text-[#A1A1AA]">{wb.location_or_unit || '-'}</div>
                           </td>
                           <td className="px-4 py-3 max-w-xs">
-                            <div className="font-black text-white">{wb.subject}</div>
+                            <div className="font-bold text-white">{wb.subject}</div>
                             <div className="text-[11px] text-[#A1A1AA] line-clamp-2 mt-0.5">{wb.description}</div>
                           </td>
                           <td className="px-4 py-3 whitespace-nowrap">
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-black border border-white/[0.08] ${
+                            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
                               wb.status === 'SELESAI'
-                                ? 'bg-[#10B981]/15 text-white'
+                                ? 'bg-[#10B981]/15 text-[#10B981] border-[#10B981]/30'
                                 : wb.status === 'DITINDAKLANJUTI'
-                                ? 'bg-[#F59E0B]/15 text-white'
-                                : 'bg-[#18181D] text-white'
+                                ? 'bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/30'
+                                : 'bg-[#18181D] text-white border-white/[0.08]'
                             }`}>
                               {wb.status}
                             </span>
                           </td>
-                          <td className="px-4 py-3 font-mono text-[11px] text-[#A1A1AA] whitespace-nowrap">
+                          <td className="px-4 py-3 font-mono text-[11px] text-[#A1A1AA] whitespace-nowrap tabular-nums">
                             {new Date(wb.created_at).toLocaleDateString('id-ID')}
                           </td>
-                          <td className="px-4 py-3 text-right">
+                          <td className="px-4 py-3 text-right whitespace-nowrap">
                             <button
+                              type="button"
                               onClick={() => {
                                 setWhistleResponseModal(wb);
                                 setWhistleResponseText(wb.admin_response || '');
                                 setWhistleStatus(wb.status || 'DITINDAKLANJUTI');
                               }}
-                              className="px-3 py-1 bg-[#008F4C] hover:bg-[#10B981] text-white rounded-lg text-xs font-bold transition shadow-xs hover:text-[#09090B]"
+                              className="px-3.5 py-1.5 bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] rounded-lg text-xs font-bold transition cursor-pointer"
                             >
                               Tanggapi
                             </button>
@@ -740,69 +754,81 @@ const Monitoring = () => {
             </div>
 
             {/* Modal Tanggapan Whistleblowing */}
-            {whistleResponseModal && (
+            {whistleResponseModal && typeof document !== 'undefined' && createPortal(
               <div
-                className="fixed inset-0 z-50 bg-[#09090B]/78 backdrop-blur-[8px] backdrop-blur-sm flex items-center justify-center p-4 overscroll-contain"
+                className="fixed inset-0 z-[120] bg-[#09090B]/78 backdrop-blur-[8px] flex items-center justify-center p-3 sm:p-4 overflow-hidden overscroll-contain"
                 role="dialog"
                 aria-modal="true"
                 aria-label="Tanggapan Whistleblowing"
                 onClick={(e) => { if (e.target === e.currentTarget) setWhistleResponseModal(null); }}
               >
-                <div className="bg-[#121216] border border-white/[0.08] rounded-2xl max-w-lg w-full max-h-[88dvh] overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
-                  <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] pb-2">
-                    <h4 className="font-black text-sm text-white truncate">Tindak Lanjut: {whistleResponseModal.ticket_code}</h4>
-                    <button type="button" onClick={() => setWhistleResponseModal(null)} aria-label="Tutup dialog" className="text-[#A1A1AA] hover:text-white p-1 touch-target shrink-0 cursor-pointer">✕</button>
-                  </div>
-
-                  <div>
-                    <span className="text-[10px] font-black uppercase text-[#A1A1AA]">Perihal:</span>
-                    <p className="text-xs font-bold text-white">{whistleResponseModal.subject}</p>
-                    <p className="text-xs text-[#D4D4D8] bg-[#18181D] p-2.5 rounded-xl border border-white/[0.08] mt-1 whitespace-pre-wrap">
-                      {whistleResponseModal.description}
-                    </p>
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-black uppercase text-[#A1A1AA] mb-1">Status Penanganan</label>
-                    <select
-                      value={whistleStatus}
-                      onChange={(e) => setWhistleStatus(e.target.value)}
-                      className="w-full text-xs font-bold bg-[#18181D] border border-white/[0.08] rounded-xl p-2 focus:outline-none"
-                    >
-                      <option value="DALAM_PENELAAHAN">DALAM PENELAAHAN</option>
-                      <option value="DITINDAKLANJUTI">DITINDAKLANJUTI</option>
-                      <option value="SELESAI">SELESAI</option>
-                      <option value="DITOLAK">DITOLAK</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-black uppercase text-[#A1A1AA] mb-1">Tanggapan Resmi Tim Kepatuhan</label>
-                    <textarea
-                      rows={3}
-                      value={whistleResponseText}
-                      onChange={(e) => setWhistleResponseText(e.target.value)}
-                      placeholder="Tuliskan respon resmi yang dapat dibaca oleh pelapor menggunakan kode tiketnya..."
-                      className="w-full text-xs font-medium bg-[#18181D] border border-white/[0.08] rounded-xl p-2.5 focus:outline-none"
-                    />
-                  </div>
-
-                  <div className="flex justify-end gap-2 pt-2">
+                <div className="bg-[#121216] border border-white/[0.08] rounded-[22px] sm:rounded-[26px] max-w-lg w-full max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl">
+                  <div className="shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-white/[0.08]">
+                    <h4 className="font-black text-sm sm:text-base text-white truncate">Tindak Lanjut: {whistleResponseModal.ticket_code}</h4>
                     <button
+                      type="button"
                       onClick={() => setWhistleResponseModal(null)}
-                      className="px-4 py-2 border border-white/[0.08] rounded-xl text-xs font-bold"
+                      aria-label="Tutup dialog"
+                      className="w-9 h-9 rounded-full bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24] flex items-center justify-center shrink-0 cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
+                    <div>
+                      <span className="text-[10px] font-black uppercase text-[#A1A1AA]">Perihal:</span>
+                      <p className="text-xs font-bold text-white mt-0.5">{whistleResponseModal.subject}</p>
+                      <p className="text-xs text-[#D4D4D8] bg-[#18181D] p-3 rounded-xl border border-white/[0.08] mt-1.5 whitespace-pre-wrap break-words leading-relaxed">
+                        {whistleResponseModal.description}
+                      </p>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-black uppercase text-[#A1A1AA] mb-1.5">Status Penanganan</label>
+                      <select
+                        value={whistleStatus}
+                        onChange={(e) => setWhistleStatus(e.target.value)}
+                        className="w-full min-h-[42px] text-xs font-bold text-white bg-[#18181D] border border-white/[0.08] rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-[#10B981]/50 cursor-pointer"
+                      >
+                        <option value="DALAM_PENELAAHAN">DALAM PENELAAHAN</option>
+                        <option value="DITINDAKLANJUTI">DITINDAKLANJUTI</option>
+                        <option value="SELESAI">SELESAI</option>
+                        <option value="DITOLAK">DITOLAK</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-black uppercase text-[#A1A1AA] mb-1.5">Tanggapan Resmi Tim Kepatuhan</label>
+                      <textarea
+                        rows={3}
+                        value={whistleResponseText}
+                        onChange={(e) => setWhistleResponseText(e.target.value)}
+                        placeholder="Tuliskan respon resmi yang dapat dibaca oleh pelapor menggunakan kode tiketnya..."
+                        className="w-full text-xs font-medium text-white placeholder-[#63636E] bg-[#18181D] border border-white/[0.08] rounded-xl p-3 focus:outline-none focus:border-[#10B981]/50"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="shrink-0 px-4 sm:px-6 py-4 border-t border-white/[0.08] bg-[#121216] flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setWhistleResponseModal(null)}
+                      className="w-full sm:w-auto px-5 py-2.5 bg-[#18181D] hover:bg-[#1E1E24] border border-white/[0.08] text-white rounded-full text-xs font-bold cursor-pointer"
                     >
                       Tutup
                     </button>
                     <button
+                      type="button"
                       onClick={handleSaveWhistleResponse}
-                      className="px-5 py-2 bg-[#008F4C] hover:bg-[#10B981] text-white rounded-xl text-xs font-bold border border-white/[0.08] hover:text-[#09090B]"
+                      className="w-full sm:w-auto px-5 py-2.5 bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] rounded-full text-xs font-bold cursor-pointer transition"
                     >
                       Simpan Tanggapan
                     </button>
                   </div>
                 </div>
-              </div>
+              </div>,
+              document.body
             )}
           </div>
         )}
@@ -812,48 +838,48 @@ const Monitoring = () => {
           <div className="space-y-6">
             
             {/* Batch Comparison Cards */}
-            <div className="bg-[#121216] rounded-2xl border border-white/[0.08] p-5 sm:p-6 space-y-4">
+            <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 space-y-4">
               <div>
-                <h3 className="font-black text-base text-white flex items-center space-x-2">
-                  <BarChart3 className="w-5 h-5 text-[#A78BFA]" />
+                <h3 className="font-black text-base text-white flex items-center gap-2">
+                  <BarChart3 className="w-5 h-5 text-[#A78BFA] shrink-0" />
                   <span>Perbandingan Produktivitas Antar Batch Magang</span>
                 </h3>
-                <p className="text-xs text-[#A1A1AA]">Melihat tren akumulasi capaian dari Batch 1 ke Batch berikutnya</p>
+                <p className="text-xs text-[#A1A1AA] mt-0.5">Melihat tren akumulasi capaian dari Batch 1 ke Batch berikutnya</p>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 {(comparisonData.batchComparison || []).map((batch, idx) => (
                   <div
                     key={idx}
-                    className={`p-4 rounded-xl border border-white/[0.08] space-y-3 ${
-                      batch.status === 'Aktif' ? 'bg-[#F59E0B]/15' : 'bg-[#18181D]'
+                    className={`p-4 rounded-2xl border space-y-3 min-w-0 ${
+                      batch.status === 'Aktif' ? 'bg-[#F59E0B]/12 border-[#F59E0B]/30' : 'bg-[#18181D] border-white/[0.08]'
                     }`}
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="font-black text-xs text-white">{batch.batchName}</span>
-                      <span className={`text-[10px] font-black px-2 py-0.5 rounded border border-white/[0.08] ${
-                        batch.status === 'Aktif' ? 'bg-[#18181D] text-white' : 'bg-[#121216] text-[#D4D4D8]'
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-black text-xs text-white truncate">{batch.batchName}</span>
+                      <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border shrink-0 ${
+                        batch.status === 'Aktif' ? 'bg-[#10B981]/15 text-[#10B981] border-[#10B981]/30' : 'bg-[#121216] text-[#A1A1AA] border-white/[0.08]'
                       }`}>
                         {batch.status}
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 text-xs pt-1">
-                      <div className="p-2 bg-[#121216] rounded-lg border border-white/[0.08]">
-                        <span className="text-[10px] font-bold text-[#A1A1AA] uppercase">Akuisisi BPU</span>
-                        <p className="text-lg font-black text-[#10B981]">{batch.realizedBPU} / {batch.targetBPU}</p>
+                    <div className="grid grid-cols-2 gap-2 text-xs pt-1 tabular-nums">
+                      <div className="p-2.5 bg-[#121216] rounded-xl border border-white/[0.08] min-w-0">
+                        <span className="text-[10px] font-bold text-[#A1A1AA] uppercase block truncate">Akuisisi BPU</span>
+                        <p className="text-base sm:text-lg font-black text-[#10B981] mt-0.5">{batch.realizedBPU} / {batch.targetBPU}</p>
                       </div>
-                      <div className="p-2 bg-[#121216] rounded-lg border border-white/[0.08]">
-                        <span className="text-[10px] font-bold text-[#A1A1AA] uppercase">Kepatuhan Absen</span>
-                        <p className="text-lg font-black text-[#A78BFA]">{batch.attendanceRate}%</p>
+                      <div className="p-2.5 bg-[#121216] rounded-xl border border-white/[0.08] min-w-0">
+                        <span className="text-[10px] font-bold text-[#A1A1AA] uppercase block truncate">Kepatuhan Absen</span>
+                        <p className="text-base sm:text-lg font-black text-[#A78BFA] mt-0.5">{batch.attendanceRate}%</p>
                       </div>
-                      <div className="p-2 bg-[#121216] rounded-lg border border-white/[0.08]">
-                        <span className="text-[10px] font-bold text-[#A1A1AA] uppercase">Rata-rata Skor</span>
-                        <p className="text-lg font-black text-white">{batch.avgScore}</p>
+                      <div className="p-2.5 bg-[#121216] rounded-xl border border-white/[0.08] min-w-0">
+                        <span className="text-[10px] font-bold text-[#A1A1AA] uppercase block truncate">Rata-rata Skor</span>
+                        <p className="text-base sm:text-lg font-black text-white mt-0.5">{batch.avgScore}</p>
                       </div>
-                      <div className="p-2 bg-[#121216] rounded-lg border border-white/[0.08]">
-                        <span className="text-[10px] font-bold text-[#A1A1AA] uppercase">Penyelesaian</span>
-                        <p className="text-lg font-black text-[#A78BFA]">{batch.completionRate}%</p>
+                      <div className="p-2.5 bg-[#121216] rounded-xl border border-white/[0.08] min-w-0">
+                        <span className="text-[10px] font-bold text-[#A1A1AA] uppercase block truncate">Penyelesaian</span>
+                        <p className="text-base sm:text-lg font-black text-[#A78BFA] mt-0.5">{batch.completionRate}%</p>
                       </div>
                     </div>
                   </div>
@@ -862,39 +888,39 @@ const Monitoring = () => {
             </div>
 
             {/* Regional Branch Performance Table */}
-            <div className="bg-[#121216] rounded-2xl border border-white/[0.08] p-5 sm:p-6 space-y-4">
+            <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 space-y-4">
               <div>
-                <h3 className="font-black text-base text-white flex items-center space-x-2">
-                  <Building className="w-5 h-5 text-[#10B981]" />
+                <h3 className="font-black text-base text-white flex items-center gap-2">
+                  <Building className="w-5 h-5 text-[#10B981] shrink-0" />
                   <span>Efektivitas Per Kantor Cabang & Wilayah Binaan</span>
                 </h3>
-                <p className="text-xs text-[#A1A1AA]">Peringkat produktivitas akuisisi pekerja rentan BPU di masing-masing kantor cabang</p>
+                <p className="text-xs text-[#A1A1AA] mt-0.5">Peringkat produktivitas akuisisi pekerja rentan BPU di masing-masing kantor cabang</p>
               </div>
 
-              <div className="overflow-x-auto overscroll-x-contain focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Komparasi Efektivitas Wilayah Binaan">
-                <table className="w-full min-w-[680px] divide-y divide-white/[0.06] text-xs">
-                  <thead className="bg-[#18181D] text-[#A1A1AA] uppercase text-[10px] font-black tracking-wider">
+              <div className="overflow-x-auto overscroll-x-contain rounded-xl border border-white/[0.08] focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Komparasi Efektivitas Wilayah Binaan">
+                <table className="w-full min-w-[700px] divide-y divide-white/[0.06] text-xs">
+                  <thead className="bg-[#18181D] text-[#A1A1AA] uppercase text-[10px] font-bold tracking-wider">
                     <tr>
-                      <th className="px-4 py-3 text-left">Kantor Cabang</th>
-                      <th className="px-4 py-3 text-left">Wilayah</th>
-                      <th className="px-4 py-3 text-left">Jumlah Peserta</th>
-                      <th className="px-4 py-3 text-left">Akuisisi BPU</th>
-                      <th className="px-4 py-3 text-left">Retensi Kepesertaan</th>
-                      <th className="px-4 py-3 text-left">Titik Binaan Teraktif</th>
+                      <th className="px-4 py-3 text-left whitespace-nowrap">Kantor Cabang</th>
+                      <th className="px-4 py-3 text-left whitespace-nowrap">Wilayah</th>
+                      <th className="px-4 py-3 text-left whitespace-nowrap">Jumlah Peserta</th>
+                      <th className="px-4 py-3 text-left whitespace-nowrap">Akuisisi BPU</th>
+                      <th className="px-4 py-3 text-left whitespace-nowrap">Retensi Kepesertaan</th>
+                      <th className="px-4 py-3 text-left whitespace-nowrap">Titik Binaan Teraktif</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/[0.06] bg-[#121216]">
                     {(comparisonData.regionalComparison || []).map((reg, idx) => (
                       <tr key={idx} className="hover:bg-[#1E1E24] transition-colors">
-                        <td className="px-4 py-3 font-black text-white">{reg.region}</td>
-                        <td className="px-4 py-3 text-[#A1A1AA] font-bold">{reg.area}</td>
-                        <td className="px-4 py-3 font-mono font-bold">{reg.participants} Peserta</td>
-                        <td className="px-4 py-3">
-                          <span className="font-black text-[#10B981] bg-[#10B981]/10 px-2 py-0.5 rounded border border-[#10B981]/30">
+                        <td className="px-4 py-3 font-black text-white whitespace-nowrap">{reg.region}</td>
+                        <td className="px-4 py-3 text-[#A1A1AA] font-bold whitespace-nowrap">{reg.area}</td>
+                        <td className="px-4 py-3 font-mono font-bold text-white whitespace-nowrap tabular-nums">{reg.participants} Peserta</td>
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          <span className="font-black text-[#10B981] bg-[#10B981]/10 px-2.5 py-0.5 rounded-full border border-[#10B981]/30 tabular-nums">
                             {reg.bpuAcquired} Pekerja
                           </span>
                         </td>
-                        <td className="px-4 py-3 font-bold text-[#A78BFA]">{reg.retentionRate}%</td>
+                        <td className="px-4 py-3 font-bold text-[#A78BFA] whitespace-nowrap tabular-nums">{reg.retentionRate}%</td>
                         <td className="px-4 py-3 text-[#A1A1AA] italic">{reg.topPoint}</td>
                       </tr>
                     ))}
@@ -907,23 +933,34 @@ const Monitoring = () => {
         )}
 
         {/* TAB 6: PENGAWASAN SERTIFIKAT & ANTI-FRAUD RADAR */}
-        {activeTab === 'certificates' && (
+        {activeTab === 'certificates' && (() => {
+          const filteredCertLogs = certLogs.filter((cert) => {
+            const q = certSearch.toLowerCase();
+            const matchText =
+              (cert.participant_name || '').toLowerCase().includes(q) ||
+              (cert.coordinator_name || '').toLowerCase().includes(q) ||
+              (cert.certificate_number || '').toLowerCase().includes(q);
+            const matchAnomaly = !certAnomalyOnly || cert.fraud_flags?.is_off_hours || cert.reissue_requested;
+            return matchText && matchAnomaly;
+          });
+
+          return (
           <div className="space-y-6">
             
             {/* Radar Header & Anti-Fraud Alert */}
-            <div className="bg-[#121216] rounded-2xl border border-white/[0.08] p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div>
+            <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 animate-pulse"></span>
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
                   <span className="text-xs font-black uppercase tracking-wider text-[#10B981]">
                     Sistem Integritas Forensik Sertifikat
                   </span>
                 </div>
                 <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight flex items-center gap-2">
-                  <Award className="w-6 h-6 text-[#10B981]" />
+                  <Award className="w-6 h-6 text-[#10B981] shrink-0" />
                   <span>Pengawasan Penerbitan & Radar Anti-Fraud</span>
                 </h2>
-                <p className="text-xs text-[#A1A1AA] mt-1 font-medium max-w-2xl">
+                <p className="text-xs text-[#A1A1AA] mt-1 font-medium max-w-2xl leading-relaxed">
                   Memantau seluruh aktivitas penerbitan sertifikat resmi oleh Koordinator, mendeteksi anomali di luar jam kerja, mencegah kecurangan penggandaan (1 peserta = 1 sertifikat), dan mengelola persetujuan hapus bersih data.
                 </p>
               </div>
@@ -932,131 +969,133 @@ const Monitoring = () => {
               <button
                 type="button"
                 onClick={() => setCertAnomalyOnly(!certAnomalyOnly)}
-                className={`px-4 py-2.5 rounded-2xl border border-white/[0.08] text-xs font-black transition-all flex items-center gap-2 cursor-pointer ${
+                className={`px-4 py-2.5 rounded-full border text-xs font-bold transition-all inline-flex items-center gap-2 cursor-pointer self-start lg:self-auto shrink-0 whitespace-nowrap ${
                   certAnomalyOnly
-                    ? 'bg-[#E85432]/15 text-white'
-                    : 'bg-[#18181D] text-[#D4D4D8] hover:bg-[#27272A]'
+                    ? 'bg-[#E85432]/15 border-[#E85432]/50 text-[#E85432]'
+                    : 'bg-[#18181D] border-white/[0.08] text-[#D4D4D8] hover:bg-[#27272A]'
                 }`}
               >
-                <AlertTriangle className="w-4 h-4 text-[#E85432]" />
+                <AlertTriangle className="w-4 h-4 text-[#E85432] shrink-0" />
                 <span>{certAnomalyOnly ? 'Menampilkan Anomali Saja' : 'Filter Penerbitan Berisiko'}</span>
               </button>
             </div>
 
-            {/* 4 Pastel Stat Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {/* 4 Stat Cards */}
+            <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 tabular-nums">
               
               {/* Card 1: Total Sertifikat Sah */}
-              <div className="p-5 rounded-2xl bg-[#10B981]/15 border border-white/[0.08] text-white flex flex-col justify-between space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-[#A1A1AA]">Sertifikat Sah</span>
-                  <span className="bg-[#18181D] text-white text-[10px] font-black px-2 py-0.5 rounded-full">Database</span>
+              <div className="p-4 sm:p-5 rounded-[20px] bg-[#10B981]/12 border border-[#10B981]/30 text-white flex flex-col justify-between gap-2 min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-[#A1A1AA] truncate">Sertifikat Sah</span>
+                  <span className="bg-[#18181D] border border-white/[0.08] text-[#10B981] text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">Database</span>
                 </div>
                 <div>
-                  <p className="text-3xl font-black text-white">{certSummary.total_issued}</p>
-                  <p className="text-[10px] font-bold text-[#E4E4E7] mt-1">Telah diterbitkan & bernomor seri</p>
+                  <p className="text-2xl sm:text-3xl font-black text-white">{certSummary.total_issued}</p>
+                  <p className="text-[11px] font-medium text-[#D4D4D8] mt-1">Telah diterbitkan & bernomor seri</p>
                 </div>
-                <p className="text-[10px] text-[#A1A1AA] font-medium">Tercatat secara kriptografis</p>
+                <p className="text-[10px] text-[#A1A1AA] font-medium truncate">Tercatat secara kriptografis</p>
               </div>
 
               {/* Card 2: Anomali Diluar Jam Kerja */}
-              <div className="p-5 rounded-2xl bg-[#E85432]/15 border border-white/[0.08] text-white flex flex-col justify-between space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-[#A1A1AA]">Penerbitan Luar Jam Kerja</span>
-                  <span className="bg-rose-700 text-white text-[10px] font-black px-2 py-0.5 rounded-full">Heuristik</span>
+              <div className="p-4 sm:p-5 rounded-[20px] bg-[#E85432]/12 border border-[#E85432]/30 text-white flex flex-col justify-between gap-2 min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-[#A1A1AA] truncate">Luar Jam Kerja</span>
+                  <span className="bg-rose-700 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">Heuristik</span>
                 </div>
                 <div>
-                  <p className="text-3xl font-black text-[#FCA5A5]">{certSummary.off_hours_alerts}</p>
-                  <p className="text-[10px] font-bold text-[#FCA5A5] mt-1">Penerbitan malam hari (&lt;07:00 / &ge;19:00) / Weekend</p>
+                  <p className="text-2xl sm:text-3xl font-black text-[#FCA5A5]">{certSummary.off_hours_alerts}</p>
+                  <p className="text-[11px] font-medium text-[#FCA5A5] mt-1">Malam hari (&lt;07:00 / &ge;19:00) / Weekend</p>
                 </div>
-                <p className="text-[10px] text-[#FCA5A5] font-medium">Memerlukan pemantauan khusus</p>
+                <p className="text-[10px] text-[#FCA5A5] font-medium truncate">Memerlukan pemantauan khusus</p>
               </div>
 
               {/* Card 3: Permohonan Koreksi Pending */}
-              <div className="p-5 rounded-2xl bg-[#F59E0B]/15 border border-white/[0.08] text-white flex flex-col justify-between space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-[#A1A1AA]">Permohonan Re-Issue</span>
-                  <span className="bg-[#18181D] text-white text-[10px] font-black px-2 py-0.5 rounded-full">Butuh Aksi</span>
+              <div className="p-4 sm:p-5 rounded-[20px] bg-[#F59E0B]/12 border border-[#F59E0B]/30 text-white flex flex-col justify-between gap-2 min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-[#A1A1AA] truncate">Permohonan Re-Issue</span>
+                  <span className="bg-[#18181D] border border-white/[0.08] text-[#F59E0B] text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">Butuh Aksi</span>
                 </div>
                 <div>
-                  <p className="text-3xl font-black text-white">{certSummary.pending_reissues}</p>
-                  <p className="text-[10px] font-bold text-[#F59E0B] mt-1">Menunggu persetujuan & hapus bersih</p>
+                  <p className="text-2xl sm:text-3xl font-black text-white">{certSummary.pending_reissues}</p>
+                  <p className="text-[11px] font-medium text-[#F59E0B] mt-1">Menunggu persetujuan & hapus bersih</p>
                 </div>
-                <p className="text-[10px] text-[#A1A1AA] font-medium">Protokol pemulihan kesalahan data</p>
+                <p className="text-[10px] text-[#A1A1AA] font-medium truncate">Protokol pemulihan kesalahan data</p>
               </div>
 
               {/* Card 4: Anti-Fraud Rules Active */}
-              <div className="p-5 rounded-2xl bg-[#8B5CF6]/15 border border-white/[0.08] text-white flex flex-col justify-between space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-[#A1A1AA]">Anti-Fraud Engine</span>
-                  <span className="bg-[#18181D] text-white text-[10px] font-black px-2 py-0.5 rounded-full">Aktif</span>
+              <div className="p-4 sm:p-5 rounded-[20px] bg-[#8B5CF6]/12 border border-[#8B5CF6]/30 text-white flex flex-col justify-between gap-2 min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-[#A1A1AA] truncate">Anti-Fraud Engine</span>
+                  <span className="bg-[#18181D] border border-white/[0.08] text-[#A78BFA] text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">Aktif</span>
                 </div>
                 <div>
-                  <p className="text-xl font-black text-white">1 Peserta = 1 Sertifikat</p>
-                  <p className="text-[10px] font-bold text-[#E4E4E7] mt-1">Otorisasi Sandi Akun Diwajibkan</p>
+                  <p className="text-lg sm:text-xl font-black text-white leading-snug">1 Peserta = 1 Sertifikat</p>
+                  <p className="text-[11px] font-medium text-[#D4D4D8] mt-1">Otorisasi Sandi Akun Diwajibkan</p>
                 </div>
-                <p className="text-[10px] text-[#A1A1AA] font-medium">Blokir duplikasi & verifikasi identitas</p>
+                <p className="text-[10px] text-[#A1A1AA] font-medium truncate">Blokir duplikasi & verifikasi identitas</p>
               </div>
 
             </div>
 
             {/* PANEL: PERMOHONAN KOREKSI / RE-ISSUE (HAPUS BERSIH PROTOCOL) */}
-            <div className="bg-[#121216] rounded-2xl border border-white/[0.08] p-5 sm:p-6 space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
-                <div>
-                  <h3 className="text-base font-black text-white flex items-center gap-2">
-                    <FileEdit className="w-5 h-5 text-[#F59E0B]" />
+            <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 space-y-4">
+              <div className="flex items-center justify-between pb-3.5 border-b border-white/[0.08]">
+                <div className="min-w-0">
+                  <h3 className="text-base font-black text-white flex flex-wrap items-center gap-2">
+                    <FileEdit className="w-5 h-5 text-[#F59E0B] shrink-0" />
                     <span>Permohonan Koreksi / Hapus Bersih Sertifikat Lama</span>
-                    <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30">
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30 tabular-nums">
                       {reissueRequests.length} Menunggu
                     </span>
                   </h3>
-                  <p className="text-xs text-[#A1A1AA] font-medium mt-0.5">
+                  <p className="text-xs text-[#A1A1AA] font-medium mt-1 leading-relaxed">
                     Koordinator mengajukan pembatalan sertifikat karena adanya kesalahan data. Menyetujui permohonan ini akan <strong>MENGHAPUS BERSIH</strong> sertifikat lama dari database agar dapat diterbitkan ulang dengan benar.
                   </p>
                 </div>
               </div>
 
               {reissueRequests.length === 0 ? (
-                <div className="p-6 bg-[#10B981]/10 border border-[#10B981]/25 rounded-xl text-center space-y-1">
+                <div className="p-6 bg-[#10B981]/10 border border-[#10B981]/25 rounded-2xl text-center space-y-1">
                   <CheckCircle className="w-8 h-8 text-[#10B981] mx-auto" />
                   <p className="text-xs font-extrabold text-[#10B981]">Tidak ada permohonan koreksi pending</p>
-                  <p className="text-[11px] text-[#10B981]">Seluruh data sertifikat yang telah diterbitkan berada dalam status sah dan terverifikasi.</p>
+                  <p className="text-[11px] text-[#A1A1AA]">Seluruh data sertifikat yang telah diterbitkan berada dalam status sah dan terverifikasi.</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {reissueRequests.map((req) => (
                     <div 
                       key={req.certificate_id} 
-                      className="p-4 rounded-xl border border-[#F59E0B]/40 bg-[#F59E0B]/10 space-y-3"
+                      className="p-4 rounded-2xl border border-[#F59E0B]/40 bg-[#F59E0B]/10 space-y-3 flex flex-col justify-between min-w-0"
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <span className="text-[10px] font-black uppercase text-[#F59E0B] bg-[#F59E0B]/20 px-2 py-0.5 rounded">
-                            Permohonan Koreksi Data
+                      <div className="space-y-3">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <span className="text-[10px] font-black uppercase text-[#F59E0B] bg-[#F59E0B]/20 px-2 py-0.5 rounded-full inline-block">
+                              Permohonan Koreksi Data
+                            </span>
+                            <h4 className="font-black text-sm text-white mt-1.5">
+                              {req.participant_name}
+                            </h4>
+                            <p className="text-xs font-mono text-[#A1A1AA] break-all">
+                              NIM: {req.participant_nim} • No: {req.certificate_number}
+                            </p>
+                          </div>
+                          <span className="text-[10px] font-bold text-[#A1A1AA] shrink-0 tabular-nums">
+                            {req.reissue_requested_at ? new Date(req.reissue_requested_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-'}
                           </span>
-                          <h4 className="font-black text-sm text-white mt-1">
-                            {req.participant_name}
-                          </h4>
-                          <p className="text-xs font-mono text-[#A1A1AA]">
-                            NIM: {req.participant_nim} • No: {req.certificate_number}
+                        </div>
+
+                        <div className="p-3 bg-[#121216] rounded-xl border border-[#F59E0B]/25 text-xs text-white">
+                          <span className="font-bold text-[#A1A1AA] block mb-0.5">Alasan Revisi / Koreksi:</span>
+                          <p className="italic text-white break-words">"{req.reissue_reason || 'Kesalahan data sertifikat'}"</p>
+                          <p className="text-[10px] text-[#A1A1AA] mt-2 font-medium">
+                            Diajukan oleh Koordinator: <strong className="text-white">{req.coordinator_name || 'Koordinator Pembina'}</strong>
                           </p>
                         </div>
-                        <span className="text-[10px] font-bold text-[#A1A1AA]">
-                          {req.reissue_requested_at ? new Date(req.reissue_requested_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-'}
-                        </span>
-                      </div>
-
-                      <div className="p-3 bg-[#121216] rounded-lg border border-[#F59E0B]/25 text-xs text-white">
-                        <span className="font-bold text-[#A1A1AA] block mb-0.5">Alasan Revisi / Koreksi:</span>
-                        <p className="italic text-white">"{req.reissue_reason || 'Kesalahan data sertifikat'}"</p>
-                        <p className="text-[10px] text-[#A1A1AA] mt-2 font-medium">
-                          Diajukan oleh Koordinator: <strong className="text-white">{req.coordinator_name || 'Koordinator Pembina'}</strong>
-                        </p>
                       </div>
 
                       {/* Action Buttons */}
-                      <div className="flex items-center justify-end gap-2 pt-1">
+                      <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-1">
                         <button
                           type="button"
                           disabled={rejectingId === req.certificate_id}
@@ -1064,7 +1103,7 @@ const Monitoring = () => {
                             setRejectModalTarget(req);
                             setRejectReasonText('');
                           }}
-                          className="px-3 py-1.5 rounded-lg border border-gray-400 bg-[#121216] hover:bg-[#1E1E24] text-xs font-bold text-[#D4D4D8] transition cursor-pointer active:scale-95 disabled:opacity-50"
+                          className="w-full sm:w-auto px-4 py-2 rounded-xl border border-white/[0.15] bg-[#121216] hover:bg-[#1E1E24] text-xs font-bold text-[#D4D4D8] transition cursor-pointer active:scale-95 disabled:opacity-50"
                         >
                           Tolak
                         </button>
@@ -1072,10 +1111,10 @@ const Monitoring = () => {
                           type="button"
                           disabled={approvingId === req.certificate_id}
                           onClick={() => setShowPurgeConfirmModal(req)}
-                          className="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-black transition shadow-sm cursor-pointer active:scale-95 flex items-center gap-1.5 disabled:opacity-50"
+                          className="w-full sm:w-auto px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition shadow-sm cursor-pointer active:scale-95 inline-flex items-center justify-center gap-1.5 disabled:opacity-50 multiline whitespace-normal text-center"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>Setujui & Hapus Bersih Database</span>
+                          <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                          <span>Setujui & Hapus Bersih</span>
                         </button>
                       </div>
                     </div>
@@ -1085,63 +1124,59 @@ const Monitoring = () => {
             </div>
 
             {/* TABEL LOG FORENSIK PENGAWASAN SERTIFIKAT */}
-            <div className="bg-[#121216] rounded-2xl border border-white/[0.08] p-5 sm:p-6 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.08]">
-                <div>
-                  <h3 className="font-black text-base text-white flex items-center space-x-2">
-                    <ShieldCheck className="w-5 h-5 text-[#10B981]" />
+            <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 space-y-4">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3.5 border-b border-white/[0.08]">
+                <div className="min-w-0">
+                  <h3 className="font-black text-base text-white flex items-center gap-2">
+                    <ShieldCheck className="w-5 h-5 text-[#10B981] shrink-0" />
                     <span>Log Forensik Penerbitan E-Sertifikat BPJSTK</span>
                   </h3>
-                  <p className="text-xs text-[#A1A1AA]">
+                  <p className="text-xs text-[#A1A1AA] mt-0.5">
                     Rekaman lengkap penerbit, penerima, verifikasi HMAC SHA-256, dan analisis kepatuhan waktu kerja
                   </p>
                 </div>
 
-                <div className="relative w-full sm:w-72">
-                  <Search className="w-4 h-4 text-[#63636E] absolute left-3 top-1/2 -translate-y-1/2" />
+                <div className="relative w-full lg:w-72 shrink-0">
+                  <Search className="w-4 h-4 text-[#63636E] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     placeholder="Cari koordinator, peserta, no sertifikat..."
                     value={certSearch}
                     onChange={(e) => setCertSearch(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-medium text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981]"
+                    className="w-full min-h-[40px] pl-9 pr-3 py-2 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-medium text-white placeholder-[#63636E] focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981]"
                   />
                 </div>
               </div>
 
               {/* Table */}
-              <div className="overflow-x-auto overscroll-x-contain focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Log Penerbitan Sertifikat">
-                <table className="w-full min-w-[760px] divide-y divide-white/[0.06] text-xs">
-                  <thead className="bg-[#18181D] text-[#A1A1AA] uppercase text-[10px] font-black tracking-wider">
+              <div className="overflow-x-auto overscroll-x-contain rounded-xl border border-white/[0.08] focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Log Penerbitan Sertifikat">
+                <table className="w-full min-w-[820px] divide-y divide-white/[0.06] text-xs">
+                  <thead className="bg-[#18181D] text-[#A1A1AA] uppercase text-[10px] font-bold tracking-wider">
                     <tr>
-                      <th className="px-4 py-3 text-left">Waktu & Jam Kerja</th>
-                      <th className="px-4 py-3 text-left">Koordinator Penerbit</th>
-                      <th className="px-4 py-3 text-left">Anak Didik Penerima</th>
-                      <th className="px-4 py-3 text-left">Nomor Sertifikat & Desain</th>
-                      <th className="px-4 py-3 text-left">Predikat & Nilai</th>
-                      <th className="px-4 py-3 text-left">Integritas Digital</th>
-                      <th className="px-4 py-3 text-left">Status</th>
+                      <th className="px-4 py-3 text-left whitespace-nowrap">Waktu & Jam Kerja</th>
+                      <th className="px-4 py-3 text-left whitespace-nowrap">Koordinator Penerbit</th>
+                      <th className="px-4 py-3 text-left whitespace-nowrap">Anak Didik Penerima</th>
+                      <th className="px-4 py-3 text-left whitespace-nowrap">Nomor Sertifikat & Desain</th>
+                      <th className="px-4 py-3 text-left whitespace-nowrap">Predikat & Nilai</th>
+                      <th className="px-4 py-3 text-left whitespace-nowrap">Integritas Digital</th>
+                      <th className="px-4 py-3 text-left whitespace-nowrap">Status</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/[0.06] bg-[#121216]">
-                    {certLogs
-                      .filter(cert => {
-                        const q = certSearch.toLowerCase();
-                        const matchText = (cert.participant_name || '').toLowerCase().includes(q) ||
-                          (cert.coordinator_name || '').toLowerCase().includes(q) ||
-                          (cert.certificate_number || '').toLowerCase().includes(q);
-                        const matchAnomaly = !certAnomalyOnly || cert.fraud_flags?.is_off_hours || cert.reissue_requested;
-                        return matchText && matchAnomaly;
-                      })
-                      .map((cert) => {
+                    {filteredCertLogs.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} className="px-6 py-10 text-center text-xs text-[#A1A1AA] font-bold">
+                          Tidak ada log penerbitan sertifikat yang cocok dengan filter.
+                        </td>
+                      </tr>
+                    ) : filteredCertLogs.map((cert) => {
                         const isOffHours = cert.fraud_flags?.is_off_hours;
                         const isReissue = !!cert.reissue_requested;
-                        const certTheme = cert.design_theme || 'emerald';
 
                         return (
                           <tr key={cert.certificate_id} className="hover:bg-[#1E1E24] transition-colors">
                             {/* Waktu & Jam Kerja */}
-                            <td className="px-4 py-3">
+                            <td className="px-4 py-3 whitespace-nowrap tabular-nums">
                               <p className="font-mono text-[11px] font-bold text-white">
                                 {new Date(cert.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' })}
                               </p>
@@ -1161,8 +1196,8 @@ const Monitoring = () => {
                             </td>
 
                             {/* Koordinator Penerbit */}
-                            <td className="px-4 py-3">
-                              <p className="font-black text-white">{cert.coordinator_name || 'Koordinator Pembina'}</p>
+                            <td className="px-4 py-3 whitespace-nowrap">
+                              <p className="font-bold text-white">{cert.coordinator_name || 'Koordinator Pembina'}</p>
                               <p className="text-[10px] font-mono text-[#A1A1AA]">NPP: {cert.coordinator_npp || '-'}</p>
                             </td>
 
@@ -1174,7 +1209,7 @@ const Monitoring = () => {
                             </td>
 
                             {/* Nomor & Jenis Sertifikat */}
-                            <td className="px-4 py-3">
+                            <td className="px-4 py-3 whitespace-nowrap">
                               <p className="font-mono font-bold text-white text-[11px]">{cert.certificate_number}</p>
                               {(() => {
                                 const raw = (cert.certificate_type || cert.type || '').toLowerCase();
@@ -1195,30 +1230,30 @@ const Monitoring = () => {
                             </td>
 
                             {/* Predikat & Nilai */}
-                            <td className="px-4 py-3">
+                            <td className="px-4 py-3 whitespace-nowrap tabular-nums">
                               <p className="font-bold text-[#10B981]">{cert.predicate || 'Sangat Memuaskan'}</p>
                               <p className="text-[10px] font-mono text-[#A1A1AA]">IP: {cert.score_average || '90.0'} / 100</p>
                             </td>
 
                             {/* Integritas Digital */}
-                            <td className="px-4 py-3">
+                            <td className="px-4 py-3 whitespace-nowrap">
                               <div className="flex items-center gap-1 text-[#10B981] font-bold text-[10px]">
                                 <CheckCircle className="w-3 h-3 text-[#10B981]" />
                                 <span>SHA-256 Valid</span>
                               </div>
-                              <p className="text-[8px] font-mono text-[#63636E] truncate max-w-[120px]" title={cert.digital_signature_hash}>
+                              <p className="text-[9px] font-mono text-[#63636E] truncate max-w-[120px]" title={cert.digital_signature_hash}>
                                 {cert.digital_signature_hash ? cert.digital_signature_hash.substring(0, 16) + '...' : '-'}
                               </p>
                             </td>
 
                             {/* Status */}
-                            <td className="px-4 py-3">
+                            <td className="px-4 py-3 whitespace-nowrap">
                               {isReissue ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30 animate-pulse">
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30 animate-pulse">
                                   Revisi Diajukan
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-[#10B981]/15 text-white border border-white/[0.08]">
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30">
                                   Sah
                                 </span>
                               )}
@@ -1232,123 +1267,150 @@ const Monitoring = () => {
             </div>
 
           </div>
-        )}
+          );
+        })()}
 
         {/* =========================================================================
             MODAL KONFIRMASI HAPUS BERSIH DATABASE (ADMIN APPROVE REISSUE)
         ========================================================================== */}
-        {showPurgeConfirmModal && (
+        {showPurgeConfirmModal && typeof document !== 'undefined' && createPortal(
           <div
-            className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 overscroll-contain"
+            className="fixed inset-0 z-[120] bg-[#09090B]/78 backdrop-blur-[8px] flex items-center justify-center p-3 sm:p-4 overflow-hidden overscroll-contain"
             role="dialog"
             aria-modal="true"
             aria-label="Konfirmasi Hapus Bersih Sertifikat"
             onClick={(e) => { if (e.target === e.currentTarget && !approvingId) setShowPurgeConfirmModal(null); }}
           >
-            <div className="bg-[#121216] border border-rose-600 rounded-2xl sm:rounded-3xl max-w-lg w-full max-h-[88dvh] overflow-y-auto overscroll-contain p-4 sm:p-7 space-y-4 animate-in fade-in zoom-in-95 duration-200">
-              <div className="flex items-center gap-3 pb-3 border-b border-[#E85432]/25">
-                <div className="w-10 h-10 rounded-2xl bg-[#E85432]/15 border border-[#E85432]/30 flex items-center justify-center text-[#E85432] shrink-0">
-                  <AlertOctagon className="w-6 h-6" />
+            <div className="bg-[#121216] border border-rose-600/70 rounded-[22px] sm:rounded-[26px] max-w-lg w-full max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+              <div className="shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-[#E85432]/25">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-2xl bg-[#E85432]/15 border border-[#E85432]/30 flex items-center justify-center text-[#E85432] shrink-0">
+                    <AlertOctagon className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="font-black text-sm sm:text-base text-[#FCA5A5] truncate">Konfirmasi Hapus Bersih Sertifikat</h3>
+                    <p className="text-xs text-[#E85432] font-medium truncate">Protokol Pembersihan Data Permanen</p>
+                  </div>
                 </div>
-                <div className="min-w-0">
-                  <h3 className="font-black text-base text-[#FCA5A5]">Konfirmasi Hapus Bersih Sertifikat</h3>
-                  <p className="text-xs text-[#E85432] font-medium">Protokol Pembersihan Data Permanen</p>
-                </div>
-              </div>
-
-              <div className="p-3.5 sm:p-4 bg-[#E85432]/10 border border-[#E85432]/25 rounded-2xl space-y-2 text-xs text-[#FCA5A5] leading-relaxed">
-                <p>
-                  Anda akan menyetujui koreksi dan <strong className="underline font-black">MENGHAPUS BERSIH</strong> sertifikat berikut secara permanen dari basis data sistem:
-                </p>
-                <div className="p-3 bg-[#121216] rounded-xl border border-[#E85432]/30 font-mono space-y-0.5 break-words">
-                  <p><strong>Nomor:</strong> {showPurgeConfirmModal.certificate_number}</p>
-                  <p><strong>Peserta:</strong> {showPurgeConfirmModal.participant_name} ({showPurgeConfirmModal.participant_nim})</p>
-                  <p><strong>Alasan Koreksi:</strong> "{showPurgeConfirmModal.reissue_reason}"</p>
-                </div>
-                <p className="text-[11px] font-bold text-[#FCA5A5] pt-1">
-                  Setelah dihapus bersih, slot penerbitan peserta ini akan terbuka kembali sehingga Koordinator dapat menerbitkan sertifikat baru dengan data yang valid. Tindakan ini dicatat ke dalam audit trail forensik.
-                </p>
-              </div>
-
-              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2">
                 <button
                   type="button"
-                  disabled={approvingId}
+                  disabled={Boolean(approvingId)}
                   onClick={() => setShowPurgeConfirmModal(null)}
-                  className="w-full sm:w-auto px-4 py-2 border border-white/[0.08] rounded-xl text-xs font-bold hover:bg-[#1E1E24] transition cursor-pointer"
+                  aria-label="Tutup dialog konfirmasi"
+                  className="w-9 h-9 rounded-full bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] hover:text-white flex items-center justify-center shrink-0 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6">
+                <div className="p-4 bg-[#E85432]/10 border border-[#E85432]/25 rounded-2xl space-y-2.5 text-xs text-[#FCA5A5] leading-relaxed">
+                  <p>
+                    Anda akan menyetujui koreksi dan <strong className="underline font-black">MENGHAPUS BERSIH</strong> sertifikat berikut secara permanen dari basis data sistem:
+                  </p>
+                  <div className="p-3 bg-[#121216] rounded-xl border border-[#E85432]/30 font-mono space-y-1 break-words text-white">
+                    <p><strong>Nomor:</strong> {showPurgeConfirmModal.certificate_number}</p>
+                    <p><strong>Peserta:</strong> {showPurgeConfirmModal.participant_name} ({showPurgeConfirmModal.participant_nim})</p>
+                    <p><strong>Alasan Koreksi:</strong> "{showPurgeConfirmModal.reissue_reason}"</p>
+                  </div>
+                  <p className="text-[11px] font-medium text-[#FCA5A5] pt-1">
+                    Setelah dihapus bersih, slot penerbitan peserta ini akan terbuka kembali sehingga Koordinator dapat menerbitkan sertifikat baru dengan data yang valid. Tindakan ini dicatat ke dalam audit trail forensik.
+                  </p>
+                </div>
+              </div>
+
+              <div className="shrink-0 px-4 sm:px-6 py-4 border-t border-white/[0.08] bg-[#121216] flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+                <button
+                  type="button"
+                  disabled={Boolean(approvingId)}
+                  onClick={() => setShowPurgeConfirmModal(null)}
+                  className="w-full sm:w-auto px-5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-full text-xs font-bold text-white hover:bg-[#1E1E24] transition cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="button"
-                  disabled={approvingId}
+                  disabled={Boolean(approvingId)}
                   onClick={() => handleApproveReissue(showPurgeConfirmModal.certificate_id)}
-                  className="w-full sm:w-auto px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-black border border-white/[0.08] active:scale-95 transition cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50"
+                  className="w-full sm:w-auto px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-full text-xs font-bold active:scale-95 transition cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50"
                 >
                   {approvingId ? (
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" />
                   ) : (
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="w-3.5 h-3.5 shrink-0" />
                   )}
                   <span>{approvingId ? 'Menghapus...' : 'Ya, Hapus Bersih Sekarang'}</span>
                 </button>
               </div>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
 
         {/* =========================================================================
             MODAL TOLAK PERMOHONAN KOREKSI (ADMIN REJECT REISSUE)
         ========================================================================== */}
-        {rejectModalTarget && (
+        {rejectModalTarget && typeof document !== 'undefined' && createPortal(
           <div
-            className="fixed inset-0 z-50 bg-[#09090B]/78 backdrop-blur-[8px] backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overscroll-contain"
+            className="fixed inset-0 z-[120] bg-[#09090B]/78 backdrop-blur-[8px] flex items-center justify-center p-3 sm:p-4 overflow-hidden overscroll-contain"
             role="dialog"
             aria-modal="true"
             aria-label="Tolak Permohonan Koreksi Sertifikat"
             onClick={(e) => { if (e.target === e.currentTarget && !rejectingId) setRejectModalTarget(null); }}
           >
-            <div className="bg-[#121216] border border-white/[0.08] rounded-2xl max-w-md w-full max-h-[88dvh] overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
-              <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/[0.08]">
-                <h4 className="font-black text-sm text-white">Tolak Permohonan Koreksi Sertifikat</h4>
-                <button type="button" onClick={() => setRejectModalTarget(null)} aria-label="Tutup dialog" className="text-[#A1A1AA] hover:text-white p-1 touch-target cursor-pointer">✕</button>
-              </div>
-
-              <div className="text-xs space-y-1">
-                <p>Peserta: <strong>{rejectModalTarget.participant_name}</strong></p>
-                <p className="font-mono text-[#A1A1AA]">No: {rejectModalTarget.certificate_number}</p>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-black uppercase text-[#A1A1AA] mb-1">
-                  Alasan Penolakan
-                </label>
-                <textarea
-                  rows={3}
-                  value={rejectReasonText}
-                  onChange={(e) => setRejectReasonText(e.target.value)}
-                  placeholder="Tuliskan catatan alasan penolakan untuk koordinator..."
-                  className="w-full text-xs font-medium bg-[#18181D] border border-white/[0.08] rounded-xl p-2.5 focus:outline-none"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
+            <div className="bg-[#121216] border border-white/[0.08] rounded-[22px] sm:rounded-[26px] max-w-md w-full max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl">
+              <div className="shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-white/[0.08]">
+                <h4 className="font-black text-sm sm:text-base text-white truncate">Tolak Permohonan Koreksi Sertifikat</h4>
                 <button
+                  type="button"
                   onClick={() => setRejectModalTarget(null)}
-                  className="px-4 py-2 border border-white/[0.08] rounded-xl text-xs font-bold"
+                  aria-label="Tutup dialog"
+                  className="w-9 h-9 rounded-full bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] hover:text-white flex items-center justify-center shrink-0 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
+                <div className="text-xs space-y-1 p-3 bg-[#18181D] border border-white/[0.08] rounded-xl">
+                  <p className="text-[#D4D4D8]">Peserta: <strong className="text-white">{rejectModalTarget.participant_name}</strong></p>
+                  <p className="font-mono text-[#A1A1AA] break-all">No: {rejectModalTarget.certificate_number}</p>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-black uppercase text-[#A1A1AA] mb-1.5">
+                    Alasan Penolakan
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={rejectReasonText}
+                    onChange={(e) => setRejectReasonText(e.target.value)}
+                    placeholder="Tuliskan catatan alasan penolakan untuk koordinator..."
+                    className="w-full text-xs font-medium text-white placeholder-[#63636E] bg-[#18181D] border border-white/[0.08] rounded-xl p-3 focus:outline-none focus:border-[#10B981]/50"
+                  />
+                </div>
+              </div>
+
+              <div className="shrink-0 px-4 sm:px-6 py-4 border-t border-white/[0.08] bg-[#121216] flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setRejectModalTarget(null)}
+                  className="w-full sm:w-auto px-5 py-2.5 bg-[#18181D] hover:bg-[#1E1E24] border border-white/[0.08] text-white rounded-full text-xs font-bold cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
-                  disabled={rejectingId}
+                  type="button"
+                  disabled={Boolean(rejectingId)}
                   onClick={handleRejectReissue}
-                  className="px-5 py-2 bg-[#008F4C] hover:bg-[#10B981] text-white rounded-xl text-xs font-bold border border-white/[0.08] hover:text-[#09090B]"
+                  className="w-full sm:w-auto px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-full text-xs font-bold transition cursor-pointer disabled:opacity-50"
                 >
                   {rejectingId ? 'Menolak...' : 'Tolak Permohonan'}
                 </button>
               </div>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
 
       </div>

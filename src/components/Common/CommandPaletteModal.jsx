@@ -176,7 +176,7 @@ export default function CommandPaletteModal() {
 
   const modalNode = (
     <div
-      className="fixed inset-0 z-[99997] flex items-start justify-center pt-[10vh] px-3 sm:px-4"
+      className="fixed inset-0 z-[99997] flex items-start justify-center pt-[6vh] sm:pt-[10vh] pb-4 px-3 sm:px-4 overflow-hidden overscroll-contain"
       role="dialog"
       aria-modal="true"
       aria-label="Luncurkan Navigasi Cepat"
@@ -186,8 +186,8 @@ export default function CommandPaletteModal() {
         onClick={() => setIsOpen(false)}
       />
 
-      <div className="relative w-full max-w-xl bg-[#121216] text-white border border-white/[0.12] rounded-[20px] shadow-2xl overflow-hidden z-10 modal-surface-enter">
-        <div className="flex items-center gap-2.5 px-4 py-3.5 border-b border-white/[0.08] bg-[#18181D]">
+      <div className="relative w-full max-w-xl max-h-[82dvh] flex flex-col bg-[#121216] text-white border border-white/[0.12] rounded-[20px] shadow-2xl overflow-hidden z-10 modal-surface-enter">
+        <div className="shrink-0 flex items-center gap-2.5 px-4 py-3.5 border-b border-white/[0.08] bg-[#18181D]">
           <Search className="w-4 h-4 text-[#A78BFA] shrink-0" />
           <input
             ref={inputRef}
@@ -196,19 +196,19 @@ export default function CommandPaletteModal() {
             onChange={(e) => setQueryText(e.target.value)}
             onKeyDown={handleInputKeyDown}
             placeholder="Ketik nama halaman atau aksi cepat (mis. Sertifikat, Absensi, Audit)..."
-            className="flex-1 bg-transparent text-xs sm:text-sm font-medium text-white placeholder-[#63636E] focus:outline-none"
+            className="flex-1 min-w-0 bg-transparent text-xs sm:text-sm font-medium text-white placeholder-[#63636E] focus:outline-none"
           />
           <button
             type="button"
             onClick={() => setIsOpen(false)}
             aria-label="Tutup pencarian cepat"
-            className="p-1.5 rounded-lg bg-[#121216] border border-white/[0.08] text-[#A1A1AA] hover:text-white cursor-pointer"
+            className="p-1.5 rounded-lg bg-[#121216] border border-white/[0.08] text-[#A1A1AA] hover:text-white cursor-pointer shrink-0 touch-target"
           >
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        <div className="max-h-[55vh] overflow-y-auto p-2 space-y-1">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-2 space-y-1">
           {filteredCommands.length === 0 ? (
             <div className="py-10 text-center text-xs font-medium text-[#63636E]">
               Tidak ditemukan menu atau aksi yang cocok.
@@ -229,15 +229,15 @@ export default function CommandPaletteModal() {
                       : 'bg-transparent border-transparent hover:bg-[#18181D] text-[#A1A1AA]'
                   }`}
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
                     <div className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 ${
                       isSelected ? 'bg-[#8B5CF6] border-[#A78BFA] text-white' : 'bg-[#18181D] border-white/[0.08] text-[#A1A1AA]'
                     }`}>
                       <Icon className="w-4 h-4" />
                     </div>
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <div className="text-xs font-semibold text-white truncate">{cmd.label}</div>
-                      <div className="text-[10px] font-medium text-[#63636E]">{cmd.group}</div>
+                      <div className="text-[10px] font-medium text-[#63636E] truncate">{cmd.group}</div>
                     </div>
                   </div>
                   <ArrowRight className={`w-3.5 h-3.5 shrink-0 transition-transform ${isSelected ? 'translate-x-0.5 text-[#A78BFA]' : 'opacity-30'}`} />
@@ -247,9 +247,9 @@ export default function CommandPaletteModal() {
           )}
         </div>
 
-        <div className="px-4 py-2.5 bg-[#18181D] border-t border-white/[0.08] flex items-center justify-between text-[10px] font-medium text-[#63636E]">
-          <span>Gunakan ↑ ↓ untuk memilih, Enter untuk membuka</span>
-          <span className="font-mono bg-[#121216] border border-white/[0.1] text-[#A1A1AA] px-1.5 py-0.5 rounded">Ctrl + K</span>
+        <div className="shrink-0 px-4 py-2.5 bg-[#18181D] border-t border-white/[0.08] flex items-center justify-between gap-2 text-[10px] font-medium text-[#63636E]">
+          <span className="truncate">Gunakan ↑ ↓ untuk memilih, Enter untuk membuka</span>
+          <span className="font-mono bg-[#121216] border border-white/[0.1] text-[#A1A1AA] px-1.5 py-0.5 rounded shrink-0">Ctrl + K</span>
         </div>
       </div>
     </div>

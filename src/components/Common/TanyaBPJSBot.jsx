@@ -318,14 +318,14 @@ const TanyaBPJSBot = () => {
           </div>
 
           {/* Role-Aware Quick Prompts Bar */}
-          <div className="p-2.5 bg-[#09090B] border-b border-white/[0.08] overflow-x-auto flex space-x-2">
+          <div className="shrink-0 p-2.5 bg-[#09090B] border-b border-white/[0.08] overflow-x-auto no-scrollbar flex gap-2">
             {quickPrompts.map((prompt, idx) => (
               <button
                 key={idx}
                 type="button"
                 onClick={() => handleSend(prompt)}
                 disabled={isLoading}
-                className="whitespace-nowrap px-3 py-1.5 rounded-full bg-[#18181D] hover:bg-[#8B5CF6]/20 border border-white/[0.08] hover:border-[#8B5CF6]/45 text-[11px] font-medium text-[#A1A1AA] hover:text-white transition-colors flex items-center space-x-1.5 cursor-pointer disabled:opacity-50"
+                className="whitespace-nowrap shrink-0 px-3 py-1.5 rounded-full bg-[#18181D] hover:bg-[#8B5CF6]/20 border border-white/[0.08] hover:border-[#8B5CF6]/45 text-[11px] font-medium text-[#A1A1AA] hover:text-white transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <Sparkles className="w-3 h-3 text-[#A78BFA] shrink-0" />
                 <span>{prompt}</span>
@@ -334,7 +334,7 @@ const TanyaBPJSBot = () => {
           </div>
 
           {/* Messages Stream */}
-          <div className="flex-1 p-4 overflow-y-auto space-y-3.5 bg-[#09090B]">
+          <div className="flex-1 min-h-0 p-4 overflow-y-auto overscroll-contain space-y-3.5 bg-[#09090B]">
             {messages.map((msg, index) => (
               <div
                 key={index}
@@ -398,20 +398,20 @@ const TanyaBPJSBot = () => {
               e.preventDefault();
               handleSend();
             }}
-            className="p-3 bg-[#121216] border-t border-white/[0.08] flex items-center space-x-2"
+            className="shrink-0 p-3 bg-[#121216] border-t border-white/[0.08] flex items-center gap-2"
           >
             <input
               type="text"
               value={inputQuestion}
               onChange={(e) => setInputQuestion(e.target.value)}
               placeholder="Tanyakan regulasi, hitung BPU, atau cek status data..."
-              className="flex-1 bg-[#18181D] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-xs font-normal text-white placeholder-[#63636E] focus:outline-none focus:border-[#8B5CF6] transition-colors"
+              className="flex-1 min-w-0 bg-[#18181D] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-xs font-normal text-white placeholder-[#63636E] focus:outline-none focus:border-[#8B5CF6] transition-colors"
             />
             <button
               type="submit"
               disabled={isLoading || !inputQuestion.trim()}
               aria-label="Kirim pertanyaan"
-              className="p-2.5 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] disabled:opacity-40 text-white font-semibold transition-all cursor-pointer "
+              className="p-2.5 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] disabled:opacity-40 text-white font-semibold transition-all shrink-0 cursor-pointer"
             >
               <Send className="w-4 h-4" />
             </button>

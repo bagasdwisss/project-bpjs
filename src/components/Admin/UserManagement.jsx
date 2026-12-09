@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, lazy, Suspense } from 'react';
+import { createPortal } from 'react-dom';
 import Layout from '../Layout/Layout';
 import userService from '../../services/userService';
 
@@ -10,7 +11,7 @@ import {
 } from 'lucide-react';
 import { filterWithTypoTolerance } from '../../utils/fuzzySearch';
 
-// Toast Notification in Intelly Style
+// Toast Notification
 const Toast = ({ message, type = 'success', onClose, duration = 3500 }) => {
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -20,25 +21,26 @@ const Toast = ({ message, type = 'success', onClose, duration = 3500 }) => {
   }, [onClose, duration]);
 
   const isSuccess = type === 'success';
-
-  return (
-    <div className="fixed top-4 inset-x-3 sm:inset-x-auto sm:top-6 sm:right-6 sm:max-w-sm z-50 animate-in slide-in-from-right duration-200">
-      <div className={`px-4 py-3 sm:px-5 rounded-2xl border border-white/[0.08] flex items-center justify-between gap-3 text-xs font-black ${
-        isSuccess ? 'bg-[#10B981]/15 text-white' : 'bg-[#E85432]/15 text-white'
+  const toastNode = (
+    <div className="fixed top-4 inset-x-3 sm:inset-x-auto sm:top-6 sm:right-6 sm:max-w-sm z-[140] animate-in fade-in slide-in-from-top-3 duration-200 pointer-events-none flex justify-end">
+      <div className={`pointer-events-auto w-full px-4 py-3 rounded-2xl bg-[#121216]/95 backdrop-blur-md shadow-2xl border flex items-center justify-between gap-3 text-xs font-bold ${
+        isSuccess ? 'border-[#10B981]/40 text-white' : 'border-[#E85432]/40 text-white'
       }`}>
-        <div className="flex items-center gap-2 min-w-0">
-          {isSuccess ? <CheckCircle2 className="w-4 h-4 text-white shrink-0" /> : <AlertCircle className="w-4 h-4 text-white shrink-0" />}
-          <span className="break-words">{message}</span>
+        <div className="flex items-center gap-2.5 min-w-0">
+          {isSuccess ? <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0" /> : <AlertCircle className="w-4 h-4 text-[#E85432] shrink-0" />}
+          <span className="break-words leading-snug">{message}</span>
         </div>
-        <button type="button" onClick={onClose} aria-label="Tutup pemberitahuan" className="p-1 hover:opacity-70 transition-opacity shrink-0 touch-target cursor-pointer">
+        <button type="button" onClick={onClose} aria-label="Tutup pemberitahuan" className="p-1 text-[#A1A1AA] hover:text-white transition-colors shrink-0 touch-target cursor-pointer">
           <X className="w-3.5 h-3.5" />
         </button>
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(toastNode, document.body) : toastNode;
 };
 
-// Confirm Delete Modal in Soft Neo-Brutalism Style
+// Confirm Delete Modal
 const ConfirmDeleteModal = ({ isOpen, onClose, onConfirm, userName }) => {
   useEffect(() => {
     if (!isOpen) return;
@@ -51,34 +53,38 @@ const ConfirmDeleteModal = ({ isOpen, onClose, onConfirm, userName }) => {
 
   if (!isOpen) return null;
 
-  return (
+  const modalNode = (
     <div
-      className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] backdrop-blur-sm flex items-center justify-center z-50 p-4 overscroll-contain"
+      className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] flex items-center justify-center z-[120] p-3 sm:p-4 overflow-hidden overscroll-contain"
       role="dialog"
       aria-modal="true"
       aria-label="Konfirmasi Hapus Pengguna"
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] shadow-2xl max-w-sm w-full p-6 text-center space-y-4">
-        <div className="w-12 h-12 bg-[#E85432]/10 text-[#E85432] rounded-full flex items-center justify-center mx-auto">
-          <Trash2 className="w-6 h-6" />
+      <div className="bg-[#121216] rounded-[22px] border border-white/[0.08] shadow-2xl max-w-sm w-full max-h-[90dvh] flex flex-col overflow-hidden">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 sm:p-6 text-center space-y-3">
+          <div className="w-12 h-12 bg-[#E85432]/15 border border-[#E85432]/30 text-[#E85432] rounded-full flex items-center justify-center mx-auto">
+            <Trash2 className="w-5 h-5" />
+          </div>
+          <div>
+            <h3 className="text-base font-bold text-white">Hapus Pengguna</h3>
+            <p className="text-xs text-[#A1A1AA] mt-1 leading-relaxed break-words">
+              Yakin ingin menghapus akun <span className="font-bold text-white">{userName}</span>? Tindakan ini tidak dapat dibatalkan.
+            </p>
+          </div>
         </div>
-        <div>
-          <h3 className="text-base font-bold text-white">Hapus Pengguna</h3>
-          <p className="text-xs text-[#A1A1AA] mt-1">
-            Yakin ingin menghapus akun <span className="font-bold text-white">{userName}</span>? Tindakan ini tidak dapat dibatalkan.
-          </p>
-        </div>
-        <div className="flex gap-2.5 pt-2">
+        <div className="shrink-0 px-5 py-4 border-t border-white/[0.08] bg-[#121216] flex flex-col-reverse sm:flex-row gap-2.5">
           <button
+            type="button"
             onClick={onClose}
-            className="flex-1 py-2.5 px-4 rounded-full border border-white/[0.08] text-xs font-bold text-white hover:bg-[#1E1E24] transition-colors"
+            className="flex-1 py-2.5 px-4 rounded-full bg-[#18181D] border border-white/[0.08] text-xs font-bold text-white hover:bg-[#1E1E24] transition-colors cursor-pointer"
           >
             Batal
           </button>
           <button
+            type="button"
             onClick={onConfirm}
-            className="flex-1 py-2.5 px-4 rounded-full bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 transition-colors shadow-sm"
+            className="flex-1 py-2.5 px-4 rounded-full bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 transition-colors shadow-sm cursor-pointer"
           >
             Hapus Akun
           </button>
@@ -86,6 +92,8 @@ const ConfirmDeleteModal = ({ isOpen, onClose, onConfirm, userName }) => {
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalNode, document.body) : modalNode;
 };
 
 const UserManagement = () => {
@@ -96,6 +104,7 @@ const UserManagement = () => {
   const [selectedUser, setSelectedUser] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
+  const [savingUser, setSavingUser] = useState(false);
   const [toast, setToast] = useState(null);
   const [deleteModal, setDeleteModal] = useState({ isOpen: false, user: null });
   const fileInputRef = useRef(null);
@@ -139,6 +148,7 @@ const UserManagement = () => {
 
   const handleSaveUser = async (userData) => {
     try {
+      setSavingUser(true);
       const processedData = {
         ...userData,
         coordinator_id: userData.coordinator_id ? parseInt(userData.coordinator_id) : null,
@@ -158,6 +168,8 @@ const UserManagement = () => {
     } catch (error) {
       console.error('Error saving user:', error);
       showToast(`Gagal menyimpan: ${error.response?.data?.message || error.message}`, 'error');
+    } finally {
+      setSavingUser(false);
     }
   };
 
@@ -220,14 +232,14 @@ const UserManagement = () => {
 
   return (
     <Layout>
-      <div className="space-y-6">
+      <div className="space-y-6 w-full min-w-0">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="min-w-0 flex-1">
             <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
               Kelola Pengguna Sistem
             </h1>
-            <p className="text-xs sm:text-sm text-[#A1A1AA] mt-1 max-w-2xl leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#A1A1AA] mt-1 max-w-2xl leading-relaxed tabular-nums">
               Total {users.length} pengguna terdaftar ({coordinators.length} koordinator pembimbing aktif).
             </p>
           </div>
@@ -241,15 +253,17 @@ const UserManagement = () => {
               accept=".xlsx, .xls, .csv"
             />
             <button
+              type="button"
               onClick={handleImportClick}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-[#121216] border border-white/[0.08] rounded-full text-xs font-bold text-white hover:bg-[#1E1E24] shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#121216] border border-white/[0.08] rounded-full text-xs font-bold text-white hover:bg-[#1E1E24] transition-all whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Upload className="w-3.5 h-3.5 shrink-0" />
               <span>Import Excel</span>
             </button>
             <button
+              type="button"
               onClick={handleAddUser}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-[#008F4C] text-white rounded-full text-xs font-bold hover:bg-[#10B981] shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer hover:text-[#09090B]"
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#008F4C] text-white rounded-full text-xs font-bold hover:bg-[#10B981] shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer hover:text-[#09090B]"
             >
               <UserPlus className="w-3.5 h-3.5 shrink-0" />
               <span>Tambah Pengguna Baru</span>
@@ -258,47 +272,59 @@ const UserManagement = () => {
         </div>
 
         {/* Search & Filter Pill Group */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#121216] p-3.5 sm:p-4 rounded-2xl border border-white/[0.08]">
-          <div className="relative w-full sm:w-80">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#63636E]" />
+        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-[#121216] p-4 rounded-[20px] border border-white/[0.08]">
+          <div className="relative w-full md:max-w-sm">
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#63636E] pointer-events-none" />
             <input
               type="text"
               placeholder="Cari nama, ID pengguna..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 bg-[#18181D] border border-white/[0.08] rounded-full text-xs font-bold text-white placeholder-[#63636E] focus:outline-none"
+              className="w-full min-h-[42px] pl-10 pr-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-full text-xs font-semibold text-white placeholder-[#63636E] focus:outline-none focus:border-[#10B981]/50"
             />
           </div>
 
-          <div className="flex items-center gap-1.5 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
+          <div className="flex items-center gap-1.5 w-full md:w-auto overflow-x-auto no-scrollbar pb-0.5 md:pb-0">
             <button
+              type="button"
               onClick={() => setRoleFilter('all')}
-              className={`px-3 py-1.5 rounded-full text-xs font-black border border-white/[0.08] transition-all ${
-                roleFilter === 'all' ? 'bg-[#18181D] text-white' : 'bg-[#18181D] text-white hover:bg-[#1E1E24]'
+              className={`px-3.5 py-2 rounded-full text-xs font-bold border transition-all whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
+                roleFilter === 'all'
+                  ? 'bg-[#008F4C] border-[#10B981]/50 text-white'
+                  : 'bg-[#18181D] border-white/[0.08] text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24]'
               }`}
             >
               Semua ({users.length})
             </button>
             <button
+              type="button"
               onClick={() => setRoleFilter('1')}
-              className={`px-3 py-1.5 rounded-full text-xs font-black border border-white/[0.08] transition-all ${
-                roleFilter === '1' ? 'bg-[#18181D] text-white' : 'bg-[#18181D] text-white hover:bg-[#1E1E24]'
+              className={`px-3.5 py-2 rounded-full text-xs font-bold border transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                roleFilter === '1'
+                  ? 'bg-[#008F4C] border-[#10B981]/50 text-white'
+                  : 'bg-[#18181D] border-white/[0.08] text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24]'
               }`}
             >
               Peserta
             </button>
             <button
+              type="button"
               onClick={() => setRoleFilter('2')}
-              className={`px-3 py-1.5 rounded-full text-xs font-black border border-white/[0.08] transition-all ${
-                roleFilter === '2' ? 'bg-[#18181D] text-white' : 'bg-[#18181D] text-white hover:bg-[#1E1E24]'
+              className={`px-3.5 py-2 rounded-full text-xs font-bold border transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                roleFilter === '2'
+                  ? 'bg-[#008F4C] border-[#10B981]/50 text-white'
+                  : 'bg-[#18181D] border-white/[0.08] text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24]'
               }`}
             >
               Koordinator
             </button>
             <button
+              type="button"
               onClick={() => setRoleFilter('3')}
-              className={`px-3 py-1.5 rounded-full text-xs font-black border border-white/[0.08] transition-all ${
-                roleFilter === '3' ? 'bg-[#18181D] text-white' : 'bg-[#18181D] text-white hover:bg-[#1E1E24]'
+              className={`px-3.5 py-2 rounded-full text-xs font-bold border transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                roleFilter === '3'
+                  ? 'bg-[#008F4C] border-[#10B981]/50 text-white'
+                  : 'bg-[#18181D] border-white/[0.08] text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24]'
               }`}
             >
               Admin
@@ -308,20 +334,22 @@ const UserManagement = () => {
 
         {/* Users Table Card */}
         {loading ? (
-          <TableSkeleton rows={7} cols={7} />
+          <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6">
+            <TableSkeleton rows={7} cols={7} />
+          </div>
         ) : (
-          <div className="bg-[#121216] rounded-2xl border border-white/[0.08] overflow-hidden">
-          <div className="overflow-x-auto focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Daftar Pengguna Sistem">
-            <table className="w-full text-left text-xs min-w-[720px] divide-y-2 divide-white/[0.08]">
-              <thead className="bg-[#18181D] text-white">
+          <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] overflow-hidden">
+          <div className="overflow-x-auto overscroll-x-contain focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Daftar Pengguna Sistem">
+            <table className="w-full text-left text-xs min-w-[780px] divide-y divide-white/[0.08]">
+              <thead className="bg-[#18181D] text-[#A1A1AA]">
                 <tr>
-                  <th className="px-5 py-3.5 text-left text-[11px] font-black uppercase tracking-wider">ID</th>
-                  <th className="px-5 py-3.5 text-left text-[11px] font-black uppercase tracking-wider">Nama Lengkap</th>
-                  <th className="px-5 py-3.5 text-left text-[11px] font-black uppercase tracking-wider">Role</th>
-                  <th className="px-5 py-3.5 text-left text-[11px] font-black uppercase tracking-wider">Penempatan</th>
-                  <th className="px-5 py-3.5 text-left text-[11px] font-black uppercase tracking-wider">Koordinator</th>
-                  <th className="px-5 py-3.5 text-left text-[11px] font-black uppercase tracking-wider">Status</th>
-                  <th className="px-5 py-3.5 text-right text-[11px] font-black uppercase tracking-wider">Aksi</th>
+                  <th className="px-5 py-3.5 text-left text-[10px] font-bold uppercase tracking-wider whitespace-nowrap">ID</th>
+                  <th className="px-5 py-3.5 text-left text-[10px] font-bold uppercase tracking-wider whitespace-nowrap">Nama Lengkap</th>
+                  <th className="px-5 py-3.5 text-left text-[10px] font-bold uppercase tracking-wider whitespace-nowrap">Role</th>
+                  <th className="px-5 py-3.5 text-left text-[10px] font-bold uppercase tracking-wider whitespace-nowrap">Penempatan</th>
+                  <th className="px-5 py-3.5 text-left text-[10px] font-bold uppercase tracking-wider whitespace-nowrap">Koordinator</th>
+                  <th className="px-5 py-3.5 text-left text-[10px] font-bold uppercase tracking-wider whitespace-nowrap">Status</th>
+                  <th className="px-5 py-3.5 text-right text-[10px] font-bold uppercase tracking-wider whitespace-nowrap">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[0.06] bg-[#121216]">
@@ -335,22 +363,22 @@ const UserManagement = () => {
                   filteredUsers.map((u) => (
                     <tr key={u.user_id} className="hover:bg-[#1E1E24] transition-colors">
                       <td className="px-5 py-4 whitespace-nowrap text-xs font-bold text-white">
-                        <span className="bg-[#18181D] border border-white/[0.08] px-2.5 py-1 rounded-full">
+                        <span className="bg-[#18181D] border border-white/[0.08] px-2.5 py-1 rounded-full font-mono text-[11px]">
                           {u.unique_id}
                         </span>
                       </td>
-                      <td className="px-5 py-4 whitespace-nowrap">
-                        <div className="text-xs font-bold text-white">{u.full_name}</div>
-                        <div className="text-[11px] text-[#A1A1AA]">{u.email || '-'}</div>
+                      <td className="px-5 py-4">
+                        <div className="text-xs font-bold text-white max-w-[200px] truncate" title={u.full_name}>{u.full_name}</div>
+                        <div className="text-[11px] text-[#A1A1AA] max-w-[200px] truncate" title={u.email || '-'}>{u.email || '-'}</div>
                       </td>
                       <td className="px-5 py-4 whitespace-nowrap">
                         {getRoleBadge(u.role_id)}
                       </td>
                       <td className="px-5 py-4 whitespace-nowrap">
-                        <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full capitalize ${
-                          u.penempatan?.toLowerCase() === 'kantor' ? 'bg-[#8B5CF6]/15 text-white' :
-                          u.penempatan?.toLowerCase() === 'lapangan' ? 'bg-[#F59E0B]/15 text-white' :
-                          'bg-[#18181D] text-[#A1A1AA] border border-white/[0.08]'
+                        <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full capitalize border ${
+                          u.penempatan?.toLowerCase() === 'kantor' ? 'bg-[#8B5CF6]/15 text-[#A78BFA] border-[#8B5CF6]/30' :
+                          u.penempatan?.toLowerCase() === 'lapangan' ? 'bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/30' :
+                          'bg-[#18181D] text-[#A1A1AA] border-white/[0.08]'
                         }`}>
                           {u.penempatan || 'Kantor'}
                         </span>
@@ -359,8 +387,10 @@ const UserManagement = () => {
                         {getCoordinatorName(u.coordinator_id)}
                       </td>
                       <td className="px-5 py-4 whitespace-nowrap">
-                        <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
-                          u.status === 'Aktif' || !u.status ? 'bg-[#10B981]/15 text-white' : 'bg-[#E85432]/15 text-[#E85432]'
+                        <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
+                          u.status === 'Aktif' || !u.status
+                            ? 'bg-[#10B981]/15 text-[#10B981] border-[#10B981]/30'
+                            : 'bg-[#E85432]/15 text-[#E85432] border-[#E85432]/30'
                         }`}>
                           {u.status || 'Aktif'}
                         </span>
@@ -368,16 +398,20 @@ const UserManagement = () => {
                       <td className="px-5 py-4 whitespace-nowrap text-right text-xs">
                         <div className="flex items-center justify-end gap-1.5">
                           <button
+                            type="button"
                             onClick={() => handleEditUser(u)}
-                            className="p-1.5 rounded-full hover:bg-[#1E1E24] text-white transition-colors"
+                            className="w-8 h-8 rounded-full bg-[#18181D] border border-white/[0.08] hover:bg-[#1E1E24] text-white inline-flex items-center justify-center transition-colors cursor-pointer"
                             title="Edit Pengguna"
+                            aria-label={`Edit ${u.full_name}`}
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                           </button>
                           <button
+                            type="button"
                             onClick={() => handleDeleteClick(u)}
-                            className="p-1.5 rounded-full hover:bg-[#E85432]/15 text-[#E85432] transition-colors"
+                            className="w-8 h-8 rounded-full bg-[#18181D] border border-white/[0.08] hover:bg-[#E85432]/20 text-[#E85432] inline-flex items-center justify-center transition-colors cursor-pointer"
                             title="Hapus Pengguna"
+                            aria-label={`Hapus ${u.full_name}`}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -400,6 +434,7 @@ const UserManagement = () => {
               onClose={() => setShowModal(false)}
               onSave={handleSaveUser}
               coordinators={coordinators}
+              loading={savingUser}
             />
           </Suspense>
         )}

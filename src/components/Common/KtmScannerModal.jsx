@@ -12,15 +12,11 @@ export default function KtmScannerModal({ isOpen, onClose, onAutofill }) {
 
   useEffect(() => {
     if (!isOpen) return;
-    document.body.style.overflow = 'hidden';
-    document.body.classList.add('modal-open');
     const onKey = (e) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => {
-      document.body.style.overflow = 'unset';
-      document.body.classList.remove('modal-open');
       window.removeEventListener('keydown', onKey);
     };
   }, [isOpen, onClose]);
@@ -53,16 +49,16 @@ export default function KtmScannerModal({ isOpen, onClose, onAutofill }) {
 
   const modalNode = (
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#09090B]/78 backdrop-blur-[8px] p-4 animate-in fade-in duration-200 overscroll-contain"
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#09090B]/78 backdrop-blur-[8px] p-3 sm:p-4 overflow-hidden animate-in fade-in duration-200 overscroll-contain"
       role="dialog"
       aria-modal="true"
       aria-label="Pemindai KTM Cerdas"
       onClick={(e) => { if (e.target === e.currentTarget && !processing) onClose(); }}
     >
-      <div className="bg-[#121216] text-white rounded-[20px] shadow-2xl border border-[#8B5CF6]/35 max-w-md w-full max-h-[90vh] overflow-y-auto overscroll-contain">
+      <div className="bg-[#121216] text-white rounded-[20px] shadow-2xl border border-[#8B5CF6]/35 max-w-md w-full max-h-[90dvh] flex flex-col overflow-hidden overscroll-contain">
         {/* AI Electric Violet Header */}
-        <div className="bg-[#18181D] border-b border-white/[0.08] px-5 py-4 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <div className="shrink-0 bg-[#18181D] border-b border-white/[0.08] px-4 sm:px-5 py-4 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <div className="w-9 h-9 rounded-xl bg-[#8B5CF6]/20 flex items-center justify-center border border-[#8B5CF6]/45 shrink-0">
               <Camera className="w-4 h-4 text-[#A78BFA]" />
             </div>
@@ -75,19 +71,20 @@ export default function KtmScannerModal({ isOpen, onClose, onAutofill }) {
             type="button"
             onClick={onClose}
             aria-label="Tutup pemindai KTM"
-            className="p-1.5 rounded-lg bg-[#1E1E24] text-[#A1A1AA] hover:text-white cursor-pointer shrink-0"
+            className="w-9 h-9 rounded-full bg-[#1E1E24] text-[#A1A1AA] hover:text-white flex items-center justify-center cursor-pointer shrink-0 touch-target"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Modal Body */}
-        <div className="p-5 sm:p-6">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6">
           {!result && (
             <div className="text-center">
-              <div
+              <button
+                type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="border-2 border-dashed border-[#8B5CF6]/40 rounded-2xl p-8 bg-[#18181D] hover:bg-[#8B5CF6]/10 cursor-pointer transition-colors flex flex-col items-center justify-center gap-3"
+                className="w-full multiline whitespace-normal border-2 border-dashed border-[#8B5CF6]/40 rounded-2xl p-5 sm:p-8 bg-[#18181D] hover:bg-[#8B5CF6]/10 cursor-pointer transition-colors flex flex-col items-center justify-center gap-3"
               >
                 <div className="w-12 h-12 rounded-full bg-[#8B5CF6]/20 border border-[#8B5CF6]/40 text-[#A78BFA] flex items-center justify-center">
                   <Upload className="w-5 h-5" />
@@ -96,14 +93,14 @@ export default function KtmScannerModal({ isOpen, onClose, onAutofill }) {
                   <p className="text-xs font-semibold text-white">Unggah Foto Kartu Tanda Mahasiswa (KTM)</p>
                   <p className="text-[11px] text-[#A1A1AA] mt-0.5">Mendukung format JPG, PNG, atau WebP</p>
                 </div>
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  accept="image/*"
-                  className="hidden"
-                  onChange={handleFileUpload}
-                />
-              </div>
+              </button>
+              <input
+                type="file"
+                ref={fileInputRef}
+                accept="image/*"
+                className="hidden"
+                onChange={handleFileUpload}
+              />
 
               {processing && (
                 <div className="flex items-center justify-center gap-2 mt-4 text-xs font-medium text-[#A78BFA]">
@@ -147,22 +144,22 @@ export default function KtmScannerModal({ isOpen, onClose, onAutofill }) {
                 </div>
               </div>
 
-              <div className="flex items-center gap-2.5 pt-2">
-                <button
-                  type="button"
-                  onClick={handleConfirmAutofill}
-                  style={{ background: 'linear-gradient(135deg, #A78BFA 0%, #7C3AED 100%)' }}
-                  className="flex-1 py-2.5 text-white rounded-xl text-xs font-semibold transition-all shadow-[0_0_16px_rgba(139,92,246,0.35)] flex items-center justify-center gap-1.5 cursor-pointer "
-                >
-                  <Sparkles className="w-4 h-4" />
-                  <span>Terapkan ke Formulir</span>
-                </button>
+              <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5 pt-2">
                 <button
                   type="button"
                   onClick={() => setResult(null)}
                   className="py-2.5 px-4 bg-[#1E1E24] hover:bg-white/10 text-[#A1A1AA] hover:text-white rounded-xl text-xs font-semibold transition-all cursor-pointer"
                 >
                   Ulangi
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmAutofill}
+                  style={{ background: 'linear-gradient(135deg, #A78BFA 0%, #7C3AED 100%)' }}
+                  className="flex-1 py-2.5 px-4 text-white rounded-xl text-xs font-semibold transition-all shadow-[0_0_16px_rgba(139,92,246,0.35)] flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Sparkles className="w-4 h-4 shrink-0" />
+                  <span>Terapkan ke Formulir</span>
                 </button>
               </div>
             </div>

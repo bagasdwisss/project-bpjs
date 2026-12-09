@@ -176,7 +176,7 @@ const Login = () => {
 
   return (
     <div
-      className="relative min-h-[100svh] w-full bg-[#09090B] text-white overflow-x-hidden overflow-y-auto lg:overflow-hidden flex flex-col justify-between select-none"
+      className="relative min-h-[100svh] w-full bg-[#09090B] text-white overflow-x-clip flex flex-col justify-between select-none"
       style={{ fontFamily: "var(--font-body, Inter, sans-serif)" }}
     >
       {/* 04. BACKGROUND VIDEO */}
@@ -186,14 +186,14 @@ const Login = () => {
       <Navbar />
 
       {/* 06. MAIN CONTENT: RESPONSIVE 2-COLUMN HERO LAYOUT */}
-      <main className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 md:px-8 lg:px-12 pt-20 sm:pt-24 md:pt-28 pb-8 sm:pb-12 lg:pb-16 flex-1 flex flex-col justify-center">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8 lg:gap-12 items-center">
+      <main className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 md:px-8 lg:px-12 pt-20 sm:pt-24 lg:pt-28 pb-8 sm:pb-12 lg:pb-16 flex-1 flex flex-col justify-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-12 items-center">
 
           {/* LEFT COLUMN: BRANDING & OFFICIAL TAGLINE */}
-          <div className="md:col-span-6 lg:col-span-7 text-center md:text-left text-white space-y-3 sm:space-y-4 md:space-y-6">
+          <div className="lg:col-span-7 min-w-0 text-center lg:text-left text-white space-y-3 sm:space-y-4 lg:space-y-6">
 
             {/* Tagline Badge */}
-            <div className="animate-hero-badge inline-flex items-center gap-2 bg-white/15 backdrop-blur-md px-3 sm:px-3.5 py-1 sm:py-1.5 rounded-full border border-white/20 text-[11px] sm:text-xs font-bold text-white shadow-sm mx-auto md:mx-0 hover:bg-white/20 hover:border-white/30 transition-all duration-300">
+            <div className="animate-hero-badge inline-flex items-center gap-2 max-w-full bg-white/15 backdrop-blur-md px-3 sm:px-3.5 py-1 sm:py-1.5 rounded-full border border-white/20 text-[11px] sm:text-xs font-bold text-white shadow-sm mx-auto lg:mx-0 hover:bg-white/20 hover:border-white/30 transition-all duration-300">
               <span className="w-2 h-2 rounded-full bg-[#10B981] animate-ping shrink-0" />
               <span className="truncate">Portal Resmi Layanan &amp; Magang Terpadu</span>
             </div>
@@ -211,12 +211,12 @@ const Login = () => {
             </h1>
 
             {/* SUBHEADING */}
-            <p className="animate-hero-subheading text-white/90 text-xs sm:text-sm md:text-base font-normal leading-relaxed max-w-xl mx-auto md:mx-0 drop-shadow-sm">
+            <p className="animate-hero-subheading text-white/90 text-xs sm:text-sm md:text-base font-normal leading-relaxed max-w-xl mx-auto lg:mx-0 drop-shadow-sm">
               Perlindungan jaminan sosial ketenagakerjaan yang menyeluruh bagi seluruh insan pekerja Indonesia. Masuk ke portal resmi untuk mengakses layanan presensi, capaian kinerja, dan pelaporan terpadu.
             </p>
 
             {/* Trust Indicators */}
-            <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 sm:gap-3 pt-1">
+            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 sm:gap-3 pt-1">
               <div
                 style={{ '--hero-delay': '390ms' }}
                 className="animate-hero-pill flex items-center gap-1.5 sm:gap-2 bg-black/35 backdrop-blur-md border border-white/20 hover:border-[#10B981]/50 hover:bg-black/50 hover:-translate-y-0.5 transition-all duration-300 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-full sm:rounded-2xl text-white/95 shadow-sm whitespace-nowrap shrink-0"
@@ -239,7 +239,7 @@ const Login = () => {
           </div>
 
           {/* RIGHT COLUMN: LOGIN / TOTP MFA FORM CARD */}
-          <div className="md:col-span-6 lg:col-span-5 w-full flex justify-center md:justify-end animate-hero-form">
+          <div className="lg:col-span-5 min-w-0 w-full flex justify-center lg:justify-end animate-hero-form">
             <LoginFormCard
               uniqueId={uniqueId}
               setUniqueId={setUniqueId}

@@ -60,12 +60,13 @@ const Layout = ({ children }) => {
 
     const findScrollableModalAncestor = (node, modalRoot) => {
       let el = node;
-      while (el && el !== modalRoot && el !== document.body) {
+      while (el && el !== document.body) {
         const style = window.getComputedStyle(el);
         const overflowY = style.overflowY;
         if ((overflowY === 'auto' || overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 1) {
           return el;
         }
+        if (el === modalRoot) break;
         el = el.parentElement;
       }
       return null;
@@ -161,7 +162,7 @@ const Layout = ({ children }) => {
         <Header toggleSidebar={toggleSidebar} />
         
         {/* Scrollable Viewport */}
-        <main ref={mainScrollRef} data-app-scroll-container="true" className="flex-1 overflow-y-auto overflow-x-hidden bg-[#09090B] px-3 sm:px-6 pt-4 pb-20 sm:py-6 relative">
+        <main ref={mainScrollRef} data-app-scroll-container="true" className="flex-1 overflow-y-auto overflow-x-hidden bg-[#09090B] px-3 sm:px-6 pt-4 sm:pt-6 pb-24 sm:pb-24 scroll-pb-24 relative">
           <div key={location.pathname} className="max-w-[1440px] mx-auto w-full min-w-0 page-stage-enter">
             {children}
           </div>

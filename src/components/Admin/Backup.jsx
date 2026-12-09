@@ -173,25 +173,26 @@ const Backup = () => {
 
   return (
     <Layout>
-      <div className="space-y-6 w-full">
+      <div className="space-y-6 w-full min-w-0">
         
         {/* Header Bento Box */}
-        <div className="bg-[#121216] rounded-2xl border border-white/[0.08] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
+        <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 mb-1">
-              <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#10B981]/15 border border-white/[0.08] text-white shrink-0">
+              <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#10B981]/15 border border-[#10B981]/30 text-[#10B981] shrink-0">
                 <Database className="w-4 h-4" />
               </span>
               <span className="text-xs font-black uppercase tracking-wider text-[#A1A1AA]">Pemeliharaan & Keamanan</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">Backup & Restore Database</h1>
-            <p className="text-xs sm:text-sm text-[#A1A1AA] mt-1 font-semibold max-w-2xl leading-relaxed">Kelola pencadangan data sistem dan snapshot basis data utama BPJSTK secara berkala</p>
+            <p className="text-xs sm:text-sm text-[#A1A1AA] mt-1 font-medium max-w-2xl leading-relaxed">Kelola pencadangan data sistem dan snapshot basis data utama BPJSTK secara berkala</p>
           </div>
 
           <button
+            type="button"
             onClick={loadBackups}
             disabled={fetching}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-white/[0.08] bg-[#18181D] text-xs font-black text-white hover:bg-[#F59E0B]/25 transition self-start sm:self-auto cursor-pointer active:scale-95 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-white/[0.08] bg-[#18181D] text-xs font-bold text-white hover:bg-[#1E1E24] transition self-start lg:self-auto cursor-pointer active:scale-95 whitespace-nowrap shrink-0"
           >
             <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${fetching ? 'animate-spin' : ''}`} />
             <span>Segarkan Riwayat</span>
@@ -210,64 +211,65 @@ const Backup = () => {
             ) : (
               <AlertTriangle className="w-5 h-5 text-[#E85432] shrink-0" />
             )}
-            <span>{statusMsg.message}</span>
+            <span className="break-words">{statusMsg.message}</span>
           </div>
         )}
 
         {/* Action Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 items-stretch">
           {/* Create Backup Bento */}
-          <div className="bg-[#121216] p-6 rounded-2xl border border-white/[0.08] flex flex-col justify-between space-y-4">
+          <div className="bg-[#121216] p-4 sm:p-6 rounded-[20px] border border-white/[0.08] flex flex-col justify-between gap-4 min-w-0">
             <div className="space-y-3">
-              <div className="flex items-center gap-3">
-                <div className="p-3 bg-[#F59E0B]/15 border border-white/[0.08] text-white rounded-2xl">
+              <div className="flex items-start sm:items-center gap-3">
+                <div className="p-3 bg-[#F59E0B]/15 border border-[#F59E0B]/30 text-[#F59E0B] rounded-2xl shrink-0">
                   <Database className="w-6 h-6" />
                 </div>
-                <div>
-                  <h3 className="font-black text-white text-base sm:text-lg">Buat Snapshot Database Baru</h3>
-                  <p className="text-xs text-[#A1A1AA] font-semibold">Snapshot instan dari basis data operasional BPJSTK</p>
+                <div className="min-w-0">
+                  <h3 className="font-black text-white text-base sm:text-lg leading-snug">Buat Snapshot Database Baru</h3>
+                  <p className="text-xs text-[#A1A1AA] font-medium">Snapshot instan dari basis data operasional BPJSTK</p>
                 </div>
               </div>
-              <p className="text-xs sm:text-sm text-[#A1A1AA] leading-relaxed font-semibold">
+              <p className="text-xs sm:text-sm text-[#A1A1AA] leading-relaxed font-medium">
                 Pencadangan mencakup seluruh tabel pengguna, data kehadiran, penilaian magang, dan log aktivitas ke dalam file SQL terenkripsi secara aman.
               </p>
             </div>
 
             <button
+              type="button"
               onClick={handleCreateBackup}
               disabled={loading}
-              className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#008F4C] hover:bg-[#10B981] disabled:opacity-50 text-white rounded-full text-xs font-black transition-all border border-white/[0.08] cursor-pointer hover:text-[#09090B]"
+              className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#008F4C] hover:bg-[#10B981] disabled:opacity-50 text-white hover:text-[#09090B] rounded-full text-xs font-black transition-all cursor-pointer multiline whitespace-normal text-center"
             >
-              {loading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <HardDrive className="w-3.5 h-3.5 text-[#F59E0B]" />}
-              {loading ? 'Sedang Memproses Snapshot...' : 'Buat Snapshot Sekarang'}
+              {loading ? <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" /> : <HardDrive className="w-3.5 h-3.5 text-current shrink-0" />}
+              <span>{loading ? 'Sedang Memproses Snapshot...' : 'Buat Snapshot Sekarang'}</span>
             </button>
           </div>
 
           {/* System Status Bento */}
-          <div className="bg-[#121216] p-6 rounded-2xl border border-white/[0.08] flex flex-col justify-between space-y-4">
+          <div className="bg-[#121216] p-4 sm:p-6 rounded-[20px] border border-white/[0.08] flex flex-col justify-between gap-4 min-w-0">
             <div className="space-y-3">
-              <div className="flex items-center gap-3">
-                <div className="p-3 bg-[#10B981]/15 border border-white/[0.08] text-white rounded-2xl">
+              <div className="flex items-start sm:items-center gap-3">
+                <div className="p-3 bg-[#10B981]/15 border border-[#10B981]/30 text-[#10B981] rounded-2xl shrink-0">
                   <Shield className="w-6 h-6" />
                 </div>
-                <div>
-                  <h3 className="font-black text-white text-base sm:text-lg">Status & Ketahanan Data</h3>
-                  <p className="text-xs text-[#A1A1AA] font-semibold">Keamanan & Ketahanan Data Operasional</p>
+                <div className="min-w-0">
+                  <h3 className="font-black text-white text-base sm:text-lg leading-snug">Status & Ketahanan Data</h3>
+                  <p className="text-xs text-[#A1A1AA] font-medium">Keamanan & Ketahanan Data Operasional</p>
                 </div>
               </div>
 
-              <div className="space-y-2 text-xs font-bold text-[#E4E4E7] divide-y divide-white/[0.06]">
-                <div className="flex justify-between py-1.5">
-                  <span>Tipe Basis Data:</span>
-                  <span className="font-black text-white">PostgreSQL Relasional</span>
+              <div className="space-y-1 text-xs font-semibold text-[#D4D4D8] divide-y divide-white/[0.06]">
+                <div className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <span className="text-[#A1A1AA]">Tipe Basis Data:</span>
+                  <span className="font-bold text-white">PostgreSQL Relasional</span>
                 </div>
-                <div className="flex justify-between py-1.5">
-                  <span>Ketersediaan Cadangan:</span>
-                  <span className="font-black text-white">Terenkripsi & Otomatis</span>
+                <div className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <span className="text-[#A1A1AA]">Ketersediaan Cadangan:</span>
+                  <span className="font-bold text-white">Terenkripsi & Otomatis</span>
                 </div>
-                <div className="flex justify-between py-1.5">
-                  <span>Point-in-Time Recovery:</span>
-                  <span className="inline-flex items-center gap-1 font-black text-white bg-[#10B981]/15 px-2.5 py-0.5 rounded-full border border-white/[0.08]">
+                <div className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <span className="text-[#A1A1AA]">Point-in-Time Recovery:</span>
+                  <span className="inline-flex items-center gap-1.5 font-bold text-[#10B981] bg-[#10B981]/15 px-2.5 py-0.5 rounded-full border border-[#10B981]/30 shrink-0">
                     <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
                     Aktif (Automated)
                   </span>
@@ -278,85 +280,93 @@ const Backup = () => {
         </div>
 
         {/* Feature 3: Encrypted Zero-Knowledge Backup Export (AES-256-GCM Client Passphrase) */}
-        <div className="bg-[#121216] p-6 rounded-2xl border border-white/[0.08] space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="p-3 bg-[#8B5CF6]/20 border border-white/[0.08] text-white rounded-2xl">
+        <div className="bg-[#121216] p-4 sm:p-6 rounded-[20px] border border-white/[0.08] space-y-4">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+              <div className="p-3 bg-[#8B5CF6]/20 border border-[#8B5CF6]/30 text-[#A78BFA] rounded-2xl shrink-0">
                 <Lock className="w-6 h-6" />
               </div>
-              <div>
-                <h3 className="font-black text-white text-base sm:text-lg flex items-center gap-2">
-                  Ekspor Zero-Knowledge (AES-256-GCM Client Passphrase)
-                  <span className="text-[10px] bg-[#8B5CF6]/20 border border-white/[0.08] px-2 py-0.5 rounded-full uppercase tracking-wider font-extrabold">E2E Client-Side</span>
-                </h3>
-                <p className="text-xs text-[#A1A1AA] font-semibold">Enkripsi sisi-browser dengan PBKDF2 (100.000 iterasi) & AES-256-GCM. Server tidak pernah menerima kata sandi Anda.</p>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="font-black text-white text-base sm:text-lg leading-snug">
+                    Ekspor Zero-Knowledge (AES-256-GCM)
+                  </h3>
+                  <span className="text-[10px] bg-[#8B5CF6]/20 text-[#A78BFA] border border-[#8B5CF6]/30 px-2.5 py-0.5 rounded-full uppercase tracking-wider font-extrabold shrink-0">E2E Client-Side</span>
+                </div>
+                <p className="text-xs text-[#A1A1AA] font-medium mt-1 leading-relaxed">Enkripsi sisi-browser dengan PBKDF2 (100.000 iterasi) & AES-256-GCM. Server tidak pernah menerima kata sandi Anda.</p>
               </div>
             </div>
 
             <button
+              type="button"
               onClick={() => setShowZkModal(!showZkModal)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#18181D] hover:bg-[#F59E0B]/25 text-white rounded-full border border-white/[0.08] text-xs font-black active:scale-95 transition cursor-pointer self-start sm:self-auto"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#18181D] hover:bg-[#1E1E24] text-white rounded-full border border-white/[0.08] text-xs font-bold active:scale-95 transition cursor-pointer self-start lg:self-auto shrink-0 whitespace-nowrap"
             >
-              <Key className="w-3.5 h-3.5" />
-              {showZkModal ? 'Tutup Panel Zero-Knowledge' : 'Buka Panel Enkripsi Client'}
+              <Key className="w-3.5 h-3.5 text-[#A78BFA] shrink-0" />
+              <span>{showZkModal ? 'Tutup Panel Zero-Knowledge' : 'Buka Panel Enkripsi Client'}</span>
             </button>
           </div>
 
           {showZkModal && (
-            <div className="pt-4 border-t border-white/[0.06] grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+            <div className="pt-4 border-t border-white/[0.08] grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 items-stretch">
               {/* Export Box */}
-              <div className="p-4 rounded-xl bg-[#18181D] border border-white/[0.08] space-y-3">
-                <h4 className="text-xs font-black text-white uppercase tracking-wider flex items-center gap-1.5">
-                  <Download className="w-4 h-4 text-[#A78BFA]" />
-                  1. Unduh Berkas Cadangan Terenkripsi (.zkbak)
-                </h4>
-                <p className="text-xs text-[#A1A1AA] font-medium">
-                  Tentukan passphrase rahasia khusus Anda. Data akan dienkripsi di peramban dan diunduh ke perangkat lokal Anda.
-                </p>
-                <div className="space-y-1.5">
-                  <label className="text-[11px] font-black text-white uppercase">Passphrase Client:</label>
-                  <input
-                    type="password"
-                    value={zkPassphrase}
-                    onChange={(e) => setZkPassphrase(e.target.value)}
-                    placeholder="Minimal 6 karakter rahasia..."
-                    className="w-full px-3.5 py-2 rounded-xl border border-white/[0.08] bg-[#121216] text-xs font-bold text-white outline-none focus:ring-2 focus:ring-[#8B5CF6]/40"
-                  />
+              <div className="p-4 sm:p-5 rounded-2xl bg-[#18181D] border border-white/[0.08] flex flex-col justify-between gap-4 min-w-0">
+                <div className="space-y-3">
+                  <h4 className="text-xs font-black text-white uppercase tracking-wider flex items-center gap-1.5">
+                    <Download className="w-4 h-4 text-[#A78BFA] shrink-0" />
+                    <span>1. Unduh Berkas Cadangan Terenkripsi (.zkbak)</span>
+                  </h4>
+                  <p className="text-xs text-[#A1A1AA] font-medium leading-relaxed">
+                    Tentukan passphrase rahasia khusus Anda. Data akan dienkripsi di peramban dan diunduh ke perangkat lokal Anda.
+                  </p>
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-bold text-white uppercase block">Passphrase Client:</label>
+                    <input
+                      type="password"
+                      value={zkPassphrase}
+                      onChange={(e) => setZkPassphrase(e.target.value)}
+                      placeholder="Minimal 6 karakter rahasia..."
+                      className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl border border-white/[0.08] bg-[#121216] text-xs font-semibold text-white placeholder-[#63636E] outline-none focus:ring-2 focus:ring-[#8B5CF6]/40"
+                    />
+                  </div>
                 </div>
                 <button
+                  type="button"
                   onClick={handleExportZeroKnowledge}
                   disabled={loading || !zkPassphrase}
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#008F4C] hover:bg-[#10B981] text-white rounded-full text-xs font-black disabled:opacity-50 transition border border-white/[0.08] cursor-pointer hover:text-[#09090B]"
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] rounded-full text-xs font-black disabled:opacity-50 transition cursor-pointer multiline whitespace-normal text-center"
                 >
-                  <Lock className="w-3.5 h-3.5 text-[#A78BFA]" />
-                  {loading ? 'Mengenkripsi...' : 'Enkripsi & Unduh .zkbak'}
+                  <Lock className="w-3.5 h-3.5 text-current shrink-0" />
+                  <span>{loading ? 'Mengenkripsi...' : 'Enkripsi & Unduh .zkbak'}</span>
                 </button>
               </div>
 
               {/* Verify & Decrypt Box */}
-              <div className="p-4 rounded-xl bg-[#18181D] border border-white/[0.08] space-y-3">
-                <h4 className="text-xs font-black text-white uppercase tracking-wider flex items-center gap-1.5">
-                  <FileCheck className="w-4 h-4 text-[#10B981]" />
-                  2. Uji Verifikasi Dekripsi Berkas (.zkbak)
-                </h4>
-                <p className="text-xs text-[#A1A1AA] font-medium">
-                  Pastikan passphrase di sebelah kiri terisi, lalu pilih berkas <code className="bg-[#121216] px-1 py-0.5 rounded border border-white/[0.08]">.zkbak</code> untuk memverifikasi keutuhan checksum SHA-256.
-                </p>
-                <input
-                  type="file"
-                  accept=".zkbak,.json"
-                  onChange={handleVerifyZkFile}
-                  disabled={zkDecrypting || !zkPassphrase}
-                  className="w-full text-xs text-white file:mr-3 file:py-2 file:px-4 file:rounded-full file:border file:border-[#10B981]/40 file:text-xs file:font-bold file:bg-[#008F4C] file:text-white hover:file:bg-[#10B981] hover:file:text-[#09090B] cursor-pointer disabled:opacity-50"
-                />
+              <div className="p-4 sm:p-5 rounded-2xl bg-[#18181D] border border-white/[0.08] flex flex-col justify-between gap-4 min-w-0">
+                <div className="space-y-3">
+                  <h4 className="text-xs font-black text-white uppercase tracking-wider flex items-center gap-1.5">
+                    <FileCheck className="w-4 h-4 text-[#10B981] shrink-0" />
+                    <span>2. Uji Verifikasi Dekripsi Berkas (.zkbak)</span>
+                  </h4>
+                  <p className="text-xs text-[#A1A1AA] font-medium leading-relaxed">
+                    Pastikan passphrase pada langkah 1 sudah terisi, lalu pilih berkas <code className="bg-[#121216] px-1.5 py-0.5 rounded border border-white/[0.08] text-white">.zkbak</code> untuk memverifikasi keutuhan checksum SHA-256.
+                  </p>
+                  <input
+                    type="file"
+                    accept=".zkbak,.json"
+                    onChange={handleVerifyZkFile}
+                    disabled={zkDecrypting || !zkPassphrase}
+                    className="w-full text-xs text-white file:mr-3 file:py-2 file:px-4 file:rounded-full file:border file:border-[#10B981]/40 file:text-xs file:font-bold file:bg-[#008F4C] file:text-white hover:file:bg-[#10B981] hover:file:text-[#09090B] cursor-pointer disabled:opacity-50"
+                  />
+                </div>
 
                 {zkVerifiedData && (
                   <div className="p-3 bg-[#10B981]/10 border border-[#10B981]/30 rounded-xl text-xs space-y-1">
                     <p className="font-black text-[#10B981] flex items-center gap-1.5">
-                      <CheckCircle className="w-4 h-4 text-[#9AE636]" />
-                      Berkas Valid & Lolos Integritas!
+                      <CheckCircle className="w-4 h-4 text-[#9AE636] shrink-0" />
+                      <span>Berkas Valid & Lolos Integritas!</span>
                     </p>
-                    <p className="text-[11px] text-[#6EE7B7]">
+                    <p className="text-[11px] text-[#6EE7B7] break-words">
                       Waktu Ekspor: {zkVerifiedData.exportedAt} | Tabel: {zkVerifiedData.tables?.join(', ')}
                     </p>
                   </div>
@@ -367,20 +377,20 @@ const Backup = () => {
         </div>
 
         {/* Backups List Bento */}
-        <div className="bg-[#121216] rounded-2xl border border-white/[0.08] overflow-hidden">
-          <div className="p-5 border-b border-white/[0.08] flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#18181D]"></span>
-              <h3 className="text-sm sm:text-base font-black text-white">Riwayat Snapshot Database</h3>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-[#18181D] border border-white/[0.08] text-white">
+        <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] overflow-hidden">
+          <div className="p-4 sm:p-5 border-b border-white/[0.08] flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#10B981] shrink-0"></span>
+              <h3 className="text-sm sm:text-base font-black text-white truncate">Riwayat Snapshot Database</h3>
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-[#18181D] border border-white/[0.08] text-white shrink-0 tabular-nums">
                 {backups.length}
               </span>
             </div>
           </div>
 
           {fetching ? (
-            <div className="p-4">
-              <TableSkeleton rows={4} cols={4} title="Memuat riwayat backup..." />
+            <div className="p-4 sm:p-6">
+              <TableSkeleton rows={4} cols={5} title="Memuat riwayat backup..." />
             </div>
           ) : backups.length === 0 ? (
             <div className="p-12 text-center">
@@ -391,27 +401,27 @@ const Backup = () => {
               <p className="text-xs text-[#63636E] mt-1">Klik tombol Buat Snapshot Sekarang di atas untuk membuat cadangan baru.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs sm:text-sm min-w-[640px]">
-                <thead className="bg-[#18181D] text-white uppercase text-[11px] font-black tracking-wider">
+            <div className="overflow-x-auto overscroll-x-contain">
+              <table className="w-full text-left text-xs sm:text-sm min-w-[680px]">
+                <thead className="bg-[#18181D] text-[#A1A1AA] uppercase text-[11px] font-bold tracking-wider">
                   <tr>
-                    <th className="px-5 py-3.5">Nama File Backup</th>
-                    <th className="px-5 py-3.5">Tanggal Dibuat</th>
-                    <th className="px-5 py-3.5">Ukuran</th>
-                    <th className="px-5 py-3.5">Dibuat Oleh</th>
-                    <th className="px-5 py-3.5 text-right">Aksi</th>
+                    <th className="px-5 py-3.5 whitespace-nowrap">Nama File Backup</th>
+                    <th className="px-5 py-3.5 whitespace-nowrap">Tanggal Dibuat</th>
+                    <th className="px-5 py-3.5 whitespace-nowrap">Ukuran</th>
+                    <th className="px-5 py-3.5 whitespace-nowrap">Dibuat Oleh</th>
+                    <th className="px-5 py-3.5 text-right whitespace-nowrap">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/[0.06]">
                   {backups.map((b) => (
                     <tr key={b.backup_id} className="hover:bg-[#1E1E24] transition-colors">
                       <td className="px-5 py-4 font-bold text-white">
-                        <div className="flex items-center gap-2">
-                          <Database className="w-4 h-4 text-[#A1A1AA] shrink-0" />
-                          <span>{b.backup_name}</span>
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Database className="w-4 h-4 text-[#10B981] shrink-0" />
+                          <span className="truncate max-w-[260px]" title={b.backup_name}>{b.backup_name}</span>
                         </div>
                       </td>
-                      <td className="px-5 py-4 font-medium text-[#A1A1AA]">
+                      <td className="px-5 py-4 font-medium text-[#A1A1AA] whitespace-nowrap tabular-nums">
                         {new Date(b.created_at).toLocaleString('id-ID', {
                           day: '2-digit',
                           month: 'short',
@@ -420,17 +430,18 @@ const Backup = () => {
                           minute: '2-digit'
                         })}
                       </td>
-                      <td className="px-5 py-4 font-bold text-[#E4E4E7]">
+                      <td className="px-5 py-4 font-bold text-[#E4E4E7] whitespace-nowrap tabular-nums">
                         {b.file_size_kb ?? 0} KB
                       </td>
-                      <td className="px-5 py-4 font-medium text-[#E4E4E7]">
+                      <td className="px-5 py-4 font-medium text-[#E4E4E7] whitespace-nowrap">
                         {b.created_by_name || 'Admin Sistem'}
                       </td>
-                      <td className="px-5 py-4 text-right">
+                      <td className="px-5 py-4 text-right whitespace-nowrap">
                         <button
+                          type="button"
                           onClick={() => handleRestoreBackup(b.backup_id, b.backup_name)}
                           disabled={loading}
-                          className="px-3.5 py-1.5 bg-[#18181D] hover:bg-[#10B981] hover:text-white border border-white/[0.08] text-white rounded-full text-xs font-bold transition shadow-sm"
+                          className="h-8 px-3.5 bg-[#18181D] hover:bg-[#008F4C] border border-white/[0.08] text-white rounded-full text-xs font-bold transition cursor-pointer disabled:opacity-50"
                         >
                           Verifikasi
                         </button>

@@ -1,4 +1,4 @@
-import React, { useContext } from 'react';
+import React, { useContext, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { 
   Home, Calendar, FileText, ClipboardList, TrendingUp, 
@@ -15,6 +15,17 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useContext(AuthContext);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape' && window.innerWidth < 1024) {
+        toggleSidebar();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, toggleSidebar]);
 
   const handleLogout = async () => {
     await logout();
@@ -159,7 +170,7 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
       {/* Mobile Backdrop */}
       {isOpen && (
         <div 
-          className="fixed inset-0 bg-[#09090B]/80 backdrop-blur-sm z-40 lg:hidden"
+          className="fixed inset-0 bg-[#09090B]/80 backdrop-blur-sm z-40 lg:hidden overscroll-contain"
           onClick={toggleSidebar}
         />
       )}
@@ -221,7 +232,7 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
           </div>
 
           {/* Navigation Menu (General & Tools) with Full Height Scroll */}
-          <nav className="px-3 py-4 space-y-5 flex-1 overflow-y-auto">
+          <nav className="px-3 py-4 space-y-5 flex-1 overflow-y-auto overscroll-contain">
             <div>
               <p className="px-3 mb-2 text-[10px] font-semibold text-[#63636E] uppercase tracking-wider">
                 General

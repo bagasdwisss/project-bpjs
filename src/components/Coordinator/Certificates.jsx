@@ -49,22 +49,6 @@ const Certificates = () => {
   const [submitting, setSubmitting] = useState(false);
   const [submittingReissue, setSubmittingReissue] = useState(false);
 
-  // Lock body scroll and mark modal open for portal and backdrop safety
-  useEffect(() => {
-    const isAnyModalOpen = showGenerateModal || showBulkModal || showReissueModal || !!selectedCertificate;
-    if (isAnyModalOpen) {
-      document.body.style.overflow = 'hidden';
-      document.body.classList.add('modal-open');
-    } else {
-      document.body.style.overflow = 'unset';
-      document.body.classList.remove('modal-open');
-    }
-    return () => {
-      document.body.style.overflow = 'unset';
-      document.body.classList.remove('modal-open');
-    };
-  }, [showGenerateModal, showBulkModal, showReissueModal, selectedCertificate]);
-
   // Form states - Type determines the design automatically!
   const [formData, setFormData] = useState({
     participant_id: '',
@@ -292,24 +276,24 @@ const Certificates = () => {
 
   return (
     <Layout>
-      <div className="space-y-6 w-full">
+      <div className="space-y-6 w-full min-w-0">
         
         {/* Header Bento Box */}
-        <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 mb-1">
               <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#F59E0B]/15 text-[#F59E0B] shrink-0">
                 <Award className="w-4 h-4" />
               </span>
-              <span className="text-xs font-bold uppercase tracking-wider text-[#A1A1AA]">Sertifikasi & Kelulusan Resmi BPJSTK</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-[#A1A1AA]">Sertifikasi &amp; Kelulusan Resmi BPJSTK</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Manajemen Sertifikat</h1>
-            <p className="text-sm text-[#A1A1AA] mt-1 max-w-2xl leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#A1A1AA] mt-1 max-w-2xl leading-relaxed">
               Penerbitan 3 jenis sertifikat resmi (Kelulusan, Prestasi, Partisipasi) dengan desain unik masing-masing, proteksi anti-fraud 1 peserta 1 sertifikat, dan otorisasi kata sandi.
             </p>
           </div>
           
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full md:w-auto shrink-0">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full lg:w-auto shrink-0">
             {/* Bulk Issuance Button */}
             <button
               type="button"
@@ -317,7 +301,7 @@ const Certificates = () => {
                 setBulkSelectedIds(unissuedParticipants.map(p => p.user_id));
                 setShowBulkModal(true);
               }}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#18181D] border border-white/[0.08] text-white text-xs font-extrabold hover:bg-[#1E1E24] active:translate-x-0.5 active:translate-y-0.5 transition cursor-pointer whitespace-nowrap shrink-0"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#18181D] border border-white/[0.08] text-white text-xs font-extrabold hover:bg-[#1E1E24] transition cursor-pointer whitespace-nowrap shrink-0"
             >
               <Layers className="w-4 h-4 text-[#10B981] shrink-0" />
               <span>Terbitkan Massal ({unissuedParticipants.length})</span>
@@ -329,7 +313,7 @@ const Certificates = () => {
               onClick={() => setShowGenerateModal(true)}
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#008F4C] text-white text-xs font-bold hover:bg-[#10B981] transition shadow-sm active:scale-95 cursor-pointer whitespace-nowrap shrink-0 hover:text-[#09090B]"
             >
-              <Plus className="w-4 h-4 text-[#F59E0B] shrink-0" />
+              <Plus className="w-4 h-4 text-current shrink-0" />
               <span>Terbitkan Sertifikat</span>
             </button>
           </div>
@@ -343,57 +327,57 @@ const Certificates = () => {
           </div>
         </div>
 
-        {/* 4 Pastel Bento Stat Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <div className="bg-[#10B981]/12 rounded-[20px] border border-[#10B981]/30 p-5 shadow-sm">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-bold text-[#A1A1AA]">Sertifikat Kelulusan</span>
-              <div className="w-7 h-7 rounded-xl bg-[#18181D]/90 flex items-center justify-center text-white">
+        {/* 4 Bento Stat Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+          <div className="bg-[#10B981]/12 rounded-[20px] border border-[#10B981]/30 p-4 sm:p-5 shadow-sm flex flex-col justify-between min-w-0">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <span className="text-xs font-bold text-[#A1A1AA] truncate">Sertifikat Kelulusan</span>
+              <div className="w-7 h-7 rounded-xl bg-[#18181D]/90 flex items-center justify-center text-white shrink-0">
                 <FileText className="w-3.5 h-3.5" />
               </div>
             </div>
-            <div className="text-2xl sm:text-3xl font-black text-[#10B981]">{totalCompletion}</div>
-            <p className="text-xs text-[#A1A1AA] mt-1">Desain Emerald Classic</p>
+            <div className="text-2xl sm:text-3xl font-black text-[#10B981] tabular-nums">{totalCompletion}</div>
+            <p className="text-xs text-[#A1A1AA] mt-1 truncate">Desain Emerald Classic</p>
           </div>
 
-          <div className="bg-[#F59E0B]/12 rounded-[20px] border border-[#F59E0B]/30 p-5 shadow-sm">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-bold text-[#A1A1AA]">Sertifikat Prestasi</span>
-              <div className="w-7 h-7 rounded-xl bg-[#18181D]/90 flex items-center justify-center text-white">
+          <div className="bg-[#F59E0B]/12 rounded-[20px] border border-[#F59E0B]/30 p-4 sm:p-5 shadow-sm flex flex-col justify-between min-w-0">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <span className="text-xs font-bold text-[#A1A1AA] truncate">Sertifikat Prestasi</span>
+              <div className="w-7 h-7 rounded-xl bg-[#18181D]/90 flex items-center justify-center text-white shrink-0">
                 <Sparkles className="w-3.5 h-3.5 text-[#F59E0B]" />
               </div>
             </div>
-            <div className="text-2xl sm:text-3xl font-black text-[#F59E0B]">{totalAchievement}</div>
-            <p className="text-xs text-[#A1A1AA] mt-1">Desain Royal Gold & Navy</p>
+            <div className="text-2xl sm:text-3xl font-black text-[#F59E0B] tabular-nums">{totalAchievement}</div>
+            <p className="text-xs text-[#A1A1AA] mt-1 truncate">Desain Royal Gold &amp; Navy</p>
           </div>
 
-          <div className="bg-[#8B5CF6]/12 rounded-[20px] border border-[#8B5CF6]/30 p-5 shadow-sm">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-bold text-[#A1A1AA]">Sertifikat Partisipasi</span>
-              <div className="w-7 h-7 rounded-xl bg-[#18181D]/90 flex items-center justify-center text-white">
+          <div className="bg-[#8B5CF6]/12 rounded-[20px] border border-[#8B5CF6]/30 p-4 sm:p-5 shadow-sm flex flex-col justify-between min-w-0">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <span className="text-xs font-bold text-[#A1A1AA] truncate">Sertifikat Partisipasi</span>
+              <div className="w-7 h-7 rounded-xl bg-[#18181D]/90 flex items-center justify-center text-white shrink-0">
                 <Award className="w-3.5 h-3.5 text-[#A78BFA]" />
               </div>
             </div>
-            <div className="text-2xl sm:text-3xl font-black text-[#A78BFA]">{totalParticipation}</div>
-            <p className="text-xs text-[#A1A1AA] mt-1">Desain Geometric Platinum</p>
+            <div className="text-2xl sm:text-3xl font-black text-[#A78BFA] tabular-nums">{totalParticipation}</div>
+            <p className="text-xs text-[#A1A1AA] mt-1 truncate">Desain Geometric Platinum</p>
           </div>
 
-          <div className="bg-[#E85432]/12 rounded-[20px] border border-[#E85432]/30 p-5 shadow-sm">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-bold text-[#A1A1AA]">Permohonan Revisi</span>
-              <div className="w-7 h-7 rounded-xl bg-[#18181D]/90 flex items-center justify-center text-white">
+          <div className="bg-[#E85432]/12 rounded-[20px] border border-[#E85432]/30 p-4 sm:p-5 shadow-sm flex flex-col justify-between min-w-0">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <span className="text-xs font-bold text-[#A1A1AA] truncate">Permohonan Revisi</span>
+              <div className="w-7 h-7 rounded-xl bg-[#18181D]/90 flex items-center justify-center text-white shrink-0">
                 <AlertTriangle className="w-3.5 h-3.5" />
               </div>
             </div>
-            <div className="text-2xl sm:text-3xl font-black text-white">{pendingReissues}</div>
-            <p className="text-xs text-[#A1A1AA] mt-1">Menunggu persetujuan Admin</p>
+            <div className="text-2xl sm:text-3xl font-black text-white tabular-nums">{pendingReissues}</div>
+            <p className="text-xs text-[#A1A1AA] mt-1 truncate">Menunggu persetujuan Admin</p>
           </div>
         </div>
 
         {/* Filter & Search Bento */}
-        <div className="bg-[#121216] p-4 sm:p-5 rounded-[20px] border border-white/[0.08] shadow-sm flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-[#63636E] absolute left-3.5 top-1/2 -translate-y-1/2" />
+        <div className="bg-[#121216] p-4 sm:p-5 rounded-[20px] border border-white/[0.08] shadow-sm flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+          <div className="relative flex-1 min-w-0">
+            <Search className="w-4 h-4 text-[#63636E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               placeholder="Cari nama peserta atau nomor sertifikat BPJSTK..."
@@ -403,12 +387,12 @@ const Certificates = () => {
             />
           </div>
 
-          <div className="flex items-center gap-2">
-            <Filter className="w-4 h-4 text-white" />
+          <div className="flex items-center gap-2 shrink-0">
+            <Filter className="w-4 h-4 text-[#A1A1AA] shrink-0" />
             <select
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
-              className="px-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-bold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] transition cursor-pointer"
+              className="flex-1 sm:flex-none px-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-bold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] transition cursor-pointer"
             >
               <option value="all">Semua Status</option>
               <option value="issued">Telah Terbit</option>
@@ -420,11 +404,11 @@ const Certificates = () => {
 
         {/* Certificates Table Bento Card */}
         <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] shadow-sm overflow-hidden">
-          <div className="p-5 border-b border-white/[0.08] flex items-center justify-between">
+          <div className="p-4 sm:p-5 border-b border-white/[0.08] flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-[#10B981]"></span>
               <h3 className="text-sm sm:text-base font-bold text-white">Daftar E-Sertifikat Terdaftar</h3>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#18181D] border border-white/[0.08] text-[#A1A1AA]">
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] tabular-nums">
                 {filteredCertificates.length}
               </span>
             </div>
@@ -440,19 +424,19 @@ const Certificates = () => {
                 <Award className="w-5 h-5" />
               </div>
               <h4 className="text-sm font-bold text-white">Belum ada sertifikat yang diterbitkan</h4>
-              <p className="text-xs text-[#63636E] mt-1">Gunakan tombol "Terbitkan Sertifikat" atau "Terbitkan Massal" di atas.</p>
+              <p className="text-xs text-[#63636E] mt-1">Gunakan tombol &quot;Terbitkan Sertifikat&quot; atau &quot;Terbitkan Massal&quot; di atas.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Daftar E-Sertifikat Terdaftar">
-              <table className="w-full text-left text-xs sm:text-sm min-w-[760px]">
+            <div className="overflow-x-auto overscroll-x-contain focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Daftar E-Sertifikat Terdaftar">
+              <table className="w-full text-left text-xs sm:text-sm min-w-[880px]">
                 <thead>
                   <tr className="border-b border-white/[0.08] bg-[#18181D] text-[#A1A1AA] font-bold uppercase text-[11px] tracking-wider">
-                    <th className="px-5 py-3.5">Penerima & Nomor Sertifikat</th>
-                    <th className="px-5 py-3.5">Jenis Sertifikat</th>
-                    <th className="px-5 py-3.5">Predikat & Nilai</th>
-                    <th className="px-5 py-3.5">Tanggal Terbit</th>
-                    <th className="px-5 py-3.5">Status Validasi</th>
-                    <th className="px-5 py-3.5 text-right">Aksi</th>
+                    <th className="px-4 sm:px-5 py-3.5 whitespace-nowrap">Penerima &amp; Nomor Sertifikat</th>
+                    <th className="px-4 sm:px-5 py-3.5 whitespace-nowrap">Jenis Sertifikat</th>
+                    <th className="px-4 sm:px-5 py-3.5 whitespace-nowrap">Predikat &amp; Nilai</th>
+                    <th className="px-4 sm:px-5 py-3.5 whitespace-nowrap">Tanggal Terbit</th>
+                    <th className="px-4 sm:px-5 py-3.5 whitespace-nowrap">Status Validasi</th>
+                    <th className="px-4 sm:px-5 py-3.5 text-right whitespace-nowrap">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/[0.06]">
@@ -527,10 +511,11 @@ const Certificates = () => {
                           )}
                         </td>
 
-                        <td className="px-5 py-4 text-right">
-                          <div className="flex flex-wrap items-center justify-end gap-1.5">
+                        <td className="px-4 sm:px-5 py-4 text-right whitespace-nowrap">
+                          <div className="flex flex-nowrap items-center justify-end gap-1.5">
                             {/* Preview Modal Button */}
                             <button
+                              type="button"
                               onClick={() => setSelectedCertificate(cert)}
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#121216] hover:bg-[#1E1E24] text-white border border-white/[0.1] text-xs font-bold transition shadow-xs cursor-pointer active:scale-95 whitespace-nowrap shrink-0"
                               title="Lihat Pratinjau Sertifikat Resmi"
@@ -541,6 +526,7 @@ const Certificates = () => {
 
                             {/* Direct Download Button */}
                             <button
+                              type="button"
                               onClick={() => handleDirectDownload(cert)}
                               disabled={isDownloading}
                               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#008F4C] hover:bg-[#00753e] text-white text-xs font-bold transition shadow-xs cursor-pointer active:scale-95 disabled:opacity-50 whitespace-nowrap shrink-0"
@@ -557,12 +543,13 @@ const Certificates = () => {
                             {/* Request Re-issue / Correction Button */}
                             {!isReissuePending ? (
                               <button
+                                type="button"
                                 onClick={() => {
                                   setReissueTargetCert(cert);
                                   setReissueReason('');
                                   setShowReissueModal(true);
                                 }}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#F59E0B]/10 hover:bg-amber-100 text-[#F59E0B] border border-[#F59E0B]/30 text-xs font-bold transition cursor-pointer active:scale-95 whitespace-nowrap shrink-0"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#F59E0B]/15 hover:bg-[#F59E0B]/25 text-[#F59E0B] border border-[#F59E0B]/30 text-xs font-bold transition cursor-pointer active:scale-95 whitespace-nowrap shrink-0"
                                 title="Ajukan revisi/koreksi kesalahan nama ke Admin untuk dihapus bersih dan diterbitkan ulang"
                               >
                                 <FileEdit className="w-3 h-3 text-[#F59E0B]" />
@@ -585,128 +572,130 @@ const Certificates = () => {
         ========================================================================== */}
         {showGenerateModal && typeof document !== 'undefined' && createPortal(
           <div
-            className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain animate-in fade-in duration-150"
+            className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] z-50 flex items-center justify-center p-3 sm:p-4 overflow-hidden overscroll-contain animate-in fade-in duration-150"
             role="dialog"
             aria-modal="true"
             aria-label="Terbitkan Sertifikat Resmi"
             onClick={(e) => { if (e.target === e.currentTarget) setShowGenerateModal(false); }}
           >
-            <div className="bg-[#121216] rounded-[20px] sm:rounded-[20px] max-w-lg w-full max-h-[90vh] overflow-y-auto overscroll-contain p-5 sm:p-7 shadow-2xl border border-white/[0.08] space-y-5 animate-in zoom-in-95 duration-200 my-auto">
-              <div className="flex items-center justify-between pb-3.5 border-b border-white/[0.08]">
-                <div className="flex items-center gap-3">
+            <div className="bg-[#121216] rounded-[20px] max-w-lg w-full max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl border border-white/[0.1] animate-in zoom-in-95 duration-200">
+              <div className="shrink-0 flex items-center justify-between gap-3 px-4 py-4 sm:px-6 sm:py-5 border-b border-white/[0.08]">
+                <div className="flex items-center gap-3 min-w-0">
                   <div className="w-10 h-10 rounded-2xl bg-[#F59E0B]/12 border border-[#F59E0B]/30 flex items-center justify-center text-[#F59E0B] shrink-0">
                     <Award className="w-5 h-5" />
                   </div>
-                  <div>
-                    <h3 className="text-base font-extrabold text-white">Terbitkan Sertifikat Resmi</h3>
-                    <p className="text-xs text-[#A1A1AA] mt-0.5">Pilih jenis sertifikat dan lakukan otorisasi kata sandi</p>
+                  <div className="min-w-0">
+                    <h3 className="text-base font-extrabold text-white truncate">Terbitkan Sertifikat Resmi</h3>
+                    <p className="text-xs text-[#A1A1AA] mt-0.5 truncate">Pilih jenis sertifikat dan lakukan otorisasi kata sandi</p>
                   </div>
                 </div>
                 <button 
+                  type="button"
                   onClick={() => setShowGenerateModal(false)}
-                  className="w-8 h-8 rounded-full bg-[#18181D] border border-white/[0.08] flex items-center justify-center text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24] transition cursor-pointer shrink-0"
+                  className="w-9 h-9 rounded-full bg-[#18181D] border border-white/[0.08] flex items-center justify-center text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24] transition cursor-pointer shrink-0 touch-target"
                   aria-label="Tutup dialog"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <form onSubmit={handleGenerateCertificate} className="space-y-4">
-                
-                {/* Mentee Select */}
-                <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
-                    Pilih Peserta Magang (Anti-Fraud: 1 Peserta = 1 Sertifikat)
-                  </label>
-                  <select
-                    required
-                    value={formData.participant_id}
-                    onChange={(e) => setFormData({ ...formData, participant_id: e.target.value })}
-                    className="w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition cursor-pointer"
-                  >
-                    <option value="">-- Pilih Peserta Bimbingan --</option>
-                    {participants.map(p => {
-                      const alreadyIssued = issuedUserIds.has(p.user_id);
-                      return (
-                        <option 
-                          key={p.user_id} 
-                          value={p.user_id}
-                          disabled={alreadyIssued}
-                        >
-                          {p.full_name} ({p.unique_id}) {alreadyIssued ? '— [SUDAH TERBIT]' : ''}
-                        </option>
-                      );
-                    })}
-                  </select>
-                </div>
+              <form onSubmit={handleGenerateCertificate} className="flex-1 min-h-0 flex flex-col overflow-hidden">
+                <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
+                  {/* Mentee Select */}
+                  <div>
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
+                      Pilih Peserta Magang (Anti-Fraud: 1 Peserta = 1 Sertifikat)
+                    </label>
+                    <select
+                      required
+                      value={formData.participant_id}
+                      onChange={(e) => setFormData({ ...formData, participant_id: e.target.value })}
+                      className="w-full px-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition cursor-pointer"
+                    >
+                      <option value="">-- Pilih Peserta Bimbingan --</option>
+                      {participants.map(p => {
+                        const alreadyIssued = issuedUserIds.has(p.user_id);
+                        return (
+                          <option 
+                            key={p.user_id} 
+                            value={p.user_id}
+                            disabled={alreadyIssued}
+                          >
+                            {p.full_name} ({p.unique_id}) {alreadyIssued ? '— [SUDAH TERBIT]' : ''}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
 
-                {/* Certificate Type Selection (Auto Determines Visual Design & Wording) */}
-                <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
-                    Pilih Jenis Sertifikat
-                  </label>
-                  <select
-                    value={formData.type}
-                    onChange={(e) => setFormData({ ...formData, type: e.target.value })}
-                    className="w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition cursor-pointer"
-                  >
-                    <option value="Kelulusan">🌿 Sertifikat Kelulusan (Completion)</option>
-                    <option value="Prestasi">👑 Sertifikat Prestasi (Achievement)</option>
-                    <option value="Partisipasi">💎 Sertifikat Partisipasi (Participation)</option>
-                  </select>
+                  {/* Certificate Type Selection (Auto Determines Visual Design & Wording) */}
+                  <div>
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
+                      Pilih Jenis Sertifikat
+                    </label>
+                    <select
+                      value={formData.type}
+                      onChange={(e) => setFormData({ ...formData, type: e.target.value })}
+                      className="w-full px-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition cursor-pointer"
+                    >
+                      <option value="Kelulusan">🌿 Sertifikat Kelulusan (Completion)</option>
+                      <option value="Prestasi">👑 Sertifikat Prestasi (Achievement)</option>
+                      <option value="Partisipasi">💎 Sertifikat Partisipasi (Participation)</option>
+                    </select>
 
-                  {/* Informative Preview Card for the Type */}
-                  <div className={`mt-3 p-3.5 rounded-xl border text-xs leading-relaxed transition ${
-                    formData.type === 'Prestasi'
-                      ? 'bg-amber-50/70 border-[#F59E0B]/25 text-amber-950'
-                      : formData.type === 'Partisipasi'
-                      ? 'bg-[#18181D] border-white/[0.08] text-white'
-                      : 'bg-emerald-50/70 border-[#10B981]/25 text-[#10B981]'
-                  }`}>
-                    <div className="font-bold flex items-center gap-1.5 mb-1 text-xs">
-                      <span>{formData.type === 'Prestasi' ? '👑 Desain Khusus Prestasi Unggul:' : formData.type === 'Partisipasi' ? '💎 Desain Partisipasi Aktif:' : '🌿 Desain Resmi Kelulusan Magang:'}</span>
-                    </div>
-                    <p className="text-[11px] leading-relaxed text-[#A1A1AA]">
-                      {formData.type === 'Prestasi'
-                        ? 'Judul: SERTIFIKAT PRESTASI. Menggunakan ornamen Royal Gold & Navy Elite dengan stempel dinas emas prestisius untuk peserta dengan capaian kinerja terbaik.'
+                    {/* Informative Preview Card for the Type (Neo-Dark Contrast Fixed) */}
+                    <div className={`mt-3 p-3.5 rounded-xl border text-xs leading-relaxed transition ${
+                      formData.type === 'Prestasi'
+                        ? 'bg-[#F59E0B]/15 border-[#F59E0B]/30 text-[#FDE68A]'
                         : formData.type === 'Partisipasi'
-                        ? 'Judul: SERTIFIKAT PARTISIPASI. Menggunakan desain Modern Geometric Platinum (Slate & Sian Teal) untuk tanda dedikasi dan kepesertaan aktif di lapangan.'
-                        : 'Judul: SERTIFIKAT KELULUSAN. Menggunakan desain Emerald Classic BPJSTK (Hijau Zamrud & Emas Klasik) sebagai surat tanda tamat resmi magang industri.'}
+                        ? 'bg-[#18181D] border-white/[0.1] text-white'
+                        : 'bg-[#10B981]/12 border-[#10B981]/30 text-[#6EE7B7]'
+                    }`}>
+                      <div className="font-bold flex items-center gap-1.5 mb-1 text-xs">
+                        <span>{formData.type === 'Prestasi' ? '👑 Desain Khusus Prestasi Unggul:' : formData.type === 'Partisipasi' ? '💎 Desain Partisipasi Aktif:' : '🌿 Desain Resmi Kelulusan Magang:'}</span>
+                      </div>
+                      <p className="text-[11px] leading-relaxed text-[#E4E4E7]">
+                        {formData.type === 'Prestasi'
+                          ? 'Judul: SERTIFIKAT PRESTASI. Menggunakan ornamen Royal Gold & Navy Elite dengan stempel dinas emas prestisius untuk peserta dengan capaian kinerja terbaik.'
+                          : formData.type === 'Partisipasi'
+                          ? 'Judul: SERTIFIKAT PARTISIPASI. Menggunakan desain Modern Geometric Platinum (Slate & Sian Teal) untuk tanda dedikasi dan kepesertaan aktif di lapangan.'
+                          : 'Judul: SERTIFIKAT KELULUSAN. Menggunakan desain Emerald Classic BPJSTK (Hijau Zamrud & Emas Klasik) sebagai surat tanda tamat resmi magang industri.'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Coordinator Password Authorization */}
+                  <div className="pt-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                      <label className="text-[11px] font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
+                        <Lock className="w-3.5 h-3.5 text-[#E85432] shrink-0" />
+                        <span>Kata Sandi Otorisasi Koordinator</span>
+                      </label>
+                      <span className="text-[10px] font-bold text-[#E85432] bg-[#E85432]/10 px-2.5 py-0.5 rounded-full border border-[#E85432]/25 shrink-0">
+                        Wajib
+                      </span>
+                    </div>
+                    <input
+                      type="password"
+                      required
+                      placeholder="Masukkan kata sandi login akun Anda untuk otorisasi..."
+                      value={formData.password}
+                      onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                      className="w-full px-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white placeholder-[#63636E] focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition"
+                    />
+                    <p className="text-[11px] text-[#63636E] mt-1.5 leading-normal">
+                      Verifikasi sandi mencegah penerbitan tanpa izin dan menjamin akuntabilitas audit forensik.
                     </p>
                   </div>
                 </div>
 
-                {/* Coordinator Password Authorization */}
-                <div className="pt-1">
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-[11px] font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
-                      <Lock className="w-3.5 h-3.5 text-[#E85432]" />
-                      <span>Kata Sandi Otorisasi Koordinator</span>
-                    </label>
-                    <span className="text-[10px] font-bold text-[#E85432] bg-[#E85432]/10 px-2.5 py-0.5 rounded-full border border-[#E85432]/25">
-                      Wajib
-                    </span>
-                  </div>
-                  <input
-                    type="password"
-                    required
-                    placeholder="Masukkan kata sandi login akun Anda untuk otorisasi..."
-                    value={formData.password}
-                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                    className="w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition"
-                  />
-                  <p className="text-[11px] text-[#63636E] mt-1.5 leading-normal">
-                    Verifikasi sandi mencegah penerbitan tanpa izin dan menjamin akuntabilitas audit forensik.
-                  </p>
-                </div>
-
                 {/* Actions */}
-                <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-white/[0.08]">
+                <div className="shrink-0 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 px-4 py-3.5 sm:px-6 sm:py-4 bg-[#18181D] border-t border-white/[0.08]">
                   <button
                     type="button"
                     disabled={submitting}
                     onClick={() => setShowGenerateModal(false)}
-                    className="px-5 py-2.5 rounded-full border border-white/[0.08] bg-[#121216] hover:bg-[#1E1E24] text-xs font-bold text-white transition cursor-pointer whitespace-nowrap shrink-0"
+                    className="w-full sm:w-auto px-5 py-2.5 rounded-full border border-white/[0.08] bg-[#121216] hover:bg-[#1E1E24] text-xs font-bold text-white transition cursor-pointer whitespace-nowrap shrink-0"
                   >
                     Batal
                   </button>
@@ -714,16 +703,16 @@ const Certificates = () => {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white text-xs font-bold transition shadow-sm cursor-pointer disabled:opacity-60 active:scale-95 whitespace-nowrap shrink-0 hover:text-[#09090B]"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white text-xs font-bold transition shadow-sm cursor-pointer disabled:opacity-60 active:scale-95 whitespace-nowrap shrink-0 hover:text-[#09090B]"
                   >
                     {submitting ? (
                       <>
-                        <RefreshCw className="w-4 h-4 animate-spin text-[#F59E0B]" />
+                        <RefreshCw className="w-4 h-4 animate-spin text-current shrink-0" />
                         <span>Sedang Menerbitkan...</span>
                       </>
                     ) : (
                       <>
-                        <Award className="w-4 h-4 text-[#F59E0B]" />
+                        <Award className="w-4 h-4 text-current shrink-0" />
                         <span>Terbitkan Sekarang</span>
                       </>
                     )}
@@ -740,130 +729,133 @@ const Certificates = () => {
         ========================================================================== */}
         {showBulkModal && typeof document !== 'undefined' && createPortal(
           <div
-            className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain animate-in fade-in duration-150"
+            className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] z-50 flex items-center justify-center p-3 sm:p-4 overflow-hidden overscroll-contain animate-in fade-in duration-150"
             role="dialog"
             aria-modal="true"
             aria-label="Penerbitan Sertifikat Massal"
             onClick={(e) => { if (e.target === e.currentTarget) setShowBulkModal(false); }}
           >
-            <div className="bg-[#121216] rounded-[20px] sm:rounded-[20px] max-w-lg w-full max-h-[90vh] overflow-y-auto overscroll-contain p-5 sm:p-7 shadow-2xl border border-white/[0.08] space-y-5 animate-in zoom-in-95 duration-200 my-auto">
-              <div className="flex items-center justify-between pb-3.5 border-b border-white/[0.08]">
-                <div className="flex items-center gap-3">
+            <div className="bg-[#121216] rounded-[20px] max-w-lg w-full max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl border border-white/[0.1] animate-in zoom-in-95 duration-200">
+              <div className="shrink-0 flex items-center justify-between gap-3 px-4 py-4 sm:px-6 sm:py-5 border-b border-white/[0.08]">
+                <div className="flex items-center gap-3 min-w-0">
                   <div className="w-10 h-10 rounded-2xl bg-[#10B981]/15 border border-[#10B981]/30 flex items-center justify-center text-[#10B981] shrink-0">
                     <Layers className="w-5 h-5" />
                   </div>
-                  <div>
-                    <h3 className="text-base font-extrabold text-white">Penerbitan Sertifikat Massal</h3>
-                    <p className="text-xs text-[#A1A1AA] mt-0.5">Terbitkan sertifikat bagi seluruh anak didik sekaligus</p>
+                  <div className="min-w-0">
+                    <h3 className="text-base font-extrabold text-white truncate">Penerbitan Sertifikat Massal</h3>
+                    <p className="text-xs text-[#A1A1AA] mt-0.5 truncate">Terbitkan sertifikat bagi seluruh anak didik sekaligus</p>
                   </div>
                 </div>
                 <button 
+                  type="button"
                   onClick={() => setShowBulkModal(false)}
-                  className="w-8 h-8 rounded-full bg-[#18181D] border border-white/[0.08] flex items-center justify-center text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24] transition cursor-pointer shrink-0"
+                  className="w-9 h-9 rounded-full bg-[#18181D] border border-white/[0.08] flex items-center justify-center text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24] transition cursor-pointer shrink-0 touch-target"
                   aria-label="Tutup dialog"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <form onSubmit={handleBulkGenerate} className="space-y-4">
-                {/* List Mentees with Checkboxes */}
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-white">
-                      Pilih Peserta yang Belum Bersertifikat ({bulkSelectedIds.length}/{unissuedParticipants.length})
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (bulkSelectedIds.length === unissuedParticipants.length) {
-                          setBulkSelectedIds([]);
-                        } else {
-                          setBulkSelectedIds(unissuedParticipants.map(p => p.user_id));
-                        }
-                      }}
-                      className="text-xs font-bold text-[#10B981] hover:underline cursor-pointer"
-                    >
-                      {bulkSelectedIds.length === unissuedParticipants.length ? 'Batal Pilih Semua' : 'Pilih Semua'}
-                    </button>
+              <form onSubmit={handleBulkGenerate} className="flex-1 min-h-0 flex flex-col overflow-hidden">
+                <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
+                  {/* List Mentees with Checkboxes */}
+                  <div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                      <label className="text-[11px] font-extrabold uppercase tracking-wider text-white">
+                        Pilih Peserta yang Belum Bersertifikat ({bulkSelectedIds.length}/{unissuedParticipants.length})
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (bulkSelectedIds.length === unissuedParticipants.length) {
+                            setBulkSelectedIds([]);
+                          } else {
+                            setBulkSelectedIds(unissuedParticipants.map(p => p.user_id));
+                          }
+                        }}
+                        className="text-xs font-bold text-[#10B981] hover:underline cursor-pointer shrink-0"
+                      >
+                        {bulkSelectedIds.length === unissuedParticipants.length ? 'Batal Pilih Semua' : 'Pilih Semua'}
+                      </button>
+                    </div>
+
+                    {unissuedParticipants.length === 0 ? (
+                      <div className="p-4 bg-[#18181D] border border-white/[0.08] rounded-xl text-center text-xs text-[#A1A1AA] font-medium">
+                        Semua peserta bimbingan Anda sudah memiliki sertifikat.
+                      </div>
+                    ) : (
+                      <div className="max-h-48 overflow-y-auto overscroll-contain space-y-1.5 p-2 bg-[#18181D] border border-white/[0.08] rounded-xl">
+                        {unissuedParticipants.map(p => {
+                          const isChecked = bulkSelectedIds.includes(p.user_id);
+                          return (
+                            <label
+                              key={p.user_id}
+                              className={`flex items-center justify-between gap-2 p-2 rounded-lg border text-xs font-bold cursor-pointer transition ${
+                                isChecked ? 'bg-[#121216] border-emerald-600 text-white shadow-xs' : 'bg-transparent border-transparent text-[#A1A1AA]'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <input
+                                  type="checkbox"
+                                  checked={isChecked}
+                                  onChange={(e) => {
+                                    if (e.target.checked) {
+                                      setBulkSelectedIds(prev => [...prev, p.user_id]);
+                                    } else {
+                                      setBulkSelectedIds(prev => prev.filter(id => id !== p.user_id));
+                                    }
+                                  }}
+                                  className="w-4 h-4 rounded accent-[#10B981] cursor-pointer shrink-0"
+                                />
+                                <span className="truncate">{p.full_name}</span>
+                              </div>
+                              <span className="text-[10px] font-mono text-[#63636E] font-normal shrink-0 tabular-nums">{p.unique_id}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
 
-                  {unissuedParticipants.length === 0 ? (
-                    <div className="p-4 bg-[#18181D] border border-white/[0.08] rounded-xl text-center text-xs text-[#A1A1AA] font-medium">
-                      Semua peserta bimbingan Anda sudah memiliki sertifikat.
-                    </div>
-                  ) : (
-                    <div className="max-h-48 overflow-y-auto space-y-1.5 p-2 bg-[#18181D] border border-white/[0.08] rounded-xl">
-                      {unissuedParticipants.map(p => {
-                        const isChecked = bulkSelectedIds.includes(p.user_id);
-                        return (
-                          <label
-                            key={p.user_id}
-                            className={`flex items-center justify-between p-2 rounded-lg border text-xs font-bold cursor-pointer transition ${
-                              isChecked ? 'bg-[#121216] border-emerald-600 text-white shadow-xs' : 'bg-transparent border-transparent text-[#A1A1AA]'
-                            }`}
-                          >
-                            <div className="flex items-center gap-2.5">
-                              <input
-                                type="checkbox"
-                                checked={isChecked}
-                                onChange={(e) => {
-                                  if (e.target.checked) {
-                                    setBulkSelectedIds(prev => [...prev, p.user_id]);
-                                  } else {
-                                    setBulkSelectedIds(prev => prev.filter(id => id !== p.user_id));
-                                  }
-                                }}
-                                className="w-4 h-4 rounded text-[#10B981] focus:ring-emerald-500 cursor-pointer"
-                              />
-                              <span>{p.full_name}</span>
-                            </div>
-                            <span className="text-[10px] font-mono text-[#63636E] font-normal">{p.unique_id}</span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
+                  {/* Bulk Certificate Type Selection */}
+                  <div>
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
+                      Jenis Sertifikat untuk Penerbitan Massal
+                    </label>
+                    <select
+                      value={bulkType}
+                      onChange={(e) => setBulkType(e.target.value)}
+                      className="w-full px-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition cursor-pointer"
+                    >
+                      <option value="Kelulusan">🌿 Sertifikat Kelulusan (Desain Emerald Classic BPJSTK)</option>
+                      <option value="Prestasi">👑 Sertifikat Prestasi (Desain Royal Gold &amp; Navy Elite)</option>
+                      <option value="Partisipasi">💎 Sertifikat Partisipasi (Desain Modern Geometric Platinum)</option>
+                    </select>
+                  </div>
 
-                {/* Bulk Certificate Type Selection */}
-                <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
-                    Jenis Sertifikat untuk Penerbitan Massal
-                  </label>
-                  <select
-                    value={bulkType}
-                    onChange={(e) => setBulkType(e.target.value)}
-                    className="w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition cursor-pointer"
-                  >
-                    <option value="Kelulusan">🌿 Sertifikat Kelulusan (Desain Emerald Classic BPJSTK)</option>
-                    <option value="Prestasi">👑 Sertifikat Prestasi (Desain Royal Gold & Navy Elite)</option>
-                    <option value="Partisipasi">💎 Sertifikat Partisipasi (Desain Modern Geometric Platinum)</option>
-                  </select>
-                </div>
-
-                {/* Password Authorization */}
-                <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
-                    Kata Sandi Otorisasi Koordinator
-                  </label>
-                  <input
-                    type="password"
-                    required
-                    placeholder="Masukkan kata sandi login Anda..."
-                    value={bulkPassword}
-                    onChange={(e) => setBulkPassword(e.target.value)}
-                    className="w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition"
-                  />
+                  {/* Password Authorization */}
+                  <div>
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
+                      Kata Sandi Otorisasi Koordinator
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      placeholder="Masukkan kata sandi login Anda..."
+                      value={bulkPassword}
+                      onChange={(e) => setBulkPassword(e.target.value)}
+                      className="w-full px-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white placeholder-[#63636E] focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition"
+                    />
+                  </div>
                 </div>
 
                 {/* Actions */}
-                <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-white/[0.08]">
+                <div className="shrink-0 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 px-4 py-3.5 sm:px-6 sm:py-4 bg-[#18181D] border-t border-white/[0.08]">
                   <button
                     type="button"
                     disabled={submitting}
                     onClick={() => setShowBulkModal(false)}
-                    className="px-5 py-2.5 rounded-full border border-white/[0.08] bg-[#121216] hover:bg-[#1E1E24] text-xs font-bold text-white transition cursor-pointer whitespace-nowrap shrink-0"
+                    className="w-full sm:w-auto px-5 py-2.5 rounded-full border border-white/[0.08] bg-[#121216] hover:bg-[#1E1E24] text-xs font-bold text-white transition cursor-pointer whitespace-nowrap shrink-0"
                   >
                     Batal
                   </button>
@@ -871,16 +863,16 @@ const Certificates = () => {
                   <button
                     type="submit"
                     disabled={submitting || bulkSelectedIds.length === 0}
-                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white text-xs font-bold transition shadow-sm cursor-pointer disabled:opacity-50 active:scale-95 whitespace-nowrap shrink-0 hover:text-[#09090B]"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white text-xs font-bold transition shadow-sm cursor-pointer disabled:opacity-50 active:scale-95 whitespace-nowrap shrink-0 hover:text-[#09090B]"
                   >
                     {submitting ? (
                       <>
-                        <RefreshCw className="w-4 h-4 animate-spin text-[#F59E0B]" />
+                        <RefreshCw className="w-4 h-4 animate-spin text-current shrink-0" />
                         <span>Sedang Memproses Massal...</span>
                       </>
                     ) : (
                       <>
-                        <Layers className="w-4 h-4 text-[#F59E0B]" />
+                        <Layers className="w-4 h-4 text-current shrink-0" />
                         <span>Terbitkan {bulkSelectedIds.length} Sertifikat</span>
                       </>
                     )}
@@ -897,67 +889,70 @@ const Certificates = () => {
         ========================================================================== */}
         {showReissueModal && reissueTargetCert && typeof document !== 'undefined' && createPortal(
           <div
-            className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain animate-in fade-in duration-150"
+            className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] z-50 flex items-center justify-center p-3 sm:p-4 overflow-hidden overscroll-contain animate-in fade-in duration-150"
             role="dialog"
             aria-modal="true"
             aria-label="Ajukan Koreksi Sertifikat"
             onClick={(e) => { if (e.target === e.currentTarget) setShowReissueModal(false); }}
           >
-            <div className="bg-[#121216] rounded-[20px] sm:rounded-[20px] max-w-md w-full max-h-[90vh] overflow-y-auto overscroll-contain p-5 sm:p-7 shadow-2xl border border-white/[0.08] space-y-5 animate-in zoom-in-95 duration-200 my-auto">
-              <div className="flex items-center justify-between pb-3.5 border-b border-white/[0.08]">
-                <div className="flex items-center gap-3">
+            <div className="bg-[#121216] rounded-[20px] max-w-md w-full max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl border border-white/[0.1] animate-in zoom-in-95 duration-200">
+              <div className="shrink-0 flex items-center justify-between gap-3 px-4 py-4 sm:px-6 sm:py-5 border-b border-white/[0.08]">
+                <div className="flex items-center gap-3 min-w-0">
                   <div className="w-10 h-10 rounded-2xl bg-[#F59E0B]/15 border border-[#F59E0B]/30 flex items-center justify-center text-[#F59E0B] shrink-0">
                     <FileEdit className="w-5 h-5" />
                   </div>
-                  <div>
-                    <h3 className="text-base font-extrabold text-white">Ajukan Koreksi Sertifikat</h3>
-                    <p className="text-xs text-[#A1A1AA] mt-0.5">Permohonan penghapusan bersih & terbit ulang</p>
+                  <div className="min-w-0">
+                    <h3 className="text-base font-extrabold text-white truncate">Ajukan Koreksi Sertifikat</h3>
+                    <p className="text-xs text-[#A1A1AA] mt-0.5 truncate">Permohonan penghapusan bersih &amp; terbit ulang</p>
                   </div>
                 </div>
                 <button 
+                  type="button"
                   onClick={() => setShowReissueModal(false)}
-                  className="w-8 h-8 rounded-full bg-[#18181D] border border-white/[0.08] flex items-center justify-center text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24] transition cursor-pointer shrink-0"
+                  className="w-9 h-9 rounded-full bg-[#18181D] border border-white/[0.08] flex items-center justify-center text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24] transition cursor-pointer shrink-0 touch-target"
                   aria-label="Tutup dialog"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <form onSubmit={handleRequestReissue} className="space-y-4">
-                <div className="p-3 bg-[#18181D] border border-white/[0.08] rounded-xl space-y-1 text-xs">
-                  <div className="font-bold text-white">
-                    Peserta: {reissueTargetCert.participant_name || reissueTargetCert.participant}
+              <form onSubmit={handleRequestReissue} className="flex-1 min-h-0 flex flex-col overflow-hidden">
+                <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
+                  <div className="p-3 bg-[#18181D] border border-white/[0.08] rounded-xl space-y-1 text-xs">
+                    <div className="font-bold text-white">
+                      Peserta: {reissueTargetCert.participant_name || reissueTargetCert.participant}
+                    </div>
+                    <div className="font-mono text-[#A1A1AA] break-all">
+                      No: {reissueTargetCert.certificate_number}
+                    </div>
                   </div>
-                  <div className="font-mono text-[#A1A1AA]">
-                    No: {reissueTargetCert.certificate_number}
+
+                  <div>
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
+                      Alasan Koreksi / Revisi Data
+                    </label>
+                    <textarea
+                      required
+                      rows={3}
+                      placeholder="Contoh: Kesalahan penulisan nama lengkap (salah ketik huruf) atau penyesuaian gelar..."
+                      value={reissueReason}
+                      onChange={(e) => setReissueReason(e.target.value)}
+                      className="w-full px-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white placeholder-[#63636E] focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition"
+                    />
                   </div>
-                </div>
 
-                <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
-                    Alasan Koreksi / Revisi Data
-                  </label>
-                  <textarea
-                    required
-                    rows={3}
-                    placeholder="Contoh: Kesalahan penulisan nama lengkap (salah ketik huruf) atau penyesuaian gelar..."
-                    value={reissueReason}
-                    onChange={(e) => setReissueReason(e.target.value)}
-                    className="w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition"
-                  />
-                </div>
-
-                <div className="p-3 bg-[#F59E0B]/10 border border-[#F59E0B]/25 rounded-xl text-[11px] text-[#F59E0B] leading-relaxed">
-                  <span className="font-bold">Protokol Keamanan:</span> Administrator akan memeriksa alasan ini. Jika disetujui, sertifikat lama akan <span className="font-bold underline">dihapus bersih dari sistem & basis data</span> sehingga slot peserta terbuka kembali untuk Anda terbitkan dengan data yang benar.
+                  <div className="p-3 bg-[#F59E0B]/10 border border-[#F59E0B]/25 rounded-xl text-[11px] text-[#F59E0B] leading-relaxed">
+                    <span className="font-bold">Protokol Keamanan:</span> Administrator akan memeriksa alasan ini. Jika disetujui, sertifikat lama akan <span className="font-bold underline">dihapus bersih dari sistem &amp; basis data</span> sehingga slot peserta terbuka kembali untuk Anda terbitkan dengan data yang benar.
+                  </div>
                 </div>
 
                 {/* Actions */}
-                <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-white/[0.08]">
+                <div className="shrink-0 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 px-4 py-3.5 sm:px-6 sm:py-4 bg-[#18181D] border-t border-white/[0.08]">
                   <button
                     type="button"
                     disabled={submittingReissue}
                     onClick={() => setShowReissueModal(false)}
-                    className="px-5 py-2.5 rounded-full border border-white/[0.08] bg-[#121216] hover:bg-[#1E1E24] text-xs font-bold text-white transition cursor-pointer whitespace-nowrap shrink-0"
+                    className="w-full sm:w-auto px-5 py-2.5 rounded-full border border-white/[0.08] bg-[#121216] hover:bg-[#1E1E24] text-xs font-bold text-white transition cursor-pointer whitespace-nowrap shrink-0"
                   >
                     Batal
                   </button>
@@ -965,16 +960,16 @@ const Certificates = () => {
                   <button
                     type="submit"
                     disabled={submittingReissue || !reissueReason.trim()}
-                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition shadow-sm cursor-pointer disabled:opacity-50 active:scale-95 whitespace-nowrap shrink-0"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition shadow-sm cursor-pointer disabled:opacity-50 active:scale-95 whitespace-nowrap shrink-0"
                   >
                     {submittingReissue ? (
                       <>
-                        <RefreshCw className="w-4 h-4 animate-spin" />
+                        <RefreshCw className="w-4 h-4 animate-spin shrink-0" />
                         <span>Mengirim Permohonan...</span>
                       </>
                     ) : (
                       <>
-                        <Check className="w-4 h-4" />
+                        <Check className="w-4 h-4 shrink-0" />
                         <span>Kirim ke Administrator</span>
                       </>
                     )}

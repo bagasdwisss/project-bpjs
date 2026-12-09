@@ -218,10 +218,10 @@ const Broadcast = () => {
 
   return (
     <Layout>
-      <div className="space-y-6 w-full">
+      <div className="space-y-6 w-full min-w-0">
         
         {/* Header Bento Box */}
-        <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 mb-1">
               <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#E85432]/15 text-[#E85432] shrink-0">
@@ -230,7 +230,7 @@ const Broadcast = () => {
               <span className="text-xs font-bold uppercase tracking-wider text-[#A1A1AA]">Komunikasi Terpadu</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Broadcast Pengumuman & Pop-up</h1>
-            <p className="text-sm text-[#A1A1AA] mt-1 max-w-2xl leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#A1A1AA] mt-1 max-w-2xl leading-relaxed">
               Atur siaran pengumuman instan dengan toast pop-up pojok kanan atau dialog peringatan tengah layar untuk seluruh pengguna BPJSTK.
             </p>
           </div>
@@ -248,40 +248,40 @@ const Broadcast = () => {
             ) : (
               <AlertCircle className="w-5 h-5 text-[#E85432] shrink-0" />
             )}
-            <span>{alertMsg.text}</span>
+            <span className="break-words">{alertMsg.text}</span>
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 items-start">
           {/* Send Broadcast Form (Left Side - 50%) */}
-          <div className="bg-[#121216] rounded-2xl border border-white/[0.08] p-5 sm:p-7 space-y-5 flex flex-col justify-between">
-            <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#18181D]"></span>
-                <h2 className="text-base font-bold text-white">Buat Siaran Pengumuman Baru</h2>
+          <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 flex flex-col gap-5 min-w-0">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/[0.08]">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#10B981] shrink-0"></span>
+                <h2 className="text-base font-bold text-white truncate">Buat Siaran Pengumuman Baru</h2>
               </div>
-              <span className="text-xs font-semibold text-[#63636E]">BPJSTK</span>
+              <span className="text-xs font-semibold text-[#63636E] shrink-0">BPJSTK</span>
             </div>
 
             {/* Feature 12: Browser Crash Recovery Draft Banner */}
             {hasSavedDraft && (
-              <div className="bg-[#18181D] border border-white/[0.08] rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-xs">
-                <div className="flex items-center gap-2 text-xs font-bold text-white min-w-0">
-                  <Sparkles className="w-4 h-4 text-[#F59E0B] shrink-0" />
+              <div className="bg-[#18181D] border border-white/[0.08] rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="flex items-start sm:items-center gap-2 text-xs font-bold text-white min-w-0">
+                  <Sparkles className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5 sm:mt-0" />
                   <span>Draf siaran yang belum terkirim ditemukan dari sesi browser sebelumnya.</span>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-auto">
                   <button
                     type="button"
                     onClick={handleRestoreDraft}
-                    className="px-2.5 py-1 bg-[#008F4C] text-white rounded-lg text-xs font-bold hover:bg-[#10B981] transition hover:text-[#09090B]"
+                    className="px-3 py-1.5 bg-[#008F4C] text-white rounded-lg text-xs font-bold hover:bg-[#10B981] transition hover:text-[#09090B] cursor-pointer"
                   >
                     Pulihkan
                   </button>
                   <button
                     type="button"
                     onClick={discardDraft}
-                    className="px-2.5 py-1 border border-white/[0.08] text-white rounded-lg text-xs font-bold hover:bg-[#1E1E24] transition"
+                    className="px-3 py-1.5 border border-white/[0.08] text-white rounded-lg text-xs font-bold hover:bg-[#1E1E24] transition cursor-pointer"
                   >
                     Abaikan
                   </button>
@@ -298,7 +298,7 @@ const Broadcast = () => {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="Contoh: Pengingat Batas Akhir Input Akuisisi BPU Bulan Ini"
-                  className="w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-medium text-white placeholder-[#63636E] focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] transition"
+                  className="w-full min-h-[42px] px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-medium text-white placeholder-[#63636E] focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] transition"
                 />
               </div>
 
@@ -323,7 +323,7 @@ const Broadcast = () => {
                   }}
                   options={[
                     { value: 'Biasa', label: 'Biasa (Toast Standar Pojok Kanan)' },
-                    { value: 'Sangat Penting', label: 'Sangat Penting (Toast Besar Tengah Layar - Auto Tutup 3 Detik)' }
+                    { value: 'Sangat Penting', label: 'Sangat Penting (Modal Tengah - Auto Tutup 3s)' }
                   ]}
                 />
               </div>
@@ -332,16 +332,16 @@ const Broadcast = () => {
               <div className="p-4 bg-[#18181D] rounded-2xl border border-white/[0.08] space-y-3.5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                   <div className="flex items-center gap-2">
-                    <Clock className="w-4 h-4 text-white shrink-0" />
+                    <Clock className="w-4 h-4 text-[#10B981] shrink-0" />
                     <span className="text-xs font-bold text-white">Waktu Mulai Tayang</span>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => setStartType('immediate')}
-                      className={`px-3 py-1 rounded-full text-[11px] font-bold border transition ${
+                      className={`px-3 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer ${
                         startType === 'immediate'
-                          ? 'bg-[#10B981]/15 text-white border-white/[0.08] shadow-xs'
+                          ? 'bg-[#008F4C] text-white border-[#10B981]/50'
                           : 'bg-[#121216] text-[#A1A1AA] border-white/[0.08] hover:border-white/[0.18]'
                       }`}
                     >
@@ -350,9 +350,9 @@ const Broadcast = () => {
                     <button
                       type="button"
                       onClick={() => setStartType('custom')}
-                      className={`px-3 py-1 rounded-full text-[11px] font-bold border transition ${
+                      className={`px-3 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer ${
                         startType === 'custom'
-                          ? 'bg-[#18181D] text-white border-white/[0.08]'
+                          ? 'bg-[#008F4C] text-white border-[#10B981]/50'
                           : 'bg-[#121216] text-[#A1A1AA] border-white/[0.08] hover:border-white/[0.18]'
                       }`}
                     >
@@ -374,10 +374,10 @@ const Broadcast = () => {
                 )}
 
                 {/* End Duration Options */}
-                <div className="pt-2 border-t border-white/[0.08] space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-white">Batas Akhir Penayangan</span>
-                    <div className="flex flex-wrap items-center gap-1">
+                <div className="pt-3 border-t border-white/[0.08] space-y-2.5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-white">Batas Akhir Penayangan</span>
+                    <div className="flex flex-wrap items-center gap-1.5">
                       {[
                         { id: '7d', label: '7 Hari' },
                         { id: '30d', label: '30 Hari' },
@@ -388,9 +388,9 @@ const Broadcast = () => {
                           key={p.id}
                           type="button"
                           onClick={() => setEndType(p.id)}
-                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border transition ${
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer ${
                             endType === p.id
-                              ? 'bg-[#18181D] text-white border-white/[0.08]'
+                              ? 'bg-[#008F4C] text-white border-[#10B981]/50'
                               : 'bg-[#121216] text-[#A1A1AA] border-white/[0.08] hover:border-white/[0.18]'
                           }`}
                         >
@@ -414,19 +414,19 @@ const Broadcast = () => {
                 </div>
 
                 {/* Show on login option toggle */}
-                <div className="pt-2 border-t border-white/[0.08] flex items-start gap-3">
+                <div className="pt-3 border-t border-white/[0.08] flex items-start gap-3">
                   <input
                     type="checkbox"
                     id="show_on_login"
                     checked={showOnLogin}
                     onChange={(e) => setShowOnLogin(e.target.checked)}
-                    className="mt-0.5 w-4 h-4 rounded border border-white/[0.08] text-white focus:ring-0 cursor-pointer"
+                    className="mt-0.5 w-4 h-4 rounded accent-[#10B981] shrink-0 cursor-pointer"
                   />
-                  <label htmlFor="show_on_login" className="text-xs cursor-pointer select-none">
+                  <label htmlFor="show_on_login" className="text-xs cursor-pointer select-none min-w-0">
                     <span className="font-bold text-white block">
                       Muncul Terus-Menerus Setiap Kali Login
                     </span>
-                    <span className="text-[11px] text-[#A1A1AA] font-medium">
+                    <span className="text-[11px] text-[#A1A1AA] font-medium leading-relaxed">
                       Jika dicentang, pop-up akan otomatis tampil kembali setiap pengguna login selama periode siaran masih berlaku.
                     </span>
                   </label>
@@ -441,18 +441,18 @@ const Broadcast = () => {
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder="Tuliskan instruksi operasional, tenggat waktu penugasan, atau pengumuman secara rinci..."
-                  className="w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-medium text-white placeholder-[#63636E] focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] transition"
+                  className="w-full px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-medium text-white placeholder-[#63636E] focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] transition"
                 />
               </div>
 
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-3">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 pt-2">
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full sm:w-auto px-7 py-3 bg-[#008F4C] hover:bg-[#10B981] disabled:opacity-50 text-white rounded-full text-xs font-bold transition-all hover:shadow-none inline-flex items-center justify-center gap-2 active:scale-95 hover:text-[#09090B]"
+                  className="w-full sm:w-auto px-6 py-2.5 bg-[#008F4C] hover:bg-[#10B981] disabled:opacity-50 text-white hover:text-[#09090B] rounded-full text-xs font-bold transition-all inline-flex items-center justify-center gap-2 active:scale-95 cursor-pointer multiline whitespace-normal text-center"
                 >
-                  <Send className="w-3.5 h-3.5 text-[#9AE636]" />
-                  {loading ? 'Mengirim Siaran...' : 'Kirim Siaran Sekarang'}
+                  <Send className="w-3.5 h-3.5 text-current shrink-0" />
+                  <span>{loading ? 'Mengirim Siaran...' : 'Kirim Siaran Sekarang'}</span>
                 </button>
 
                 <button
@@ -475,28 +475,28 @@ const Broadcast = () => {
                       })
                     );
                   }}
-                  className="w-full sm:w-auto px-5 py-3 bg-[#18181D] hover:bg-[#1E1E24] border border-white/[0.08] text-white rounded-full text-xs font-bold transition-all active:scale-95 inline-flex items-center justify-center gap-2"
+                  className="w-full sm:w-auto px-5 py-2.5 bg-[#18181D] hover:bg-[#1E1E24] border border-white/[0.08] text-white rounded-full text-xs font-bold transition-all active:scale-95 inline-flex items-center justify-center gap-2 cursor-pointer multiline whitespace-normal text-center"
                 >
-                  <Eye className="w-3.5 h-3.5 text-white" />
-                  <span>Preview ({priority === 'Sangat Penting' ? 'Toast Besar Tengah (Auto Tutup 3s)' : 'Toast Pojok Kanan'})</span>
+                  <Eye className="w-3.5 h-3.5 text-[#A78BFA] shrink-0" />
+                  <span>Preview ({priority === 'Sangat Penting' ? 'Modal Tengah 3s' : 'Toast Pojok'})</span>
                 </button>
               </div>
             </form>
           </div>
 
           {/* Broadcast History List (Right Side - 50%) */}
-          <div className="bg-[#121216] rounded-2xl border border-white/[0.08] p-5 sm:p-7 space-y-4 flex flex-col justify-between">
-            <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#18181D]"></span>
-                <h3 className="font-bold text-white text-sm sm:text-base">Riwayat Broadcast</h3>
+          <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 flex flex-col gap-4 min-w-0">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/[0.08]">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#8B5CF6] shrink-0"></span>
+                <h3 className="font-bold text-white text-sm sm:text-base truncate">Riwayat Broadcast</h3>
               </div>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#18181D] border border-white/[0.08] text-[#A1A1AA]">
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] shrink-0 tabular-nums">
                 {history.length} Siaran
               </span>
             </div>
 
-            <div className="space-y-3 max-h-[620px] overflow-y-auto pr-1 flex-1">
+            <div className="space-y-3 max-h-[640px] overflow-y-auto overscroll-contain pr-1">
               {loadingHistory ? (
                 <ListSkeleton items={4} />
               ) : history.length === 0 ? (
@@ -510,11 +510,11 @@ const Broadcast = () => {
                 history.map((item) => (
                   <div 
                     key={item.broadcast_id} 
-                    className="p-4 bg-[#18181D] rounded-2xl space-y-2.5 border border-white/[0.08] hover:bg-[#1E1E24] hover:border-white/[0.18] transition-all relative group"
+                    className="p-4 bg-[#18181D] rounded-2xl space-y-2.5 border border-white/[0.08] hover:bg-[#1E1E24] hover:border-white/[0.15] transition-all relative group"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div className="flex-1 min-w-0 pr-2">
-                        <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
                           {getStatusBadge(item)}
                           {getPriorityBadge(item.priority)}
                         </div>
@@ -525,27 +525,28 @@ const Broadcast = () => {
 
                       {/* Working Delete Button */}
                       <button
+                        type="button"
                         onClick={(e) => handleDeleteBroadcast(item.broadcast_id, e)}
-                        className="p-2 rounded-xl bg-[#121216] hover:bg-[#E85432]/15 text-[#63636E] hover:text-[#E85432] border border-white/[0.08] hover:border-[#E85432]/40 transition shadow-sm shrink-0"
+                        className="w-8 h-8 rounded-xl bg-[#121216] hover:bg-[#E85432]/15 text-[#A1A1AA] hover:text-[#E85432] border border-white/[0.08] hover:border-[#E85432]/40 transition inline-flex items-center justify-center shrink-0 cursor-pointer"
                         title="Hapus Broadcast Ini"
                         aria-label="Hapus Broadcast"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
 
-                    <p className="text-[11px] text-[#D4D4D8] line-clamp-2 font-medium leading-relaxed">
+                    <p className="text-xs text-[#D4D4D8] line-clamp-2 font-medium leading-relaxed break-words">
                       {item.content}
                     </p>
 
-                    <div className="space-y-1 text-[10px] text-[#A1A1AA] font-medium pt-1 border-t border-white/[0.06]">
-                      <div className="flex items-center justify-between">
+                    <div className="space-y-1 text-[11px] text-[#A1A1AA] font-medium pt-2 border-t border-white/[0.06]">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <span>Target: <strong className="text-white">{item.target_role === 'all' ? 'Semua Pengguna' : item.target_role === 'participants' ? 'Peserta Magang' : 'Koordinator'}</strong></span>
-                        <span>{item.show_on_login ? 'Muncul Setiap Login' : '1x Tampil'}</span>
+                        <span className="shrink-0">{item.show_on_login ? 'Muncul Setiap Login' : '1x Tampil'}</span>
                       </div>
                       
                       {(item.start_at || item.end_at) && (
-                        <div className="text-[9px] text-[#63636E] truncate">
+                        <div className="text-[10px] text-[#63636E] truncate">
                           Periode: {item.start_at ? new Date(item.start_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }) : 'Sekarang'} s/d {item.end_at ? new Date(item.end_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Seterusnya'}
                         </div>
                       )}

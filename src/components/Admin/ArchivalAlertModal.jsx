@@ -1,5 +1,6 @@
 // src/components/Admin/ArchivalAlertModal.jsx - Cold Storage Archival Reminder & Approval Modal
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Archive, Clock, ShieldCheck, CheckCircle2, BellRing, Database, AlertTriangle } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -49,6 +50,15 @@ const ArchivalAlertModal = () => {
     }
   }, [user]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape' && !loading) setIsOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, loading]);
+
   const handleAgree = async () => {
     setLoading(true);
     try {
@@ -81,26 +91,26 @@ const ArchivalAlertModal = () => {
 
   if (!isOpen) return null;
 
-  return (
+  const modalNode = (
     <div 
-      className="fixed inset-0 z-[9990] flex items-center justify-center p-3 sm:p-5 bg-[#09090B]/78 backdrop-blur-[8px] backdrop-blur-xs animate-in fade-in duration-200 overscroll-contain"
+      className="fixed inset-0 z-[9990] flex items-center justify-center p-3 sm:p-5 bg-[#09090B]/78 backdrop-blur-[8px] animate-in fade-in duration-200 overflow-hidden overscroll-contain"
       role="alertdialog"
       aria-modal="true"
-      onKeyDown={(e) => { if (e.key === 'Escape' && !loading) setIsOpen(false); }}
+      aria-label="Jadwal Pengarsipan Cold Storage Tiba"
     >
-      <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto overscroll-contain bg-[#121216] rounded-[20px] border border-white/[0.08] transform animate-in zoom-in-95 duration-200 flex flex-col">
+      <div className="w-full max-w-lg max-h-[90dvh] bg-[#121216] rounded-[22px] sm:rounded-[26px] border border-white/[0.08] shadow-2xl transform animate-in zoom-in-95 duration-200 flex flex-col overflow-hidden">
         
         {/* Header Strip */}
-        <div className="bg-[#E85432]/15 p-5 sm:p-6 border-b border-white/[0.08] relative">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-[#18181D] text-white border border-white/[0.08] flex items-center justify-center shrink-0">
+        <div className="shrink-0 bg-[#E85432]/15 p-4 sm:p-6 border-b border-white/[0.08] relative">
+          <div className="flex items-start sm:items-center gap-3">
+            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-[#18181D] text-white border border-white/[0.08] flex items-center justify-center shrink-0">
               <Archive className="w-6 h-6 text-[#FCA5A5]" />
             </div>
-            <div>
-              <span className="text-[10px] font-black uppercase tracking-wider bg-[#18181D] text-white px-2.5 py-0.5 rounded-full inline-block">
+            <div className="min-w-0">
+              <span className="text-[10px] font-black uppercase tracking-wider bg-[#18181D] border border-white/[0.08] text-white px-2.5 py-0.5 rounded-full inline-block">
                 Peringatan Pemeliharaan Basis Data
               </span>
-              <h2 className="text-base sm:text-lg font-black text-white mt-1 leading-snug">
+              <h2 className="text-base sm:text-lg font-black text-white mt-1.5 leading-snug">
                 Jadwal Pengarsipan Cold Storage Tiba
               </h2>
             </div>
@@ -108,8 +118,8 @@ const ArchivalAlertModal = () => {
         </div>
 
         {/* Content Body */}
-        <div className="p-5 sm:p-6 space-y-4">
-          <div className="bg-[#18181D] p-4 rounded-2xl border border-white/[0.08] text-xs sm:text-sm font-semibold text-white leading-relaxed">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
+          <div className="bg-[#18181D] p-4 rounded-2xl border border-white/[0.08] text-xs sm:text-sm font-medium text-white leading-relaxed">
             <p>
               Sistem mendeteksi riwayat percakapan kadaluwarsa (&gt; {archiveStats.chatDays} hari) dan log audit (&gt; {archiveStats.logDays} hari) yang telah memenuhi batas retensi untuk dipindahkan ke tabel penyimpanan dingin (<strong>Cold Storage</strong>).
             </p>
@@ -119,12 +129,12 @@ const ArchivalAlertModal = () => {
           </div>
 
           {/* Metric Badges */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="p-3.5 rounded-xl border border-white/[0.08] bg-[#8B5CF6]/12 flex flex-col items-center justify-center text-center">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 tabular-nums">
+            <div className="p-3.5 rounded-xl border border-[#8B5CF6]/25 bg-[#8B5CF6]/12 flex flex-col items-center justify-center text-center min-w-0">
               <span className="text-[11px] font-bold text-[#A1A1AA]">Pesan Chat (&gt;{archiveStats.chatDays} hari)</span>
               <span className="text-xl font-black text-white mt-0.5">{archiveStats.expiredChats} Pesan</span>
             </div>
-            <div className="p-3.5 rounded-xl border border-white/[0.08] bg-[#F59E0B]/12 flex flex-col items-center justify-center text-center">
+            <div className="p-3.5 rounded-xl border border-[#F59E0B]/25 bg-[#F59E0B]/12 flex flex-col items-center justify-center text-center min-w-0">
               <span className="text-[11px] font-bold text-[#A1A1AA]">Log Audit (&gt;{archiveStats.logDays} hari)</span>
               <span className="text-xl font-black text-white mt-0.5">{archiveStats.expiredLogs} Baris</span>
             </div>
@@ -132,14 +142,14 @@ const ArchivalAlertModal = () => {
         </div>
 
         {/* Footer Actions */}
-        <div className="p-4 sm:p-5 bg-[#18181D] border-t border-white/[0.08] flex flex-col-reverse sm:flex-row items-center justify-end gap-3">
+        <div className="shrink-0 p-4 sm:p-5 bg-[#18181D] border-t border-white/[0.08] flex flex-col-reverse sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-end gap-2.5">
           <button
             type="button"
             onClick={handleRemindLater}
             disabled={loading}
-            className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-white/[0.08] font-black text-xs text-white bg-[#121216] hover:bg-[#1E1E24] transition flex items-center justify-center gap-1.5"
+            className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-white/[0.08] font-bold text-xs text-white bg-[#121216] hover:bg-[#1E1E24] transition flex items-center justify-center gap-1.5 cursor-pointer multiline whitespace-normal text-center"
           >
-            <Clock className="w-3.5 h-3.5 text-[#A1A1AA]" />
+            <Clock className="w-3.5 h-3.5 text-[#A1A1AA] shrink-0" />
             <span>Ingatkan Saya Nanti (3 Hari)</span>
           </button>
 
@@ -147,16 +157,16 @@ const ArchivalAlertModal = () => {
             type="button"
             onClick={handleAgree}
             disabled={loading}
-            className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[#008F4C] hover:bg-[#10B981] border border-white/[0.08] text-white font-black text-xs sm:text-sm transition flex items-center justify-center gap-2 hover:text-[#09090B]"
+            className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 cursor-pointer multiline whitespace-normal text-center disabled:opacity-50"
           >
             {loading ? (
               <>
-                <div className="w-4 h-4 border-2 border-[#10B981] border-t-transparent rounded-full animate-spin"></div>
+                <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin shrink-0"></div>
                 <span>Mengarsipkan Data...</span>
               </>
             ) : (
               <>
-                <CheckCircle2 className="w-4 h-4 text-white" />
+                <CheckCircle2 className="w-4 h-4 text-current shrink-0" />
                 <span>Setuju, Arsipkan Sekarang</span>
               </>
             )}
@@ -166,6 +176,8 @@ const ArchivalAlertModal = () => {
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalNode, document.body) : modalNode;
 };
 
 export default ArchivalAlertModal;

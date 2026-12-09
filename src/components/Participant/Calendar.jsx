@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useContext } from 'react';
+import { createPortal } from 'react-dom';
 import Layout from '../Layout/Layout';
 import { AuthContext } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -379,7 +380,7 @@ const Calendar = () => {
     return (
       <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] overflow-hidden shadow-sm">
         {/* Responsive Table Wrapper */}
-        <div className="overflow-x-auto focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Kalender Kegiatan Bulanan">
+        <div className="overflow-x-auto overscroll-x-contain focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Kalender Kegiatan Bulanan">
           <div className="min-w-[640px]">
             {/* Calendar Header */}
             <div className="grid grid-cols-7 bg-[#18181D] border-b border-white/[0.08]">
@@ -395,14 +396,18 @@ const Calendar = () => {
               {weeks.flat().map((day, index) => (
                 <div 
                   key={index} 
-                  className={`min-h-24 sm:min-h-28 p-2 flex flex-col justify-between transition-colors ${
-                    !day.isCurrentMonth ? 'bg-[#18181D] opacity-40' : 'bg-[#121216]'
-                  } ${day.isToday ? 'bg-[#E85432]/10' : ''}`}
+                  className={`min-h-24 sm:min-h-28 p-2 flex flex-col justify-start gap-1.5 transition-colors ${
+                    day.isToday
+                      ? 'bg-[#10B981]/10 ring-1 ring-inset ring-[#10B981]/30'
+                      : !day.isCurrentMonth
+                        ? 'bg-[#18181D]/60 opacity-45'
+                        : 'bg-[#121216]'
+                  }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className={`inline-flex items-center justify-center text-xs font-bold w-6 h-6 rounded-full ${
+                    <span className={`inline-flex items-center justify-center text-xs font-bold w-6 h-6 rounded-full tabular-nums ${
                       day.isToday 
-                        ? 'bg-[#18181D] text-white shadow-sm' 
+                        ? 'bg-[#10B981] text-[#09090B] shadow-sm' 
                         : !day.isCurrentMonth 
                           ? 'text-[#63636E]' 
                           : 'text-white'
@@ -414,11 +419,11 @@ const Calendar = () => {
                     )}
                   </div>
 
-                  <div className="mt-1 space-y-1 overflow-y-auto max-h-16">
+                  <div className="space-y-1">
                     {day.events.slice(0, 2).map((event) => (
                       <div 
                         key={event.event_id} 
-                        className={`text-[10px] p-1 rounded-lg ${getEventTypeColor(event)} cursor-pointer font-semibold truncate hover:opacity-80 transition-opacity`} 
+                        className={`text-[10px] px-1.5 py-1 rounded-lg ${getEventTypeColor(event)} cursor-pointer font-semibold truncate hover:opacity-80 transition-opacity`} 
                         onClick={() => setSelectedEvent(event)}
                         title={event.event_title}
                       >
@@ -527,12 +532,12 @@ const Calendar = () => {
 
   return (
     <Layout>
-      <div className="space-y-6">
+      <div className="space-y-6 w-full min-w-0">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
+          <div className="min-w-0">
             <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-              Kalender Kegiatan & Agenda
+              Kalender Kegiatan &amp; Agenda
             </h1>
             <p className="text-xs sm:text-sm text-[#A1A1AA] mt-1">
               Jadwal pelaksanaan sosialisasi, evaluasi ujian, dan agenda bimbingan koordinator
@@ -541,19 +546,21 @@ const Calendar = () => {
           <div className="flex items-center gap-2 shrink-0 flex-wrap">
             {isPrivileged && (
               <button 
+                type="button"
                 onClick={() => setShowCreateModal(true)} 
                 className="inline-flex items-center gap-2 px-4 py-2 bg-[#008F4C] text-white border border-white/[0.08] rounded-full text-xs font-bold hover:bg-[#10B981] transition-all cursor-pointer hover:text-[#09090B]"
               >
-                <Plus className="w-3.5 h-3.5" />
+                <Plus className="w-3.5 h-3.5 shrink-0" />
                 Tambah Agenda
               </button>
             )}
             <button 
+              type="button"
               onClick={handleRefresh} 
               disabled={refreshing} 
-              className="inline-flex items-center gap-2 px-4 py-2 bg-[#121216] border border-white/[0.08] rounded-full text-xs font-bold text-white hover:bg-[#1E1E24] shadow-sm transition-all disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-[#121216] border border-white/[0.08] rounded-full text-xs font-bold text-white hover:bg-[#1E1E24] shadow-sm transition-all disabled:opacity-50 cursor-pointer"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${refreshing ? 'animate-spin' : ''}`} />
               Segarkan
             </button>
           </div>
@@ -561,26 +568,26 @@ const Calendar = () => {
 
         {/* 3 Bento Stat Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="rounded-[20px] bg-[#F59E0B]/15 text-white p-5 relative overflow-hidden shadow-sm flex flex-col justify-between">
+          <div className="rounded-[20px] bg-[#F59E0B]/15 border border-white/[0.08] text-white p-5 relative overflow-hidden shadow-sm flex flex-col justify-between min-w-0">
             <div className="absolute right-3 -bottom-4 opacity-15 pointer-events-none text-7xl font-black">●</div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#A1A1AA]">Total Agenda</span>
-            <div className="text-3xl font-black text-white my-1">{events.length}</div>
+            <div className="text-3xl font-black text-white my-1 tabular-nums">{events.length}</div>
             <span className="text-[10px] font-bold text-[#A1A1AA]">Kegiatan Terdaftar</span>
           </div>
 
-          <div className="rounded-[20px] bg-[#E85432]/15 text-white p-5 relative overflow-hidden shadow-sm flex flex-col justify-between">
+          <div className="rounded-[20px] bg-[#E85432]/15 border border-white/[0.08] text-white p-5 relative overflow-hidden shadow-sm flex flex-col justify-between min-w-0">
             <div className="absolute right-3 -bottom-4 opacity-15 pointer-events-none text-7xl font-black">♥</div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#A1A1AA]">Akan Datang</span>
-            <div className="text-3xl font-black text-white my-1">
+            <div className="text-3xl font-black text-white my-1 tabular-nums">
               {events.filter((e) => new Date(e.start_datetime) >= new Date()).length}
             </div>
             <span className="text-[10px] font-bold text-[#A1A1AA]">Kegiatan Mendatang</span>
           </div>
 
-          <div className="rounded-[20px] bg-[#8B5CF6]/15 text-white p-5 relative overflow-hidden shadow-sm flex flex-col justify-between">
+          <div className="rounded-[20px] bg-[#8B5CF6]/15 border border-white/[0.08] text-white p-5 relative overflow-hidden shadow-sm flex flex-col justify-between min-w-0">
             <div className="absolute right-3 -bottom-4 opacity-15 pointer-events-none text-7xl font-black">★</div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#A1A1AA]">Ujian & Evaluasi</span>
-            <div className="text-3xl font-black text-white my-1">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#A1A1AA]">Ujian &amp; Evaluasi</span>
+            <div className="text-3xl font-black text-white my-1 tabular-nums">
               {events.filter((e) => 
                 e.event_title?.toLowerCase().includes('ujian') || 
                 e.event_title?.toLowerCase().includes('test')
@@ -594,22 +601,24 @@ const Calendar = () => {
         <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-5 shadow-sm">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             {/* View Switcher Pills */}
-            <div className="inline-flex items-center bg-[#18181D] p-1 rounded-full border border-white/[0.08]">
+            <div className="inline-flex items-center bg-[#18181D] p-1 rounded-full border border-white/[0.08] self-start md:self-auto">
               <button 
+                type="button"
                 onClick={() => setView('month')} 
-                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
+                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                   view === 'month' 
-                    ? 'bg-[#18181D] text-white shadow-sm' 
+                    ? 'bg-[#008F4C] text-white shadow-sm' 
                     : 'text-[#A1A1AA] hover:text-white'
                 }`}
               >
                 Tampilan Bulan
               </button>
               <button 
+                type="button"
                 onClick={() => setView('list')} 
-                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
+                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                   view === 'list' 
-                    ? 'bg-[#18181D] text-white shadow-sm' 
+                    ? 'bg-[#008F4C] text-white shadow-sm' 
                     : 'text-[#A1A1AA] hover:text-white'
                 }`}
               >
@@ -658,18 +667,18 @@ const Calendar = () => {
         {/* Calendar Content */}
         {view === 'month' ? <MonthView /> : <ListView />}
 
-        {/* Event Detail Modal (Intelly Design) */}
-        {selectedEvent && (
+        {/* Event Detail Modal (Portaled) */}
+        {selectedEvent && typeof document !== 'undefined' && createPortal(
           <div
-            className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-in fade-in duration-150 overscroll-contain"
+            className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] flex items-center justify-center p-3 sm:p-4 z-50 overflow-hidden animate-in fade-in duration-150 overscroll-contain"
             role="dialog"
             aria-modal="true"
             aria-label="Detail Agenda Kegiatan"
             onClick={(e) => { if (e.target === e.currentTarget) setSelectedEvent(null); }}
           >
-            <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-6 sm:p-7 w-full max-w-xl max-h-[90vh] overflow-y-auto overscroll-contain shadow-2xl">
-              <div className="flex items-start justify-between mb-4">
-                <div className="flex items-center gap-2">
+            <div className="bg-[#121216] rounded-[20px] border border-white/[0.1] w-full max-w-xl max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl">
+              <div className="shrink-0 px-4 py-4 sm:px-6 sm:py-5 border-b border-white/[0.08] flex items-start justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
                   <span className={`px-3 py-1 text-xs font-bold rounded-full ${getEventTypeColor(selectedEvent)}`}>
                     {getEventTypeLabel(selectedEvent)}
                   </span>
@@ -680,102 +689,106 @@ const Calendar = () => {
                   )}
                 </div>
                 <button 
+                  type="button"
                   onClick={() => setSelectedEvent(null)} 
-                  className="w-8 h-8 rounded-full bg-[#18181D] hover:bg-[#1E1E24] flex items-center justify-center text-white transition-colors"
+                  aria-label="Tutup detail agenda"
+                  className="w-9 h-9 rounded-full bg-[#18181D] border border-white/[0.08] hover:bg-[#1E1E24] flex items-center justify-center text-white transition-colors shrink-0 touch-target cursor-pointer"
                 >
-                  ✕
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <h3 className="text-xl font-bold text-white tracking-tight">{selectedEvent.event_title}</h3>
-              
-              {selectedEvent.event_description && (
-                <div className="mt-3 p-4 bg-[#18181D] rounded-2xl border border-white/[0.08] text-xs text-white leading-relaxed">
-                  <p className="font-bold mb-1 text-white">Deskripsi Acara:</p>
-                  <p className="whitespace-pre-wrap">{selectedEvent.event_description}</p>
-                </div>
-              )}
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6">
+                <h3 className="text-lg sm:text-xl font-bold text-white tracking-tight">{selectedEvent.event_title}</h3>
+                
+                {selectedEvent.event_description && (
+                  <div className="mt-3 p-4 bg-[#18181D] rounded-2xl border border-white/[0.08] text-xs text-white leading-relaxed">
+                    <p className="font-bold mb-1 text-white">Deskripsi Acara:</p>
+                    <p className="whitespace-pre-wrap">{selectedEvent.event_description}</p>
+                  </div>
+                )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 pt-4 border-t border-white/[0.08] text-xs">
-                <div className="p-3 bg-[#121216] rounded-xl border border-white/[0.08] flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-[#18181D] flex items-center justify-center text-white">
-                    <Clock className="w-4 h-4" />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 pt-4 border-t border-white/[0.08] text-xs">
+                  <div className="p-3 bg-[#18181D] rounded-xl border border-white/[0.08] flex items-center gap-3 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-[#121216] border border-white/[0.08] flex items-center justify-center text-white shrink-0">
+                      <Clock className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-bold text-white">Waktu Mulai</p>
+                      <p className="text-[#A1A1AA] break-words">{formatDate(selectedEvent.start_datetime)} • {formatTime(selectedEvent.start_datetime)}</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="font-bold text-white">Waktu Mulai</p>
-                    <p className="text-[#A1A1AA]">{formatDate(selectedEvent.start_datetime)} • {formatTime(selectedEvent.start_datetime)}</p>
-                  </div>
-                </div>
 
-                <div className="p-3 bg-[#121216] rounded-xl border border-white/[0.08] flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-[#18181D] flex items-center justify-center text-white">
-                    <Clock className="w-4 h-4" />
+                  <div className="p-3 bg-[#18181D] rounded-xl border border-white/[0.08] flex items-center gap-3 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-[#121216] border border-white/[0.08] flex items-center justify-center text-white shrink-0">
+                      <Clock className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-bold text-white">Waktu Selesai</p>
+                      <p className="text-[#A1A1AA] break-words">{formatDate(selectedEvent.end_datetime)} • {formatTime(selectedEvent.end_datetime)}</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="font-bold text-white">Waktu Selesai</p>
-                    <p className="text-[#A1A1AA]">{formatDate(selectedEvent.end_datetime)} • {formatTime(selectedEvent.end_datetime)}</p>
-                  </div>
-                </div>
 
-                <div className="p-3 bg-[#121216] rounded-xl border border-white/[0.08] flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-[#18181D] flex items-center justify-center text-white">
-                    <Users className="w-4 h-4" />
+                  <div className="p-3 bg-[#18181D] rounded-xl border border-white/[0.08] flex items-center gap-3 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-[#121216] border border-white/[0.08] flex items-center justify-center text-white shrink-0">
+                      <Users className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-bold text-white">Target Batch</p>
+                      <p className="text-[#A1A1AA] truncate">{selectedEvent.batch_name || 'Semua Batch'}</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="font-bold text-white">Target Batch</p>
-                    <p className="text-[#A1A1AA]">{selectedEvent.batch_name || 'Semua Batch'}</p>
-                  </div>
-                </div>
 
-                <div className="p-3 bg-[#121216] rounded-xl border border-white/[0.08] flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-[#18181D] flex items-center justify-center text-white">
-                    <Bell className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <p className="font-bold text-white">Penyelenggara</p>
-                    <p className="text-[#A1A1AA]">{selectedEvent.created_by_name || 'Koordinator BPJSTK'}</p>
+                  <div className="p-3 bg-[#18181D] rounded-xl border border-white/[0.08] flex items-center gap-3 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-[#121216] border border-white/[0.08] flex items-center justify-center text-white shrink-0">
+                      <Bell className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-bold text-white">Penyelenggara</p>
+                      <p className="text-[#A1A1AA] truncate">{selectedEvent.created_by_name || 'Koordinator BPJSTK'}</p>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              <div className="mt-6 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2">
-                {isPrivileged ? (
+              <div className={`shrink-0 px-4 py-3.5 sm:px-6 sm:py-4 bg-[#18181D] border-t border-white/[0.08] flex flex-col-reverse sm:flex-row items-stretch sm:items-center ${isPrivileged ? 'justify-between' : 'justify-end'} gap-2.5`}>
+                {isPrivileged && (
                   <button
                     type="button"
                     onClick={() => handleDeleteEvent(selectedEvent.event_id, selectedEvent.event_title)}
                     disabled={isDeleting}
-                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#E85432]/10 text-[#E85432] border border-[#E85432]/30 rounded-full text-xs font-bold hover:bg-[#E85432]/20 transition-colors shadow-sm disabled:opacity-50"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#E85432]/10 text-[#E85432] border border-[#E85432]/30 rounded-full text-xs font-bold hover:bg-[#E85432]/20 transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="w-3.5 h-3.5 shrink-0" />
                     {isDeleting ? 'Menghapus...' : 'Hapus Agenda'}
                   </button>
-                ) : <div />}
-                <div>
-                  <button
-                    onClick={() => setSelectedEvent(null)}
-                    className="w-full sm:w-auto px-5 py-2.5 bg-[#008F4C] text-white rounded-full text-xs font-bold hover:bg-[#10B981] transition-colors shadow-sm hover:text-[#09090B]"
-                  >
-                    Tutup Informasi
-                  </button>
-                </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setSelectedEvent(null)}
+                  className="w-full sm:w-auto px-5 py-2.5 bg-[#008F4C] text-white rounded-full text-xs font-bold hover:bg-[#10B981] transition-colors shadow-sm hover:text-[#09090B] cursor-pointer"
+                >
+                  Tutup Informasi
+                </button>
               </div>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
 
-        {/* Create Event Modal (Intelly Soft Neo-Brutalist) */}
-        {showCreateModal && (
+        {/* Create Event Modal (Portaled) */}
+        {showCreateModal && typeof document !== 'undefined' && createPortal(
           <div
-            className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-in fade-in duration-150 overscroll-contain"
+            className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] flex items-center justify-center p-3 sm:p-4 z-50 overflow-hidden animate-in fade-in duration-150 overscroll-contain"
             role="dialog"
             aria-modal="true"
             aria-label="Tambah Agenda Kegiatan"
             onClick={(e) => { if (e.target === e.currentTarget && !isSubmitting) setShowCreateModal(false); }}
           >
-            <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-6 sm:p-7 w-full max-w-lg max-h-[90vh] overflow-y-auto overscroll-contain">
-              <div className="flex items-center justify-between mb-5">
-                <div>
-                  <h3 className="text-lg font-black text-white tracking-tight">
+            <div className="bg-[#121216] rounded-[20px] border border-white/[0.1] w-full max-w-lg max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl">
+              <div className="shrink-0 px-4 py-4 sm:px-6 sm:py-5 border-b border-white/[0.08] flex items-start sm:items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="text-base sm:text-lg font-black text-white tracking-tight truncate">
                     Tambah Agenda Kegiatan
                   </h3>
                   <p className="text-xs text-[#A1A1AA] mt-0.5">
@@ -785,91 +798,95 @@ const Calendar = () => {
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}
-                  className="w-8 h-8 rounded-full bg-[#18181D] border border-white/[0.08] hover:bg-[#1E1E24] flex items-center justify-center text-white transition-colors"
+                  aria-label="Tutup dialog"
+                  className="w-9 h-9 rounded-full bg-[#18181D] border border-white/[0.08] hover:bg-[#1E1E24] flex items-center justify-center text-white transition-colors shrink-0 touch-target cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <form onSubmit={handleCreateEvent} className="space-y-4">
-                <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
-                    Judul Agenda <span className="text-[#E85432]">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.event_title}
-                    onChange={(e) => setFormData({ ...formData, event_title: e.target.value })}
-                    placeholder="Contoh: Evaluasi Tengah Periode / Ujian Kompetensi"
-                    className="w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition"
-                  />
+              <form onSubmit={handleCreateEvent} className="flex-1 min-h-0 flex flex-col overflow-hidden">
+                <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
+                  <div>
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
+                      Judul Agenda <span className="text-[#E85432]">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={formData.event_title}
+                      onChange={(e) => setFormData({ ...formData, event_title: e.target.value })}
+                      placeholder="Contoh: Evaluasi Tengah Periode / Ujian Kompetensi"
+                      className="w-full px-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white placeholder-[#63636E] focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
+                      Deskripsi Kegiatan
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={formData.event_description}
+                      onChange={(e) => setFormData({ ...formData, event_description: e.target.value })}
+                      placeholder="Instruksi, ruangan, atau link virtual meeting..."
+                      className="w-full px-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white placeholder-[#63636E] focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <NeoDatePicker
+                      label="Waktu Mulai"
+                      required
+                      type="datetime-local"
+                      value={formData.start_datetime}
+                      onChange={(e) => setFormData({ ...formData, start_datetime: e.target.value })}
+                      placeholder="Pilih tanggal & waktu mulai"
+                    />
+                    <NeoDatePicker
+                      label="Waktu Selesai"
+                      required
+                      type="datetime-local"
+                      value={formData.end_datetime}
+                      onChange={(e) => setFormData({ ...formData, end_datetime: e.target.value })}
+                      placeholder="Pilih tanggal & waktu selesai"
+                    />
+                  </div>
+
+                  <div>
+                    <NeoSelect
+                      label="Target Batch Magang"
+                      value={formData.batch_id}
+                      onChange={(e) => setFormData({ ...formData, batch_id: e.target.value })}
+                      placeholder="Pilih batch (default: batch pertama)"
+                      options={batches.map((b) => ({
+                        value: String(b.batch_id),
+                        label: `${b.batch_name} (${b.status || 'Aktif'})`
+                      }))}
+                    />
+                  </div>
                 </div>
 
-                <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
-                    Deskripsi Kegiatan
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={formData.event_description}
-                    onChange={(e) => setFormData({ ...formData, event_description: e.target.value })}
-                    placeholder="Instruksi, ruangan, atau link virtual meeting..."
-                    className="w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <NeoDatePicker
-                    label="Waktu Mulai"
-                    required
-                    type="datetime-local"
-                    value={formData.start_datetime}
-                    onChange={(e) => setFormData({ ...formData, start_datetime: e.target.value })}
-                    placeholder="Pilih tanggal & waktu mulai"
-                  />
-                  <NeoDatePicker
-                    label="Waktu Selesai"
-                    required
-                    type="datetime-local"
-                    value={formData.end_datetime}
-                    onChange={(e) => setFormData({ ...formData, end_datetime: e.target.value })}
-                    placeholder="Pilih tanggal & waktu selesai"
-                  />
-                </div>
-
-                <div>
-                  <NeoSelect
-                    label="Target Batch Magang"
-                    value={formData.batch_id}
-                    onChange={(e) => setFormData({ ...formData, batch_id: e.target.value })}
-                    placeholder="Pilih batch (default: batch pertama)"
-                    options={batches.map((b) => ({
-                      value: String(b.batch_id),
-                      label: `${b.batch_name} (${b.status || 'Aktif'})`
-                    }))}
-                  />
-                </div>
-
-                <div className="pt-3 border-t border-white/[0.08] flex items-center justify-end gap-2.5">
+                <div className="shrink-0 px-4 py-3.5 sm:px-6 sm:py-4 bg-[#18181D] border-t border-white/[0.08] flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5">
                   <button
                     type="button"
                     onClick={() => setShowCreateModal(false)}
-                    className="px-4 py-2.5 bg-[#121216] border border-white/[0.08] text-white rounded-full text-xs font-bold hover:bg-[#1E1E24] transition-all"
+                    className="w-full sm:w-auto px-4 py-2.5 bg-[#121216] border border-white/[0.08] text-white rounded-full text-xs font-bold hover:bg-[#1E1E24] transition-all cursor-pointer"
                   >
                     Batal
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="px-5 py-2.5 bg-[#008F4C] text-white border border-white/[0.08] rounded-full text-xs font-bold hover:bg-[#10B981] transition-all disabled:opacity-50 flex items-center gap-2 hover:text-[#09090B]"
+                    className="w-full sm:w-auto px-5 py-2.5 bg-[#008F4C] text-white border border-white/[0.08] rounded-full text-xs font-bold hover:bg-[#10B981] transition-all disabled:opacity-50 flex items-center justify-center gap-2 hover:text-[#09090B] cursor-pointer"
                   >
                     {isSubmitting ? 'Menyimpan...' : 'Simpan & Siarkan Agenda'}
                   </button>
                 </div>
               </form>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
       </div>
     </Layout>

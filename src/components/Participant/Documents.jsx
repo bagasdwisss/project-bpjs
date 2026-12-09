@@ -201,58 +201,58 @@ const Documents = () => {
 
   return (
     <Layout>
-      <div className="space-y-6">
+      <div className="space-y-6 w-full min-w-0">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="min-w-0 flex-1">
             <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-              Basis Dokumen & Modul
+              Basis Dokumen &amp; Modul
             </h1>
             <p className="text-xs sm:text-sm text-[#A1A1AA] mt-1 max-w-2xl leading-relaxed">
               Pusat unduhan materi pelatihan, panduan magang, formulir, dan penyerahan tugas resmi
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <span className="text-xs font-bold bg-[#18181D] text-white px-3.5 py-1.5 rounded-full shadow-sm whitespace-nowrap shrink-0">
+            <span className="text-xs font-bold bg-[#18181D] border border-white/[0.08] text-white px-3.5 py-1.5 rounded-full shadow-sm whitespace-nowrap shrink-0 tabular-nums">
               {safeDocs.length} Dokumen Tersedia
             </span>
           </div>
         </div>
 
-        {/* 4 Pastel Bento Stat Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <div className="rounded-[20px] bg-[#F59E0B]/15 text-white p-4 sm:p-5 relative overflow-hidden shadow-sm flex flex-col justify-between">
+        {/* 4 Bento Stat Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+          <div className="rounded-[20px] bg-[#F59E0B]/15 border border-white/[0.08] text-white p-4 sm:p-5 relative overflow-hidden shadow-sm flex flex-col justify-between min-w-0">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[#A1A1AA]">Total Dokumen</span>
-            <div className="text-3xl font-black text-white my-1">{stats.total}</div>
+            <div className="text-3xl font-black text-white my-1 tabular-nums">{stats.total}</div>
             <span className="text-[10px] font-bold text-[#A1A1AA]">Semua Kategori</span>
           </div>
 
-          <div className="rounded-[20px] bg-[#10B981]/15 text-white p-4 sm:p-5 relative overflow-hidden shadow-sm flex flex-col justify-between">
+          <div className="rounded-[20px] bg-[#10B981]/15 border border-white/[0.08] text-white p-4 sm:p-5 relative overflow-hidden shadow-sm flex flex-col justify-between min-w-0">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[#A1A1AA]">Disetujui</span>
-            <div className="text-3xl font-black text-white my-1">{stats.approved}</div>
+            <div className="text-3xl font-black text-white my-1 tabular-nums">{stats.approved}</div>
             <span className="text-[10px] font-bold text-[#A1A1AA]">Terverifikasi</span>
           </div>
 
-          <div className="rounded-[20px] bg-[#E85432]/15 text-white p-4 sm:p-5 relative overflow-hidden shadow-sm flex flex-col justify-between">
+          <div className="rounded-[20px] bg-[#E85432]/15 border border-white/[0.08] text-white p-4 sm:p-5 relative overflow-hidden shadow-sm flex flex-col justify-between min-w-0">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[#A1A1AA]">Menunggu</span>
-            <div className="text-3xl font-black text-white my-1">{stats.pending}</div>
+            <div className="text-3xl font-black text-white my-1 tabular-nums">{stats.pending}</div>
             <span className="text-[10px] font-bold text-[#A1A1AA]">Dalam Review</span>
           </div>
 
-          <div className="rounded-[20px] bg-[#8B5CF6]/15 text-white p-4 sm:p-5 relative overflow-hidden shadow-sm flex flex-col justify-between">
+          <div className="rounded-[20px] bg-[#8B5CF6]/15 border border-white/[0.08] text-white p-4 sm:p-5 relative overflow-hidden shadow-sm flex flex-col justify-between min-w-0">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[#A1A1AA]">Sertifikat</span>
-            <div className="text-3xl font-black text-white my-1">
+            <div className="text-3xl font-black text-white my-1 tabular-nums">
               {safeDocs.filter(d => d.category === 'certificates').length}
             </div>
-            <span className="text-[10px] font-bold text-[#A1A1AA]">Kelulusan & Prestasi</span>
+            <span className="text-[10px] font-bold text-[#A1A1AA]">Kelulusan &amp; Prestasi</span>
           </div>
         </div>
 
         {/* Search & Category Pills Bento Card */}
-        <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-5 sm:p-6 shadow-sm space-y-4">
-          <div className="flex flex-col sm:flex-row gap-3 items-center">
+        <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 shadow-sm space-y-4">
+          <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
             {/* Search Input */}
-            <div className="flex-1 w-full flex items-center bg-[#18181D] rounded-full px-3.5 py-2 border border-white/[0.08] focus-within:ring-2 focus-within:ring-[#10B981]/40">
+            <div className="flex-1 min-w-0 w-full flex items-center bg-[#18181D] rounded-full px-3.5 py-2 border border-white/[0.08] focus-within:ring-2 focus-within:ring-[#10B981]/40">
               <div className="w-6 h-6 rounded-full bg-[#E85432]/15 flex items-center justify-center shrink-0 text-white">
                 <Search className="w-3.5 h-3.5" />
               </div>
@@ -261,14 +261,14 @@ const Documents = () => {
                 placeholder="Cari berdasarkan nama dokumen, panduan, atau deskripsi..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="bg-transparent border-none outline-none text-xs sm:text-sm text-white placeholder-[#63636E] px-3 w-full font-medium"
+                className="bg-transparent border-none outline-none text-xs sm:text-sm text-white placeholder-[#63636E] px-3 w-full min-w-0 font-medium"
               />
             </div>
 
             {/* Upload Button (if admin/coordinator) */}
             {(user?.role && (user.role.toLowerCase().includes('admin') || user.role.toLowerCase().includes('koordinator'))) && (
-              <label className="cursor-pointer shrink-0 inline-flex items-center gap-2 px-5 py-2.5 bg-[#008F4C] hover:bg-[#10B981] text-white rounded-full text-xs font-bold transition-all shadow-sm hover:text-[#09090B]">
-                <Upload className="w-3.5 h-3.5" />
+              <label className="cursor-pointer shrink-0 w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#008F4C] hover:bg-[#10B981] text-white rounded-full text-xs font-bold transition-all shadow-sm hover:text-[#09090B]">
+                <Upload className="w-3.5 h-3.5 shrink-0" />
                 <span>{uploading ? 'Mengunggah...' : 'Unggah File'}</span>
                 <input
                   type="file"
@@ -287,18 +287,19 @@ const Documents = () => {
               const isActive = selectedCategory === category.id;
               return (
                 <button
+                  type="button"
                   key={category.id}
                   onClick={() => setSelectedCategory(category.id)}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 transition-all ${
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 border transition-all cursor-pointer ${
                     isActive 
-                      ? 'bg-[#18181D] text-white shadow-sm' 
-                      : 'bg-[#18181D] text-[#A1A1AA] border border-white/[0.08] hover:text-white hover:bg-[#1E1E24]'
+                      ? 'bg-[#008F4C] border-[#10B981]/50 text-white shadow-sm' 
+                      : 'bg-[#18181D] text-[#A1A1AA] border-white/[0.08] hover:text-white hover:bg-[#1E1E24]'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5" />
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
                   <span>{category.label}</span>
-                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
-                    isActive ? 'bg-[#27272A] text-white' : 'bg-[#1E1E24] text-white'
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full tabular-nums ${
+                    isActive ? 'bg-black/25 text-white' : 'bg-[#1E1E24] text-[#D4D4D8]'
                   }`}>
                     {category.count}
                   </span>
@@ -310,14 +311,14 @@ const Documents = () => {
 
         {/* Documents List Bento Card */}
         <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] shadow-sm overflow-hidden">
-          <div className="px-6 py-4 border-b border-white/[0.08] flex items-center justify-between">
+          <div className="px-4 sm:px-6 py-4 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm sm:text-base font-bold text-white">
               {selectedCategory === 'all' ? 'Semua Dokumen' : categories.find(c => c.id === selectedCategory)?.label}
-              <span className="text-xs font-normal text-[#A1A1AA] ml-2">
+              <span className="text-xs font-normal text-[#A1A1AA] ml-2 tabular-nums">
                 ({filteredDocuments.length} berkas)
               </span>
             </h2>
-            <span className="text-xs font-bold bg-[#18181D] border border-white/[0.08] text-white px-3 py-1 rounded-full">
+            <span className="text-xs font-bold bg-[#18181D] border border-white/[0.08] text-white px-3 py-1 rounded-full shrink-0">
               PDF / Docs
             </span>
           </div>
@@ -328,24 +329,24 @@ const Documents = () => {
                 const statusConfig = getStatusConfig(doc.status);
                 
                 return (
-                  <div key={doc.id} className="p-5 sm:p-6 hover:bg-[#1E1E24] transition-colors">
+                  <div key={doc.id} className="p-4 sm:p-6 hover:bg-[#1E1E24] transition-colors">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                      <div className="flex items-start space-x-3.5 flex-1 min-w-0">
+                      <div className="flex items-start gap-3.5 flex-1 min-w-0">
                         <div className="w-10 h-10 rounded-xl bg-[#18181D] border border-white/[0.08] flex items-center justify-center shrink-0">
                           {getFileIcon(doc.type)}
                         </div>
                         
                         <div className="flex-1 min-w-0">
-                          <div className="flex flex-wrap items-center gap-2 mb-1">
-                            <h3 className="font-bold text-sm text-white truncate">{doc.name}</h3>
-                            <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full ${getCategoryColor(doc.category)}`}>
+                          <div className="flex flex-wrap items-center gap-2 mb-1 min-w-0">
+                            <h3 className="font-bold text-sm text-white truncate min-w-0 max-w-full">{doc.name}</h3>
+                            <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full shrink-0 ${getCategoryColor(doc.category)}`}>
                               {categories.find(c => c.id === doc.category)?.label}
                             </span>
                           </div>
                           
                           <p className="text-xs text-[#A1A1AA] mb-2 line-clamp-1">{doc.description}</p>
                           
-                          <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-[11px] text-[#63636E]">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:gap-x-3 text-[11px] text-[#63636E] tabular-nums">
                             <span>{doc.size || doc.file_size || '-'}</span>
                             <span>•</span>
                             <span>{doc.uploadDate || doc.created_at ? new Date(doc.uploadDate || doc.created_at).toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta' }) : '-'}</span>
@@ -358,7 +359,7 @@ const Documents = () => {
                       </div>
                       
                       <div className="flex items-center gap-2 shrink-0 self-start sm:self-center">
-                        <span className={`px-2.5 py-1 text-[11px] font-bold rounded-full border flex items-center gap-1 ${statusConfig.color}`}>
+                        <span className={`px-2.5 py-1 text-[11px] font-bold rounded-full border flex items-center gap-1 shrink-0 ${statusConfig.color}`}>
                           {statusConfig.icon}
                           <span>{statusConfig.text}</span>
                         </span>
@@ -367,7 +368,7 @@ const Documents = () => {
                           type="button"
                           onClick={() => handleDownload(doc)}
                           aria-label="Unduh berkas"
-                          className="p-2 bg-[#18181D] hover:bg-[#10B981] hover:text-white border border-white/[0.08] text-white rounded-full transition-colors touch-target cursor-pointer"
+                          className="w-9 h-9 bg-[#18181D] hover:bg-[#10B981] hover:text-[#09090B] border border-white/[0.08] text-white rounded-full flex items-center justify-center transition-colors touch-target cursor-pointer shrink-0"
                           title="Unduh Berkas"
                         >
                           <Download className="w-4 h-4" />

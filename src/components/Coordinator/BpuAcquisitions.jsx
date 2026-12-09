@@ -1,5 +1,6 @@
 // src/components/Coordinator/BpuAcquisitions.jsx
 import React, { useState, useEffect, useContext } from 'react';
+import { createPortal } from 'react-dom';
 import Layout from '../Layout/Layout';
 import { AuthContext } from '../../context/AuthContext';
 import api from '../../services/api';
@@ -162,7 +163,7 @@ const BpuAcquisitions = () => {
 
   return (
     <Layout>
-      <div className="space-y-6">
+      <div className="space-y-6 w-full min-w-0">
         {/* Top Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="min-w-0 flex-1">
@@ -176,9 +177,10 @@ const BpuAcquisitions = () => {
 
           <div className="flex items-center gap-2.5 shrink-0">
             <button
+              type="button"
               onClick={fetchAcquisitions}
               disabled={loading}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#121216] border border-white/[0.08] rounded-full text-xs font-black text-white hover:bg-[#1E1E24] transition-all disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#121216] border border-white/[0.08] rounded-full text-xs font-black text-white hover:bg-[#1E1E24] transition-all disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${loading ? 'animate-spin' : ''}`} />
               <span>Segarkan Data</span>
@@ -187,54 +189,55 @@ const BpuAcquisitions = () => {
         </div>
 
         {/* 4 Bento Stat Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="rounded-3xl bg-[#F59E0B]/15 border border-white/[0.08] p-5 flex flex-col justify-between">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div className="rounded-[20px] bg-[#F59E0B]/15 border border-white/[0.08] p-4 sm:p-5 flex flex-col justify-between min-w-0">
             <span className="text-[11px] font-black uppercase tracking-wider text-[#A1A1AA]">Total Akuisisi BPU</span>
-            <div className="text-3xl font-black text-white my-1">{stats.total}</div>
+            <div className="text-2xl xl:text-3xl font-black text-white my-1 tabular-nums">{stats.total}</div>
             <span className="text-[11px] font-bold text-[#A1A1AA]">Calon Peserta Terdaftar</span>
           </div>
 
-          <div className="rounded-3xl bg-[#10B981]/15 border border-white/[0.08] p-5 flex flex-col justify-between">
+          <div className="rounded-[20px] bg-[#10B981]/15 border border-white/[0.08] p-4 sm:p-5 flex flex-col justify-between min-w-0">
             <span className="text-[11px] font-black uppercase tracking-wider text-[#A1A1AA]">Iuran Lunas</span>
-            <div className="text-3xl font-black text-white my-1">{stats.paid}</div>
+            <div className="text-2xl xl:text-3xl font-black text-white my-1 tabular-nums">{stats.paid}</div>
             <span className="text-[11px] font-bold text-[#A1A1AA]">Pembayaran Terverifikasi</span>
           </div>
 
-          <div className="rounded-3xl bg-[#E85432]/15 border border-white/[0.08] p-5 flex flex-col justify-between">
+          <div className="rounded-[20px] bg-[#E85432]/15 border border-white/[0.08] p-4 sm:p-5 flex flex-col justify-between min-w-0">
             <span className="text-[11px] font-black uppercase tracking-wider text-[#A1A1AA]">Menunggu Pembayaran</span>
-            <div className="text-3xl font-black text-white my-1">{stats.pending}</div>
+            <div className="text-2xl xl:text-3xl font-black text-white my-1 tabular-nums">{stats.pending}</div>
             <span className="text-[11px] font-bold text-[#A1A1AA]">Perlu Tindak Lanjut</span>
           </div>
 
-          <div className="rounded-3xl bg-[#8B5CF6]/15 border border-white/[0.08] p-5 flex flex-col justify-between">
+          <div className="rounded-[20px] bg-[#8B5CF6]/15 border border-white/[0.08] p-4 sm:p-5 flex flex-col justify-between min-w-0">
             <span className="text-[11px] font-black uppercase tracking-wider text-[#A1A1AA]">Estimasi Iuran Masuk</span>
-            <div className="text-2xl font-black text-white my-1 truncate">{formatIDR(stats.revenue)}</div>
+            <div className="text-2xl xl:text-3xl font-black text-white my-1 truncate tabular-nums">{formatIDR(stats.revenue)}</div>
             <span className="text-[11px] font-bold text-[#A1A1AA]">Penerimaan BPJSTK</span>
           </div>
         </div>
 
         {/* Filters Bento Card */}
-        <div className="bg-[#121216] rounded-3xl border border-white/[0.08] p-4 sm:p-5">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
-            <div className="md:col-span-5">
-              <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
+        <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3.5 items-end">
+            <div className="md:col-span-2 lg:col-span-5 min-w-0">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-[#A1A1AA] mb-1.5">
                 Cari Peserta BPU / Anak Didik
               </label>
               <div className="relative">
-                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A1A1AA]" />
+                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A1A1AA] pointer-events-none" />
                 <input
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder="Ketik nama, NIK, no telepon, atau nama anak didik..."
-                  className="w-full bg-[#18181D] border border-white/[0.08] rounded-2xl pl-10 pr-4 py-2.5 text-xs font-bold text-white focus:outline-none focus:bg-[#1E1E24]"
+                  className="w-full min-h-[42px] bg-[#18181D] border border-white/[0.08] hover:border-white/[0.16] focus:border-[#10B981] rounded-xl pl-10 pr-4 py-2.5 text-xs font-bold text-white placeholder-[#63636E] focus:outline-none focus:bg-[#1E1E24] transition-all"
                 />
               </div>
             </div>
 
-            <div className="md:col-span-4">
+            <div className="lg:col-span-4 min-w-0">
               <NeoSelect
                 label="Filter Anak Didik"
+                placeholder=""
                 value={selectedIntern}
                 onChange={(e) => setSelectedIntern(e.target.value)}
                 options={[
@@ -244,9 +247,10 @@ const BpuAcquisitions = () => {
               />
             </div>
 
-            <div className="md:col-span-3">
+            <div className="lg:col-span-3 min-w-0">
               <NeoSelect
                 label="Status Pembayaran"
+                placeholder=""
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
                 options={[
@@ -262,10 +266,10 @@ const BpuAcquisitions = () => {
         </div>
 
         {/* Table List */}
-        <div className="bg-[#121216] rounded-3xl border border-white/[0.08] overflow-hidden">
+        <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] overflow-hidden">
           {loading ? (
             <div className="p-6">
-              <TableSkeleton rows={5} columns={6} />
+              <TableSkeleton rows={5} cols={6} />
             </div>
           ) : filteredData.length === 0 ? (
             <div className="text-center py-16 px-4">
@@ -279,26 +283,26 @@ const BpuAcquisitions = () => {
             </div>
           ) : (
             <div className="overflow-x-auto overscroll-x-contain focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Daftar Akuisisi BPU">
-              <table className="w-full min-w-[700px] divide-y-2 divide-white/[0.08] text-xs">
+              <table className="w-full min-w-[820px] divide-y divide-white/[0.08] text-xs">
                 <thead className="bg-[#18181D]">
                   <tr>
-                    <th className="px-5 py-4 text-left font-black uppercase tracking-wider text-white">Calon Peserta BPU</th>
-                    <th className="px-5 py-4 text-left font-black uppercase tracking-wider text-white">Program BPJSTK</th>
-                    <th className="px-5 py-4 text-left font-black uppercase tracking-wider text-white">Iuran</th>
-                    <th className="px-5 py-4 text-left font-black uppercase tracking-wider text-white">Diakuisisi Oleh</th>
-                    <th className="px-5 py-4 text-left font-black uppercase tracking-wider text-white">Status</th>
-                    <th className="px-5 py-4 text-center font-black uppercase tracking-wider text-white">Aksi</th>
+                    <th className="px-4 sm:px-5 py-3.5 text-left font-black uppercase tracking-wider text-white whitespace-nowrap">Calon Peserta BPU</th>
+                    <th className="px-4 sm:px-5 py-3.5 text-left font-black uppercase tracking-wider text-white whitespace-nowrap">Program BPJSTK</th>
+                    <th className="px-4 sm:px-5 py-3.5 text-left font-black uppercase tracking-wider text-white whitespace-nowrap">Iuran</th>
+                    <th className="px-4 sm:px-5 py-3.5 text-left font-black uppercase tracking-wider text-white whitespace-nowrap">Diakuisisi Oleh</th>
+                    <th className="px-4 sm:px-5 py-3.5 text-left font-black uppercase tracking-wider text-white whitespace-nowrap">Status</th>
+                    <th className="px-4 sm:px-5 py-3.5 text-center font-black uppercase tracking-wider text-white whitespace-nowrap">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/[0.06] bg-[#121216] font-medium">
                   {filteredData.map((item) => (
                     <tr key={item.peserta_id} className="hover:bg-[#1E1E24] transition-colors">
-                      <td className="px-5 py-4">
+                      <td className="px-4 sm:px-5 py-3.5">
                         <div className="font-black text-sm text-white">{item.nama_peserta || 'Tanpa Nama'}</div>
-                        <div className="text-[11px] text-[#A1A1AA] mt-0.5 space-x-2">
-                          <span>NIK: <strong className="text-white font-mono">{maskNIK(item.nik)}</strong></span>
+                        <div className="text-[11px] text-[#A1A1AA] mt-0.5 flex flex-wrap items-center gap-x-2">
+                          <span>NIK: <strong className="text-white font-mono tabular-nums">{maskNIK(item.nik)}</strong></span>
                           <span>•</span>
-                          <span>HP: <span className="font-mono">{maskPhone(item.no_telepon)}</span></span>
+                          <span>HP: <span className="font-mono tabular-nums">{maskPhone(item.no_telepon)}</span></span>
                         </div>
                         {item.pekerjaan && (
                           <div className="text-[10px] text-[#A1A1AA] font-semibold mt-0.5">
@@ -307,7 +311,7 @@ const BpuAcquisitions = () => {
                         )}
                       </td>
 
-                      <td className="px-5 py-4 whitespace-nowrap">
+                      <td className="px-4 sm:px-5 py-3.5 whitespace-nowrap">
                         <span className="font-bold text-white block">
                           {item.program_terdaftar || 'JKK + JKM (BPU)'}
                         </span>
@@ -316,28 +320,29 @@ const BpuAcquisitions = () => {
                         </span>
                       </td>
 
-                      <td className="px-5 py-4 whitespace-nowrap">
-                        <span className="font-black text-white">
+                      <td className="px-4 sm:px-5 py-3.5 whitespace-nowrap">
+                        <span className="font-black text-white tabular-nums">
                           {formatIDR(item.biaya)}
                         </span>
                       </td>
 
-                      <td className="px-5 py-4">
+                      <td className="px-4 sm:px-5 py-3.5 whitespace-nowrap">
                         <div className="font-bold text-white">{item.intern_name || 'Peserta Magang'}</div>
-                        <div className="text-[10px] text-[#A1A1AA]">NIM: {item.intern_nim || '-'}</div>
+                        <div className="text-[10px] text-[#A1A1AA] tabular-nums">NIM: {item.intern_nim || '-'}</div>
                       </td>
 
-                      <td className="px-5 py-4 whitespace-nowrap">
+                      <td className="px-4 sm:px-5 py-3.5 whitespace-nowrap">
                         {getStatusBadge(item.status_pendaftaran)}
                       </td>
 
-                      <td className="px-5 py-4 whitespace-nowrap text-center">
+                      <td className="px-4 sm:px-5 py-3.5 whitespace-nowrap text-center">
                         <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => setSelectedItem(item)}
-                            className="p-2 rounded-xl bg-[#121216] border border-white/[0.08] hover:bg-[#1E1E24] text-white transition-all"
+                            className="w-8 h-8 rounded-xl bg-[#18181D] border border-white/[0.08] hover:bg-[#1E1E24] text-white inline-flex items-center justify-center transition-all cursor-pointer"
                             title="Lihat Detail Lengkap"
+                            aria-label="Lihat Detail Lengkap"
                           >
                             <Eye className="w-4 h-4" />
                           </button>
@@ -347,10 +352,10 @@ const BpuAcquisitions = () => {
                               type="button"
                               onClick={() => handleVerifyPayment(item)}
                               disabled={verifyingId === item.peserta_id}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#008F4C] hover:bg-[#10B981] border border-white/[0.08] rounded-xl text-[11px] font-black text-white transition-all disabled:opacity-50 hover:text-[#09090B]"
+                              className="h-8 inline-flex items-center gap-1 px-3 bg-[#008F4C] hover:bg-[#10B981] border border-white/[0.08] rounded-xl text-[11px] font-black text-white transition-all disabled:opacity-50 hover:text-[#09090B] cursor-pointer"
                               title="Konfirmasi Pembayaran Lunas"
                             >
-                              <Check className="w-3.5 h-3.5" />
+                              <Check className="w-3.5 h-3.5 shrink-0" />
                               Lunas
                             </button>
                           )}
@@ -364,25 +369,25 @@ const BpuAcquisitions = () => {
           )}
         </div>
 
-        {/* Detail Modal */}
-        {selectedItem && (
+        {/* Detail Modal (Portaled) */}
+        {selectedItem && typeof document !== 'undefined' && createPortal(
           <div
-            className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-in fade-in duration-150 overscroll-contain"
+            className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] flex items-center justify-center p-3 sm:p-4 z-50 overflow-hidden animate-in fade-in duration-150 overscroll-contain"
             role="dialog"
             aria-modal="true"
             aria-label={`Detail Akuisisi ${selectedItem.nama_peserta}`}
             onClick={(e) => { if (e.target === e.currentTarget) setSelectedItem(null); }}
           >
-            <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-6 sm:p-7 w-full max-w-2xl max-h-[90vh] overflow-y-auto overscroll-contain">
-              <div className="flex items-start justify-between mb-5">
-                <div>
-                  <div className="flex items-center gap-2 mb-1">
+            <div className="bg-[#121216] rounded-[20px] border border-white/[0.1] w-full max-w-2xl max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl">
+              <div className="shrink-0 px-4 py-4 sm:px-6 sm:py-5 border-b border-white/[0.08] flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2 mb-1">
                     {getStatusBadge(selectedItem.status_pendaftaran)}
-                    <span className="text-[11px] font-bold text-[#A1A1AA]">
+                    <span className="text-[11px] font-bold text-[#A1A1AA] tabular-nums">
                       ID #{selectedItem.peserta_id}
                     </span>
                   </div>
-                  <h3 className="text-xl font-black text-white tracking-tight">
+                  <h3 className="text-lg sm:text-xl font-black text-white tracking-tight truncate">
                     {selectedItem.nama_peserta}
                   </h3>
                   <p className="text-xs text-[#A1A1AA] mt-0.5">
@@ -392,136 +397,138 @@ const BpuAcquisitions = () => {
                 <button
                   type="button"
                   onClick={() => setSelectedItem(null)}
-                  className="w-8 h-8 rounded-full bg-[#18181D] border border-white/[0.08] hover:bg-[#1E1E24] flex items-center justify-center text-white transition-colors"
+                  aria-label="Tutup dialog"
+                  className="w-9 h-9 rounded-full bg-[#18181D] border border-white/[0.08] hover:bg-[#1E1E24] flex items-center justify-center text-white transition-colors shrink-0 touch-target cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              {/* Detail Info Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <div className="p-3.5 bg-[#18181D] rounded-2xl border border-white/[0.08]">
-                  <p className="text-[10px] font-black uppercase tracking-wider text-[#A1A1AA] mb-1">Nomor Induk Kependudukan (NIK)</p>
-                  <p className="font-bold text-sm text-white font-mono">{selectedItem.nik || '-'}</p>
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6">
+                {/* Detail Info Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div className="p-3.5 bg-[#18181D] rounded-2xl border border-white/[0.08] min-w-0">
+                    <p className="text-[10px] font-black uppercase tracking-wider text-[#A1A1AA] mb-1">Nomor Induk Kependudukan (NIK)</p>
+                    <p className="font-bold text-sm text-white font-mono tabular-nums break-all">{selectedItem.nik || '-'}</p>
+                  </div>
+
+                  <div className="p-3.5 bg-[#18181D] rounded-2xl border border-white/[0.08] min-w-0">
+                    <p className="text-[10px] font-black uppercase tracking-wider text-[#A1A1AA] mb-1">Nomor Telepon / WhatsApp</p>
+                    <p className="font-bold text-sm text-white tabular-nums">{selectedItem.no_telepon || '-'}</p>
+                  </div>
+
+                  <div className="p-3.5 bg-[#18181D] rounded-2xl border border-white/[0.08] min-w-0">
+                    <p className="text-[10px] font-black uppercase tracking-wider text-[#A1A1AA] mb-1">Profesi / Sektor Pekerjaan</p>
+                    <p className="font-bold text-sm text-white">{selectedItem.pekerjaan || 'Pekerja Mandiri / Sektor Informal'}</p>
+                  </div>
+
+                  <div className="p-3.5 bg-[#18181D] rounded-2xl border border-white/[0.08] min-w-0">
+                    <p className="text-[10px] font-black uppercase tracking-wider text-[#A1A1AA] mb-1">Besaran Iuran BPJSTK</p>
+                    <p className="font-black text-sm text-white tabular-nums">{formatIDR(selectedItem.biaya)}</p>
+                  </div>
+
+                  <div className="p-3.5 bg-[#18181D] rounded-2xl border border-white/[0.08] min-w-0">
+                    <p className="text-[10px] font-black uppercase tracking-wider text-[#A1A1AA] mb-1">Program Perlindungan</p>
+                    <p className="font-bold text-xs text-white">{selectedItem.program_terdaftar || 'JKK + JKM (Wajib BPU)'}</p>
+                  </div>
+
+                  <div className="p-3.5 bg-[#18181D] rounded-2xl border border-white/[0.08] min-w-0">
+                    <p className="text-[10px] font-black uppercase tracking-wider text-[#A1A1AA] mb-1">Tanggal Pendaftaran</p>
+                    <p className="font-bold text-xs text-white">
+                      {selectedItem.tanggal_pendaftaran 
+                        ? new Date(selectedItem.tanggal_pendaftaran).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+                        : '-'}
+                    </p>
+                  </div>
                 </div>
 
-                <div className="p-3.5 bg-[#18181D] rounded-2xl border border-white/[0.08]">
-                  <p className="text-[10px] font-black uppercase tracking-wider text-[#A1A1AA] mb-1">Nomor Telepon / WhatsApp</p>
-                  <p className="font-bold text-sm text-white">{selectedItem.no_telepon || '-'}</p>
-                </div>
-
-                <div className="p-3.5 bg-[#18181D] rounded-2xl border border-white/[0.08]">
-                  <p className="text-[10px] font-black uppercase tracking-wider text-[#A1A1AA] mb-1">Profesi / Sektor Pekerjaan</p>
-                  <p className="font-bold text-sm text-white">{selectedItem.pekerjaan || 'Pekerja Mandiri / Sektor Informal'}</p>
-                </div>
-
-                <div className="p-3.5 bg-[#18181D] rounded-2xl border border-white/[0.08]">
-                  <p className="text-[10px] font-black uppercase tracking-wider text-[#A1A1AA] mb-1">Besaran Iuran BPJSTK</p>
-                  <p className="font-black text-sm text-white">{formatIDR(selectedItem.biaya)}</p>
-                </div>
-
-                <div className="p-3.5 bg-[#18181D] rounded-2xl border border-white/[0.08]">
-                  <p className="text-[10px] font-black uppercase tracking-wider text-[#A1A1AA] mb-1">Program Perlindungan</p>
-                  <p className="font-bold text-xs text-white">{selectedItem.program_terdaftar || 'JKK + JKM (Wajib BPU)'}</p>
-                </div>
-
-                <div className="p-3.5 bg-[#18181D] rounded-2xl border border-white/[0.08]">
-                  <p className="text-[10px] font-black uppercase tracking-wider text-[#A1A1AA] mb-1">Tanggal Pendaftaran</p>
-                  <p className="font-bold text-xs text-white">
-                    {selectedItem.tanggal_pendaftaran 
-                      ? new Date(selectedItem.tanggal_pendaftaran).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
-                      : '-'}
+                {/* Intern Information Box */}
+                <div className="mt-4 p-4 bg-[#8B5CF6]/12 rounded-2xl border border-[#8B5CF6]/30">
+                  <p className="text-[10px] font-black uppercase tracking-wider text-[#A1A1AA] mb-1">
+                    Data Anak Didik yang Melakukan Akuisisi
                   </p>
-                </div>
-              </div>
-
-              {/* Intern Information Box */}
-              <div className="mt-4 p-4 bg-[#8B5CF6]/12 rounded-2xl border border-white/[0.08]">
-                <p className="text-[10px] font-black uppercase tracking-wider text-[#A1A1AA] mb-1">
-                  Data Anak Didik yang Melakukan Akuisisi
-                </p>
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div>
-                    <p className="font-black text-sm text-white">{selectedItem.intern_name || 'Peserta Magang'}</p>
-                    <p className="text-xs text-[#A1A1AA]">NIM: {selectedItem.intern_nim || '-'} • Penempatan: {selectedItem.penempatan || 'Kantor Cabang'}</p>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <p className="font-black text-sm text-white">{selectedItem.intern_name || 'Peserta Magang'}</p>
+                      <p className="text-xs text-[#A1A1AA] tabular-nums">NIM: {selectedItem.intern_nim || '-'} • Penempatan: {selectedItem.penempatan || 'Kantor Cabang'}</p>
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              {/* Bukti Dokumen Preview */}
-              <div className="mt-4 space-y-3">
-                <p className="text-xs font-black uppercase tracking-wider text-white">
-                  Bukti Pembayaran & Sosialisasi Lapangan
-                </p>
+                {/* Bukti Dokumen Preview */}
+                <div className="mt-4 space-y-3">
+                  <p className="text-xs font-black uppercase tracking-wider text-white">
+                    Bukti Pembayaran &amp; Sosialisasi Lapangan
+                  </p>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="p-3.5 bg-[#121216] rounded-2xl border border-white/[0.08] flex items-center justify-between">
-                    <div>
-                      <p className="text-xs font-bold text-white">Bukti Pembayaran Iuran</p>
-                      <p className="text-[11px] text-[#A1A1AA]">
-                        {selectedItem.bukti_pembayaran_link ? 'File terlampir' : 'Belum diunggah'}
-                      </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="p-3.5 bg-[#18181D] rounded-2xl border border-white/[0.08] flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-white truncate">Bukti Pembayaran Iuran</p>
+                        <p className="text-[11px] text-[#A1A1AA]">
+                          {selectedItem.bukti_pembayaran_link ? 'File terlampir' : 'Belum diunggah'}
+                        </p>
+                      </div>
+                      {selectedItem.bukti_pembayaran_link && (
+                        <a
+                          href={selectedItem.bukti_pembayaran_link}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="px-3 py-1.5 bg-[#121216] border border-white/[0.08] rounded-xl text-xs font-bold text-white hover:bg-[#1E1E24] inline-flex items-center gap-1 shrink-0"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                          Buka
+                        </a>
+                      )}
                     </div>
-                    {selectedItem.bukti_pembayaran_link && (
-                      <a
-                        href={selectedItem.bukti_pembayaran_link}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="px-3 py-1.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-bold text-white hover:bg-[#1E1E24] inline-flex items-center gap-1"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5" />
-                        Buka
-                      </a>
-                    )}
-                  </div>
 
-                  <div className="p-3.5 bg-[#121216] rounded-2xl border border-white/[0.08] flex items-center justify-between">
-                    <div>
-                      <p className="text-xs font-bold text-white">Foto Bukti Sosialisasi</p>
-                      <p className="text-[11px] text-[#A1A1AA]">
-                        {selectedItem.bukti_sosialisasi_link ? 'Foto terlampir' : 'Belum diunggah'}
-                      </p>
+                    <div className="p-3.5 bg-[#18181D] rounded-2xl border border-white/[0.08] flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-white truncate">Foto Bukti Sosialisasi</p>
+                        <p className="text-[11px] text-[#A1A1AA]">
+                          {selectedItem.bukti_sosialisasi_link ? 'Foto terlampir' : 'Belum diunggah'}
+                        </p>
+                      </div>
+                      {selectedItem.bukti_sosialisasi_link && (
+                        <a
+                          href={selectedItem.bukti_sosialisasi_link}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="px-3 py-1.5 bg-[#121216] border border-white/[0.08] rounded-xl text-xs font-bold text-white hover:bg-[#1E1E24] inline-flex items-center gap-1 shrink-0"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                          Buka
+                        </a>
+                      )}
                     </div>
-                    {selectedItem.bukti_sosialisasi_link && (
-                      <a
-                        href={selectedItem.bukti_sosialisasi_link}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="px-3 py-1.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-bold text-white hover:bg-[#1E1E24] inline-flex items-center gap-1"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5" />
-                        Buka
-                      </a>
-                    )}
                   </div>
                 </div>
               </div>
 
               {/* Action Buttons */}
-              <div className="mt-6 pt-4 border-t border-white/[0.08] flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3">
+              <div className="shrink-0 px-4 py-3.5 sm:px-6 sm:py-4 bg-[#18181D] border-t border-white/[0.08] flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setSelectedItem(null)}
+                  className="w-full sm:w-auto px-5 py-2.5 bg-[#121216] text-white border border-white/[0.08] rounded-full text-xs font-bold hover:bg-[#1E1E24] transition-all cursor-pointer"
+                >
+                  Tutup
+                </button>
                 {selectedItem.status_pendaftaran !== 'PEMBAYARAN BERHASIL' && (
                   <button
                     type="button"
                     onClick={() => handleVerifyPayment(selectedItem)}
                     disabled={verifyingId === selectedItem.peserta_id}
-                    className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#008F4C] hover:bg-[#10B981] border border-white/[0.08] rounded-full text-xs font-black text-white transition-all disabled:opacity-50 hover:text-[#09090B]"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#008F4C] hover:bg-[#10B981] border border-white/[0.08] rounded-full text-xs font-black text-white transition-all disabled:opacity-50 hover:text-[#09090B] cursor-pointer"
                   >
-                    <Check className="w-4 h-4" />
+                    <Check className="w-4 h-4 shrink-0" />
                     Konfirmasi Pembayaran Lunas
                   </button>
                 )}
-                <div className="w-full sm:w-auto sm:ml-auto">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedItem(null)}
-                    className="w-full sm:w-auto px-5 py-2.5 bg-[#008F4C] text-white border border-white/[0.08] rounded-full text-xs font-bold hover:bg-[#10B981] transition-all hover:text-[#09090B]"
-                  >
-                    Tutup
-                  </button>
-                </div>
               </div>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
       </div>
     </Layout>

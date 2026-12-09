@@ -2,7 +2,7 @@
 // Neo-Dark Bento AI Data Visualization Primitives
 // Powered by Chart.js (Glowing Line, Hatched Donut) + Tactile SVG (Segmented Radial Gauge, Segmented Bars, Heatmap)
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useId } from 'react';
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -150,7 +150,9 @@ export const GlowingLineChart = ({
           ticks: {
             color: '#63636E',
             font: { size: 10, family: 'Inter, sans-serif' },
-            padding: 8
+            padding: 8,
+            autoSkip: true,
+            maxRotation: 0
           }
         },
         y: {
@@ -179,7 +181,7 @@ export const GlowingLineChart = ({
         backgroundImage: 'radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px)',
         backgroundSize: '14px 14px'
       }}
-      className="relative w-full rounded-xl p-1"
+      className="relative w-full min-w-0 overflow-hidden rounded-xl p-1"
     >
       <Line data={chartData} options={options} plugins={[glowPlugin]} />
     </div>
@@ -198,6 +200,8 @@ export const SegmentedRadialGauge = ({
   subLabel = '',
   size = 176
 }) => {
+  const uid = useId();
+  const filterId = `segGlow_${accent}_${uid.replace(/:/g, '')}`;
   const clamped = Math.max(0, Math.min(max, Number(value) || 0));
   const pct = max > 0 ? clamped / max : 0;
   const activeCount = Math.round(pct * segments);
@@ -213,17 +217,17 @@ export const SegmentedRadialGauge = ({
   const activeGlow = accent === 'violet' ? 'rgba(139,92,246,0.55)' : 'rgba(16,185,129,0.55)';
 
   return (
-    <div className="flex flex-col items-center justify-center relative select-none">
+    <div className="w-full max-w-full flex flex-col items-center justify-center relative select-none">
       <svg
         width={size}
         height={Math.round(size * 0.84)}
         viewBox="0 0 200 168"
-        className="overflow-visible"
+        className="overflow-visible max-w-full h-auto"
         role="img"
         aria-label={`${centerLabel || `${Math.round(pct * 100)}%`} ${subLabel}`}
       >
         <defs>
-          <filter id={`segGlow_${accent}`} x="-30%" y="-30%" width="160%" height="160%">
+          <filter id={filterId} x="-30%" y="-30%" width="160%" height="160%">
             <feDropShadow dx="0" dy="0" stdDeviation="2.5" floodColor={activeGlow} />
           </filter>
         </defs>
@@ -247,7 +251,7 @@ export const SegmentedRadialGauge = ({
               stroke={isActive ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.05)'}
               strokeWidth="0.6"
               transform={`rotate(${angleDeg + 90}, ${x}, ${y})`}
-              filter={isActive ? `url(#segGlow_${accent})` : undefined}
+              filter={isActive ? `url(#${filterId})` : undefined}
               className="transition-all duration-300"
             />
           );
@@ -288,7 +292,7 @@ export const SegmentedRadialGauge = ({
  */
 export const SegmentedBarComparison = ({ items = [], blocks = 12 }) => {
   return (
-    <div className="space-y-3">
+    <div className="w-full min-w-0 space-y-3">
       {items.map((item, idx) => {
         const val = Number(item.value || 0);
         const target = Math.max(1, Number(item.target || 1));
@@ -298,11 +302,15 @@ export const SegmentedBarComparison = ({ items = [], blocks = 12 }) => {
         let activeBg = 'bg-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.45)]';
         if (item.accent === 'violet') {
           activeBg = 'bg-[#8B5CF6] shadow-[0_0_8px_rgba(139,92,246,0.45)]';
+        } else if (item.accent === 'negative') {
+          activeBg = 'bg-[#E85432] shadow-[0_0_8px_rgba(232,84,50,0.4)]';
+        } else if (item.accent === 'warning') {
+          activeBg = 'bg-[#F59E0B] shadow-[0_0_8px_rgba(245,158,11,0.35)]';
         } else if (item.accent === 'positive' || pct >= 100) {
           activeBg = 'bg-[#9AE636] shadow-[0_0_8px_rgba(154,230,54,0.4)]';
-        } else if (pct < 45 || item.accent === 'negative') {
+        } else if (pct < 45) {
           activeBg = 'bg-[#E85432] shadow-[0_0_8px_rgba(232,84,50,0.4)]';
-        } else if (pct < 75 || item.accent === 'warning') {
+        } else if (pct < 75) {
           activeBg = 'bg-[#F59E0B] shadow-[0_0_8px_rgba(245,158,11,0.35)]';
         }
 
@@ -388,34 +396,36 @@ export const HatchedDonutChart = ({
   );
 
   return (
-    <div className="flex flex-col sm:flex-row items-center gap-4">
-      <div style={{ width: size, height: size }} className="relative shrink-0">
-        <Doughnut data={chartData} options={options} />
-        {(centerValue || centerLabel) && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-            <span className="text-xl font-medium text-white tabular-nums leading-none">{centerValue}</span>
-            {centerLabel && <span className="text-[10px] text-[#A1A1AA] mt-1 font-medium">{centerLabel}</span>}
-          </div>
-        )}
-      </div>
-      <div className="flex-1 w-full space-y-2 min-w-0">
-        {safeSegments.map((seg, i) => {
-          const pct = total > 0 ? Math.round((Number(seg.value || 0) / total) * 100) : 0;
-          return (
-            <div key={seg.label || i} className="flex items-center justify-between gap-2 text-xs">
-              <div className="flex items-center gap-2 min-w-0">
-                <span
-                  className={`w-2.5 h-2.5 rounded-[4px] shrink-0 ${seg.hatched ? 'pattern-hatch border border-white/15' : ''}`}
-                  style={seg.hatched ? undefined : { backgroundColor: seg.color }}
-                />
-                <span className="text-[#A1A1AA] truncate">{seg.label}</span>
-              </div>
-              <span className="text-white font-semibold tabular-nums shrink-0">
-                {seg.value} <span className="text-[10px] text-[#63636E]">({pct}%)</span>
-              </span>
+    <div className="@container w-full min-w-0">
+      <div className="flex flex-col @[270px]:flex-row items-center gap-4">
+        <div style={{ width: size, height: size }} className="relative shrink-0 max-w-full">
+          <Doughnut data={chartData} options={options} />
+          {(centerValue || centerLabel) && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none px-2">
+              <span className="text-xl font-medium text-white tabular-nums leading-none max-w-[74%] truncate text-center">{centerValue}</span>
+              {centerLabel && <span className="text-[10px] text-[#A1A1AA] mt-1 font-medium max-w-[74%] truncate text-center">{centerLabel}</span>}
             </div>
-          );
-        })}
+          )}
+        </div>
+        <div className="flex-1 w-full space-y-2 min-w-0">
+          {safeSegments.map((seg, i) => {
+            const pct = total > 0 ? Math.round((Number(seg.value || 0) / total) * 100) : 0;
+            return (
+              <div key={seg.label || i} className="flex items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span
+                    className={`w-2.5 h-2.5 rounded-[4px] shrink-0 ${seg.hatched ? 'pattern-hatch border border-white/15' : ''}`}
+                    style={seg.hatched ? undefined : { backgroundColor: seg.color }}
+                  />
+                  <span className="text-[#A1A1AA] truncate">{seg.label}</span>
+                </div>
+                <span className="text-white font-semibold tabular-nums shrink-0">
+                  {seg.value} <span className="text-[10px] text-[#63636E]">({pct}%)</span>
+                </span>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -448,10 +458,10 @@ export const AttendanceHeatmap = ({
   };
 
   return (
-    <div className="space-y-2">
+    <div className="@container w-full min-w-0 space-y-2">
       <div className="grid grid-cols-6 gap-1.5 text-center">
         {dayLabels.map((d) => (
-          <span key={d} className="text-[10px] font-medium text-[#63636E] uppercase tracking-wider">
+          <span key={d} className="text-[10px] font-medium text-[#63636E] uppercase tracking-wider truncate">
             {d}
           </span>
         ))}
@@ -463,7 +473,7 @@ export const AttendanceHeatmap = ({
               <div
                 key={dIdx}
                 title={cell?.tooltip || (cell?.isHoliday ? 'Libur / Non-Operasional' : `${cell?.value ?? 0}%`)}
-                className={`h-8 rounded-lg flex items-center justify-center text-[10px] font-semibold tabular-nums transition-transform hover:scale-105 ${getCellStyle(cell)}`}
+                className={`h-8 rounded-lg flex items-center justify-center overflow-hidden text-[9px] @[250px]:text-[10px] font-semibold tabular-nums transition-transform hover:scale-105 ${getCellStyle(cell)}`}
               >
                 {cell?.isHoliday || cell?.value === null || cell?.value === undefined ? '' : `${cell.value}%`}
               </div>
@@ -471,12 +481,12 @@ export const AttendanceHeatmap = ({
           </div>
         ))}
       </div>
-      <div className="flex items-center justify-between pt-1 text-[10px] text-[#63636E]">
-        <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pt-1 text-[10px] text-[#63636E]">
+        <div className="flex items-center gap-1.5 shrink-0">
           <span className="w-2.5 h-2.5 rounded-[3px] pattern-hatch border border-white/10 inline-block" />
           <span>Libur/Kosong</span>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 shrink-0">
           <span>Rendah</span>
           <span className="w-2.5 h-2.5 rounded-[3px] bg-[#E85432]/60 inline-block" />
           <span className="w-2.5 h-2.5 rounded-[3px] bg-[#F59E0B]/60 inline-block" />

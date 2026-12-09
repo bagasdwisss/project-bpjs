@@ -1,5 +1,6 @@
 // src/components/Coordinator/Forum.jsx
 import React, { useState, useEffect, useContext } from 'react';
+import { createPortal } from 'react-dom';
 import Layout from '../Layout/Layout';
 import api from '../../services/api';
 import { AuthContext } from '../../context/AuthContext';
@@ -105,12 +106,12 @@ const CoordinatorForum = () => {
 
   return (
     <Layout>
-      <div className="space-y-6">
+      <div className="space-y-6 w-full min-w-0">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
+          <div className="min-w-0">
             <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-              Forum Diskusi & Tanya Jawab
+              Forum Diskusi &amp; Tanya Jawab
             </h1>
             <p className="text-xs sm:text-sm text-[#A1A1AA] mt-1">
               Ruang komunikasi interaktif antara koordinator dan peserta pelatihan
@@ -118,10 +119,11 @@ const CoordinatorForum = () => {
           </div>
           {!selectedTopic && (
             <button
+              type="button"
               onClick={() => setShowCreateModal(true)}
-              className="inline-flex items-center gap-2 bg-[#008F4C] hover:bg-[#10B981] text-white text-xs font-bold px-5 py-2.5 rounded-full shadow-sm transition-colors self-start sm:self-auto hover:text-[#09090B]"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#008F4C] hover:bg-[#10B981] text-white text-xs font-bold px-5 py-2.5 rounded-full shadow-sm transition-colors shrink-0 hover:text-[#09090B] cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-3.5 h-3.5 shrink-0" />
               <span>Buat Topik Baru</span>
             </button>
           )}
@@ -129,9 +131,9 @@ const CoordinatorForum = () => {
 
         {selectedTopic ? (
           /* Topic Thread Detail View */
-          <div className="bg-[#121216] rounded-[20px] sm:rounded-[26px] border border-white/[0.08] shadow-sm overflow-hidden flex flex-col h-[72dvh] min-h-[420px]">
-            <div className="p-3.5 sm:p-5 border-b border-white/[0.08] flex items-center justify-between gap-2 bg-[#18181D]">
-              <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] shadow-sm overflow-hidden flex flex-col h-[70dvh] min-h-[420px]">
+            <div className="shrink-0 p-3.5 sm:p-5 border-b border-white/[0.08] flex items-center justify-between gap-2 bg-[#18181D]">
+              <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
                 <button
                   type="button"
                   onClick={() => setSelectedTopic(null)}
@@ -140,18 +142,18 @@ const CoordinatorForum = () => {
                 >
                   <ArrowLeft className="w-4 h-4" />
                 </button>
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <h2 className="font-bold text-sm sm:text-base text-white truncate">{selectedTopic.topic_name}</h2>
                   <p className="text-xs text-[#A1A1AA] truncate">{selectedTopic.description || 'Diskusi topik peserta'}</p>
                 </div>
               </div>
-              <span className="text-[10px] font-bold bg-[#18181D] text-white px-2.5 py-1 rounded-full shrink-0">
+              <span className="text-[10px] font-bold bg-[#121216] border border-white/[0.08] text-white px-2.5 py-1 rounded-full shrink-0 tabular-nums">
                 {messages.length} Pesan
               </span>
             </div>
 
             {/* Messages Scroll Area */}
-            <div className="flex-1 p-3.5 sm:p-6 overflow-y-auto space-y-4 bg-[#18181D]/60 overscroll-contain">
+            <div className="flex-1 min-h-0 p-3.5 sm:p-6 overflow-y-auto space-y-4 bg-[#09090B]/50 overscroll-contain">
               {loadingMessages ? (
                 <ChatSkeleton items={4} />
               ) : messages.length === 0 ? (
@@ -164,20 +166,20 @@ const CoordinatorForum = () => {
                   return (
                     <div key={msg.message_id} className={`flex gap-2.5 sm:gap-3 ${isMe ? 'justify-end' : 'justify-start'}`}>
                       {!isMe && (
-                        <div className="w-8 h-8 rounded-full bg-[#E85432]/15 text-white flex items-center justify-center font-bold text-xs shadow-sm shrink-0">
+                        <div className="w-8 h-8 rounded-full bg-[#E85432]/15 border border-[#E85432]/30 text-white flex items-center justify-center font-bold text-xs shadow-sm shrink-0">
                           {msg.author_name ? msg.author_name.charAt(0) : 'U'}
                         </div>
                       )}
-                      <div className={`max-w-[85%] sm:max-w-md lg:max-w-lg min-w-0 rounded-[20px] sm:rounded-[22px] p-3.5 sm:p-4 space-y-1 shadow-sm ${
+                      <div className={`max-w-[85%] sm:max-w-md lg:max-w-lg min-w-0 rounded-[20px] p-3.5 sm:p-4 space-y-1 shadow-sm ${
                         isMe 
-                          ? 'bg-[#18181D] text-white rounded-tr-none' 
-                          : 'bg-[#121216] text-white border border-white/[0.08] rounded-tl-none'
+                          ? 'bg-[#008F4C]/25 border border-[#10B981]/40 text-white rounded-tr-none' 
+                          : 'bg-[#18181D] text-white border border-white/[0.08] rounded-tl-none'
                       }`}>
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] opacity-70">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] opacity-80">
                           <span className="font-bold truncate">{msg.author_name} ({msg.author_role || 'Peserta'})</span>
-                          <span className="shrink-0">{new Date(msg.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' })} WIB</span>
+                          <span className="shrink-0 tabular-nums">{new Date(msg.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' })} WIB</span>
                         </div>
-                        <p className="text-xs sm:text-sm leading-relaxed whitespace-pre-wrap break-words">{msg.message_content}</p>
+                        <p className="text-xs sm:text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{msg.message_content}</p>
                       </div>
                     </div>
                   );
@@ -186,19 +188,19 @@ const CoordinatorForum = () => {
             </div>
 
             {/* Reply Input Box */}
-            <form onSubmit={handleSendReply} className="p-3 sm:p-4 border-t border-white/[0.08] flex gap-2.5 bg-[#121216]">
+            <form onSubmit={handleSendReply} className="shrink-0 p-3 sm:p-4 border-t border-white/[0.08] flex gap-2.5 bg-[#121216]">
               <input
                 type="text"
                 value={replyContent}
                 onChange={(e) => setReplyContent(e.target.value)}
                 placeholder="Ketik tanggapan atau arahan Anda..."
-                className="flex-1 px-4 py-2.5 text-xs sm:text-sm bg-[#18181D] border border-white/[0.08] rounded-full focus:outline-none focus:ring-2 focus:ring-[#10B981]/40"
+                className="flex-1 min-w-0 px-4 py-2.5 text-xs sm:text-sm bg-[#18181D] text-white placeholder-[#63636E] border border-white/[0.08] rounded-full focus:outline-none focus:ring-2 focus:ring-[#10B981]/40"
               />
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-[#008F4C] hover:bg-[#10B981] text-white rounded-full text-xs font-bold shadow-sm transition-colors shrink-0 hover:text-[#09090B]"
+                className="inline-flex items-center gap-1.5 px-4 sm:px-5 py-2.5 bg-[#008F4C] hover:bg-[#10B981] text-white rounded-full text-xs font-bold shadow-sm transition-colors shrink-0 hover:text-[#09090B] cursor-pointer"
               >
-                <Send className="w-3.5 h-3.5" />
+                <Send className="w-3.5 h-3.5 shrink-0" />
                 <span className="hidden sm:inline">Kirim Balasan</span>
               </button>
             </form>
@@ -215,11 +217,11 @@ const CoordinatorForum = () => {
                 placeholder="Cari topik diskusi..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full text-xs sm:text-sm bg-transparent outline-none text-white placeholder-[#63636E]"
+                className="w-full min-w-0 text-xs sm:text-sm bg-transparent outline-none text-white placeholder-[#63636E]"
               />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               {loading ? (
                 <>
                   {Array.from({ length: 6 }).map((_, i) => (
@@ -235,15 +237,15 @@ const CoordinatorForum = () => {
                   <div
                     key={topic.topic_id}
                     onClick={() => handleOpenTopic(topic)}
-                    className="bg-[#121216] p-5 rounded-[20px] border border-white/[0.08] hover:border-white/[0.16] hover:shadow-md transition-all cursor-pointer flex flex-col justify-between"
+                    className="bg-[#121216] p-4 sm:p-5 rounded-[20px] border border-white/[0.08] hover:border-white/[0.16] hover:shadow-md transition-all cursor-pointer flex flex-col justify-between min-w-0"
                   >
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex items-start justify-between gap-2">
-                        <h3 className="font-bold text-sm sm:text-base text-white">
+                        <h3 className="font-bold text-sm sm:text-base text-white break-words min-w-0">
                           {topic.topic_name}
                         </h3>
                         {topic.is_sticky && (
-                          <span className="p-1 bg-[#F59E0B]/15 text-white rounded-lg">
+                          <span className="p-1.5 bg-[#F59E0B]/15 text-[#F59E0B] rounded-lg shrink-0">
                             <Pin className="w-3.5 h-3.5" />
                           </span>
                         )}
@@ -251,12 +253,13 @@ const CoordinatorForum = () => {
                       <p className="text-xs text-[#A1A1AA] mt-1.5 line-clamp-2">{topic.description || 'Tidak ada deskripsi.'}</p>
                     </div>
 
-                    <div className="flex items-center justify-between text-xs text-[#63636E] mt-4 pt-3 border-t border-white/[0.08]">
-                      <span className="flex items-center gap-1 font-medium">
-                        <User className="w-3.5 h-3.5" /> {topic.author || 'Koordinator'}
+                    <div className="flex items-center justify-between gap-2 text-xs text-[#63636E] mt-4 pt-3 border-t border-white/[0.08]">
+                      <span className="flex items-center gap-1.5 font-medium min-w-0 truncate">
+                        <User className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">{topic.author || 'Koordinator'}</span>
                       </span>
-                      <span className="flex items-center gap-1 font-bold text-white bg-[#18181D] border border-white/[0.08] px-2.5 py-0.5 rounded-full text-[10px]">
-                        <MessageSquare className="w-3 h-3 text-white" /> {topic.replies || 0} Tanggapan
+                      <span className="flex items-center gap-1 font-bold text-white bg-[#18181D] border border-white/[0.08] px-2.5 py-0.5 rounded-full text-[10px] shrink-0 tabular-nums">
+                        <MessageSquare className="w-3 h-3 text-white shrink-0" /> {topic.replies || 0} Tanggapan
                       </span>
                     </div>
                   </div>
@@ -266,70 +269,75 @@ const CoordinatorForum = () => {
           </div>
         )}
 
-        {/* Create Topic Modal */}
-        {showCreateModal && (
+        {/* Create Topic Modal (Portaled) */}
+        {showCreateModal && typeof document !== 'undefined' && createPortal(
           <div
-            className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-150 overscroll-contain"
+            className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] z-50 flex items-center justify-center p-3 sm:p-4 overflow-hidden animate-in fade-in duration-150 overscroll-contain"
             role="dialog"
             aria-modal="true"
             aria-label="Buat Topik Diskusi Baru"
             onClick={(e) => { if (e.target === e.currentTarget) setShowCreateModal(false); }}
           >
-            <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] max-w-md w-full max-h-[90vh] overflow-y-auto overscroll-contain p-6 sm:p-7 shadow-2xl space-y-4">
-              <div className="flex items-center justify-between pb-2 border-b border-white/[0.08]">
-                <h3 className="text-base font-bold text-white">Buat Topik Diskusi Baru</h3>
+            <div className="bg-[#121216] rounded-[20px] border border-white/[0.1] max-w-md w-full max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl">
+              <div className="shrink-0 flex items-center justify-between gap-2 px-4 py-4 sm:px-6 sm:py-5 border-b border-white/[0.08]">
+                <h3 className="text-base font-bold text-white truncate">Buat Topik Diskusi Baru</h3>
                 <button 
+                  type="button"
                   onClick={() => setShowCreateModal(false)}
-                  className="w-8 h-8 rounded-full bg-[#18181D] hover:bg-[#1E1E24] flex items-center justify-center text-white"
+                  aria-label="Tutup dialog"
+                  className="w-9 h-9 rounded-full bg-[#18181D] border border-white/[0.08] hover:bg-[#1E1E24] flex items-center justify-center text-white shrink-0 touch-target cursor-pointer"
                 >
-                  ✕
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <form onSubmit={handleCreateTopic} className="space-y-4 pt-2">
-                <div>
-                  <label className="block text-xs font-bold text-white uppercase tracking-wider mb-1.5">
-                    Judul Topik
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={newTopicTitle}
-                    onChange={(e) => setNewTopicTitle(e.target.value)}
-                    placeholder="Contoh: Diskusi Regulasi JHT & JKK 2026"
-                    className="w-full px-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm text-white focus:outline-none focus:ring-2 focus:ring-[#10B981]/40"
-                  />
+              <form onSubmit={handleCreateTopic} className="flex-1 min-h-0 flex flex-col overflow-hidden">
+                <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
+                  <div>
+                    <label className="block text-xs font-bold text-white uppercase tracking-wider mb-1.5">
+                      Judul Topik
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newTopicTitle}
+                      onChange={(e) => setNewTopicTitle(e.target.value)}
+                      placeholder="Contoh: Diskusi Regulasi JHT & JKK 2026"
+                      className="w-full px-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm text-white placeholder-[#63636E] focus:outline-none focus:ring-2 focus:ring-[#10B981]/40"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-white uppercase tracking-wider mb-1.5">
+                      Deskripsi / Pertanyaan Pembuka
+                    </label>
+                    <textarea
+                      rows={4}
+                      value={newTopicDesc}
+                      onChange={(e) => setNewTopicDesc(e.target.value)}
+                      placeholder="Jelaskan topik yang ingin didiskusikan..."
+                      className="w-full px-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm text-white placeholder-[#63636E] focus:outline-none focus:ring-2 focus:ring-[#10B981]/40"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-white uppercase tracking-wider mb-1.5">
-                    Deskripsi / Pertanyaan Pembuka
-                  </label>
-                  <textarea
-                    rows={4}
-                    value={newTopicDesc}
-                    onChange={(e) => setNewTopicDesc(e.target.value)}
-                    placeholder="Jelaskan topik yang ingin didiskusikan..."
-                    className="w-full px-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm text-white focus:outline-none focus:ring-2 focus:ring-[#10B981]/40"
-                  />
-                </div>
-                <div className="flex justify-end gap-2.5 pt-3">
+                <div className="shrink-0 px-4 py-3.5 sm:px-6 sm:py-4 bg-[#18181D] border-t border-white/[0.08] flex flex-col-reverse sm:flex-row justify-end gap-2.5">
                   <button
                     type="button"
                     onClick={() => setShowCreateModal(false)}
-                    className="px-4 py-2 text-xs font-bold text-white bg-[#121216] border border-white/[0.08] rounded-full hover:bg-[#1E1E24]"
+                    className="w-full sm:w-auto px-4 py-2.5 text-xs font-bold text-white bg-[#121216] border border-white/[0.08] rounded-full hover:bg-[#1E1E24] cursor-pointer"
                   >
                     Batal
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 bg-[#008F4C] hover:bg-[#10B981] text-white rounded-full text-xs font-bold shadow-sm hover:text-[#09090B]"
+                    className="w-full sm:w-auto px-5 py-2.5 bg-[#008F4C] hover:bg-[#10B981] text-white rounded-full text-xs font-bold shadow-sm hover:text-[#09090B] cursor-pointer"
                   >
                     Terbitkan Topik
                   </button>
                 </div>
               </form>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
       </div>
     </Layout>

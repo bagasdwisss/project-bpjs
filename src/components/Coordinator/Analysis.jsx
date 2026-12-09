@@ -255,19 +255,19 @@ const Analysis = () => {
 
   return (
     <Layout>
-      <div className="space-y-6 w-full">
+      <div className="space-y-6 w-full min-w-0">
         
         {/* Header Bento Box */}
-        <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 mb-1">
               <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#10B981]/15 text-[#10B981] shrink-0">
                 <BarChart3 className="w-4 h-4" />
               </span>
-              <span className="text-xs font-bold uppercase tracking-wider text-[#A1A1AA]">Statistik & Analisis</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-[#A1A1AA]">Statistik &amp; Analisis</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Analisis Performa Peserta</h1>
-            <p className="text-sm text-[#A1A1AA] mt-1 max-w-2xl leading-relaxed">Evaluasi capaian rata-rata, distribusi grade, dan perbandingan performa peserta binaan</p>
+            <p className="text-xs sm:text-sm text-[#A1A1AA] mt-1 max-w-2xl leading-relaxed">Evaluasi capaian rata-rata, distribusi grade, dan perbandingan performa peserta binaan</p>
           </div>
         </div>
 
@@ -281,59 +281,59 @@ const Analysis = () => {
         {analysisData ? (
           <div className="space-y-6">
             
-            {/* 4 Pastel Stat Bento Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              <div className="bg-[#8B5CF6]/12 rounded-[20px] border border-[#8B5CF6]/30 p-5 shadow-sm">
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-xs font-bold text-[#A1A1AA]">Total Peserta</span>
-                  <div className="w-7 h-7 rounded-xl bg-[#18181D]/90 flex items-center justify-center text-white">
+            {/* 4 Stat Bento Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+              <div className="bg-[#8B5CF6]/12 rounded-[20px] border border-[#8B5CF6]/30 p-4 sm:p-5 shadow-sm flex flex-col justify-between min-w-0">
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <span className="text-xs font-bold text-[#A1A1AA] truncate">Total Peserta</span>
+                  <div className="w-7 h-7 rounded-xl bg-[#18181D]/90 flex items-center justify-center text-white shrink-0">
                     <Users className="w-3.5 h-3.5" />
                   </div>
                 </div>
-                <div className="text-2xl sm:text-3xl font-black text-white">{analysisData.totalParticipants}</div>
-                <p className="text-xs text-[#A1A1AA] mt-1">Peserta dalam bimbingan</p>
+                <div className="text-2xl sm:text-3xl font-black text-white tabular-nums">{analysisData.totalParticipants}</div>
+                <p className="text-xs text-[#A1A1AA] mt-1 truncate">Peserta dalam bimbingan</p>
               </div>
 
-              <div className="bg-[#10B981]/12 rounded-[20px] border border-[#10B981]/30 p-5 shadow-sm">
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-xs font-bold text-[#A1A1AA]">Nilai Rata-rata</span>
-                  <div className="w-7 h-7 rounded-xl bg-[#18181D]/90 flex items-center justify-center text-white">
+              <div className="bg-[#10B981]/12 rounded-[20px] border border-[#10B981]/30 p-4 sm:p-5 shadow-sm flex flex-col justify-between min-w-0">
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <span className="text-xs font-bold text-[#A1A1AA] truncate">Nilai Rata-rata</span>
+                  <div className="w-7 h-7 rounded-xl bg-[#18181D]/90 flex items-center justify-center text-white shrink-0">
                     <TrendingUp className="w-3.5 h-3.5" />
                   </div>
                 </div>
-                <div className="text-2xl sm:text-3xl font-black text-white">
+                <div className="text-2xl sm:text-3xl font-black text-white tabular-nums">
                   {analysisData.averages.avgNilai ? analysisData.averages.avgNilai.toFixed(1) : 0}
                 </div>
-                <p className="text-xs text-[#A1A1AA] mt-1">Rerata skor agregat</p>
+                <p className="text-xs text-[#A1A1AA] mt-1 truncate">Rerata skor agregat</p>
               </div>
 
-              <div className="bg-[#F59E0B]/12 rounded-[20px] border border-[#F59E0B]/30 p-5 shadow-sm">
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-xs font-bold text-[#A1A1AA]">Skor Tertinggi</span>
-                  <div className="w-7 h-7 rounded-xl bg-[#18181D]/90 flex items-center justify-center text-white">
+              <div className="bg-[#F59E0B]/12 rounded-[20px] border border-[#F59E0B]/30 p-4 sm:p-5 shadow-sm flex flex-col justify-between min-w-0">
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <span className="text-xs font-bold text-[#A1A1AA] truncate">Skor Tertinggi</span>
+                  <div className="w-7 h-7 rounded-xl bg-[#18181D]/90 flex items-center justify-center text-white shrink-0">
                     <Award className="w-3.5 h-3.5" />
                   </div>
                 </div>
-                <div className="text-2xl sm:text-3xl font-black text-white">
+                <div className="text-2xl sm:text-3xl font-black text-white tabular-nums">
                   {analysisData.highestPerformer?.nilai ? `${analysisData.highestPerformer.nilai}%` : '-'}
                 </div>
                 <p className="text-xs text-[#A1A1AA] mt-1 truncate">
-                  {analysisData.highestPerformer?.participant_name ||'N/A'}
+                  {analysisData.highestPerformer?.participant_name || analysisData.highestPerformer?.full_name || 'N/A'}
                 </p>
               </div>
 
-              <div className="bg-[#E85432]/12 rounded-[20px] border border-[#E85432]/30 p-5 shadow-sm">
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-xs font-bold text-[#A1A1AA]">Grade Terendah</span>
-                  <div className="w-7 h-7 rounded-xl bg-[#18181D]/90 flex items-center justify-center text-white">
+              <div className="bg-[#E85432]/12 rounded-[20px] border border-[#E85432]/30 p-4 sm:p-5 shadow-sm flex flex-col justify-between min-w-0">
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <span className="text-xs font-bold text-[#A1A1AA] truncate">Grade Terendah</span>
+                  <div className="w-7 h-7 rounded-xl bg-[#18181D]/90 flex items-center justify-center text-white shrink-0">
                     <Activity className="w-3.5 h-3.5" />
                   </div>
                 </div>
-                <div className="text-2xl sm:text-3xl font-black text-white">
-                  {analysisData.lowestPerformer?.grade ||'-'}
+                <div className="text-2xl sm:text-3xl font-black text-white tabular-nums">
+                  {analysisData.lowestPerformer?.grade || '-'}
                 </div>
                 <p className="text-xs text-[#A1A1AA] mt-1 truncate">
-                  {analysisData.lowestPerformer?.participant_name ||'N/A'}
+                  {analysisData.lowestPerformer?.participant_name || analysisData.lowestPerformer?.full_name || 'N/A'}
                 </p>
               </div>
             </div>
@@ -434,7 +434,7 @@ const Analysis = () => {
                         maintainAspectRatio: false,
                         plugins: { legend: { display: false } },
                         scales: {
-                          x: { ticks: { color: '#A1A1AA' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                          x: { ticks: { color: '#A1A1AA', autoSkip: true, maxRotation: 45 }, grid: { color: 'rgba(255,255,255,0.05)' } },
                           y: { beginAtZero: true, max: 100, ticks: { color: '#A1A1AA' }, grid: { color: 'rgba(255,255,255,0.05)' } }
                         }
                       }}
@@ -445,45 +445,45 @@ const Analysis = () => {
             </div>
 
             {/* Component Averages Stat Grid */}
-            <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-5 sm:p-6 shadow-sm">
+            <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 shadow-sm">
               <div className="flex items-center gap-2 mb-4">
                 <span className="w-2 h-2 rounded-full bg-[#10B981]"></span>
                 <h3 className="text-sm sm:text-base font-bold text-white">Rata-rata Komponen (Angka)</h3>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                <div className="p-4 rounded-2xl bg-[#18181D] border border-white/[0.08] text-center">
+              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
+                <div className="p-4 rounded-2xl bg-[#18181D] border border-white/[0.08] text-center flex flex-col justify-between min-w-0">
                   <p className="text-xs font-bold text-[#A1A1AA]">Kunjungan BPU</p>
-                  <p className="text-xl font-black text-white mt-1">
+                  <p className="text-xl font-black text-white mt-1.5 tabular-nums">
                     {analysisData.averages.avgKunjunganBPU ? analysisData.averages.avgKunjunganBPU.toFixed(1) : 0}
                   </p>
                 </div>
-                <div className="p-4 rounded-2xl bg-[#18181D] border border-white/[0.08] text-center">
+                <div className="p-4 rounded-2xl bg-[#18181D] border border-white/[0.08] text-center flex flex-col justify-between min-w-0">
                   <p className="text-xs font-bold text-[#A1A1AA]">Akuisisi BPU</p>
-                  <p className="text-xl font-black text-white mt-1">
+                  <p className="text-xl font-black text-white mt-1.5 tabular-nums">
                     {analysisData.averages.avgAkuisisiBPU ? analysisData.averages.avgAkuisisiBPU.toFixed(1) : 0}
                   </p>
                 </div>
-                <div className="p-4 rounded-2xl bg-[#18181D] border border-white/[0.08] text-center">
+                <div className="p-4 rounded-2xl bg-[#18181D] border border-white/[0.08] text-center flex flex-col justify-between min-w-0">
                   <p className="text-xs font-bold text-[#A1A1AA]">Kunjungan PU</p>
-                  <p className="text-xl font-black text-white mt-1">
+                  <p className="text-xl font-black text-white mt-1.5 tabular-nums">
                     {analysisData.averages.avgKunjunganPU ? analysisData.averages.avgKunjunganPU.toFixed(1) : 0}
                   </p>
                 </div>
-                <div className="p-4 rounded-2xl bg-[#18181D] border border-white/[0.08] text-center">
+                <div className="p-4 rounded-2xl bg-[#18181D] border border-white/[0.08] text-center flex flex-col justify-between min-w-0">
                   <p className="text-xs font-bold text-[#A1A1AA]">Video Viralisasi</p>
-                  <p className="text-xl font-black text-white mt-1">
+                  <p className="text-xl font-black text-white mt-1.5 tabular-nums">
                     {analysisData.averages.avgVideo ? analysisData.averages.avgVideo.toFixed(1) : 0}
                   </p>
                 </div>
-                <div className="p-4 rounded-2xl bg-[#18181D] border border-white/[0.08] text-center">
+                <div className="p-4 rounded-2xl bg-[#18181D] border border-white/[0.08] text-center flex flex-col justify-between min-w-0">
                   <p className="text-xs font-bold text-[#A1A1AA]">Kehadiran Seminar</p>
-                  <p className="text-xl font-black text-white mt-1">
+                  <p className="text-xl font-black text-white mt-1.5 tabular-nums">
                     {analysisData.averages.avgSeminar ? analysisData.averages.avgSeminar.toFixed(1) : 0}
                   </p>
                 </div>
-                <div className="p-4 rounded-2xl bg-[#18181D] border border-white/[0.08] text-center">
+                <div className="p-4 rounded-2xl bg-[#18181D] border border-white/[0.08] text-center flex flex-col justify-between min-w-0">
                   <p className="text-xs font-bold text-[#A1A1AA]">Sosialisasi</p>
-                  <p className="text-xl font-black text-white mt-1">
+                  <p className="text-xl font-black text-white mt-1.5 tabular-nums">
                     {analysisData.averages.avgSosialisasi ? analysisData.averages.avgSosialisasi.toFixed(1) : 0}
                   </p>
                 </div>
@@ -492,41 +492,41 @@ const Analysis = () => {
 
             {/* Comparison Table Bento */}
             <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] shadow-sm overflow-hidden">
-              <div className="p-5 border-b border-white/[0.08] flex items-center justify-between">
+              <div className="p-4 sm:p-5 border-b border-white/[0.08] flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-[#10B981]"></span>
                   <h3 className="text-sm sm:text-base font-bold text-white">Perbandingan Nilai Seluruh Peserta</h3>
                 </div>
               </div>
-              <div className="overflow-x-auto focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Perbandingan Nilai Seluruh Peserta">
-                <table className="w-full text-left text-xs sm:text-sm min-w-[760px]">
+              <div className="overflow-x-auto overscroll-x-contain focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Perbandingan Nilai Seluruh Peserta">
+                <table className="w-full text-left text-xs sm:text-sm min-w-[780px]">
                   <thead>
                     <tr className="border-b border-white/[0.08] bg-[#18181D] text-[#A1A1AA] font-bold uppercase text-[11px] tracking-wider">
-                      <th className="px-5 py-3.5">Nama Peserta</th>
-                      <th className="px-4 py-3.5">Kunj. BPU</th>
-                      <th className="px-4 py-3.5">Akuisisi</th>
-                      <th className="px-4 py-3.5">Kunj. PU</th>
-                      <th className="px-4 py-3.5">Video</th>
-                      <th className="px-4 py-3.5">Seminar</th>
-                      <th className="px-4 py-3.5">Sosialisasi</th>
-                      <th className="px-4 py-3.5">Nilai Akhir</th>
-                      <th className="px-5 py-3.5">Grade</th>
+                      <th className="px-4 sm:px-5 py-3.5 whitespace-nowrap">Nama Peserta</th>
+                      <th className="px-4 py-3.5 text-right whitespace-nowrap">Kunj. BPU</th>
+                      <th className="px-4 py-3.5 text-right whitespace-nowrap">Akuisisi</th>
+                      <th className="px-4 py-3.5 text-right whitespace-nowrap">Kunj. PU</th>
+                      <th className="px-4 py-3.5 text-right whitespace-nowrap">Video</th>
+                      <th className="px-4 py-3.5 text-right whitespace-nowrap">Seminar</th>
+                      <th className="px-4 py-3.5 text-right whitespace-nowrap">Sosialisasi</th>
+                      <th className="px-4 py-3.5 text-right whitespace-nowrap">Nilai Akhir</th>
+                      <th className="px-4 sm:px-5 py-3.5 text-center whitespace-nowrap">Grade</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/[0.06]">
                     {participants.map((p) => (
                       <tr key={p.user_id || p.progress_id || p.id} className="hover:bg-[#1E1E24] transition-colors">
-                        <td className="px-5 py-4 font-bold text-white">
+                        <td className="px-4 sm:px-5 py-3.5 font-bold text-white whitespace-nowrap">
                           {p.full_name || p.participant_name}
                         </td>
-                        <td className="px-4 py-4 font-medium text-[#E4E4E7]">{p.kunjungan_bpu || 0}</td>
-                        <td className="px-4 py-4 font-medium text-[#E4E4E7]">{p.hasil_akuisisi_bpu || 0}</td>
-                        <td className="px-4 py-4 font-medium text-[#E4E4E7]">{p.kunjungan_pu || 0}</td>
-                        <td className="px-4 py-4 font-medium text-[#E4E4E7]">{p.video_viralisasi || 0}</td>
-                        <td className="px-4 py-4 font-medium text-[#E4E4E7]">{p.kehadiran_seminar || 0}</td>
-                        <td className="px-4 py-4 font-medium text-[#E4E4E7]">{p.kehadiran_sosialisasi || 0}</td>
-                        <td className="px-4 py-4 font-black text-white">{p.nilai ? `${p.nilai}%` : '-'}</td>
-                        <td className="px-5 py-4">
+                        <td className="px-4 py-3.5 text-right font-medium text-[#E4E4E7] tabular-nums">{p.kunjungan_bpu || 0}</td>
+                        <td className="px-4 py-3.5 text-right font-medium text-[#E4E4E7] tabular-nums">{p.hasil_akuisisi_bpu || 0}</td>
+                        <td className="px-4 py-3.5 text-right font-medium text-[#E4E4E7] tabular-nums">{p.kunjungan_pu || 0}</td>
+                        <td className="px-4 py-3.5 text-right font-medium text-[#E4E4E7] tabular-nums">{p.video_viralisasi || 0}</td>
+                        <td className="px-4 py-3.5 text-right font-medium text-[#E4E4E7] tabular-nums">{p.kehadiran_seminar || 0}</td>
+                        <td className="px-4 py-3.5 text-right font-medium text-[#E4E4E7] tabular-nums">{p.kehadiran_sosialisasi || 0}</td>
+                        <td className="px-4 py-3.5 text-right font-black text-white tabular-nums">{p.nilai ? `${p.nilai}%` : '-'}</td>
+                        <td className="px-4 sm:px-5 py-3.5 text-center whitespace-nowrap">
                           {getGradeBadge(p.grade)}
                         </td>
                       </tr>

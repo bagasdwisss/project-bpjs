@@ -11,15 +11,11 @@ const SecurityPinModal = ({ isOpen, onClose, onSuccess, title = 'Otorisasi Tinda
 
   useEffect(() => {
     if (!isOpen) return;
-    document.body.style.overflow = 'hidden';
-    document.body.classList.add('modal-open');
     const onKey = (e) => {
       if (e.key === 'Escape' && !loading) onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => {
-      document.body.style.overflow = 'unset';
-      document.body.classList.remove('modal-open');
       window.removeEventListener('keydown', onKey);
     };
   }, [isOpen, loading, onClose]);
@@ -53,16 +49,16 @@ const SecurityPinModal = ({ isOpen, onClose, onSuccess, title = 'Otorisasi Tinda
 
   const modalNode = (
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-[#09090B]/78 backdrop-blur-[8px] animate-in fade-in duration-200 overscroll-contain"
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-[#09090B]/78 backdrop-blur-[8px] overflow-hidden animate-in fade-in duration-200 overscroll-contain"
       role="dialog"
       aria-modal="true"
       aria-label={title || 'Otorisasi PIN Keamanan'}
       onClick={(e) => { if (e.target === e.currentTarget && !loading) onClose(); }}
     >
       {/* Danger Accent Border (--status-negative #E85432) per Neo-Dark Bento Security Spec */}
-      <div className="bg-[#121216] text-white w-full max-w-sm sm:max-w-md max-h-[88dvh] overflow-y-auto overscroll-contain rounded-[20px] border border-[#E85432]/65 shadow-[0_0_32px_rgba(232,84,50,0.22),0_20px_50px_rgba(0,0,0,0.7)]">
+      <div className="bg-[#121216] text-white w-full max-w-sm sm:max-w-md max-h-[90dvh] flex flex-col overflow-hidden rounded-[20px] border border-[#E85432]/65 shadow-[0_0_32px_rgba(232,84,50,0.22),0_20px_50px_rgba(0,0,0,0.7)]">
         {/* Header */}
-        <div className="bg-[#E85432]/15 border-b border-[#E85432]/30 p-4 flex items-center justify-between gap-2">
+        <div className="shrink-0 bg-[#E85432]/15 border-b border-[#E85432]/30 p-4 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <div className="w-9 h-9 rounded-xl bg-[#E85432]/20 border border-[#E85432]/50 text-[#E85432] flex items-center justify-center shrink-0">
               <ShieldAlert className="w-4 h-4" />
@@ -78,14 +74,14 @@ const SecurityPinModal = ({ isOpen, onClose, onSuccess, title = 'Otorisasi Tinda
             type="button"
             onClick={onClose}
             aria-label="Tutup dialog keamanan"
-            className="p-1.5 rounded-lg bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] hover:text-white transition-all shrink-0 touch-target cursor-pointer"
+            className="w-9 h-9 rounded-lg bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] hover:text-white flex items-center justify-center transition-all shrink-0 touch-target cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
           <div className="bg-[#18181D] p-3.5 rounded-xl border border-[#E85432]/25 text-xs text-[#A1A1AA] leading-relaxed">
             <span className="font-semibold text-[#E85432] block mb-1">Peringatan Keamanan:</span>
             {actionDescription || 'Tindakan ini memiliki dampak tinggi pada integritas data BPJSTK. Wajib memasukkan PIN Keamanan Master administratif untuk melanjutkan.'}
@@ -119,18 +115,18 @@ const SecurityPinModal = ({ isOpen, onClose, onSuccess, title = 'Otorisasi Tinda
             </div>
           )}
 
-          <div className="flex items-center gap-2.5 pt-2">
+          <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5 pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="w-1/2 py-2.5 rounded-xl border border-white/[0.1] font-semibold text-xs text-[#A1A1AA] bg-[#1E1E24] hover:text-white transition-all cursor-pointer"
+              className="w-full sm:flex-1 py-2.5 px-4 rounded-xl border border-white/[0.1] font-semibold text-xs text-[#A1A1AA] bg-[#1E1E24] hover:text-white transition-all cursor-pointer"
             >
               Batalkan
             </button>
             <button
               type="submit"
               disabled={loading || pin.length < 6}
-              className="w-1/2 py-2.5 rounded-xl font-semibold text-xs text-white bg-[#E85432] hover:bg-[#d64524] shadow-[0_0_16px_rgba(232,84,50,0.35)] disabled:opacity-45 transition-all cursor-pointer "
+              className="w-full sm:flex-1 py-2.5 px-4 rounded-xl font-semibold text-xs text-white bg-[#E85432] hover:bg-[#d64524] shadow-[0_0_16px_rgba(232,84,50,0.35)] disabled:opacity-45 transition-all cursor-pointer"
             >
               {loading ? 'Memverifikasi...' : 'Otorisasi Tindakan'}
             </button>

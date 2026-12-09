@@ -49,7 +49,7 @@ export const CardSkeleton = ({ className = '' }) => (
 );
 
 export const StatRowSkeleton = ({ count = 4, className = '' }) => (
-  <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 w-full ${className}`}>
+  <div className={`grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 w-full ${className}`}>
     {Array.from({ length: count }).map((_, i) => (
       <CardSkeleton key={i} />
     ))}
@@ -117,20 +117,20 @@ export const DashboardSkeleton = () => (
       </div>
     </div>
 
-    <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
       <CardSkeleton />
       <CardSkeleton />
-      <CardSkeleton />
-      <div className="lg:row-span-2 bg-[#121216] rounded-[20px] border border-white/[0.08] p-5 space-y-4">
+      <CardSkeleton className="md:col-span-2 xl:col-span-1" />
+      <div className="md:col-span-2 xl:col-span-1 xl:row-span-2 bg-[#121216] rounded-[20px] border border-white/[0.08] p-5 space-y-4">
         <Skeleton className="w-32 h-5 rounded-md" />
         <Skeleton className="w-full h-40 rounded-xl" />
         <Skeleton className="w-full h-24 rounded-xl" />
       </div>
-      <div className="lg:col-span-2 bg-[#121216] rounded-[20px] border border-white/[0.08] p-5 space-y-4">
+      <div className="md:col-span-2 bg-[#121216] rounded-[20px] border border-white/[0.08] p-5 space-y-4">
         <Skeleton className="w-40 h-5 rounded-md" />
         <Skeleton className="w-full h-48 rounded-xl" />
       </div>
-      <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-5 space-y-3">
+      <div className="md:col-span-2 xl:col-span-1 bg-[#121216] rounded-[20px] border border-white/[0.08] p-5 space-y-3">
         <Skeleton className="w-36 h-5 rounded-md" />
         <Skeleton className="w-full h-44 rounded-xl" />
       </div>
@@ -241,26 +241,27 @@ export const ForumSkeleton = ({ withHeader = true }) => (
 );
 
 export const AttendanceSkeleton = () => (
-  <div className="space-y-5 w-full animate-in fade-in duration-150">
+  <div className="space-y-6 w-full animate-in fade-in duration-150">
     <BentoHeaderSkeleton withActions={false} />
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-      <div className="lg:col-span-5 bg-[#121216] rounded-[20px] border border-white/[0.08] p-6 space-y-4">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+      <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-5 sm:p-6 space-y-4">
         <div className="flex items-center justify-between">
           <Skeleton className="w-32 h-5 rounded-full" />
           <Skeleton className="w-24 h-6 rounded-full" />
         </div>
         <Skeleton className="w-44 h-12 rounded-xl mx-auto" />
-        <Skeleton className="w-full h-44 rounded-2xl" />
+        <Skeleton className="w-full h-36 rounded-2xl" />
         <Skeleton className="w-full h-12 rounded-xl" />
       </div>
-      <div className="lg:col-span-7 space-y-4">
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <CardSkeleton key={i} className="p-4" />
-          ))}
-        </div>
-        <ListSkeleton items={5} />
+      <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-5 sm:p-6 space-y-4">
+        <Skeleton className="w-44 h-5 rounded-md" />
+        <Skeleton className="w-full h-48 rounded-2xl" />
+        <Skeleton className="w-full h-12 rounded-xl" />
       </div>
+    </div>
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+      <ListSkeleton items={4} />
+      <ListSkeleton items={4} />
     </div>
   </div>
 );
@@ -284,7 +285,7 @@ export const DetailCardSkeleton = ({ className = '' }) => (
 );
 
 export const BrochureGridSkeleton = ({ count = 6 }) => (
-  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 w-full animate-in fade-in duration-150">
+  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 w-full animate-in fade-in duration-150">
     {Array.from({ length: count }).map((_, i) => (
       <div key={i} className="bg-[#121216] rounded-[20px] border border-white/[0.08] overflow-hidden">
         <Skeleton className="w-full h-40 rounded-none" />

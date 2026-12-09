@@ -181,18 +181,18 @@ const Notifications = () => {
 
   return (
     <Layout>
-      <div className="space-y-6 w-full">
+      <div className="space-y-6 w-full min-w-0">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 mb-1">
-              <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#8B5CF6]/15 text-[#A78BFA]">
+              <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#8B5CF6]/15 text-[#A78BFA] shrink-0">
                 <Bell className="w-4 h-4" />
               </span>
               <span className="text-xs font-bold uppercase tracking-wider text-[#A1A1AA]">Pemberitahuan</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-              Pusat Notifikasi & Pengingat
+              Pusat Notifikasi &amp; Pengingat
             </h1>
             <p className="text-xs sm:text-sm text-[#A1A1AA] mt-1">
               Informasi instruksi pembimbing, tenggat penugasan, dan pengumuman operasional BPJSTK
@@ -200,44 +200,49 @@ const Notifications = () => {
           </div>
 
           {/* Action Button Group */}
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2">
             {unreadCount > 0 && (
               <button
+                type="button"
                 onClick={handleMarkAllAsRead}
                 className="px-3.5 py-2 bg-[#008F4C] text-white rounded-2xl border border-white/[0.08] text-xs font-black hover:bg-[#10B981] active:translate-y-0.5 transition-all inline-flex items-center gap-1.5 cursor-pointer hover:text-[#09090B]"
               >
-                <CheckCheck className="w-3.5 h-3.5 text-[#9AE636]" />
+                <CheckCheck className="w-3.5 h-3.5 text-current shrink-0" />
                 Tandai Semua Dibaca ({unreadCount})
               </button>
             )}
 
             {hasReadNotifications && (
               <button
+                type="button"
                 onClick={handleClearAllRead}
                 className="px-3.5 py-2 bg-[#121216] border border-white/[0.08] text-white rounded-2xl text-xs font-black hover:bg-[#E85432]/15 hover:text-[#E85432] active:translate-y-0.5 transition-all inline-flex items-center gap-1.5 cursor-pointer"
                 title="Hapus notifikasi yang telah dibaca"
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Trash2 className="w-3.5 h-3.5 shrink-0" />
                 Hapus Terbaca
               </button>
             )}
 
             {notifications.length > 0 && (
               <button
+                type="button"
                 onClick={handleClearAll}
                 className="px-3.5 py-2 bg-[#121216] border border-white/[0.08] text-[#E85432] rounded-2xl text-xs font-black hover:bg-[#E85432]/15 active:translate-y-0.5 transition-all inline-flex items-center gap-1.5 cursor-pointer"
                 title="Hapus seluruh riwayat notifikasi"
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Trash2 className="w-3.5 h-3.5 shrink-0" />
                 Hapus Semua
               </button>
             )}
 
             <button
+              type="button"
               onClick={() => {
                 loadNotifications();
                 loadUnreadCount();
               }}
+              aria-label="Segarkan Notifikasi"
               className="p-2 bg-[#121216] border border-white/[0.08] text-white rounded-2xl hover:bg-[#1E1E24] active:translate-y-0.5 transition-all cursor-pointer"
               title="Segarkan Notifikasi"
             >
@@ -248,24 +253,24 @@ const Notifications = () => {
 
         {/* 3 Bento Metric Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="rounded-[20px] bg-[#E85432]/15 text-white p-5 relative overflow-hidden shadow-sm flex flex-col justify-between border border-white/[0.08]">
+          <div className="rounded-[20px] bg-[#E85432]/15 text-white p-5 relative overflow-hidden shadow-sm flex flex-col justify-between border border-white/[0.08] min-w-0">
             <div className="absolute right-3 -bottom-4 opacity-15 pointer-events-none text-7xl font-black">♥</div>
             <span className="text-[10px] font-bold uppercase tracking-wider text-[#A1A1AA]">Pesan Baru</span>
-            <div className="text-3xl font-black text-white my-1">{unreadCount}</div>
+            <div className="text-3xl font-black text-white my-1 tabular-nums">{unreadCount}</div>
             <span className="text-[10px] font-bold text-[#A1A1AA]">Belum Dibuka</span>
           </div>
 
-          <div className="rounded-[20px] bg-[#F59E0B]/15 text-white p-5 relative overflow-hidden shadow-sm flex flex-col justify-between border border-white/[0.08]">
+          <div className="rounded-[20px] bg-[#F59E0B]/15 text-white p-5 relative overflow-hidden shadow-sm flex flex-col justify-between border border-white/[0.08] min-w-0">
             <div className="absolute right-3 -bottom-4 opacity-15 pointer-events-none text-7xl font-black">●</div>
             <span className="text-[10px] font-bold uppercase tracking-wider text-[#A1A1AA]">Total Notifikasi</span>
-            <div className="text-3xl font-black text-white my-1">{notifications.length}</div>
+            <div className="text-3xl font-black text-white my-1 tabular-nums">{notifications.length}</div>
             <span className="text-[10px] font-bold text-[#A1A1AA]">Tersimpan di Akun</span>
           </div>
 
-          <div className="rounded-[20px] bg-[#8B5CF6]/15 text-white p-5 relative overflow-hidden shadow-sm flex flex-col justify-between border border-white/[0.08]">
+          <div className="rounded-[20px] bg-[#8B5CF6]/15 text-white p-5 relative overflow-hidden shadow-sm flex flex-col justify-between border border-white/[0.08] min-w-0">
             <div className="absolute right-3 -bottom-4 opacity-15 pointer-events-none text-7xl font-black">★</div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#A1A1AA]">Pengingat & Prioritas</span>
-            <div className="text-3xl font-black text-white my-1">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#A1A1AA]">Pengingat &amp; Prioritas</span>
+            <div className="text-3xl font-black text-white my-1 tabular-nums">
               {notifications.filter(n => n.type === 'reminder' || n.priority === 'high' || n.priority === 'medium').length}
             </div>
             <span className="text-[10px] font-bold text-[#A1A1AA]">Perlu Diperhatikan</span>
@@ -274,13 +279,13 @@ const Notifications = () => {
 
         {/* Notifications List Bento Card */}
         <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] shadow-sm overflow-hidden">
-          <div className="px-6 py-4 border-b border-white/[0.08] flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#18181D]"></span>
-              <h2 className="text-sm sm:text-base font-bold text-white">
-                Daftar Notifikasi Masuk
+          <div className="px-4 sm:px-6 py-4 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#8B5CF6] shrink-0"></span>
+              <h2 className="text-sm sm:text-base font-bold text-white flex flex-wrap items-center gap-2">
+                <span>Daftar Notifikasi Masuk</span>
                 {unreadCount > 0 && (
-                  <span className="ml-2.5 bg-[#18181D] text-white px-2.5 py-0.5 rounded-full text-[10px] font-bold">
+                  <span className="bg-[#8B5CF6]/20 text-[#A78BFA] border border-[#8B5CF6]/35 px-2.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums">
                     {unreadCount} belum dibaca
                   </span>
                 )}
@@ -296,7 +301,7 @@ const Notifications = () => {
               <ListSkeleton items={5} />
             </div>
           ) : notifications.length === 0 ? (
-            <div className="py-16 text-center space-y-3">
+            <div className="py-16 text-center space-y-3 px-4">
               <div className="w-12 h-12 rounded-full bg-[#18181D] border border-white/[0.08] flex items-center justify-center mx-auto text-[#63636E]">
                 <Inbox className="w-6 h-6" />
               </div>
@@ -310,43 +315,43 @@ const Notifications = () => {
               {notifications.map((notification) => (
                 <div 
                   key={notification.notification_id} 
-                  className={`p-5 sm:p-6 hover:bg-[#1E1E24] transition-colors cursor-pointer group relative ${
-                    !notification.is_read ? 'bg-[#E85432]/15 border-l-4 border-white/[0.08]' : ''
+                  className={`p-4 sm:p-6 hover:bg-[#1E1E24] transition-colors cursor-pointer group relative ${
+                    !notification.is_read ? 'bg-[#E85432]/10 border-l-4 border-l-[#E85432]' : ''
                   }`}
                   onClick={() => !notification.is_read && handleMarkAsRead(notification.notification_id)}
                 >
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                    <div className="flex-1 space-y-1.5 pr-2">
+                    <div className="flex-1 min-w-0 space-y-1.5 sm:pr-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-sm font-bold text-white">
+                        <h3 className="text-sm font-bold text-white break-words">
                           {notification.title}
                         </h3>
                         {!notification.is_read && (
-                          <span className="bg-[#18181D] text-white px-2 py-0.5 rounded-full text-[9px] font-bold">
+                          <span className="bg-[#E85432] text-white px-2 py-0.5 rounded-full text-[9px] font-bold shrink-0">
                             Baru
                           </span>
                         )}
-                        <span className={`px-2 py-0.5 text-[9px] font-bold rounded-full ${getTypeColor(notification.type)}`}>
+                        <span className={`px-2 py-0.5 text-[9px] font-bold rounded-full shrink-0 ${getTypeColor(notification.type)}`}>
                           {(notification.type || 'Pemberitahuan').toUpperCase()}
                         </span>
-                        <span className={`px-2 py-0.5 text-[9px] font-bold rounded-full ${getPriorityColor(notification.priority)}`}>
+                        <span className={`px-2 py-0.5 text-[9px] font-bold rounded-full shrink-0 ${getPriorityColor(notification.priority)}`}>
                           {(notification.priority || 'Normal').toUpperCase()}
                         </span>
                       </div>
                       
-                      <p className="text-xs text-[#A1A1AA] leading-relaxed whitespace-pre-wrap font-medium">
+                      <p className="text-xs text-[#A1A1AA] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] font-medium">
                         {notification.message}
                       </p>
                       
-                      <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#63636E] pt-1 font-medium">
+                      <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#63636E] pt-1 font-medium tabular-nums">
                         {notification.due_date && (
                           <span className="font-bold text-[#E85432] inline-flex items-center gap-1">
-                            <Clock className="w-3.5 h-3.5" />
+                            <Clock className="w-3.5 h-3.5 shrink-0" />
                             Tenggat: {formatDate(notification.due_date)}
                           </span>
                         )}
                         <span className="inline-flex items-center gap-1">
-                          <Calendar className="w-3.5 h-3.5" />
+                          <Calendar className="w-3.5 h-3.5 shrink-0" />
                           {formatDate(notification.created_at)}
                         </span>
                       </div>
@@ -357,7 +362,7 @@ const Notifications = () => {
                       <button
                         type="button"
                         onClick={(e) => handleDeleteNotification(notification.notification_id, e)}
-                        className="p-2 rounded-xl bg-[#121216] hover:bg-[#E85432]/15 text-[#63636E] hover:text-[#E85432] border border-white/[0.08] hover:border-[#E85432]/40 transition shadow-sm touch-target cursor-pointer"
+                        className="w-9 h-9 rounded-xl bg-[#121216] hover:bg-[#E85432]/15 text-[#63636E] hover:text-[#E85432] border border-white/[0.08] hover:border-[#E85432]/40 flex items-center justify-center transition shadow-sm touch-target cursor-pointer"
                         title="Hapus notifikasi ini"
                         aria-label="Hapus notifikasi"
                       >

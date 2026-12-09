@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useRef, useId } from 'react';
 import { Calendar, Clock, ChevronDown, X } from 'lucide-react';
 
 /**
@@ -20,12 +20,17 @@ const NeoDatePicker = ({
   name
 }) => {
   const inputRef = useRef(null);
+  const inputId = useId();
 
   const handleContainerClick = () => {
     if (disabled) return;
     if (inputRef.current) {
       if (typeof inputRef.current.showPicker === 'function') {
-        inputRef.current.showPicker();
+        try {
+          inputRef.current.showPicker();
+        } catch {
+          inputRef.current.focus();
+        }
       } else {
         inputRef.current.focus();
       }
@@ -76,20 +81,20 @@ const NeoDatePicker = ({
   const IconComponent = type === 'time' ? Clock : Calendar;
 
   return (
-    <div className={`space-y-1.5 ${className}`}>
+    <div className={`w-full min-w-0 space-y-1.5 ${className}`}>
       {label && (
-        <label className="block text-[11px] font-bold uppercase tracking-wider text-[#A1A1AA]">
+        <label htmlFor={inputId} className="block text-[11px] font-bold uppercase tracking-wider text-[#A1A1AA]">
           {label} {required && <span className="text-[#E85432]">*</span>}
         </label>
       )}
 
       <div
         onClick={handleContainerClick}
-        className={`group relative flex items-center justify-between px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] hover:border-white/[0.16] rounded-xl transition-all cursor-pointer select-none ${
+        className={`group relative flex items-center justify-between min-h-[42px] px-3 py-1.5 bg-[#18181D] border border-white/[0.08] hover:border-white/[0.16] focus-within:border-[#10B981] focus-within:bg-[#1E1E24] rounded-xl transition-all cursor-pointer select-none ${
           disabled ? 'opacity-50 cursor-not-allowed bg-[#1E1E24]' : 'active:scale-[0.99]'
         }`}
       >
-        <div className="flex items-center gap-2.5 flex-1 min-w-0 pr-2">
+        <div className="flex items-center gap-2.5 flex-1 min-w-0 pr-2 pointer-events-none">
           <div className="w-7 h-7 rounded-lg bg-[#008F4C]/15 text-[#10B981] border border-[#10B981]/30 flex items-center justify-center shrink-0">
             <IconComponent className="w-3.5 h-3.5" />
           </div>
@@ -115,17 +120,19 @@ const NeoDatePicker = ({
                 e.stopPropagation();
                 onChange({ target: { name: name ||'', value: '' } });
               }}
-              className="p-1 rounded-full text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24] transition"
+              className="relative z-20 p-1 rounded-full text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24] transition cursor-pointer"
               title="Hapus tanggal"
+              aria-label="Hapus tanggal"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           )}
-          <ChevronDown className="w-4 h-4 text-[#A1A1AA] group-hover:text-white group-hover:translate-y-0.5 transition-all" />
+          <ChevronDown className="w-4 h-4 text-[#A1A1AA] group-hover:text-white group-hover:translate-y-0.5 transition-all pointer-events-none" />
         </div>
 
-        {/* Native Input invisible under cursor */}
+        {/* Native Input layered for keyboard & iOS Safari accessibility */}
         <input
+          id={inputId}
           ref={inputRef}
           type={type}
           name={name}
@@ -135,8 +142,7 @@ const NeoDatePicker = ({
           max={max}
           required={required}
           disabled={disabled}
-          className="absolute inset-0 opacity-0 pointer-events-none w-full h-full"
-          tabIndex={-1}
+          className="absolute inset-0 z-10 opacity-0 w-full h-full cursor-pointer disabled:cursor-not-allowed"
         />
       </div>
 

@@ -25,15 +25,11 @@ export const WhistleblowingModal = ({ isOpen, onClose }) => {
 
   useEffect(() => {
     if (!isOpen) return;
-    document.body.style.overflow = 'hidden';
-    document.body.classList.add('modal-open');
     const onKey = (e) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => {
-      document.body.style.overflow = 'unset';
-      document.body.classList.remove('modal-open');
       window.removeEventListener('keydown', onKey);
     };
   }, [isOpen, onClose]);
@@ -112,58 +108,60 @@ export const WhistleblowingModal = ({ isOpen, onClose }) => {
 
   const modalNode = (
     <div
-      className="fixed inset-0 z-50 bg-[#09090B]/78 backdrop-blur-[8px] flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto overscroll-contain"
+      className="fixed inset-0 z-50 bg-[#09090B]/78 backdrop-blur-[8px] flex items-center justify-center p-2.5 sm:p-4 overflow-hidden overscroll-contain"
       role="dialog"
       aria-modal="true"
       aria-label="Pusat Konseling dan Pengaduan Anonim"
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div className="bg-[#121216] text-white border border-white/[0.1] rounded-[20px] shadow-2xl max-w-xl w-full max-h-[88dvh] overflow-y-auto overscroll-contain p-5 sm:p-6 relative animate-in fade-in zoom-in-95 duration-200">
-        {/* Close Button */}
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Tutup dialog pengaduan"
-          className="absolute top-4 right-4 sm:top-5 sm:right-5 w-9 h-9 rounded-full border border-white/[0.08] bg-[#18181D] hover:bg-[#1E1E24] text-[#A1A1AA] hover:text-white flex items-center justify-center transition touch-target cursor-pointer"
-        >
-          <X className="w-4 h-4" />
-        </button>
-
-        {/* Header */}
-        <div className="flex items-center gap-3 mb-5 pr-10">
-          <div className="w-10 h-10 rounded-xl bg-[#10B981]/15 border border-[#10B981]/35 flex items-center justify-center shrink-0">
-            <Shield className="w-5 h-5 text-[#10B981]" />
+      <div className="bg-[#121216] text-white border border-white/[0.1] rounded-[20px] shadow-2xl max-w-xl w-full max-h-[90dvh] flex flex-col overflow-hidden relative animate-in fade-in zoom-in-95 duration-200">
+        {/* Pinned Header */}
+        <div className="shrink-0 flex items-start sm:items-center justify-between gap-3 px-4 py-4 sm:px-6 sm:py-5 border-b border-white/[0.08] bg-[#18181D]">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <div className="w-10 h-10 rounded-xl bg-[#10B981]/15 border border-[#10B981]/35 flex items-center justify-center shrink-0">
+              <Shield className="w-5 h-5 text-[#10B981]" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-base sm:text-lg font-semibold text-white leading-tight">Pusat Konseling &amp; Pengaduan Rahasia</h2>
+              <p className="text-xs text-[#A1A1AA] flex items-center gap-1.5 mt-0.5">
+                <EyeOff className="w-3.5 h-3.5 text-[#A78BFA] shrink-0" />
+                <span className="truncate">Identitas Anda 100% anonim dan terlindungi</span>
+              </p>
+            </div>
           </div>
-          <div className="min-w-0">
-            <h2 className="text-base sm:text-lg font-semibold text-white">Pusat Konseling &amp; Pengaduan Rahasia</h2>
-            <p className="text-xs text-[#A1A1AA] flex items-center gap-1.5 mt-0.5">
-              <EyeOff className="w-3.5 h-3.5 text-[#A78BFA] shrink-0" />
-              <span>Identitas Anda 100% anonim dan terlindungi</span>
-            </p>
-          </div>
-        </div>
-
-        {/* Tab Controls */}
-        <div className="flex flex-wrap border border-white/[0.08] rounded-xl p-1 bg-[#18181D] mb-5 gap-1">
           <button
             type="button"
-            onClick={() => setActiveTab('submit')}
-            className={`flex-1 py-2 text-xs font-semibold rounded-lg transition whitespace-nowrap shrink-0 cursor-pointer ${
-              activeTab === 'submit' ? 'bg-white text-[#09090B]' : 'text-[#A1A1AA] hover:text-white'
-            }`}
+            onClick={onClose}
+            aria-label="Tutup dialog pengaduan"
+            className="w-9 h-9 rounded-full border border-white/[0.08] bg-[#121216] hover:bg-[#1E1E24] text-[#A1A1AA] hover:text-white flex items-center justify-center transition shrink-0 touch-target cursor-pointer"
           >
-            Kirim Pengaduan Baru
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('track')}
-            className={`flex-1 py-2 text-xs font-semibold rounded-lg transition whitespace-nowrap shrink-0 cursor-pointer ${
-              activeTab === 'track' ? 'bg-white text-[#09090B]' : 'text-[#A1A1AA] hover:text-white'
-            }`}
-          >
-            Pantau Status Tiket
+            <X className="w-4 h-4" />
           </button>
         </div>
+
+        {/* Scrollable Body */}
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6">
+          {/* Tab Controls */}
+          <div className="flex flex-wrap border border-white/[0.08] rounded-xl p-1 bg-[#18181D] mb-5 gap-1">
+            <button
+              type="button"
+              onClick={() => setActiveTab('submit')}
+              className={`flex-1 py-2 px-3 text-xs font-semibold rounded-lg transition whitespace-nowrap shrink-0 cursor-pointer ${
+                activeTab === 'submit' ? 'bg-white text-[#09090B]' : 'text-[#A1A1AA] hover:text-white'
+              }`}
+            >
+              Kirim Pengaduan Baru
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('track')}
+              className={`flex-1 py-2 px-3 text-xs font-semibold rounded-lg transition whitespace-nowrap shrink-0 cursor-pointer ${
+                activeTab === 'track' ? 'bg-white text-[#09090B]' : 'text-[#A1A1AA] hover:text-white'
+              }`}
+            >
+              Pantau Status Tiket
+            </button>
+          </div>
 
         {/* TAB 1: SUBMIT */}
         {activeTab === 'submit' && (
@@ -271,20 +269,20 @@ export const WhistleblowingModal = ({ isOpen, onClose }) => {
                   </span>
                 </div>
 
-                <div className="flex justify-end gap-2.5 pt-2">
+                <div className="flex flex-col-reverse sm:flex-row justify-end gap-2.5 pt-2">
                   <button
                     type="button"
                     onClick={onClose}
-                    className="px-4 py-2.5 rounded-xl border border-white/[0.1] bg-[#1E1E24] text-xs font-semibold text-[#A1A1AA] hover:text-white cursor-pointer"
+                    className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-white/[0.1] bg-[#1E1E24] text-xs font-semibold text-[#A1A1AA] hover:text-white cursor-pointer"
                   >
                     Batal
                   </button>
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="px-5 py-2.5 bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] text-white rounded-xl text-xs font-semibold transition inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer "
+                    className="w-full sm:w-auto multiline whitespace-normal px-5 py-2.5 bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] text-white rounded-xl text-xs font-semibold transition inline-flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
                   >
-                    <Send className="w-3.5 h-3.5" />
+                    <Send className="w-3.5 h-3.5 shrink-0" />
                     <span>{submitting ? 'Mengirimkan...' : 'Kirim Pengaduan Rahasia'}</span>
                   </button>
                 </div>
@@ -296,20 +294,20 @@ export const WhistleblowingModal = ({ isOpen, onClose }) => {
         {/* TAB 2: TRACK */}
         {activeTab === 'track' && (
           <div className="space-y-4">
-            <form onSubmit={handleTrack} className="flex gap-2">
+            <form onSubmit={handleTrack} className="flex flex-col sm:flex-row gap-2">
               <input
                 type="text"
                 placeholder="Masukkan Kode Tiket (WB-2026-XXXX)"
                 value={trackCode}
                 onChange={(e) => setTrackCode(e.target.value)}
-                className="flex-1 text-xs font-mono font-semibold uppercase bg-[#18181D] border border-white/[0.1] text-white placeholder-[#63636E] rounded-xl p-2.5 focus:outline-none focus:border-[#10B981]"
+                className="flex-1 min-w-0 text-xs font-mono font-semibold uppercase bg-[#18181D] border border-white/[0.1] text-white placeholder-[#63636E] rounded-xl p-2.5 focus:outline-none focus:border-[#10B981]"
               />
               <button
                 type="submit"
                 disabled={tracking}
-                className="px-4 py-2.5 bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] text-white rounded-xl text-xs font-semibold transition inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer "
+                className="px-4 py-2.5 bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] text-white rounded-xl text-xs font-semibold transition inline-flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0 cursor-pointer"
               >
-                <Search className="w-3.5 h-3.5" />
+                <Search className="w-3.5 h-3.5 shrink-0" />
                 <span>{tracking ? 'Mencari...' : 'Periksa'}</span>
               </button>
             </form>
@@ -323,7 +321,7 @@ export const WhistleblowingModal = ({ isOpen, onClose }) => {
 
             {trackedReport && (
               <div className="bg-[#18181D] border border-white/[0.1] rounded-2xl p-4 space-y-3">
-                <div className="flex items-center justify-between border-b border-white/[0.08] pb-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-2.5">
                   <span className="font-mono font-semibold text-xs text-[#10B981] tabular-nums">{trackedReport.ticket_code}</span>
                   {getStatusBadge(trackedReport.status)}
                 </div>
@@ -347,6 +345,7 @@ export const WhistleblowingModal = ({ isOpen, onClose }) => {
             )}
           </div>
         )}
+        </div>
       </div>
     </div>
   );

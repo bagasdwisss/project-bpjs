@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { 
@@ -186,7 +187,7 @@ const BroadcastPopup = () => {
     });
   };
 
-  return (
+  const popupNodes = (
     <>
       {/* ========================================================================= */}
       {/* 1. SANGAT PENTING: TOAST BESAR BENAR-BENAR DI TENGAH HALAMAN              */}
@@ -194,11 +195,11 @@ const BroadcastPopup = () => {
       {/* ========================================================================= */}
       {urgentBroadcast && (
         <div 
-          className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 bg-[#09090B]/80 backdrop-blur-[8px] pointer-events-none animate-in fade-in duration-150"
+          className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 bg-[#09090B]/80 backdrop-blur-[8px] overscroll-contain animate-in fade-in duration-150"
           role="alertdialog"
           aria-modal="true"
         >
-          <div className="pointer-events-auto w-full max-w-lg max-h-[88dvh] overflow-y-auto overscroll-contain bg-[#121216] rounded-[20px] border border-[#E85432]/40 shadow-[0_24px_64px_rgba(0,0,0,0.75)] p-5 sm:p-7 text-center transform animate-in zoom-in-95 duration-200 relative select-none">
+          <div className="w-full max-w-lg max-h-[88dvh] overflow-y-auto overscroll-contain bg-[#121216] rounded-[20px] border border-[#E85432]/40 shadow-[0_24px_64px_rgba(0,0,0,0.75)] p-5 sm:p-7 text-center transform animate-in zoom-in-95 duration-200 relative">
             
             {/* Top Accent Strip */}
             <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#E85432] via-[#F59E0B] to-[#E85432]"></div>
@@ -259,13 +260,13 @@ const BroadcastPopup = () => {
             )}
 
             {/* Auto-Close Status Indicator (NO MANUAL CLOSE BUTTON) */}
-            <div className="mt-4 pt-3.5 border-t border-white/[0.08] flex items-center justify-between">
+            <div className="mt-4 pt-3.5 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
               <span className="text-[11px] font-medium text-[#A1A1AA] flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-[#E85432]" />
+                <Clock className="w-3.5 h-3.5 text-[#E85432] shrink-0" />
                 Hanya tertutup otomatis setelah 3 detik
               </span>
 
-              <span className="px-3.5 py-1 rounded-full text-xs font-bold bg-[#18181D] text-[#F59E0B] border border-[#F59E0B]/30 inline-flex items-center gap-1 tabular-nums">
+              <span className="px-3.5 py-1 rounded-full text-xs font-bold bg-[#18181D] text-[#F59E0B] border border-[#F59E0B]/30 inline-flex items-center gap-1 tabular-nums shrink-0">
                 ⏱ {Math.max(1, Math.ceil(timeLeftMs / 1000))}s
               </span>
             </div>
@@ -279,11 +280,11 @@ const BroadcastPopup = () => {
       {/*    TETAP SEPERTI BIASA DENGAN TOMBOL TUTUP DAN MENGERTI                   */}
       {/* ========================================================================= */}
       {activeToastBroadcasts.length > 0 && (
-        <div className="fixed top-4 left-3 right-3 sm:left-auto sm:right-5 sm:top-5 z-[9990] flex flex-col gap-3 sm:max-w-md sm:w-full pointer-events-none">
+        <div className="fixed top-4 left-3 right-3 sm:left-auto sm:right-5 sm:top-5 z-[9990] flex flex-col gap-3 sm:max-w-md sm:w-full max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain pointer-events-none">
           {activeToastBroadcasts.map((toast) => (
             <div
               key={toast.broadcast_id}
-              className="pointer-events-auto bg-[#121216]/95 backdrop-blur-md rounded-2xl border border-white/[0.12] shadow-2xl p-4 transition-all duration-300 animate-in slide-in-from-top-4 relative overflow-hidden"
+              className="pointer-events-auto bg-[#121216]/95 backdrop-blur-md rounded-2xl border border-white/[0.12] shadow-2xl p-4 transition-all duration-300 animate-in slide-in-from-top-3 relative overflow-hidden shrink-0"
             >
               {/* Top Accent Strip for Biasa */}
               <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#8B5CF6] to-[#10B981]"></div>
@@ -332,6 +333,8 @@ const BroadcastPopup = () => {
       )}
     </>
   );
+
+  return typeof document !== 'undefined' ? createPortal(popupNodes, document.body) : popupNodes;
 };
 
 export default BroadcastPopup;

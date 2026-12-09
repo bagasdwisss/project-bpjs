@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import Layout from '../Layout/Layout';
 import batchService from '../../services/batchService';
 import userService from '../../services/userService';
@@ -185,7 +186,7 @@ function AdminBatchManagement() {
 
   return (
     <Layout>
-      <div className="space-y-6">
+      <div className="space-y-6 w-full min-w-0">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="min-w-0 flex-1">
@@ -197,8 +198,9 @@ function AdminBatchManagement() {
             </p>
           </div>
           <button
+            type="button"
             onClick={handleOpenCreate}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#008F4C] text-white rounded-full text-xs font-bold hover:bg-[#10B981] shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer hover:text-[#09090B]"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#008F4C] text-white rounded-full text-xs font-bold hover:bg-[#10B981] shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer hover:text-[#09090B]"
           >
             <Plus className="w-3.5 h-3.5 shrink-0" />
             <span>Tambah Batch Baru</span>
@@ -206,131 +208,147 @@ function AdminBatchManagement() {
         </div>
 
         {/* Notifications */}
+        {error && (
+          <div className="p-4 bg-[#E85432]/12 border border-[#E85432]/30 text-[#E85432] rounded-2xl text-xs font-bold flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
         {successMsg && (
-          <div className="p-3.5 bg-[#10B981]/12 border border-[#10B981]/30 text-white rounded-full text-xs font-bold flex items-center gap-2">
-            <CheckCircle className="w-4 h-4 text-white" />
+          <div className="p-3.5 bg-[#10B981]/12 border border-[#10B981]/30 text-[#10B981] rounded-2xl text-xs font-bold flex items-center gap-2">
+            <CheckCircle className="w-4 h-4 shrink-0" />
             <span>{successMsg}</span>
           </div>
         )}
 
-        {/* 3 Pastel Bento Stat Cards */}
         {/* 3 Bento Stat Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="p-5 rounded-2xl bg-[#F59E0B]/15 text-white border border-white/[0.08] flex items-center justify-between">
-            <div>
-              <p className="text-[11px] font-black text-[#A1A1AA] uppercase tracking-wider">Total Gelombang</p>
-              <h3 className="text-3xl font-black mt-1 text-white">{batches.length}</h3>
-              <p className="text-[10px] text-[#A1A1AA] font-bold">Terjadwal di sistem</p>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+          <div className="p-4 sm:p-5 rounded-[20px] bg-[#F59E0B]/12 text-white border border-[#F59E0B]/30 flex items-center justify-between gap-3 min-w-0">
+            <div className="min-w-0">
+              <p className="text-[11px] font-black text-[#A1A1AA] uppercase tracking-wider truncate">Total Gelombang</p>
+              <h3 className="text-3xl font-black mt-1 text-white tabular-nums">{batches.length}</h3>
+              <p className="text-[11px] text-[#A1A1AA] font-medium truncate">Terjadwal di sistem</p>
             </div>
-            <div className="w-12 h-12 bg-[#18181D] text-[#F59E0B] rounded-xl border border-white/[0.08] flex items-center justify-center font-bold">
-              <Calendar className="w-6 h-6" />
+            <div className="w-11 h-11 sm:w-12 sm:h-12 bg-[#18181D] text-[#F59E0B] rounded-xl border border-white/[0.08] flex items-center justify-center shrink-0">
+              <Calendar className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
           </div>
 
-          <div className="p-5 rounded-2xl bg-[#10B981]/15 text-white border border-white/[0.08] flex items-center justify-between">
-            <div>
-              <p className="text-[11px] font-black text-[#A1A1AA] uppercase tracking-wider">Batch Aktif</p>
-              <h3 className="text-3xl font-black mt-1 text-white">
+          <div className="p-4 sm:p-5 rounded-[20px] bg-[#10B981]/12 text-white border border-[#10B981]/30 flex items-center justify-between gap-3 min-w-0">
+            <div className="min-w-0">
+              <p className="text-[11px] font-black text-[#A1A1AA] uppercase tracking-wider truncate">Batch Aktif</p>
+              <h3 className="text-3xl font-black mt-1 text-white tabular-nums">
                 {batches.filter(b => b.status === 'Aktif').length}
               </h3>
-              <p className="text-[10px] text-[#A1A1AA] font-bold">Sedang berjalan</p>
+              <p className="text-[11px] text-[#A1A1AA] font-medium truncate">Sedang berjalan</p>
             </div>
-            <div className="w-12 h-12 bg-[#18181D] text-[#9AE636] rounded-xl border border-white/[0.08] flex items-center justify-center font-bold">
-              <Clock className="w-6 h-6" />
+            <div className="w-11 h-11 sm:w-12 sm:h-12 bg-[#18181D] text-[#10B981] rounded-xl border border-white/[0.08] flex items-center justify-center shrink-0">
+              <Clock className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
           </div>
 
-          <div className="p-5 rounded-2xl bg-[#E85432]/15 text-white border border-white/[0.08] flex items-center justify-between">
-            <div>
-              <p className="text-[11px] font-black text-[#A1A1AA] uppercase tracking-wider">Peserta Terdaftar</p>
-              <h3 className="text-3xl font-black mt-1 text-white">{participants.length}</h3>
-              <p className="text-[10px] text-[#A1A1AA] font-bold">Akun peserta magang</p>
+          <div className="p-4 sm:p-5 rounded-[20px] bg-[#E85432]/12 text-white border border-[#E85432]/30 flex items-center justify-between gap-3 min-w-0">
+            <div className="min-w-0">
+              <p className="text-[11px] font-black text-[#A1A1AA] uppercase tracking-wider truncate">Peserta Terdaftar</p>
+              <h3 className="text-3xl font-black mt-1 text-white tabular-nums">{participants.length}</h3>
+              <p className="text-[11px] text-[#A1A1AA] font-medium truncate">Akun peserta magang</p>
             </div>
-            <div className="w-12 h-12 bg-[#18181D] text-[#FCA5A5] rounded-xl border border-white/[0.08] flex items-center justify-center font-bold">
-              <Users className="w-6 h-6" />
+            <div className="w-11 h-11 sm:w-12 sm:h-12 bg-[#18181D] text-[#E85432] rounded-xl border border-white/[0.08] flex items-center justify-center shrink-0">
+              <Users className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
           </div>
         </div>
 
         {/* Batches Table Card */}
-        <div className="bg-[#121216] rounded-2xl border border-white/[0.08] overflow-hidden">
-          <div className="p-5 border-b border-white/[0.08] flex items-center justify-between">
-            <h2 className="text-sm font-black text-white uppercase tracking-wider">Daftar Gelombang Pelatihan</h2>
-            <span className="text-xs font-black px-2.5 py-0.5 rounded-full bg-[#8B5CF6]/15 border border-white/[0.08]">
+        <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] overflow-hidden">
+          <div className="p-4 sm:p-5 border-b border-white/[0.08] flex items-center justify-between gap-2">
+            <h2 className="text-sm font-black text-white uppercase tracking-wider truncate">Daftar Gelombang Pelatihan</h2>
+            <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 shrink-0 tabular-nums">
               {batches.length} Batch
             </span>
           </div>
 
           {loading ? (
-            <div className="p-4">
+            <div className="p-4 sm:p-6">
               <TableSkeleton rows={5} cols={5} title="Memuat data batch..." />
             </div>
           ) : batches.length === 0 ? (
             <div className="p-12 text-center text-xs text-[#A1A1AA]">Belum ada batch terdaftar. Silakan buat batch baru.</div>
           ) : (
             <div className="overflow-x-auto overscroll-x-contain focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Daftar Gelombang Pelatihan">
-              <table className="w-full min-w-[620px] divide-y-2 divide-white/[0.08] text-xs">
-                <thead className="bg-[#18181D] text-white uppercase text-[10px] font-black tracking-wider">
+              <table className="w-full min-w-[680px] divide-y divide-white/[0.08] text-xs">
+                <thead className="bg-[#18181D] text-[#A1A1AA] uppercase text-[10px] font-bold tracking-wider">
                   <tr>
-                    <th className="px-5 py-3.5 text-left">Nama Batch</th>
-                    <th className="px-5 py-3.5 text-left">Periode Pelaksanaan</th>
-                    <th className="px-5 py-3.5 text-left">Status</th>
-                    <th className="px-5 py-3.5 text-left">Peserta</th>
-                    <th className="px-5 py-3.5 text-right">Aksi</th>
+                    <th className="px-5 py-3.5 text-left whitespace-nowrap">Nama Batch</th>
+                    <th className="px-5 py-3.5 text-left whitespace-nowrap">Periode Pelaksanaan</th>
+                    <th className="px-5 py-3.5 text-left whitespace-nowrap">Status</th>
+                    <th className="px-5 py-3.5 text-left whitespace-nowrap">Peserta</th>
+                    <th className="px-5 py-3.5 text-right whitespace-nowrap">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/[0.06] bg-[#121216]">
                   {batches.map((batch) => (
                     <tr key={batch.batch_id} className="hover:bg-[#1E1E24] transition-colors">
-                      <td className="px-5 py-4 font-bold text-white">{batch.batch_name}</td>
-                      <td className="px-5 py-4 text-[#A1A1AA] font-medium">
+                      <td className="px-5 py-4 font-bold text-white whitespace-nowrap">{batch.batch_name}</td>
+                      <td className="px-5 py-4 text-[#A1A1AA] font-medium whitespace-nowrap tabular-nums">
                         {batch.start_date ? new Date(batch.start_date).toLocaleDateString('id-ID') : '-'} s/d{' '}
                         {batch.end_date ? new Date(batch.end_date).toLocaleDateString('id-ID') : '-'}
                       </td>
-                      <td className="px-5 py-4">
-                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                      <td className="px-5 py-4 whitespace-nowrap">
+                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
                           batch.status === 'Aktif'
-                            ? 'bg-[#10B981]/15 text-white'
-                            : 'bg-[#1E1E24] text-[#A1A1AA]'
+                            ? 'bg-[#10B981]/15 text-[#10B981] border-[#10B981]/30'
+                            : 'bg-[#1E1E24] text-[#A1A1AA] border-white/[0.08]'
                         }`}>
                           {batch.status}
                         </span>
                       </td>
-                      <td className="px-5 py-4">
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#18181D] border border-white/[0.08] text-white rounded-full font-bold text-[10px]">
-                          <Users className="w-3 h-3" />
+                      <td className="px-5 py-4 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#18181D] border border-white/[0.08] text-white rounded-full font-bold text-[10px] tabular-nums">
+                          <Users className="w-3 h-3 shrink-0" />
                           {batch.participant_count || 0} Peserta
                         </span>
                       </td>
-                      <td className="px-5 py-4 text-right whitespace-nowrap space-x-1.5">
-                        <button
-                          onClick={() => handleStartFreshBatch(batch)}
-                          title="Mulai Batch Ini & Reset Akun Peserta Magang"
-                          className="p-1.5 rounded-full bg-[#18181D] hover:bg-[#E85432]/20 text-white border border-white/[0.08] shadow-xs transition-colors inline-flex items-center justify-center"
-                        >
-                          <RotateCcw className="w-4 h-4 text-[#E85432]" />
-                        </button>
-                        <button
-                          onClick={() => handleOpenAssign(batch)}
-                          title="Tugaskan Peserta"
-                          className="p-1.5 rounded-full hover:bg-[#1E1E24] text-white transition-colors"
-                        >
-                          <UserPlus className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => handleOpenEdit(batch)}
-                          title="Edit Batch"
-                          className="p-1.5 rounded-full hover:bg-[#1E1E24] text-white transition-colors"
-                        >
-                          <Edit2 className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteBatch(batch.batch_id, batch.batch_name)}
-                          title="Hapus Batch"
-                          className="p-1.5 rounded-full hover:bg-[#E85432]/15 text-[#E85432] transition-colors"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                      <td className="px-5 py-4 text-right whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleStartFreshBatch(batch)}
+                            title="Mulai Batch Ini & Reset Akun Peserta Magang"
+                            aria-label={`Mulai ulang ${batch.batch_name}`}
+                            className="w-8 h-8 rounded-full bg-[#18181D] hover:bg-[#E85432]/20 text-[#E85432] border border-white/[0.08] transition-colors inline-flex items-center justify-center cursor-pointer"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenAssign(batch)}
+                            title="Tugaskan Peserta"
+                            aria-label={`Tugaskan peserta ke ${batch.batch_name}`}
+                            className="w-8 h-8 rounded-full bg-[#18181D] hover:bg-[#1E1E24] text-white border border-white/[0.08] transition-colors inline-flex items-center justify-center cursor-pointer"
+                          >
+                            <UserPlus className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEdit(batch)}
+                            title="Edit Batch"
+                            aria-label={`Edit ${batch.batch_name}`}
+                            className="w-8 h-8 rounded-full bg-[#18181D] hover:bg-[#1E1E24] text-white border border-white/[0.08] transition-colors inline-flex items-center justify-center cursor-pointer"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteBatch(batch.batch_id, batch.batch_name)}
+                            title="Hapus Batch"
+                            aria-label={`Hapus ${batch.batch_name}`}
+                            className="w-8 h-8 rounded-full bg-[#18181D] hover:bg-[#E85432]/20 text-[#E85432] border border-white/[0.08] transition-colors inline-flex items-center justify-center cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -341,31 +359,33 @@ function AdminBatchManagement() {
         </div>
 
         {/* Create/Edit Batch Modal */}
-        {showModal && (
+        {showModal && typeof document !== 'undefined' && createPortal(
           <div
-            className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] backdrop-blur-sm z-50 flex items-center justify-center p-4 overscroll-contain"
+            className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] z-[120] flex items-center justify-center p-3 sm:p-4 overflow-hidden overscroll-contain"
             role="dialog"
             aria-modal="true"
             aria-label={selectedBatch ? 'Edit Batch Pelatihan' : 'Tambah Batch Baru'}
             onClick={(e) => { if (e.target === e.currentTarget) setShowModal(false); }}
           >
-            <div className="bg-[#121216] rounded-[20px] sm:rounded-[20px] border border-white/[0.08] max-w-lg w-full max-h-[88dvh] overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4 animate-in zoom-in-95 duration-150">
-              <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
-                <div>
-                  <h3 className="text-base font-extrabold text-white">
+            <div className="bg-[#121216] rounded-[22px] sm:rounded-[26px] border border-white/[0.08] max-w-lg w-full max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl animate-in zoom-in-95 duration-150">
+              <div className="shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-white/[0.08]">
+                <div className="min-w-0">
+                  <h3 className="text-base font-extrabold text-white truncate">
                     {selectedBatch ? 'Edit Batch Pelatihan' : 'Tambah Batch Baru'}
                   </h3>
-                  <p className="text-xs text-[#A1A1AA]">Konfigurasi gelombang dan tanggal periode magang</p>
+                  <p className="text-xs text-[#A1A1AA] truncate">Konfigurasi gelombang dan tanggal periode magang</p>
                 </div>
                 <button 
+                  type="button"
                   onClick={() => setShowModal(false)} 
-                  className="w-8 h-8 rounded-full bg-[#18181D] border border-white/[0.08] flex items-center justify-center hover:bg-[#1E1E24]"
+                  aria-label="Tutup dialog batch"
+                  className="w-9 h-9 rounded-full bg-[#18181D] border border-white/[0.08] flex items-center justify-center text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24] shrink-0 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <form onSubmit={handleSaveBatch} className="space-y-4">
+              <form id="batch-save-form" onSubmit={handleSaveBatch} className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
                 <div>
                   <label className="block text-[11px] font-extrabold text-white uppercase tracking-wider mb-1.5">
                     Nama Gelombang
@@ -375,7 +395,7 @@ function AdminBatchManagement() {
                     required
                     value={formData.batch_name}
                     onChange={(e) => setFormData({ ...formData, batch_name: e.target.value })}
-                    className="w-full px-4 py-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition"
+                    className="w-full min-h-[42px] px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white placeholder-[#63636E] focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition"
                     placeholder="Contoh: Gelombang 1 2026"
                   />
                 </div>
@@ -408,47 +428,55 @@ function AdminBatchManagement() {
                     { value: 'Mendatang', label: 'Mendatang' }
                   ]}
                 />
-                <div className="flex justify-end gap-2.5 pt-3 border-t border-white/[0.08]">
-                  <button
-                    type="button"
-                    onClick={() => setShowModal(false)}
-                    className="px-5 py-2.5 rounded-full border border-white/[0.08] text-xs font-bold hover:bg-[#1E1E24]"
-                  >
-                    Batal
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-6 py-2.5 rounded-full bg-[#008F4C] text-white text-xs font-bold hover:bg-[#10B981] shadow-sm hover:text-[#09090B]"
-                  >
-                    Simpan Batch
-                  </button>
-                </div>
               </form>
+
+              <div className="shrink-0 px-4 sm:px-6 py-4 border-t border-white/[0.08] bg-[#121216] flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setShowModal(false)}
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-full bg-[#18181D] border border-white/[0.08] text-xs font-bold text-white hover:bg-[#1E1E24] cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  form="batch-save-form"
+                  className="w-full sm:w-auto px-6 py-2.5 rounded-full bg-[#008F4C] text-white text-xs font-bold hover:bg-[#10B981] shadow-sm hover:text-[#09090B] cursor-pointer"
+                >
+                  Simpan Batch
+                </button>
+              </div>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
 
         {/* Assign Participants Modal */}
-        {showAssignModal && selectedBatch && (
+        {showAssignModal && selectedBatch && typeof document !== 'undefined' && createPortal(
           <div
-            className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] backdrop-blur-sm z-50 flex items-center justify-center p-4 overscroll-contain"
+            className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] z-[120] flex items-center justify-center p-3 sm:p-4 overflow-hidden overscroll-contain"
             role="dialog"
             aria-modal="true"
             aria-label="Tugaskan Peserta"
             onClick={(e) => { if (e.target === e.currentTarget) setShowAssignModal(false); }}
           >
-            <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] max-w-lg w-full max-h-[90vh] overflow-y-auto overscroll-contain p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-150">
-              <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
-                <div>
-                  <h3 className="text-base font-extrabold text-white">Tugaskan Peserta</h3>
-                  <p className="text-xs text-[#A1A1AA]">Batch: {selectedBatch.batch_name}</p>
+            <div className="bg-[#121216] rounded-[22px] sm:rounded-[26px] border border-white/[0.08] max-w-lg w-full max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl animate-in zoom-in-95 duration-150">
+              <div className="shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-white/[0.08]">
+                <div className="min-w-0">
+                  <h3 className="text-base font-extrabold text-white truncate">Tugaskan Peserta</h3>
+                  <p className="text-xs text-[#A1A1AA] truncate">Batch: {selectedBatch.batch_name}</p>
                 </div>
-                <button onClick={() => setShowAssignModal(false)} className="p-1 rounded-full hover:bg-[#1E1E24]">
+                <button
+                  type="button"
+                  onClick={() => setShowAssignModal(false)}
+                  aria-label="Tutup modal penugasan"
+                  className="w-9 h-9 rounded-full bg-[#18181D] border border-white/[0.08] flex items-center justify-center text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24] shrink-0 cursor-pointer"
+                >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="max-h-64 overflow-y-auto space-y-2 pr-1">
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-2">
                 {participants.length === 0 ? (
                   <p className="text-xs text-[#A1A1AA] text-center py-6">Tidak ada peserta ditemukan.</p>
                 ) : (
@@ -458,23 +486,23 @@ function AdminBatchManagement() {
                       <div 
                         key={p.user_id} 
                         onClick={() => toggleUserSelection(p.user_id)}
-                        className={`p-3 rounded-[16px] border flex items-center justify-between cursor-pointer transition-colors ${
-                          isChecked ? 'bg-[#E85432]/15 border-[#E85432]/30' : 'bg-[#18181D] border-white/[0.08] hover:bg-[#1E1E24]'
+                        className={`p-3 rounded-2xl border flex items-center justify-between gap-3 cursor-pointer transition-colors ${
+                          isChecked ? 'bg-[#10B981]/15 border-[#10B981]/40' : 'bg-[#18181D] border-white/[0.08] hover:bg-[#1E1E24]'
                         }`}
                       >
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
                           <input
                             type="checkbox"
                             checked={isChecked}
                             onChange={() => {}}
-                            className="w-4 h-4 rounded text-white focus:ring-[#10B981]/40"
+                            className="w-4 h-4 rounded accent-[#10B981] shrink-0"
                           />
-                          <div>
-                            <p className="text-xs font-bold text-white">{p.full_name}</p>
-                            <p className="text-[10px] text-[#A1A1AA]">{p.unique_id} • {p.email || '-'}</p>
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-white truncate">{p.full_name}</p>
+                            <p className="text-[11px] text-[#A1A1AA] truncate">{p.unique_id} • {p.email || '-'}</p>
                           </div>
                         </div>
-                        <span className="text-[10px] font-bold bg-[#121216] border border-white/[0.08] px-2 py-0.5 rounded-full capitalize">
+                        <span className="text-[10px] font-bold bg-[#121216] border border-white/[0.08] text-[#D4D4D8] px-2.5 py-0.5 rounded-full capitalize shrink-0">
                           {p.penempatan || 'Kantor'}
                         </span>
                       </div>
@@ -483,27 +511,28 @@ function AdminBatchManagement() {
                 )}
               </div>
 
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-3 border-t border-white/[0.08]">
-                <span className="text-xs font-bold text-white">{selectedUsers.length} Peserta Terpilih</span>
+              <div className="shrink-0 px-4 sm:px-6 py-4 border-t border-white/[0.08] bg-[#121216] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <span className="text-xs font-bold text-white tabular-nums">{selectedUsers.length} Peserta Terpilih</span>
                 <div className="flex flex-col-reverse sm:flex-row gap-2 w-full sm:w-auto">
                   <button
                     type="button"
                     onClick={() => setShowAssignModal(false)}
-                    className="w-full sm:w-auto px-4 py-2 rounded-full border border-white/[0.08] text-xs font-bold hover:bg-[#1E1E24]"
+                    className="w-full sm:w-auto px-4 py-2.5 rounded-full bg-[#18181D] border border-white/[0.08] text-xs font-bold text-white hover:bg-[#1E1E24] cursor-pointer"
                   >
                     Batal
                   </button>
                   <button
                     type="button"
                     onClick={handleSaveAssignment}
-                    className="w-full sm:w-auto px-5 py-2 rounded-full bg-[#008F4C] text-white text-xs font-bold hover:bg-[#10B981] shadow-sm hover:text-[#09090B]"
+                    className="w-full sm:w-auto px-5 py-2.5 rounded-full bg-[#008F4C] text-white text-xs font-bold hover:bg-[#10B981] shadow-sm hover:text-[#09090B] cursor-pointer"
                   >
                     Tugaskan
                   </button>
                 </div>
               </div>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
       </div>
     </Layout>

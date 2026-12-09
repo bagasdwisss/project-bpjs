@@ -119,17 +119,17 @@ const ParticipantDetails = ({ participant, onClose }) => {
 
   const modalNode = (
     <div
-      className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] flex items-center justify-center p-4 z-[100] animate-in fade-in duration-150 overscroll-contain"
+      className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] flex items-center justify-center p-3 sm:p-4 z-[120] animate-in fade-in duration-150 overflow-hidden overscroll-contain"
       role="dialog"
       aria-modal="true"
       aria-label={`Detail Peserta ${participant.full_name}`}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div className="bg-[#121216] rounded-[20px] sm:rounded-[26px] border border-white/[0.08] max-w-4xl w-full max-h-[88dvh] overflow-y-auto overscroll-contain shadow-2xl">
+      <div className="bg-[#121216] rounded-[20px] sm:rounded-[26px] border border-white/[0.08] max-w-4xl w-full max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 p-4 sm:p-6 border-b border-white/[0.08]">
-          <div className="flex items-center space-x-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-[#E85432]/15 flex items-center justify-center text-white font-bold text-sm shadow-sm shrink-0">
+        <div className="shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-white/[0.08]">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-2xl bg-[#E85432]/15 border border-[#E85432]/30 flex items-center justify-center text-[#E85432] font-bold text-sm shrink-0">
               {participant.full_name?.charAt(0) || 'P'}
             </div>
             <div className="min-w-0">
@@ -143,14 +143,14 @@ const ParticipantDetails = ({ participant, onClose }) => {
             type="button"
             onClick={onClose}
             aria-label="Tutup detail peserta"
-            className="w-9 h-9 rounded-full bg-[#18181D] hover:bg-[#1E1E24] text-white flex items-center justify-center transition-colors shrink-0 touch-target cursor-pointer"
+            className="w-9 h-9 rounded-full bg-[#18181D] hover:bg-[#1E1E24] border border-white/[0.08] text-white flex items-center justify-center transition-colors shrink-0 touch-target cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Content */}
-        <div className="p-4 sm:p-6 space-y-5 sm:space-y-6">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-5">
           {loading ? (
             <div className="space-y-4">
               <StatRowSkeleton count={3} className="lg:grid-cols-3" />
@@ -169,147 +169,149 @@ const ParticipantDetails = ({ participant, onClose }) => {
           ) : (
             <>
               {/* Informasi Dasar & Nilai Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-[#18181D] rounded-[20px] p-5 border border-white/[0.08] space-y-3">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+                <div className="bg-[#18181D] rounded-[20px] p-4 sm:p-5 border border-white/[0.08] space-y-3 min-w-0">
                   <div className="flex items-center gap-2 font-bold text-xs uppercase tracking-wider text-white">
-                    <IdCard className="w-4 h-4 text-white" />
-                    Informasi Peserta
+                    <IdCard className="w-4 h-4 text-[#10B981] shrink-0" />
+                    <span>Informasi Peserta</span>
                   </div>
                   <div className="space-y-2 text-xs">
-                    <div className="flex justify-between py-1 border-b border-white/[0.06]">
-                      <span className="text-[#A1A1AA]">ID / NIM:</span>
-                      <span className="font-bold text-white">{progressData.userInfo.unique_id}</span>
+                    <div className="flex items-center justify-between gap-3 py-1.5 border-b border-white/[0.06]">
+                      <span className="text-[#A1A1AA] shrink-0">ID / NIM:</span>
+                      <span className="font-bold text-white font-mono truncate text-right">{progressData.userInfo.unique_id}</span>
                     </div>
-                    <div className="flex justify-between py-1 border-b border-white/[0.06]">
-                      <span className="text-[#A1A1AA]">Email:</span>
-                      <span className="font-bold text-white">{progressData.userInfo.email}</span>
+                    <div className="flex items-center justify-between gap-3 py-1.5 border-b border-white/[0.06]">
+                      <span className="text-[#A1A1AA] shrink-0">Email:</span>
+                      <span className="font-bold text-white truncate text-right" title={progressData.userInfo.email}>{progressData.userInfo.email}</span>
                     </div>
-                    <div className="flex justify-between py-1">
-                      <span className="text-[#A1A1AA]">Penempatan:</span>
-                      <span className="font-bold text-white capitalize">{progressData.userInfo.penempatan || 'Kantor Cabang'}</span>
+                    <div className="flex items-center justify-between gap-3 py-1.5">
+                      <span className="text-[#A1A1AA] shrink-0">Penempatan:</span>
+                      <span className="font-bold text-white capitalize truncate text-right">{progressData.userInfo.penempatan || 'Kantor Cabang'}</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="bg-[#F59E0B]/15 text-white rounded-[20px] p-5 relative overflow-hidden shadow-sm flex flex-col justify-between">
-                  <div className="absolute right-3 -bottom-4 opacity-15 pointer-events-none text-8xl font-black">●</div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#A1A1AA]">Nilai & Predikat</span>
-                    <span className="text-xs font-bold bg-[#18181D] text-white px-2.5 py-0.5 rounded-full">
+                <div className="bg-[#F59E0B]/12 border border-[#F59E0B]/25 text-white rounded-[20px] p-4 sm:p-5 relative overflow-hidden flex flex-col justify-between min-w-0">
+                  <div className="absolute right-3 -bottom-4 opacity-15 pointer-events-none text-8xl font-black text-[#F59E0B]">●</div>
+                  <div className="flex items-center justify-between gap-2 relative z-10">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#F59E0B]">Nilai & Predikat</span>
+                    <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full shrink-0 ${getGradeColor(progressData.userInfo.grade)}`}>
                       Grade {progressData.userInfo.grade}
                     </span>
                   </div>
-                  <div className="my-2 flex items-baseline gap-3">
+                  <div className="my-3 flex items-baseline gap-6 relative z-10 tabular-nums">
                     <div>
                       <p className="text-[10px] font-bold text-[#A1A1AA] uppercase">Nilai Akhir</p>
-                      <p className="text-3xl font-black">{progressData.metrics.nilai}</p>
+                      <p className="text-3xl font-black text-white">{progressData.metrics.nilai}</p>
                     </div>
                     <div>
                       <p className="text-[10px] font-bold text-[#A1A1AA] uppercase">Total Poin</p>
-                      <p className="text-3xl font-black">{progressData.metrics.totalPoin}</p>
+                      <p className="text-3xl font-black text-white">{progressData.metrics.totalPoin}</p>
                     </div>
                   </div>
-                  <div className="text-[10px] font-bold text-[#A1A1AA] pt-2 border-t border-white/[0.08]">
+                  <div className="text-[11px] font-bold text-[#D4D4D8] pt-2.5 border-t border-white/[0.08] relative z-10">
                     Status: {progressData.metrics.nilai >= passingMin ? 'Memenuhi Standar Kelulusan' : 'Perlu Bimbingan'}
                   </div>
                 </div>
               </div>
 
               {/* Progress Akuisisi Meter */}
-              <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-5 shadow-sm space-y-2.5">
-                <div className="flex items-center justify-between text-xs font-bold text-white">
+              <div className="bg-[#18181D] rounded-[20px] border border-white/[0.08] p-4 sm:p-5 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-white tabular-nums">
                   <span>Progress Akuisisi BPU ({progressData.progress.progressAkuisisi} / {progressData.progress.targetAkuisisi} Peserta)</span>
-                  <span className="bg-[#18181D] text-white px-2.5 py-0.5 rounded-full text-[10px]">
+                  <span className="bg-[#10B981]/15 border border-[#10B981]/30 text-[#10B981] px-2.5 py-0.5 rounded-full text-[11px] shrink-0">
                     {progressData.progress.progressPercentage}%
                   </span>
                 </div>
-                <div className="w-full bg-[#18181D] border border-white/[0.08] rounded-full h-3.5 overflow-hidden">
+                <div className="w-full bg-[#121216] border border-white/[0.08] rounded-full h-3 overflow-hidden">
                   <div 
-                    className="h-full bg-[#18181D] rounded-full transition-all duration-500" 
-                    style={{ width: `${progressData.progress.progressPercentage}%` }}
+                    className="h-full bg-gradient-to-r from-[#008F4C] to-[#10B981] rounded-full transition-all duration-500" 
+                    style={{ width: `${Math.min(100, Math.max(0, progressData.progress.progressPercentage))}%` }}
                   />
                 </div>
-                <div className="flex justify-between text-[11px] text-[#A1A1AA]">
+                <div className="flex flex-wrap justify-between gap-2 text-[11px] text-[#A1A1AA] tabular-nums">
                   <span>Sisa target: {Math.max(0, progressData.progress.targetAkuisisi - progressData.progress.progressAkuisisi)} peserta BPU</span>
-                  <span>Target: 20 BPU</span>
+                  <span>Target: {progressData.progress.targetAkuisisi} BPU</span>
                 </div>
               </div>
 
               {/* Metrics Grid */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="bg-[#18181D] border border-white/[0.08] rounded-[18px] p-4 text-center">
-                  <p className="text-2xl font-black text-white">{progressData.metrics.kunjunganBPU}</p>
+                <div className="bg-[#18181D] border border-white/[0.08] rounded-[18px] p-4 text-center min-w-0">
+                  <p className="text-2xl font-black text-white tabular-nums">{progressData.metrics.kunjunganBPU}</p>
                   <p className="text-[10px] font-bold uppercase tracking-wider text-[#A1A1AA] mt-1">Kunjungan BPU</p>
                 </div>
 
-                <div className="bg-[#10B981]/15 text-white rounded-[18px] p-4 text-center">
-                  <p className="text-2xl font-black text-white">{progressData.metrics.hasilAkuisisiBPU}</p>
+                <div className="bg-[#10B981]/12 border border-[#10B981]/25 text-white rounded-[18px] p-4 text-center min-w-0">
+                  <p className="text-2xl font-black text-[#10B981] tabular-nums">{progressData.metrics.hasilAkuisisiBPU}</p>
                   <p className="text-[10px] font-bold uppercase tracking-wider text-[#A1A1AA] mt-1">Akuisisi BPU</p>
                 </div>
 
-                <div className="bg-[#18181D] border border-white/[0.08] rounded-[18px] p-4 text-center">
-                  <p className="text-2xl font-black text-white">{progressData.metrics.kunjunganPU}</p>
+                <div className="bg-[#18181D] border border-white/[0.08] rounded-[18px] p-4 text-center min-w-0">
+                  <p className="text-2xl font-black text-white tabular-nums">{progressData.metrics.kunjunganPU}</p>
                   <p className="text-[10px] font-bold uppercase tracking-wider text-[#A1A1AA] mt-1">Kunjungan PU</p>
                 </div>
 
-                <div className="bg-[#8B5CF6]/15 text-white rounded-[18px] p-4 text-center">
-                  <p className="text-2xl font-black text-white">{progressData.metrics.videoViralisasi}</p>
+                <div className="bg-[#8B5CF6]/12 border border-[#8B5CF6]/25 text-white rounded-[18px] p-4 text-center min-w-0">
+                  <p className="text-2xl font-black text-[#A78BFA] tabular-nums">{progressData.metrics.videoViralisasi}</p>
                   <p className="text-[10px] font-bold uppercase tracking-wider text-[#A1A1AA] mt-1">Video Viralisasi</p>
                 </div>
               </div>
 
               {/* Seminar & Sosialisasi Activities */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="bg-[#18181D] border border-white/[0.08] rounded-[18px] p-4 flex items-center justify-between">
-                  <div className="flex items-center space-x-3">
-                    <div className="w-8 h-8 rounded-xl bg-[#E85432]/15 flex items-center justify-center text-white">
+                <div className="bg-[#18181D] border border-white/[0.08] rounded-[18px] p-4 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-xl bg-[#E85432]/15 border border-[#E85432]/25 flex items-center justify-center text-[#E85432] shrink-0">
                       <Users className="w-4 h-4" />
                     </div>
-                    <div>
-                      <p className="text-xs font-bold text-white">Kehadiran Seminar</p>
-                      <p className="text-[10px] text-[#A1A1AA]">Sesi pembekalan materi</p>
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-white truncate">Kehadiran Seminar</p>
+                      <p className="text-[11px] text-[#A1A1AA] truncate">Sesi pembekalan materi</p>
                     </div>
                   </div>
-                  <span className="text-xl font-black text-white">{progressData.metrics.kehadiranSeminar}x</span>
+                  <span className="text-xl font-black text-white shrink-0 tabular-nums">{progressData.metrics.kehadiranSeminar}x</span>
                 </div>
 
-                <div className="bg-[#18181D] border border-white/[0.08] rounded-[18px] p-4 flex items-center justify-between">
-                  <div className="flex items-center space-x-3">
-                    <div className="w-8 h-8 rounded-xl bg-[#F59E0B]/15 flex items-center justify-center text-white">
+                <div className="bg-[#18181D] border border-white/[0.08] rounded-[18px] p-4 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-xl bg-[#F59E0B]/15 border border-[#F59E0B]/25 flex items-center justify-center text-[#F59E0B] shrink-0">
                       <Calendar className="w-4 h-4" />
                     </div>
-                    <div>
-                      <p className="text-xs font-bold text-white">Sosialisasi Lapangan</p>
-                      <p className="text-[10px] text-[#A1A1AA]">Sesi edukasi langsung</p>
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-white truncate">Sosialisasi Lapangan</p>
+                      <p className="text-[11px] text-[#A1A1AA] truncate">Sesi edukasi langsung</p>
                     </div>
                   </div>
-                  <span className="text-xl font-black text-white">{progressData.metrics.kehadiranSosialisasi}x</span>
+                  <span className="text-xl font-black text-white shrink-0 tabular-nums">{progressData.metrics.kehadiranSosialisasi}x</span>
                 </div>
               </div>
 
-              {/* Pitch Black Summary Card */}
-              <div className="bg-[#18181D] text-white rounded-[20px] sm:rounded-[22px] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 shadow-sm">
+              {/* Summary Banner */}
+              <div className="bg-[#18181D] border border-white/[0.08] text-white rounded-[20px] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="min-w-0">
                   <h3 className="text-sm font-bold text-white">Ringkasan Performa Magang</h3>
-                  <p className="text-xs text-[#9CA3AF] mt-0.5">
+                  <p className="text-xs text-[#A1A1AA] mt-0.5 tabular-nums">
                     Total {progressData.metrics.hasilAkuisisiBPU} BPU dari {progressData.metrics.kunjunganBPU} kunjungan terlaksana
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
-                  <span className="text-xs font-bold bg-[#E85432]/15 text-white px-4 py-1.5 rounded-full">
-                    {progressData.metrics.totalPoin} Poin Akumulasi
-                  </span>
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    className="px-4 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-white text-xs font-bold rounded-full transition-colors cursor-pointer"
-                  >
-                    Tutup
-                  </button>
-                </div>
+                <span className="self-start sm:self-auto text-xs font-bold bg-[#10B981]/15 border border-[#10B981]/30 text-[#10B981] px-4 py-1.5 rounded-full shrink-0 tabular-nums">
+                  {progressData.metrics.totalPoin} Poin Akumulasi
+                </span>
               </div>
             </>
           )}
+        </div>
+
+        {/* Pinned Footer */}
+        <div className="shrink-0 px-4 sm:px-6 py-4 border-t border-white/[0.08] bg-[#121216] flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-full sm:w-auto px-6 py-2.5 bg-[#18181D] hover:bg-[#1E1E24] border border-white/[0.08] text-white text-xs font-bold rounded-full transition-colors cursor-pointer"
+          >
+            Tutup
+          </button>
         </div>
       </div>
     </div>

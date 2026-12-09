@@ -64,7 +64,7 @@ export default function PwaUpdateNudge() {
   }
 
   return (
-    <div className="fixed bottom-4 sm:bottom-5 left-1/2 -translate-x-1/2 z-[9999] max-w-lg w-[calc(100vw-1.5rem)] animate-in slide-in-from-bottom-5 duration-300">
+    <div className="fixed bottom-20 sm:bottom-5 left-1/2 -translate-x-1/2 z-[9999] max-w-lg w-[calc(100vw-1.5rem)] animate-in slide-in-from-bottom-5 duration-300">
       <div className="bg-[#121216] text-white p-3.5 px-4 rounded-2xl shadow-2xl border border-[#10B981]/40 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0 flex-1">
           <div className="w-8 h-8 rounded-xl bg-[#10B981]/20 flex items-center justify-center shrink-0 border border-[#10B981]/40">

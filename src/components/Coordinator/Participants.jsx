@@ -118,12 +118,23 @@ const Participants = () => {
     ? Math.round(participants.reduce((sum, p) => sum + (progressData[p.user_id]?.progress || 0), 0) / participants.length)
     : 0;
 
+  const getGradeBadgeClass = (grade) => {
+    switch (grade) {
+      case 'A': return 'bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30';
+      case 'B': return 'bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30';
+      case 'C': return 'bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30';
+      case 'D':
+      case 'E': return 'bg-[#E85432]/15 text-[#E85432] border border-[#E85432]/30';
+      default: return 'bg-white/[0.05] text-[#A1A1AA] border border-white/[0.08]';
+    }
+  };
+
   return (
     <Layout>
-      <div className="space-y-6">
+      <div className="space-y-6 w-full min-w-0">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="min-w-0">
             <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
               Data Peserta Bimbingan
             </h1>
@@ -131,35 +142,48 @@ const Participants = () => {
               Pantau progress akuisisi target, bimbingan lapangan, dan performa akademik seluruh peserta.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="px-3.5 py-2 bg-[#F59E0B]/15 text-white rounded-full text-xs font-bold shadow-sm">
+          <div className="flex flex-wrap items-center gap-2 shrink-0 tabular-nums">
+            <span className="px-3.5 py-2 bg-[#F59E0B]/15 border border-[#F59E0B]/30 text-[#F59E0B] rounded-full text-xs font-bold">
               Rata-rata: {averageProgress}% Capaian
-            </div>
-            <span className="px-3.5 py-2 bg-[#008F4C] hover:bg-[#10B981] text-white rounded-full text-xs font-bold shadow-sm hover:text-[#09090B]">
+            </span>
+            <span className="px-3.5 py-2 bg-[#10B981]/15 border border-[#10B981]/30 text-[#10B981] rounded-full text-xs font-bold">
               {participants.length} Peserta
             </span>
           </div>
         </div>
 
-        {/* Search & Filters (Neo-Brutalist) */}
-        <div className="bg-[#121216] p-3.5 sm:p-4 rounded-2xl border border-white/[0.08] flex flex-col md:flex-row gap-3">
+        {error && (
+          <div className="p-4 rounded-2xl bg-[#E85432]/10 border border-[#E85432]/30 text-[#E85432] text-xs font-bold flex items-center justify-between gap-3">
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={() => setError('')}
+              className="text-[#E85432] hover:underline shrink-0 cursor-pointer"
+            >
+              Tutup
+            </button>
+          </div>
+        )}
+
+        {/* Search & Filters */}
+        <div className="bg-[#121216] p-4 rounded-[20px] border border-white/[0.08] flex flex-col lg:flex-row gap-3 items-stretch lg:items-center">
           <div className="flex-1 relative min-w-0">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A1A1AA]" />
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#63636E] pointer-events-none" />
             <input
               type="text"
               placeholder="Cari nama peserta, ID pengguna..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-2xl text-xs font-bold text-white placeholder-[#63636E] focus:outline-none focus:bg-[#1E1E24] transition-all"
+              className="w-full min-h-[42px] pl-10 pr-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-semibold text-white placeholder-[#63636E] focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981]/40 transition-all"
             />
           </div>
 
-          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-center gap-2.5 shrink-0">
             {/* Penempatan Selector */}
             <select
               value={placementFilter}
               onChange={(e) => setPlacementFilter(e.target.value)}
-              className="flex-1 sm:flex-initial min-w-[130px] px-3 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-2xl text-xs font-bold text-white focus:outline-none focus:bg-[#1E1E24] cursor-pointer transition-all"
+              className="w-full lg:w-auto min-h-[42px] px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-semibold text-white focus:outline-none focus:bg-[#1E1E24] cursor-pointer transition-all"
               title="Filter Penempatan Kerja"
             >
               <option value="all">Semua Penempatan</option>
@@ -171,7 +195,7 @@ const Participants = () => {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="flex-1 sm:flex-initial min-w-[120px] px-3 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-2xl text-xs font-bold text-white focus:outline-none focus:bg-[#1E1E24] cursor-pointer transition-all"
+              className="w-full lg:w-auto min-h-[42px] px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-semibold text-white focus:outline-none focus:bg-[#1E1E24] cursor-pointer transition-all"
             >
               <option value="all">Semua Status</option>
               <option value="aktif">Aktif</option>
@@ -182,7 +206,7 @@ const Participants = () => {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="flex-1 sm:flex-initial min-w-[130px] px-3 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-2xl text-xs font-bold text-white focus:outline-none focus:bg-[#1E1E24] cursor-pointer transition-all"
+              className="w-full lg:w-auto min-h-[42px] px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-semibold text-white focus:outline-none focus:bg-[#1E1E24] cursor-pointer transition-all"
             >
               <option value="name">Urut Nama (A-Z)</option>
               <option value="progress">Capaian Tertinggi</option>
@@ -193,17 +217,20 @@ const Participants = () => {
               type="button"
               onClick={loadParticipants}
               aria-label="Segarkan data peserta"
-              className="p-2.5 rounded-2xl border border-white/[0.08] bg-[#121216] text-white hover:bg-[#1E1E24] active:translate-y-0.5 transition-all shrink-0 touch-target cursor-pointer"
+              className="min-h-[42px] px-3.5 py-2.5 rounded-xl border border-white/[0.08] bg-[#18181D] text-white hover:bg-[#1E1E24] transition-all inline-flex items-center justify-center gap-2 shrink-0 touch-target cursor-pointer"
               title="Segarkan Data"
             >
-              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-4 h-4 shrink-0 ${loading ? 'animate-spin' : ''}`} />
+              <span className="text-xs font-bold lg:hidden">Segarkan</span>
             </button>
           </div>
         </div>
 
         {/* Participants Bento Table */}
         {loading ? (
-          <TableSkeleton rows={6} cols={6} />
+          <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6">
+            <TableSkeleton rows={6} cols={7} />
+          </div>
         ) : (
           <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] shadow-sm overflow-hidden">
             {sortedAndFilteredParticipants.length === 0 ? (
@@ -212,16 +239,16 @@ const Participants = () => {
             </div>
           ) : (
             <div className="overflow-x-auto overscroll-x-contain focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Daftar Peserta Magang">
-              <table className="w-full min-w-[720px] divide-y divide-white/[0.06] text-xs">
+              <table className="w-full min-w-[860px] divide-y divide-white/[0.06] text-xs">
                 <thead className="bg-[#18181D] text-[#A1A1AA] uppercase text-[10px] font-bold tracking-wider">
                   <tr>
-                    <th className="px-5 py-3.5 text-left">ID</th>
-                    <th className="px-5 py-3.5 text-left">Nama Lengkap</th>
-                    <th className="px-5 py-3.5 text-left">Penempatan</th>
-                    <th className="px-5 py-3.5 text-left">Progress Akuisisi</th>
-                    <th className="px-5 py-3.5 text-left">Nilai & Grade</th>
-                    <th className="px-5 py-3.5 text-left">Status</th>
-                    <th className="px-5 py-3.5 text-right">Aksi</th>
+                    <th className="px-5 py-3.5 text-left whitespace-nowrap">ID</th>
+                    <th className="px-5 py-3.5 text-left whitespace-nowrap">Nama Lengkap</th>
+                    <th className="px-5 py-3.5 text-left whitespace-nowrap">Penempatan</th>
+                    <th className="px-5 py-3.5 text-left whitespace-nowrap">Progress Akuisisi</th>
+                    <th className="px-5 py-3.5 text-left whitespace-nowrap">Nilai & Grade</th>
+                    <th className="px-5 py-3.5 text-left whitespace-nowrap">Status</th>
+                    <th className="px-5 py-3.5 text-right whitespace-nowrap">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/[0.06] bg-[#121216]">
@@ -233,49 +260,51 @@ const Participants = () => {
                     return (
                       <tr key={p.user_id} className="hover:bg-[#1E1E24] transition-colors">
                         <td className="px-5 py-4 whitespace-nowrap font-bold text-white">
-                          <span className="bg-[#18181D] border border-white/[0.08] px-2.5 py-1 rounded-full text-[10px]">
+                          <span className="bg-[#18181D] border border-white/[0.08] px-2.5 py-1 rounded-full text-[10px] font-mono">
                             {p.unique_id}
                           </span>
                         </td>
-                        <td className="px-5 py-4 whitespace-nowrap">
-                          <div className="font-bold text-white">{p.full_name}</div>
-                          <div className="text-[10px] text-[#A1A1AA]">{p.email || '-'}</div>
+                        <td className="px-5 py-4">
+                          <div className="font-bold text-white max-w-[200px] truncate" title={p.full_name}>{p.full_name}</div>
+                          <div className="text-[11px] text-[#A1A1AA] max-w-[200px] truncate" title={p.email || '-'}>{p.email || '-'}</div>
                         </td>
                         <td className="px-5 py-4 whitespace-nowrap">
-                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold capitalize ${
-                            p.penempatan?.toLowerCase() === 'kantor' ? 'bg-[#8B5CF6]/15 text-white' :
-                            p.penempatan?.toLowerCase() === 'lapangan' ? 'bg-[#F59E0B]/15 text-white' :
-                            'bg-[#18181D] text-[#A1A1AA] border border-white/[0.08]'
+                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold capitalize border ${
+                            p.penempatan?.toLowerCase() === 'kantor' ? 'bg-[#8B5CF6]/15 text-[#A78BFA] border-[#8B5CF6]/30' :
+                            p.penempatan?.toLowerCase() === 'lapangan' ? 'bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/30' :
+                            'bg-[#18181D] text-[#A1A1AA] border-white/[0.08]'
                           }`}>
                             {p.penempatan || 'Kantor'}
                           </span>
                         </td>
                         <td className="px-5 py-4 whitespace-nowrap">
-                          <div className="w-36">
-                            <div className="flex justify-between text-[10px] font-bold mb-1">
+                          <div className="w-36 tabular-nums">
+                            <div className="flex justify-between text-[10px] font-bold text-[#D4D4D8] mb-1">
                               <span>{akuisisi} / {targetAkuisisi} BPU</span>
-                              <span>{prog}%</span>
+                              <span className="text-[#10B981]">{prog}%</span>
                             </div>
                             <div className="w-full bg-[#1E1E24] h-2 rounded-full overflow-hidden">
                               <div
-                                className="bg-[#18181D] h-full rounded-full transition-all"
-                                style={{ width: `${prog}%` }}
+                                className="bg-[#10B981] h-full rounded-full transition-all"
+                                style={{ width: `${Math.min(100, Math.max(0, prog))}%` }}
                               ></div>
                             </div>
                           </div>
                         </td>
                         <td className="px-5 py-4 whitespace-nowrap font-black text-white">
                           {grade !== '-' ? (
-                            <span className="px-2.5 py-0.5 rounded-full bg-[#E85432]/15 text-white text-[10px] font-extrabold">
+                            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${getGradeBadgeClass(grade)}`}>
                               Grade {grade}
                             </span>
                           ) : (
-                            <span className="text-[10px] text-[#63636E] font-medium">Belum dinilai</span>
+                            <span className="text-[11px] text-[#63636E] font-medium">Belum dinilai</span>
                           )}
                         </td>
                         <td className="px-5 py-4 whitespace-nowrap">
-                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                            p.status === 'Aktif' || !p.status ? 'bg-[#10B981]/15 text-white' : 'bg-[#E85432]/15 text-[#E85432]'
+                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                            p.status === 'Aktif' || !p.status
+                              ? 'bg-[#10B981]/15 text-[#10B981] border-[#10B981]/30'
+                              : 'bg-[#E85432]/15 text-[#E85432] border-[#E85432]/30'
                           }`}>
                             {p.status || 'Aktif'}
                           </span>
@@ -295,15 +324,16 @@ const Participants = () => {
                                   setError(err.response?.data?.message || 'Gagal membuka dossier peserta.');
                                 }
                               }}
-                              className="px-2.5 py-1.5 bg-[#18181D] border border-white/[0.08] text-white rounded-full text-[11px] font-bold hover:bg-[#1E1E24] transition-colors flex items-center gap-1 shadow-sm"
+                              className="h-8 px-3 bg-[#18181D] border border-white/[0.08] text-white rounded-full text-[11px] font-bold hover:bg-[#1E1E24] transition-colors inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                               title="Cetak Bundel Berkas Penilaian Resmi Magang (Dossier PDF)"
                             >
-                              <FileDown className="w-3.5 h-3.5 text-[#10B981]" />
+                              <FileDown className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
                               <span>Dossier</span>
                             </button>
                             <button
+                              type="button"
                               onClick={() => handleViewDetails(p)}
-                              className="px-3.5 py-1.5 bg-[#008F4C] text-white rounded-full text-[11px] font-bold hover:bg-[#10B981] transition-colors shadow-sm hover:text-[#09090B]"
+                              className="h-8 px-3.5 bg-[#008F4C] text-white rounded-full text-[11px] font-bold hover:bg-[#10B981] transition-colors hover:text-[#09090B] inline-flex items-center cursor-pointer shrink-0"
                             >
                               Detail Profil
                             </button>

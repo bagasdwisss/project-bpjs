@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { 
   X, 
@@ -27,6 +27,9 @@ import { generateQrDataUrl } from '../../utils/qrMatrix';
  * 3. Sertifikat Partisipasi: Modern Geometric Platinum
  */
 const CompanyCertificateModal = ({ isOpen, onClose, certificate, participant }) => {
+  const uid = useId().replace(/:/g, '');
+  const stempelUpperId = `stempelUpper_${uid}`;
+  const stempelLowerId = `stempelLower_${uid}`;
   const printRef = useRef(null);
   const wrapperRef = useRef(null);
   const [fitScreen, setFitScreen] = useState(true);
@@ -37,11 +40,9 @@ const CompanyCertificateModal = ({ isOpen, onClose, certificate, participant }) 
   const [downloadSuccess, setDownloadSuccess] = useState(false);
   const [qrCodeUrl, setQrCodeUrl] = useState('');
 
-  // Close on ESC key & lock body
+  // Close on ESC key (global Layout observer locks body scroll automatically)
   useEffect(() => {
     if (!isOpen) return;
-    document.body.style.overflow = 'hidden';
-    document.body.classList.add('modal-open');
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
         onClose();
@@ -49,8 +50,6 @@ const CompanyCertificateModal = ({ isOpen, onClose, certificate, participant }) 
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.body.style.overflow = 'unset';
-      document.body.classList.remove('modal-open');
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen, onClose]);
@@ -207,32 +206,21 @@ const CompanyCertificateModal = ({ isOpen, onClose, certificate, participant }) 
           onClose();
         }
       }}
-      className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-black/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 print:p-0 print:bg-white print:static"
+      className="fixed inset-0 z-50 overflow-hidden overscroll-contain bg-black/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 print:p-0 print:bg-white print:static"
       role="dialog"
       aria-modal="true"
       aria-label="Pratinjau Sertifikat Resmi BPJSTK"
     >
-      {/* Floating Top-Right Close Button */}
-      <button
-        type="button"
-        onClick={onClose}
-        className="fixed top-3 right-3 sm:top-5 sm:right-5 z-60 w-10 h-10 rounded-full bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center shadow-2xl border-2 border-white cursor-pointer active:scale-90 transition-all print:hidden"
-        title="Tutup Sertifikat (ESC)"
-        aria-label="Tutup Sertifikat"
-      >
-        <X className="w-5 h-5 stroke-[2.5]" />
-      </button>
-
       {/* Print styles are served via src/index.css for strict CSP compliance (no inline <style>) */}
 
       {/* Outer Modal Container (Certificate canvas strictly isolated in Print-Ready Light) */}
       <div 
         onClick={(e) => e.stopPropagation()}
-        className="print-light-isolated relative w-full max-w-[1100px] bg-white rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden border border-white/15 print:border-none print:shadow-none print:rounded-none"
+        className="print-light-isolated relative w-full max-w-[1100px] max-h-[92dvh] flex flex-col bg-white rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden border border-white/15 print:max-h-none print:border-none print:shadow-none print:rounded-none"
       >
         
         {/* Modal Action Bar */}
-        <div className="no-print bg-[#121214] text-white px-3 sm:px-6 py-3 sm:py-4 flex flex-wrap items-center justify-between gap-2.5 border-b border-[#2C2C30]">
+        <div className="no-print shrink-0 bg-[#121214] text-white px-3 sm:px-6 py-3 sm:py-4 flex flex-wrap items-center justify-between gap-2.5 border-b border-[#2C2C30]">
           <div className="flex items-center gap-2.5 min-w-0">
             <div 
               className="w-8 h-8 rounded-xl flex items-center justify-center text-white shadow-sm shrink-0 font-bold"
@@ -325,7 +313,9 @@ const CompanyCertificateModal = ({ isOpen, onClose, certificate, participant }) 
         {/* Certificate Viewport */}
         <div 
           ref={wrapperRef}
-          className="p-2 sm:p-6 bg-[#2B2B2F] overflow-x-auto overflow-y-hidden flex flex-col items-center justify-center print:p-0 print:bg-white"
+          className={`flex-1 min-h-0 p-2 sm:p-6 bg-[#2B2B2F] overflow-auto overscroll-contain flex flex-col ${
+            scale === 1 && isMobile ? 'items-start' : 'items-center'
+          } justify-start print:p-0 print:bg-white print:overflow-visible`}
         >
           {/* Scaled Container for Mobile & Tablet */}
           <div 
@@ -334,7 +324,7 @@ const CompanyCertificateModal = ({ isOpen, onClose, certificate, participant }) 
               height: `${680 * scale}px`,
               overflow: 'hidden'
             } : {}}
-            className="transition-all duration-200 flex items-start justify-center"
+            className="transition-all duration-200 flex items-start justify-start shrink-0"
           >
             <div 
               id="official-bpjstk-certificate"
@@ -593,16 +583,16 @@ const CompanyCertificateModal = ({ isOpen, onClose, certificate, participant }) 
                           <circle cx="100" cy="100" r="88" fill="none" stroke="currentColor" strokeWidth="2.2" />
                           <circle cx="100" cy="100" r="62" fill="none" stroke="currentColor" strokeWidth="1.8" />
                           
-                          <path id="stempelUpper" d="M 25 100 A 75 75 0 0 1 175 100" fill="none" />
+                          <path id={stempelUpperId} d="M 25 100 A 75 75 0 0 1 175 100" fill="none" />
                           <text className="text-[10px] font-black uppercase tracking-[0.2em]" fill="currentColor">
-                            <textPath href="#stempelUpper" startOffset="50%" textAnchor="middle">
+                            <textPath href={`#${stempelUpperId}`} startOffset="50%" textAnchor="middle">
                               BPJS KETENAGAKERJAAN
                             </textPath>
                           </text>
 
-                          <path id="stempelLower" d="M 175 100 A 75 75 0 0 1 25 100" fill="none" />
+                          <path id={stempelLowerId} d="M 175 100 A 75 75 0 0 1 25 100" fill="none" />
                           <text className="text-[9.5px] font-black uppercase tracking-[0.2em]" fill="currentColor">
-                            <textPath href="#stempelLower" startOffset="50%" textAnchor="middle">
+                            <textPath href={`#${stempelLowerId}`} startOffset="50%" textAnchor="middle">
                               {branchName.toUpperCase()}
                             </textPath>
                           </text>

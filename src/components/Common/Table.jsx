@@ -20,7 +20,7 @@ export const Table = ({
                 <th
                   key={col.key || idx}
                   scope="col"
-                  className={`px-3.5 py-3 sm:px-5 sm:py-3.5 text-left text-[11px] font-semibold text-[#A1A1AA] uppercase tracking-wider ${col.className || ''}`}
+                  className={`px-3.5 py-3 sm:px-5 sm:py-3.5 text-left text-[11px] font-semibold text-[#A1A1AA] uppercase tracking-wider whitespace-nowrap ${col.className || ''}`}
                 >
                   {col.header}
                 </th>
@@ -52,7 +52,7 @@ export const Table = ({
                     {columns.map((col, cIdx) => (
                       <td 
                         key={col.key || cIdx} 
-                        className={`px-5 py-4 whitespace-nowrap text-xs sm:text-sm ${col.cellClassName || ''}`}
+                        className={`px-3.5 py-3 sm:px-5 sm:py-3.5 whitespace-nowrap text-xs sm:text-sm ${col.cellClassName || ''}`}
                       >
                         {col.render ? col.render(row[col.key], row, rIdx) : (row[col.key] ?? '-')}
                       </td>

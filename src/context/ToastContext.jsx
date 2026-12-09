@@ -93,6 +93,20 @@ export const ToastProvider = ({ children }) => {
     };
   }, [showToast]);
 
+  // Close confirmation modal on Escape key
+  useEffect(() => {
+    if (!confirmDialog) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        const res = confirmDialog.resolve;
+        setConfirmDialog(null);
+        res(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [confirmDialog]);
+
   return (
     <ToastContext.Provider value={{ showToast, removeToast, toast: toastHelpers, confirm }}>
       {children}
@@ -160,40 +174,42 @@ export const ToastProvider = ({ children }) => {
 
       {/* Neo-Dark Branded Confirmation Modal */}
       {confirmDialog && (
-        <div className="fixed inset-0 z-[999999] flex items-center justify-center p-4 bg-[#09090B]/78 backdrop-blur-[8px] animate-in fade-in duration-150" role="alertdialog" aria-modal="true" aria-label={confirmDialog.title}>
-          <div className={`bg-[#121216] text-white border rounded-[20px] p-5 sm:p-6 shadow-2xl max-w-sm sm:max-w-md w-full space-y-4 modal-surface-enter pointer-events-auto ${
+        <div className="fixed inset-0 z-[999999] flex items-center justify-center p-3 sm:p-4 bg-[#09090B]/78 backdrop-blur-[8px] overflow-hidden overscroll-contain animate-in fade-in duration-150" role="alertdialog" aria-modal="true" aria-label={confirmDialog.title}>
+          <div className={`bg-[#121216] text-white border rounded-[20px] shadow-2xl max-w-sm sm:max-w-md w-full max-h-[90dvh] flex flex-col overflow-hidden modal-surface-enter pointer-events-auto ${
             confirmDialog.type === 'danger' || confirmDialog.type === 'error'
               ? 'border-[#E85432]/55'
               : 'border-white/[0.12]'
           }`}>
-            <div className="flex items-start gap-3">
-              <div
-                className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
-                  confirmDialog.type === 'danger' || confirmDialog.type === 'error'
-                    ? 'bg-[#E85432]/15 border-[#E85432]/40 text-[#E85432]'
-                    : confirmDialog.type === 'success'
-                    ? 'bg-[#10B981]/15 border-[#10B981]/40 text-[#10B981]'
-                    : confirmDialog.type === 'info'
-                    ? 'bg-[#8B5CF6]/15 border-[#8B5CF6]/40 text-[#A78BFA]'
-                    : 'bg-[#F59E0B]/15 border-[#F59E0B]/40 text-[#F59E0B]'
-                }`}
-              >
-                <AlertTriangle className="w-5 h-5" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-[#63636E] block mb-0.5">
-                  Konfirmasi
-                </span>
-                <h3 className="font-semibold text-sm sm:text-base text-white leading-snug">
-                  {confirmDialog.title}
-                </h3>
-                <p className="text-xs text-[#A1A1AA] mt-1.5 leading-relaxed">
-                  {confirmDialog.message}
-                </p>
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 sm:p-6">
+              <div className="flex items-start gap-3">
+                <div
+                  className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
+                    confirmDialog.type === 'danger' || confirmDialog.type === 'error'
+                      ? 'bg-[#E85432]/15 border-[#E85432]/40 text-[#E85432]'
+                      : confirmDialog.type === 'success'
+                      ? 'bg-[#10B981]/15 border-[#10B981]/40 text-[#10B981]'
+                      : confirmDialog.type === 'info'
+                      ? 'bg-[#8B5CF6]/15 border-[#8B5CF6]/40 text-[#A78BFA]'
+                      : 'bg-[#F59E0B]/15 border-[#F59E0B]/40 text-[#F59E0B]'
+                  }`}
+                >
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[#63636E] block mb-0.5">
+                    Konfirmasi
+                  </span>
+                  <h3 className="font-semibold text-sm sm:text-base text-white leading-snug break-words">
+                    {confirmDialog.title}
+                  </h3>
+                  <p className="text-xs text-[#A1A1AA] mt-1.5 leading-relaxed break-words">
+                    {confirmDialog.message}
+                  </p>
+                </div>
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2.5 pt-2">
+            <div className="shrink-0 px-5 sm:px-6 py-4 bg-[#18181D] border-t border-white/[0.08] flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5">
               <button
                 type="button"
                 onClick={() => {
@@ -201,7 +217,7 @@ export const ToastProvider = ({ children }) => {
                   setConfirmDialog(null);
                   res(false);
                 }}
-                className="px-4 py-2 bg-[#1E1E24] hover:bg-white/10 border border-white/[0.1] rounded-xl font-semibold text-xs text-[#A1A1AA] hover:text-white active:scale-95 transition cursor-pointer"
+                className="w-full sm:w-auto px-4 py-2.5 bg-[#1E1E24] hover:bg-white/10 border border-white/[0.1] rounded-xl font-semibold text-xs text-[#A1A1AA] hover:text-white active:scale-95 transition cursor-pointer"
               >
                 {confirmDialog.cancelText}
               </button>
@@ -212,7 +228,7 @@ export const ToastProvider = ({ children }) => {
                   setConfirmDialog(null);
                   res(true);
                 }}
-                className={`px-4 py-2 rounded-xl font-semibold text-xs active:scale-95 transition text-white cursor-pointer ${
+                className={`w-full sm:w-auto px-4 py-2.5 rounded-xl font-semibold text-xs active:scale-95 transition text-white cursor-pointer ${
                   confirmDialog.type === 'danger' || confirmDialog.type === 'error'
                     ? 'bg-[#E85432] hover:bg-[#d64524]'
                     : confirmDialog.type === 'success'

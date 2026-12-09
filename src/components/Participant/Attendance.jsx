@@ -659,30 +659,32 @@ const Attendance = () => {
 
   return (
     <Layout>
-      <div className="space-y-6">
+      <div className="space-y-6 w-full min-w-0">
         
         {/* Top Header with Quick Actions */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="min-w-0 flex-1">
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-              Presensi & Manajemen Kehadiran
+              Presensi &amp; Manajemen Kehadiran
             </h1>
             <p className="text-xs sm:text-sm text-[#A1A1AA] mt-1 font-medium max-w-2xl leading-relaxed">
-              Geofencing Multi-Titik Kantor & Lapangan Binaan BPJSTK
+              Geofencing Multi-Titik Kantor &amp; Lapangan Binaan BPJSTK
             </p>
           </div>
 
-          <div className="flex items-center space-x-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
+              type="button"
               onClick={() => setCalcModalOpen(true)}
-              className="flex items-center space-x-1.5 px-3 py-2 rounded-xl border border-white/[0.08] bg-[#F59E0B]/15 hover:bg-[#F59E0B]/25 font-black text-xs text-white transition-all whitespace-nowrap shrink-0 cursor-pointer"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-white/[0.08] bg-[#F59E0B]/15 hover:bg-[#F59E0B]/25 font-black text-xs text-white transition-all whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Calculator className="w-4 h-4 shrink-0" />
               <span>Kalkulator Iuran</span>
             </button>
             <button
+              type="button"
               onClick={() => setQrModalOpen(true)}
-              className="flex items-center space-x-1.5 px-3 py-2 rounded-xl border border-white/[0.08] bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 font-black text-xs text-white transition-all whitespace-nowrap shrink-0 cursor-pointer"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-white/[0.08] bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 font-black text-xs text-white transition-all whitespace-nowrap shrink-0 cursor-pointer"
             >
               <QrCode className="w-4 h-4 shrink-0" />
               <span>QR Referral BPU</span>
@@ -758,190 +760,191 @@ const Attendance = () => {
           </button>
         </div>
 
-        {/* TAB 1: PRESENSI MASUK & GEOFENCING */}
+        {/* TAB 1: PRESENSI MASUK & GEOFENCING — Balanced 2-Row Bento Grid */}
         {activeTab === 'presensi' && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 items-start">
-            
-            {/* Left Column: Clock & Check-in Bento (50%) */}
-            <div className="rounded-2xl bg-[#F59E0B]/15 border border-white/[0.08] text-white p-5 sm:p-6 flex flex-col justify-between space-y-5">
-              <div className="space-y-3">
-                {/* Dynamic Schedule Badge */}
-                <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-[#18181D]/90 border border-white/[0.08] text-[11px] font-black text-white">
-                  <span className="flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 text-white" />
-                    Jam Masuk: {dynamicSettings?.work_start_time?.substring(0, 5) || '07:00'} - {dynamicSettings?.work_ontime_limit?.substring(0, 5) || '08:00'} WIB
-                  </span>
-                  <span className="bg-[#10B981]/15 px-2 py-0.5 rounded-md border border-white/[0.08] text-[10px]">
-                    Senin - Jumat
-                  </span>
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-[11px] font-black uppercase tracking-wider text-[#A1A1AA]">
-                      Waktu Server Resmi
+          <div className="space-y-5 sm:space-y-6">
+            {/* Row 1: Clock/GPS Check-in + Selfie Biometric Verification (Aligned Height) */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 items-stretch">
+              {/* Left Card: Clock & Check-in Bento */}
+              <div className="rounded-[20px] bg-[#F59E0B]/15 border border-white/[0.08] text-white p-4 sm:p-6 flex flex-col justify-between gap-4 min-w-0 h-full">
+                <div className="space-y-4">
+                  {/* Dynamic Schedule Badge */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-[#18181D]/90 border border-white/[0.08] text-[11px] font-black text-white">
+                    <span className="flex items-center gap-1.5 tabular-nums">
+                      <Clock className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
+                      Jam Masuk: {dynamicSettings?.work_start_time?.substring(0, 5) || '07:00'} - {dynamicSettings?.work_ontime_limit?.substring(0, 5) || '08:00'} WIB
                     </span>
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#18181D] animate-ping"></span>
+                    <span className="bg-[#10B981]/15 text-[#10B981] px-2 py-0.5 rounded-md border border-[#10B981]/30 text-[10px] shrink-0">
+                      Senin - Jumat
+                    </span>
                   </div>
 
-                  <p className="text-4xl sm:text-5xl font-black tracking-tight text-white">
-                    {currentTime.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-                  </p>
-                  <p className="text-xs font-bold text-[#E4E4E7] mt-1">
-                    {currentTime.toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
-                  </p>
-                </div>
-
-                {/* Holiday or Weekend Lock Alert Banner */}
-                {scheduleStatus && !scheduleStatus.isAllowedToday && (
-                  <div className="bg-[#E85432]/15 p-3.5 rounded-xl border border-white/[0.08] space-y-1">
-                    <div className="flex items-center gap-2">
-                      <CalendarOff className="w-4 h-4 text-white shrink-0" />
-                      <span className="text-xs font-black uppercase tracking-wider text-white">
-                        {scheduleStatus.blockReason === 'weekend' 
-                          ? 'Libur Akhir Pekan (Sabtu/Minggu)' 
-                          : scheduleStatus.blockReason === 'holiday' 
-                          ? `Hari Libur: ${scheduleStatus.holiday?.holiday_name}` 
-                          : scheduleStatus.blockReason === 'before_start' 
-                          ? 'Presensi Belum Dibuka' 
-                          : 'Presensi Ditutup'}
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <span className="text-[11px] font-black uppercase tracking-wider text-[#A1A1AA]">
+                        Waktu Server Resmi
+                      </span>
+                      <span className="relative flex h-2.5 w-2.5 shrink-0">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#10B981] opacity-75"></span>
+                        <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#10B981]"></span>
                       </span>
                     </div>
-                    <p className="text-xs font-bold text-white leading-snug">
-                      {scheduleStatus.blockMessage}
+
+                    <p className="text-4xl sm:text-5xl font-black tracking-tight text-white tabular-nums">
+                      {currentTime.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                    </p>
+                    <p className="text-xs font-bold text-[#E4E4E7] mt-1">
+                      {currentTime.toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
                     </p>
                   </div>
-                )}
-              </div>
 
-              {/* Status Hari Ini Card */}
-              <div className="bg-[#121216] p-4 rounded-xl border border-white/[0.08] space-y-2">
-                <div className="flex items-center justify-between text-xs font-bold">
-                  <span>Status Hari Ini:</span>
-                  <div>{getStatusBadge(attendanceStatus?.status)}</div>
-                </div>
-                <div className="flex items-center justify-between text-xs text-[#D4D4D8]">
-                  <span>Waktu Check-in:</span>
-                  <span className="font-mono font-black text-white">{attendanceStatus?.checkIn || '-'}</span>
-                </div>
-                {attendanceStatus?.location && (
-                  <div className="text-[11px] text-[#A1A1AA] truncate pt-1 border-t border-white/[0.06] flex items-center space-x-1">
-                    <MapPin className="w-3 h-3 text-[#10B981] shrink-0" />
-                    <span className="truncate">{attendanceStatus.location}</span>
-                  </div>
-                )}
-              </div>
+                  {/* Holiday or Weekend Lock Alert Banner */}
+                  {scheduleStatus && !scheduleStatus.isAllowedToday && (
+                    <div className="bg-[#E85432]/15 p-3.5 rounded-xl border border-[#E85432]/30 space-y-1">
+                      <div className="flex items-center gap-2">
+                        <CalendarOff className="w-4 h-4 text-[#FCA5A5] shrink-0" />
+                        <span className="text-xs font-black uppercase tracking-wider text-white">
+                          {scheduleStatus.blockReason === 'weekend' 
+                            ? 'Libur Akhir Pekan (Sabtu/Minggu)' 
+                            : scheduleStatus.blockReason === 'holiday' 
+                            ? `Hari Libur: ${scheduleStatus.holiday?.holiday_name}` 
+                            : scheduleStatus.blockReason === 'before_start' 
+                            ? 'Presensi Belum Dibuka' 
+                            : 'Presensi Ditutup'}
+                        </span>
+                      </div>
+                      <p className="text-xs font-bold text-[#E4E4E7] leading-snug">
+                        {scheduleStatus.blockMessage}
+                      </p>
+                    </div>
+                  )}
 
-              {/* Lokasi Kantor Acuan Presensi Resmi */}
-              <div className="bg-[#121216] p-4 rounded-xl border border-white/[0.08] space-y-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-lg bg-[#8B5CF6]/15 border border-white/[0.08] flex items-center justify-center shrink-0">
-                      <MapPin className="w-4 h-4 text-white" />
+                  {/* Status Hari Ini Card */}
+                  <div className="bg-[#121216] p-4 rounded-xl border border-white/[0.08] space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+                      <span>Status Hari Ini:</span>
+                      <div>{getStatusBadge(attendanceStatus?.status)}</div>
                     </div>
-                    <div>
-                      <span className="text-[10px] font-black uppercase tracking-wider text-[#A1A1AA]">Titik Kantor Presensi</span>
-                      <h3 className="text-xs font-black text-white">{officeLocation.name}</h3>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#D4D4D8]">
+                      <span>Waktu Check-in:</span>
+                      <span className="font-mono font-black text-white tabular-nums">{attendanceStatus?.checkIn || '-'}</span>
                     </div>
-                  </div>
-                  <span className="text-[10px] font-black bg-[#10B981]/15 text-white px-2 py-0.5 rounded-full border border-white/[0.08]">
-                    Radius {officeLocation.radiusMeters}m
-                  </span>
-                </div>
-                <p className="text-[11px] text-[#D4D4D8] font-medium leading-relaxed bg-[#18181D] p-2.5 rounded-lg border border-white/[0.06]">
-                  {officeLocation.address}
-                </p>
-              </div>
-
-              {/* GPS Detection Bar */}
-              <div className="bg-[#121216] p-3.5 rounded-xl border border-white/[0.08] space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-white">Verifikasi Koordinat GPS</span>
-                  <button
-                    type="button"
-                    onClick={handleDetectLocation}
-                    disabled={checkingLocation}
-                    className="flex items-center space-x-1 px-3 py-1 rounded-lg border border-white/[0.08] bg-[#008F4C] hover:bg-[#10B981] font-black text-[11px] cursor-pointer hover:text-[#09090B]"
-                  >
-                    <RefreshCw className={`w-3 h-3 ${checkingLocation ? 'animate-spin' : ''}`} />
-                    <span>{checkingLocation ? 'Mencari...' : 'Deteksi GPS'}</span>
-                  </button>
-                </div>
-
-                {currentCoords ? (
-                  <div className="space-y-1.5 text-[11px]">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[#A1A1AA] font-bold">Jarak ke Kantor BPJSTK:</span>
-                      <strong className={`font-black text-xs ${isWithinRadius ? 'text-[#10B981]' : 'text-[#F59E0B]'}`}>
-                        {formatDistance(distanceToOffice)}
-                      </strong>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-[#A1A1AA] font-bold">Status Keberadaan:</span>
-                      <span className={`px-2 py-0.5 rounded font-black border border-white/[0.08] text-[10px] ${
-                        isWithinRadius ? 'bg-[#10B981]/15 text-white' : 'bg-[#F59E0B]/15 text-white'
-                      }`}>
-                        {isWithinRadius ? 'Dalam Radius Kantor (Valid)' : 'Di Luar Radius Kantor'}
-                      </span>
-                    </div>
-                    {isMockLocation && (
-                      <div className="p-1.5 bg-[#E85432]/15 border border-[#E85432]/40 rounded text-[#E85432] font-bold text-[10px] flex items-center space-x-1">
-                        <AlertTriangle className="w-3 h-3 shrink-0" />
-                        <span>Peringatan: Terdeteksi kemungkinan Mock Location / Fake GPS!</span>
+                    {attendanceStatus?.location && (
+                      <div className="text-[11px] text-[#A1A1AA] truncate pt-1.5 border-t border-white/[0.06] flex items-center gap-1.5">
+                        <MapPin className="w-3 h-3 text-[#10B981] shrink-0" />
+                        <span className="truncate">{attendanceStatus.location}</span>
                       </div>
                     )}
                   </div>
-                ) : (
-                  <p className="text-[11px] text-[#A1A1AA] font-medium">Klik "Deteksi GPS" untuk mengukur jarak keberadaan Anda ke kantor BPJSTK Medan.</p>
-                )}
+
+                  {/* Lokasi Kantor Acuan Presensi Resmi */}
+                  <div className="bg-[#121216] p-4 rounded-xl border border-white/[0.08] space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
+                        <div className="w-7 h-7 rounded-lg bg-[#8B5CF6]/15 border border-white/[0.08] flex items-center justify-center shrink-0">
+                          <MapPin className="w-4 h-4 text-[#A78BFA]" />
+                        </div>
+                        <div className="min-w-0">
+                          <span className="text-[10px] font-black uppercase tracking-wider text-[#A1A1AA] block">Titik Kantor Presensi</span>
+                          <h3 className="text-xs font-black text-white truncate">{officeLocation.name}</h3>
+                        </div>
+                      </div>
+                      <span className="text-[10px] font-black bg-[#10B981]/15 text-[#10B981] px-2.5 py-0.5 rounded-full border border-[#10B981]/30 shrink-0 tabular-nums">
+                        Radius {officeLocation.radiusMeters}m
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#D4D4D8] font-medium leading-relaxed bg-[#18181D] p-2.5 rounded-lg border border-white/[0.06]">
+                      {officeLocation.address}
+                    </p>
+                  </div>
+
+                  {/* GPS Detection Bar */}
+                  <div className="bg-[#121216] p-3.5 rounded-xl border border-white/[0.08] space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-white">Verifikasi Koordinat GPS</span>
+                      <button
+                        type="button"
+                        onClick={handleDetectLocation}
+                        disabled={checkingLocation}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/[0.08] bg-[#008F4C] hover:bg-[#10B981] font-black text-[11px] text-white cursor-pointer hover:text-[#09090B] transition-colors shrink-0"
+                      >
+                        <RefreshCw className={`w-3 h-3 shrink-0 ${checkingLocation ? 'animate-spin' : ''}`} />
+                        <span>{checkingLocation ? 'Mencari...' : 'Deteksi GPS'}</span>
+                      </button>
+                    </div>
+
+                    {currentCoords ? (
+                      <div className="space-y-1.5 text-[11px]">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-[#A1A1AA] font-bold">Jarak ke Kantor BPJSTK:</span>
+                          <strong className={`font-black text-xs tabular-nums ${isWithinRadius ? 'text-[#10B981]' : 'text-[#F59E0B]'}`}>
+                            {formatDistance(distanceToOffice)}
+                          </strong>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-[#A1A1AA] font-bold">Status Keberadaan:</span>
+                          <span className={`px-2 py-0.5 rounded font-black border border-white/[0.08] text-[10px] ${
+                            isWithinRadius ? 'bg-[#10B981]/15 text-[#10B981]' : 'bg-[#F59E0B]/15 text-[#F59E0B]'
+                          }`}>
+                            {isWithinRadius ? 'Dalam Radius Kantor (Valid)' : 'Di Luar Radius Kantor'}
+                          </span>
+                        </div>
+                        {isMockLocation && (
+                          <div className="p-2 bg-[#E85432]/15 border border-[#E85432]/40 rounded-lg text-[#FCA5A5] font-bold text-[10px] flex items-center gap-1.5">
+                            <AlertTriangle className="w-3.5 h-3.5 text-[#E85432] shrink-0" />
+                            <span>Peringatan: Terdeteksi kemungkinan Mock Location / Fake GPS!</span>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-[11px] text-[#A1A1AA] font-medium">Klik &quot;Deteksi GPS&quot; untuk mengukur jarak keberadaan Anda ke kantor BPJSTK Medan.</p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Submit Button */}
+                <button
+                  type="button"
+                  onClick={handleCheckIn}
+                  disabled={loading || (attendanceStatus && attendanceStatus.status !== 'pending') || (scheduleStatus && !scheduleStatus.isAllowedToday)}
+                  className="multiline whitespace-normal text-center w-full py-3.5 px-4 bg-[#008F4C] hover:bg-[#10B981] disabled:opacity-50 text-white font-black rounded-xl text-xs transition-all flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed hover:text-[#09090B]"
+                >
+                  {loading ? (
+                    <RefreshCw className="w-4 h-4 animate-spin text-current shrink-0" />
+                  ) : (
+                    <CheckCircle className="w-4 h-4 text-current shrink-0" />
+                  )}
+                  <span>
+                    {attendanceStatus?.status !== 'pending'
+                      ? 'Sudah Melakukan Presensi Hari Ini'
+                      : (scheduleStatus && !scheduleStatus.isAllowedToday)
+                      ? (scheduleStatus.blockReason === 'weekend' ? 'Presensi Tutup (Akhir Pekan)' : scheduleStatus.blockReason === 'holiday' ? `Presensi Tutup (${scheduleStatus.holiday?.holiday_name})` : 'Presensi Tutup (Di Luar Jam Kerja)')
+                      : 'Konfirmasi Presensi Selfie & GPS'}
+                  </span>
+                </button>
               </div>
 
-              {/* Submit Button */}
-              <button
-                type="button"
-                onClick={handleCheckIn}
-                disabled={loading || (attendanceStatus && attendanceStatus.status !== 'pending') || (scheduleStatus && !scheduleStatus.isAllowedToday)}
-                className="w-full py-3.5 px-4 bg-[#008F4C] hover:bg-[#10B981] disabled:opacity-50 text-white font-black rounded-xl text-xs transition-all flex items-center justify-center space-x-2 cursor-pointer disabled:cursor-not-allowed hover:text-[#09090B]"
-              >
-                {loading ? (
-                  <RefreshCw className="w-4 h-4 animate-spin text-white" />
-                ) : (
-                  <CheckCircle className="w-4 h-4 text-[#9AE636]" />
-                )}
-                <span>
-                  {attendanceStatus?.status !== 'pending'
-                    ? 'Sudah Melakukan Presensi Hari Ini'
-                    : (scheduleStatus && !scheduleStatus.isAllowedToday)
-                    ? (scheduleStatus.blockReason === 'weekend' ? 'Presensi Tutup (Akhir Pekan)' : scheduleStatus.blockReason === 'holiday' ? `Presensi Tutup (${scheduleStatus.holiday?.holiday_name})` : 'Presensi Tutup (Di Luar Jam Kerja)')
-                    : 'Konfirmasi Presensi Selfie & GPS'}
-                </span>
-              </button>
-            </div>
-
-            {/* Right Column: Selfie Face Verification & Recent Records (50%) */}
-            <div className="space-y-5">
-              
-              {/* Selfie Camera Card */}
-              <div className="bg-[#121216] rounded-2xl border border-white/[0.08] p-5 space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-2.5">
-                    <div className="w-9 h-9 rounded-xl bg-[#8B5CF6]/15 border border-white/[0.08] flex items-center justify-center">
-                      <Camera className="w-4 h-4 text-white" />
+              {/* Right Card: Selfie Camera & Field Notes */}
+              <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 flex flex-col justify-between gap-4 min-w-0 h-full">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                    <div className="w-9 h-9 rounded-xl bg-[#8B5CF6]/15 border border-[#8B5CF6]/30 flex items-center justify-center shrink-0">
+                      <Camera className="w-4 h-4 text-[#A78BFA]" />
                     </div>
-                    <div>
-                      <h3 className="font-black text-sm text-white">Presensi Selfie & Deteksi Wajah</h3>
-                      <p className="text-[11px] text-[#A1A1AA]">Verifikasi biometrik langsung (Anti-Joki & Fake GPS)</p>
+                    <div className="min-w-0">
+                      <h3 className="font-black text-sm text-white truncate">Presensi Selfie &amp; Deteksi Wajah</h3>
+                      <p className="text-[11px] text-[#A1A1AA] truncate">Verifikasi biometrik langsung (Anti-Joki &amp; Fake GPS)</p>
                     </div>
                   </div>
                   {selfieImage && (
-                    <span className="text-[10px] font-black bg-[#10B981]/15 px-2 py-0.5 rounded border border-white/[0.08]">
+                    <span className="text-[10px] font-black bg-[#10B981]/15 text-[#10B981] px-2.5 py-1 rounded-full border border-[#10B981]/30 shrink-0">
                       Wajah Terverifikasi
                     </span>
                   )}
                 </div>
 
                 {/* Camera Viewport or Snapshot Preview */}
-                <div className="flex flex-col items-center justify-center p-4 bg-[#18181D] border border-dashed border-white/[0.08] rounded-xl relative min-h-[200px]">
+                <div className="flex-1 flex flex-col items-center justify-center p-4 bg-[#18181D] border border-dashed border-white/[0.1] rounded-xl relative min-h-[240px]">
                   {cameraActive ? (
                     <div className="relative w-full max-w-[280px] aspect-square rounded-xl overflow-hidden border border-white/[0.08]">
                       <video
@@ -953,42 +956,42 @@ const Attendance = () => {
                       />
                       {/* Face Recognition Frame Overlay */}
                       <div className="absolute inset-4 border border-dashed border-[#10B981]/40 rounded-full animate-pulse pointer-events-none flex items-center justify-center">
-                        <span className="text-[10px] font-black bg-[#09090B]/78 backdrop-blur-[8px] text-white px-2 py-0.5 rounded">
+                        <span className="text-[10px] font-black bg-[#09090B]/78 backdrop-blur-[8px] text-white px-2.5 py-0.5 rounded">
                           {faceDetected ? 'Wajah Terdeteksi ✓' : 'Arahkan Wajah ke Lingkaran'}
                         </span>
                       </div>
                       <canvas ref={canvasRef} className="hidden" />
                     </div>
                   ) : selfieImage ? (
-                    <div className="flex flex-col items-center gap-2">
+                    <div className="flex flex-col items-center gap-2.5">
                       <div className="relative w-44 h-44 rounded-xl overflow-hidden border border-white/[0.08]">
                         <img src={selfieImage} alt="Selfie Presensi" loading="lazy" decoding="async" className="w-full h-full object-cover" />
-                        <div className="absolute bottom-1 right-1 bg-emerald-500 text-white p-1 rounded-full border border-white/[0.08]">
+                        <div className="absolute bottom-1.5 right-1.5 bg-emerald-500 text-white p-1 rounded-full border border-white/[0.08]">
                           <Check className="w-3 h-3" />
                         </div>
                       </div>
-                      <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#8B5CF6]/15 border border-white/[0.08] text-[10px] font-black text-white">
-                        <Shield className="w-3 h-3 text-white" />
-                        <span>WebP Sanitized & Watermark Tersemat</span>
+                      <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#8B5CF6]/15 border border-[#8B5CF6]/30 text-[10px] font-black text-white">
+                        <Shield className="w-3 h-3 text-[#A78BFA] shrink-0" />
+                        <span>WebP Sanitized &amp; Watermark Tersemat</span>
                       </div>
                     </div>
                   ) : (
                     <div className="text-center space-y-2 py-4">
                       <Camera className="w-10 h-10 text-[#63636E] mx-auto" />
                       <p className="text-xs font-bold text-[#A1A1AA]">Kamera belum diaktifkan</p>
-                      <p className="text-[11px] text-[#A1A1AA] max-w-xs">
+                      <p className="text-[11px] text-[#A1A1AA] max-w-xs mx-auto">
                         Wajib mengambil foto selfie langsung saat berada di lokasi penugasan.
                       </p>
                     </div>
                   )}
 
                   {/* Camera Control Buttons */}
-                  <div className="mt-4 flex items-center space-x-2">
+                  <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                     {cameraActive ? (
                       <button
                         type="button"
                         onClick={capturePhoto}
-                        className="px-4 py-2 bg-[#008F4C] hover:bg-[#10B981] font-black text-xs text-white border border-white/[0.08] rounded-xl hover:text-[#09090B]"
+                        className="px-4 py-2 bg-[#008F4C] hover:bg-[#10B981] font-black text-xs text-white border border-white/[0.08] rounded-xl hover:text-[#09090B] transition-colors cursor-pointer"
                       >
                         Ambil Foto Sekarang
                       </button>
@@ -996,7 +999,7 @@ const Attendance = () => {
                       <button
                         type="button"
                         onClick={startCamera}
-                        className="px-4 py-2 bg-[#121216] hover:bg-[#F59E0B]/25 font-black text-xs text-white border border-white/[0.08] rounded-xl"
+                        className="px-4 py-2 bg-[#121216] hover:bg-[#F59E0B]/25 font-black text-xs text-white border border-white/[0.08] rounded-xl transition-colors cursor-pointer"
                       >
                         {selfieImage ? 'Foto Ulang' : 'Buka Kamera Selfie'}
                       </button>
@@ -1006,41 +1009,58 @@ const Attendance = () => {
 
                 {/* Notes Input */}
                 <div>
-                  <label className="block text-xs font-black uppercase text-white mb-1">
+                  <label className="block text-xs font-black uppercase text-white mb-1.5">
                     Catatan Kegiatan / Penugasan Lapangan:
                   </label>
                   <textarea
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    rows="2"
+                    rows="3"
                     placeholder="Contoh: Edukasi sosialisasi 15 pedagang Pasar Beringharjo bersama koordinator..."
-                    className="w-full px-3 py-2 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-medium text-white focus:outline-hidden focus:bg-[#1E1E24] resize-none"
+                    className="w-full px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-medium text-white placeholder-[#63636E] focus:outline-none focus:border-[#10B981] focus:bg-[#1E1E24] resize-none transition-colors"
                   />
                 </div>
               </div>
+            </div>
 
-              {/* Recent History Table */}
-              <div className="bg-[#121216] rounded-2xl border border-white/[0.08] p-5 space-y-3">
-                <h3 className="font-black text-xs uppercase tracking-wider text-white">
-                  Riwayat Presensi Terakhir Anda
-                </h3>
-                <div className="divide-y divide-white/[0.06]">
+            {/* Row 2: Recent Attendance History + National Holidays (Symmetrical Equal-Height Row) */}
+            <div className={`grid grid-cols-1 ${holidaysList && holidaysList.length > 0 ? 'lg:grid-cols-2' : ''} gap-4 sm:gap-6 items-stretch`}>
+              {/* Recent History Card */}
+              <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 flex flex-col min-w-0 h-full">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/[0.08]">
+                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                    <div className="w-8 h-8 rounded-lg bg-[#10B981]/15 border border-[#10B981]/30 flex items-center justify-center shrink-0">
+                      <Clock className="w-4 h-4 text-[#10B981]" />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="font-black text-xs uppercase tracking-wider text-white truncate">
+                        Riwayat Presensi Terakhir Anda
+                      </h3>
+                      <p className="text-[10px] text-[#A1A1AA] font-medium truncate">4 catatan kehadiran terbaru</p>
+                    </div>
+                  </div>
+                  <span className="text-[10px] font-black bg-[#18181D] text-[#A1A1AA] px-2.5 py-1 rounded-full border border-white/[0.08] shrink-0 tabular-nums">
+                    {attendanceHistory.length} Total
+                  </span>
+                </div>
+
+                <div className="divide-y divide-white/[0.06] flex-1 pt-1">
                   {attendanceHistory.length === 0 ? (
-                    <p className="text-xs text-[#A1A1AA] py-3 text-center">Belum ada riwayat kehadiran.</p>
+                    <div className="py-10 text-center text-xs text-[#A1A1AA]">Belum ada riwayat kehadiran.</div>
                   ) : (
                     attendanceHistory.slice(0, 4).map((record) => (
-                      <div key={record.attendance_id} className="py-2.5 flex items-center justify-between text-xs">
-                        <div>
-                          <p className="font-bold text-white">
+                      <div key={record.attendance_id} className="py-3 flex items-center justify-between gap-3 text-xs">
+                        <div className="min-w-0 flex-1">
+                          <p className="font-bold text-white truncate">
                             {new Date(record.attendance_date).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
                           </p>
-                          <p className="text-[10px] text-[#A1A1AA]">
+                          <p className="text-[11px] text-[#A1A1AA] truncate tabular-nums">
                             Pukul: {record.check_in_time || '-'} • {record.geofence_name || 'Kantor Cabang'}
                           </p>
                         </div>
-                        <div className="flex items-center space-x-2">
+                        <div className="flex items-center gap-2 shrink-0">
                           {record.distance_meters !== null && record.distance_meters !== undefined && (
-                            <span className="text-[10px] font-mono text-[#A1A1AA] bg-[#18181D] px-1.5 py-0.5 rounded border border-white/[0.08]">
+                            <span className="text-[10px] font-mono text-[#A1A1AA] bg-[#18181D] px-2 py-0.5 rounded border border-white/[0.08] tabular-nums">
                               {formatDistance(record.distance_meters)}
                             </span>
                           )}
@@ -1054,31 +1074,31 @@ const Attendance = () => {
 
               {/* Upcoming National Holidays Card */}
               {holidaysList && holidaysList.length > 0 && (
-                <div className="bg-[#121216] rounded-2xl border border-white/[0.08] p-5 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-2">
-                      <div className="w-7 h-7 rounded-lg bg-[#F59E0B]/15 border border-white/[0.08] flex items-center justify-center shrink-0">
-                        <CalendarOff className="w-3.5 h-3.5 text-white" />
+                <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 flex flex-col min-w-0 h-full">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/[0.08]">
+                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                      <div className="w-8 h-8 rounded-lg bg-[#F59E0B]/15 border border-[#F59E0B]/30 flex items-center justify-center shrink-0">
+                        <CalendarOff className="w-4 h-4 text-[#F59E0B]" />
                       </div>
-                      <div>
-                        <h3 className="font-black text-xs uppercase tracking-wider text-white">
-                          Hari Libur Nasional & Cuti Bersama
+                      <div className="min-w-0">
+                        <h3 className="font-black text-xs uppercase tracking-wider text-white truncate">
+                          Hari Libur Nasional &amp; Cuti Bersama
                         </h3>
-                        <p className="text-[10px] text-[#A1A1AA] font-medium">Presensi ditutup otomatis pada tanggal-tanggal ini</p>
+                        <p className="text-[10px] text-[#A1A1AA] font-medium truncate">Presensi ditutup otomatis pada tanggal-tanggal ini</p>
                       </div>
                     </div>
-                    <span className="text-[10px] font-black bg-[#8B5CF6]/15 text-white px-2.5 py-0.5 rounded-full border border-white/[0.08]">
+                    <span className="text-[10px] font-black bg-[#8B5CF6]/15 text-[#A78BFA] px-2.5 py-1 rounded-full border border-[#8B5CF6]/30 shrink-0 whitespace-nowrap tabular-nums">
                       {holidaysList.length} Terjadwal
                     </span>
                   </div>
-                  <div className="divide-y divide-white/[0.06] max-h-56 overflow-y-auto pr-1">
+                  <div className="divide-y divide-white/[0.06] max-h-64 overflow-y-auto overscroll-contain pr-1.5 pt-1">
                     {holidaysList.map((h) => (
-                      <div key={h.holiday_id || h.id} className="py-2.5 flex items-center justify-between gap-2 text-xs">
-                        <div className="min-w-0">
+                      <div key={h.holiday_id || h.id} className="py-3 flex items-center justify-between gap-3 text-xs">
+                        <div className="min-w-0 flex-1">
                           <p className="font-black text-white truncate">{h.holiday_name}</p>
-                          <p className="text-[10px] text-[#A1A1AA] font-medium truncate">{h.custom_message || h.description || 'Libur Nasional Resmi'}</p>
+                          <p className="text-[11px] text-[#A1A1AA] font-medium truncate">{h.custom_message || h.description || 'Libur Nasional Resmi'}</p>
                         </div>
-                        <span className="font-mono text-[11px] font-bold text-white bg-[#18181D] px-2.5 py-1 rounded-lg border border-white/[0.08] shrink-0">
+                        <span className="font-mono text-[11px] font-bold text-white bg-[#18181D] px-2.5 py-1 rounded-lg border border-white/[0.08] shrink-0 whitespace-nowrap tabular-nums">
                           {new Date(h.holiday_date).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' })}
                         </span>
                       </div>
@@ -1086,131 +1106,131 @@ const Attendance = () => {
                   </div>
                 </div>
               )}
-
             </div>
-
           </div>
         )}
 
         {/* TAB 2: PENGAJUAN IZIN, CUTI & SAKIT (APPROVAL WORKFLOW) */}
         {activeTab === 'izin' && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 items-stretch">
             
             {/* Form Column (50%) */}
-            <div className="bg-[#121216] rounded-2xl border border-white/[0.08] p-5 sm:p-6 space-y-4">
-              <div className="flex items-center space-x-2.5 border-b border-white/[0.08] pb-3">
-                <div className="w-10 h-10 rounded-xl bg-[#E85432]/15 border border-white/[0.08] flex items-center justify-center">
-                  <FileText className="w-5 h-5 text-white" />
+            <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 space-y-4 min-w-0 flex flex-col">
+              <div className="flex items-center gap-2.5 border-b border-white/[0.08] pb-3">
+                <div className="w-10 h-10 rounded-xl bg-[#E85432]/15 border border-[#E85432]/30 flex items-center justify-center shrink-0">
+                  <FileText className="w-5 h-5 text-[#FCA5A5]" />
                 </div>
-                <div>
-                  <h3 className="font-black text-sm text-white">Formulir Permohonan Izin / Sakit</h3>
-                  <p className="text-[11px] text-[#A1A1AA] font-medium">Alur persetujuan berjenjang ke Koordinator</p>
+                <div className="min-w-0">
+                  <h3 className="font-black text-sm text-white truncate">Formulir Permohonan Izin / Sakit</h3>
+                  <p className="text-[11px] text-[#A1A1AA] font-medium truncate">Alur persetujuan berjenjang ke Koordinator</p>
                 </div>
               </div>
 
-              <form onSubmit={handleLeaveSubmit} className="space-y-3.5">
-                <div>
-                  <div className="flex flex-wrap items-center justify-between gap-1 mb-1">
-                    <label className="block text-xs font-black uppercase text-white">
-                      Jenis Permohonan:
-                    </label>
-                    <span className={`text-[10px] font-black px-2.5 py-0.5 rounded border border-white/[0.08] ${
-                      (leaveSettings.remaining_monthly_quota ?? leaveSettings.remaining_leave_days) > 0
-                        ? 'bg-[#F59E0B]/15 text-white'
-                        : 'bg-[#E85432]/20 text-[#FCA5A5] border-rose-500'
-                    }`}>
-                      Sisa Kuota Cuti & Izin Bulan Ini: {leaveSettings.remaining_monthly_quota ?? leaveSettings.remaining_leave_days ?? 3} / {leaveSettings.max_monthly_quota ?? 3} kali
-                    </span>
-                  </div>
-
-                  {/* Quota Exhausted Warning Message */}
-                  {(leaveType === 'Cuti' || leaveType === 'Izin') && (leaveSettings.remaining_monthly_quota ?? leaveSettings.remaining_leave_days) <= 0 && (
-                    <div className="mb-2 p-3 bg-[#E85432]/10 border border-[#E85432]/40 rounded-xl text-[#E85432] text-xs font-bold flex items-start gap-2">
-                      <AlertCircle className="w-4 h-4 text-[#E85432] shrink-0 mt-0.5" />
-                      <div>
-                        <div className="font-black uppercase tracking-wide text-[10px] text-[#FCA5A5]">Batas Kuota Tercapai</div>
-                        <p className="mt-0.5 text-[11px] leading-relaxed">
-                          Anda telah menggunakan batas maksimal 3 kali pengajuan cuti/izin untuk bulan ini. Kuota akan diperbarui kembali di awal bulan berikutnya.
-                        </p>
-                      </div>
+              <form onSubmit={handleLeaveSubmit} className="space-y-4 flex-1 flex flex-col justify-between">
+                <div className="space-y-4">
+                  <div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                      <label className="block text-xs font-black uppercase text-white">
+                        Jenis Permohonan:
+                      </label>
+                      <span className={`text-[10px] font-black px-2.5 py-0.5 rounded-full border tabular-nums ${
+                        (leaveSettings.remaining_monthly_quota ?? leaveSettings.remaining_leave_days) > 0
+                          ? 'bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/30'
+                          : 'bg-[#E85432]/20 text-[#FCA5A5] border-rose-500'
+                      }`}>
+                        Sisa Kuota Cuti &amp; Izin Bulan Ini: {leaveSettings.remaining_monthly_quota ?? leaveSettings.remaining_leave_days ?? 3} / {leaveSettings.max_monthly_quota ?? 3} kali
+                      </span>
                     </div>
-                  )}
 
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    {(leaveSettings.allowed_types || ['Sakit', 'Izin', 'Cuti']).map((t) => (
-                      <button
-                        key={t}
-                        type="button"
-                        onClick={() => setLeaveType(t)}
-                        className={`py-2 px-2 rounded-xl border border-white/[0.08] text-xs font-black transition-all text-center truncate ${
-                          leaveType === t
-                            ? 'bg-[#18181D] text-white'
-                            : 'bg-[#18181D] text-white hover:bg-[#1E1E24]'
-                        }`}
-                      >
-                        {t}
-                      </button>
-                    ))}
+                    {/* Quota Exhausted Warning Message */}
+                    {(leaveType === 'Cuti' || leaveType === 'Izin') && (leaveSettings.remaining_monthly_quota ?? leaveSettings.remaining_leave_days) <= 0 && (
+                      <div className="mb-2.5 p-3 bg-[#E85432]/10 border border-[#E85432]/40 rounded-xl text-[#E85432] text-xs font-bold flex items-start gap-2">
+                        <AlertCircle className="w-4 h-4 text-[#E85432] shrink-0 mt-0.5" />
+                        <div>
+                          <div className="font-black uppercase tracking-wide text-[10px] text-[#FCA5A5]">Batas Kuota Tercapai</div>
+                          <p className="mt-0.5 text-[11px] leading-relaxed">
+                            Anda telah menggunakan batas maksimal 3 kali pengajuan cuti/izin untuk bulan ini. Kuota akan diperbarui kembali di awal bulan berikutnya.
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      {(leaveSettings.allowed_types || ['Sakit', 'Izin', 'Cuti']).map((t) => (
+                        <button
+                          key={t}
+                          type="button"
+                          onClick={() => setLeaveType(t)}
+                          className={`py-2.5 px-3 rounded-xl border text-xs font-black transition-all text-center truncate cursor-pointer ${
+                            leaveType === t
+                              ? 'bg-[#008F4C] border-[#10B981] text-white'
+                              : 'bg-[#18181D] border-white/[0.08] text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24]'
+                          }`}
+                        >
+                          {t}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <NeoDatePicker
-                    label="Dari Tanggal"
-                    required
-                    value={leaveStartDate}
-                    onChange={(e) => setLeaveStartDate(e.target.value)}
-                    quickChips={true}
-                  />
-                  <NeoDatePicker
-                    label="Sampai Tanggal"
-                    required
-                    value={leaveEndDate}
-                    onChange={(e) => setLeaveEndDate(e.target.value)}
-                    quickChips={true}
-                  />
-                </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <NeoDatePicker
+                      label="Dari Tanggal"
+                      required
+                      value={leaveStartDate}
+                      onChange={(e) => setLeaveStartDate(e.target.value)}
+                      quickChips={true}
+                    />
+                    <NeoDatePicker
+                      label="Sampai Tanggal"
+                      required
+                      value={leaveEndDate}
+                      onChange={(e) => setLeaveEndDate(e.target.value)}
+                      quickChips={true}
+                    />
+                  </div>
 
-                <div>
-                  <label className="block text-xs font-black uppercase text-white mb-1">
-                    Alasan / Keterangan Lengkap:
-                  </label>
-                  <textarea
-                    value={leaveReason}
-                    onChange={(e) => setLeaveReason(e.target.value)}
-                    rows="3"
-                    placeholder="Sebutkan alasan atau diagnosa dokter secara singkat..."
-                    className="w-full p-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-medium text-white resize-none"
-                    required
-                  />
-                </div>
+                  <div>
+                    <label className="block text-xs font-black uppercase text-white mb-1.5">
+                      Alasan / Keterangan Lengkap:
+                    </label>
+                    <textarea
+                      value={leaveReason}
+                      onChange={(e) => setLeaveReason(e.target.value)}
+                      rows="3"
+                      placeholder="Sebutkan alasan atau diagnosa dokter secara singkat..."
+                      className="w-full p-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-medium text-white placeholder-[#63636E] focus:outline-none focus:border-[#10B981] resize-none"
+                      required
+                    />
+                  </div>
 
-                <div>
-                  <label className="block text-xs font-black uppercase text-white mb-1">
-                    Unggah Bukti / Surat Dokter Digital:
-                  </label>
-                  <input
-                    type="file"
-                    accept="image/*,.pdf"
-                    onChange={(e) => {
-                      const file = e.target.files[0];
-                      if (file) {
-                        const reader = new FileReader();
-                        reader.onload = (event) => setLeaveProofUrl(event.target.result);
-                        reader.readAsDataURL(file);
-                      }
-                    }}
-                    className="w-full text-xs text-[#A1A1AA] file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border file:border-[#8B5CF6]/30 file:text-xs file:font-bold file:bg-[#8B5CF6]/15 file:text-[#A78BFA] hover:file:bg-[#8B5CF6]/25"
-                  />
-                  <p className="text-[10px] text-[#A1A1AA] mt-1">
-                    *Wajib melampirkan Surat Keterangan Dokter bagi yang mengajukan Sakit.
-                  </p>
+                  <div>
+                    <label className="block text-xs font-black uppercase text-white mb-1.5">
+                      Unggah Bukti / Surat Dokter Digital:
+                    </label>
+                    <input
+                      type="file"
+                      accept="image/*,.pdf"
+                      onChange={(e) => {
+                        const file = e.target.files[0];
+                        if (file) {
+                          const reader = new FileReader();
+                          reader.onload = (event) => setLeaveProofUrl(event.target.result);
+                          reader.readAsDataURL(file);
+                        }
+                      }}
+                      className="w-full text-xs text-[#A1A1AA] file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border file:border-[#8B5CF6]/30 file:text-xs file:font-bold file:bg-[#8B5CF6]/15 file:text-[#A78BFA] hover:file:bg-[#8B5CF6]/25"
+                    />
+                    <p className="text-[10px] text-[#A1A1AA] mt-1">
+                      *Wajib melampirkan Surat Keterangan Dokter bagi yang mengajukan Sakit.
+                    </p>
+                  </div>
                 </div>
 
                 <button
                   type="submit"
                   disabled={submittingLeave || ((leaveType === 'Cuti' || leaveType === 'Izin') && (leaveSettings.remaining_monthly_quota ?? leaveSettings.remaining_leave_days) <= 0)}
-                  className="w-full py-3 px-4 bg-[#008F4C] hover:bg-[#10B981] disabled:opacity-50 disabled:cursor-not-allowed text-white font-black rounded-xl text-xs border border-white/[0.08] transition-all hover:text-[#09090B]"
+                  className="multiline whitespace-normal text-center w-full py-3 px-4 bg-[#008F4C] hover:bg-[#10B981] disabled:opacity-50 disabled:cursor-not-allowed text-white font-black rounded-xl text-xs border border-white/[0.08] transition-all hover:text-[#09090B] cursor-pointer"
                 >
                   {submittingLeave 
                     ? 'Mengirim Pengajuan...' 
@@ -1222,12 +1242,17 @@ const Attendance = () => {
             </div>
 
             {/* History Column (50%) */}
-            <div className="bg-[#121216] rounded-2xl border border-white/[0.08] p-5 sm:p-6 space-y-4">
-              <h3 className="font-black text-sm uppercase tracking-wider text-white">
-                Status & Riwayat Pengajuan Izin Anda
-              </h3>
+            <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 space-y-4 min-w-0 flex flex-col">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
+                <h3 className="font-black text-sm uppercase tracking-wider text-white">
+                  Status &amp; Riwayat Pengajuan Izin Anda
+                </h3>
+                <span className="text-[10px] font-black bg-[#18181D] text-[#A1A1AA] px-2.5 py-1 rounded-full border border-white/[0.08] shrink-0 tabular-nums">
+                  {leaveHistory.length} Riwayat
+                </span>
+              </div>
 
-              <div className="divide-y divide-white/[0.06]">
+              <div className="divide-y divide-white/[0.06] flex-1">
                 {leaveHistory.length === 0 ? (
                   <div className="py-12 text-center text-xs text-[#A1A1AA]">
                     Belum ada pengajuan izin atau sakit yang diajukan.
@@ -1235,30 +1260,30 @@ const Attendance = () => {
                 ) : (
                   leaveHistory.map((leave) => {
                     const statusClass = 
-                      leave.status === 'Disetujui' ? 'bg-[#10B981]/15 text-white' :
-                      leave.status === 'Ditolak' ? 'bg-[#E85432]/20 text-[#FCA5A5]' :
-                      'bg-[#F59E0B]/15 text-white';
+                      leave.status === 'Disetujui' ? 'bg-[#10B981]/15 text-[#10B981] border-[#10B981]/30' :
+                      leave.status === 'Ditolak' ? 'bg-[#E85432]/20 text-[#FCA5A5] border-[#E85432]/35' :
+                      'bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/30';
 
                     return (
                       <div key={leave.id} className="py-3.5 space-y-2">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center space-x-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                             <span className="font-black text-xs text-white">{leave.leave_type}</span>
-                            <span className="text-[11px] text-[#A1A1AA]">
+                            <span className="text-[11px] text-[#A1A1AA] tabular-nums">
                               ({new Date(leave.start_date).toLocaleDateString('id-ID')} s.d. {new Date(leave.end_date).toLocaleDateString('id-ID')})
                             </span>
                           </div>
-                          <span className={`px-2.5 py-0.5 rounded-full border border-white/[0.08] text-[10px] font-black ${statusClass}`}>
+                          <span className={`px-2.5 py-0.5 rounded-full border text-[10px] font-black shrink-0 ${statusClass}`}>
                             {leave.status}
                           </span>
                         </div>
 
-                        <p className="text-xs text-[#D4D4D8] bg-[#18181D] p-2.5 rounded-xl border border-white/[0.08]">
+                        <p className="text-xs text-[#D4D4D8] bg-[#18181D] p-3 rounded-xl border border-white/[0.08]">
                           {leave.reason}
                         </p>
 
                         {leave.coordinator_notes && (
-                          <div className="text-[11px] text-[#A78BFA] bg-[#8B5CF6]/10 p-2 rounded-lg border border-[#8B5CF6]/25">
+                          <div className="text-[11px] text-[#A78BFA] bg-[#8B5CF6]/10 p-2.5 rounded-lg border border-[#8B5CF6]/25">
                             <strong>Catatan Koordinator:</strong> {leave.coordinator_notes}
                           </div>
                         )}
