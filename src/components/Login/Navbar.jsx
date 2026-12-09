@@ -17,8 +17,8 @@ export const Navbar = () => {
 
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 z-20 w-full transition-all duration-300 pointer-events-none animate-hero-nav">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 px-3 sm:px-6 md:px-8 lg:px-12 py-3 sm:py-4 pointer-events-auto">
+      <header className="relative z-20 w-full shrink-0 transition-all duration-300 animate-hero-nav">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 px-3 sm:px-6 md:px-8 lg:px-12 py-3 sm:py-4">
           <div className="flex items-center min-w-0">
             <BpjsLogo inverted={true} />
           </div>

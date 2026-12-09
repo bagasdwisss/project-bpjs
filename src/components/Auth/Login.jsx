@@ -186,7 +186,7 @@ const Login = () => {
       <Navbar />
 
       {/* 06. MAIN CONTENT: RESPONSIVE 2-COLUMN HERO LAYOUT */}
-      <main className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 md:px-8 lg:px-12 pt-20 sm:pt-24 lg:pt-28 pb-8 sm:pb-12 lg:pb-16 flex-1 flex flex-col justify-center">
+      <main className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 md:px-8 lg:px-12 py-6 sm:py-10 lg:py-12 flex-1 flex flex-col justify-center">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-12 items-center">
 
           {/* LEFT COLUMN: BRANDING & OFFICIAL TAGLINE */}
