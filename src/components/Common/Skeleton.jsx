@@ -313,23 +313,71 @@ export const ChatSkeleton = ({ items = 4 }) => (
 
 export const PageShellSkeleton = () => (
   <div className="flex h-screen supports-[height:100dvh]:h-dvh bg-[#09090B] text-white overflow-hidden">
-    {/* Desktop Sidebar Skeleton */}
-    <aside className="hidden lg:flex w-64 shrink-0 bg-[#121216] border-r border-white/[0.08] flex-col p-4 space-y-5">
-      <div className="flex items-center gap-2.5 pb-4 border-b border-white/[0.08]">
-        <Skeleton className="w-8 h-8 rounded-xl shrink-0" />
-        <Skeleton className="w-28 h-5 rounded-md" />
-      </div>
-      <div className="p-2.5 rounded-xl bg-[#18181D] border border-white/[0.06] flex items-center gap-3">
-        <Skeleton className="w-9 h-9 rounded-full shrink-0" />
-        <div className="space-y-1.5 flex-1">
-          <Skeleton className="w-24 h-3.5 rounded-md" />
-          <Skeleton className="w-16 h-3 rounded-full" />
+    {/* Desktop Sidebar Skeleton (Full-height match to Sidebar.jsx) */}
+    <aside className="hidden lg:flex w-64 shrink-0 h-full bg-[#121216] border-r border-white/[0.08] flex-col justify-between overflow-hidden">
+      <div className="flex flex-col flex-1 min-h-0">
+        {/* Top Brand Header */}
+        <div className="px-5 pt-5 pb-4 flex items-center gap-2.5 border-b border-white/[0.08] shrink-0">
+          <Skeleton className="w-8 h-8 rounded-xl shrink-0" />
+          <Skeleton className="w-20 h-5 rounded-md" />
+          <Skeleton className="w-12 h-4 rounded-full" />
         </div>
+
+        {/* User Mini Card */}
+        <div className="px-4 py-3.5 border-b border-white/[0.08] shrink-0">
+          <div className="p-2.5 rounded-xl bg-[#18181D] border border-white/[0.06] flex items-center gap-3">
+            <Skeleton className="w-9 h-9 rounded-full shrink-0" />
+            <div className="space-y-1.5 flex-1 min-w-0">
+              <Skeleton className="w-24 h-3.5 rounded-md" />
+              <div className="flex items-center gap-1.5">
+                <Skeleton className="w-14 h-3.5 rounded-full" />
+                <Skeleton className="w-10 h-3 rounded-md" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Navigation Sections (General & Tools) filling full viewport height */}
+        <nav className="px-3 py-4 space-y-5 flex-1 min-h-0 overflow-hidden">
+          <div>
+            <div className="px-3 mb-2">
+              <Skeleton className="w-14 h-2.5 rounded-md" />
+            </div>
+            <div className="space-y-1.5">
+              {['w-24', 'w-28', 'w-32', 'w-28', 'w-36', 'w-28', 'w-24', 'w-28'].map((w, i) => (
+                <div key={`gen-${i}`} className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-white/[0.02]">
+                  <Skeleton className="w-4 h-4 rounded-md shrink-0" />
+                  <Skeleton className={`${w} h-3.5 rounded-md`} />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <div className="px-3 mb-2">
+              <Skeleton className="w-11 h-2.5 rounded-md" />
+            </div>
+            <div className="space-y-1.5">
+              {['w-32', 'w-28', 'w-24', 'w-28', 'w-24', 'w-32'].map((w, i) => (
+                <div key={`tool-${i}`} className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-white/[0.02]">
+                  <Skeleton className="w-4 h-4 rounded-md shrink-0" />
+                  <Skeleton className={`${w} h-3.5 rounded-md`} />
+                </div>
+              ))}
+            </div>
+          </div>
+        </nav>
       </div>
-      <div className="space-y-2 flex-1">
-        {Array.from({ length: 8 }).map((_, i) => (
-          <Skeleton key={i} className="w-full h-9 rounded-xl" />
-        ))}
+
+      {/* Bottom Logout Footer */}
+      <div className="p-3.5 border-t border-white/[0.08] shrink-0">
+        <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#18181D]/60">
+          <div className="flex items-center gap-2.5">
+            <Skeleton className="w-4 h-4 rounded-md shrink-0" />
+            <Skeleton className="w-24 h-3.5 rounded-md" />
+          </div>
+          <Skeleton className="w-3.5 h-3.5 rounded-md shrink-0" />
+        </div>
       </div>
     </aside>
 
