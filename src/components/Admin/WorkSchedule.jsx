@@ -23,6 +23,7 @@ import {
   CalendarOff
 } from 'lucide-react';
 import NeoDatePicker from '../Common/NeoDatePicker';
+import HolidayDetailCard from '../Common/HolidayDetailCard';
 import { TableSkeleton, FormPageSkeleton } from '../Common/Skeleton';
 
 const WorkSchedule = () => {
@@ -47,6 +48,8 @@ const WorkSchedule = () => {
   // Holidays State
   const [holidays, setHolidays] = useState([]);
   const [loadingHolidays, setLoadingHolidays] = useState(true);
+  const [syncingOfficial, setSyncingOfficial] = useState(false);
+  const [previewHoliday, setPreviewHoliday] = useState(null);
   const [searchHoliday, setSearchHoliday] = useState('');
   const [yearFilter, setYearFilter] = useState('all');
 
@@ -206,6 +209,22 @@ const WorkSchedule = () => {
       toast.error('Gagal menyimpan hari libur: ' + (err.response?.data?.message || err.message));
     } finally {
       setSubmittingHoliday(false);
+    }
+  };
+
+  // Sync Official SKB 3 Menteri Holidays
+  const handleSyncOfficialHolidays = async () => {
+    try {
+      setSyncingOfficial(true);
+      const res = await api.post('/admin/holidays/sync-official');
+      if (res.data?.success) {
+        setHolidays(res.data.data || []);
+        toast.success(res.data.message || 'Hari Libur Nasional SKB 3 Menteri berhasil disinkronkan!');
+      }
+    } catch (err) {
+      toast.error('Gagal menyinkronkan hari libur resmi: ' + (err.response?.data?.message || err.message));
+    } finally {
+      setSyncingOfficial(false);
     }
   };
 
@@ -640,15 +659,26 @@ const WorkSchedule = () => {
                 </select>
               </div>
 
-              {/* Add Button */}
-              <button
-                type="button"
-                onClick={() => handleOpenModal()}
-                className="w-full lg:w-auto min-h-[42px] px-5 py-2.5 rounded-full bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] active:scale-95 text-xs font-bold text-white flex items-center justify-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0"
-              >
-                <Plus className="w-4 h-4 shrink-0" />
-                <span>Tambah Hari Libur Nasional</span>
-              </button>
+              {/* Action Buttons: Sync Official SKB + Add Manual Holiday */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleSyncOfficialHolidays}
+                  disabled={syncingOfficial}
+                  className="w-full sm:w-auto min-h-[42px] px-4 py-2.5 rounded-full bg-[#18181D] hover:bg-[#1E1E24] border border-[#8B5CF6]/40 text-xs font-bold text-[#DDD6FE] flex items-center justify-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${syncingOfficial ? 'animate-spin' : ''}`} />
+                  <span>{syncingOfficial ? 'Menyinkronkan...' : 'Sinkronkan SKB 3 Menteri'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleOpenModal()}
+                  className="w-full sm:w-auto min-h-[42px] px-5 py-2.5 rounded-full bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] active:scale-95 text-xs font-bold text-white flex items-center justify-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Plus className="w-4 h-4 shrink-0" />
+                  <span>Tambah Manual</span>
+                </button>
+              </div>
             </div>
 
             {/* Holiday Table */}
@@ -722,9 +752,23 @@ const WorkSchedule = () => {
                             </td>
 
                             <td className="py-3.5 px-4 font-bold">
-                              <span className="text-white block">
-                                {holiday.holiday_name}
-                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setPreviewHoliday(holiday)}
+                                className="text-left group cursor-pointer"
+                                title="Klik untuk melihat keterangan resmi"
+                              >
+                                <span className="text-white group-hover:text-[#10B981] transition-colors block">
+                                  {holiday.holiday_name}
+                                </span>
+                                <span className={`inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                                  holiday.is_official
+                                    ? 'bg-[#10B981]/15 text-[#10B981] border-[#10B981]/30'
+                                    : 'bg-[#F59E0B]/15 text-[#FDE68A] border-[#F59E0B]/30'
+                                }`}>
+                                  {holiday.is_official ? (holiday.holiday_type || 'Resmi Kemnaker') : 'Manual Admin'}
+                                </span>
+                              </button>
                             </td>
 
                             <td className="py-3.5 px-4 text-[#A1A1AA] max-w-[200px] truncate" title={holiday.description || '-'}>
@@ -797,20 +841,14 @@ const WorkSchedule = () => {
               </div>
 
               <form id="holiday-modal-form" onSubmit={handleSubmitHoliday} className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
-                {/* Tanggal Libur */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-white flex items-center gap-1">
-                    <span>Tanggal Hari Libur</span>
-                    <span className="text-[#E85432]">*</span>
-                  </label>
-                  <input
-                    type="date"
-                    required
-                    value={holidayForm.holiday_date}
-                    onChange={(e) => setHolidayForm({ ...holidayForm, holiday_date: e.target.value })}
-                    className="w-full min-h-[42px] px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-bold text-white focus:bg-[#1E1E24] focus:border-[#10B981]/50 focus:outline-none"
-                  />
-                </div>
+                {/* Tanggal Libur — Custom NeoDatePicker */}
+                <NeoDatePicker
+                  label="Tanggal Hari Libur"
+                  required
+                  value={holidayForm.holiday_date}
+                  onChange={(e) => setHolidayForm({ ...holidayForm, holiday_date: e.target.value })}
+                  holidays={holidays}
+                />
 
                 {/* Nama Libur */}
                 <div className="space-y-1.5">
@@ -828,7 +866,7 @@ const WorkSchedule = () => {
                       setHolidayForm({
                         ...holidayForm,
                         holiday_name: name,
-                        custom_message: holidayForm.custom_message ? holidayForm.custom_message : `Hari ini kantor libur memperingati ${name}. Presensi tidak dapat dilakukan.`
+                        custom_message: holidayForm.custom_message ? holidayForm.custom_message : 'Kehadiran dan laporan harian tidak perlu diisi.'
                       });
                     }}
                     className="w-full min-h-[42px] px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-semibold text-white placeholder-[#63636E] focus:bg-[#1E1E24] focus:border-[#10B981]/50 focus:outline-none"
@@ -892,6 +930,35 @@ const WorkSchedule = () => {
                     </>
                   )}
                 </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+
+        {/* Official Holiday Preview Modal */}
+        {previewHoliday && typeof document !== 'undefined' && createPortal(
+          <div
+            className="fixed inset-0 z-[125] flex items-center justify-center p-3 sm:p-4 bg-[#09090B]/78 backdrop-blur-[8px] overflow-hidden overscroll-contain"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Detail Hari Libur"
+            onClick={(e) => { if (e.target === e.currentTarget) setPreviewHoliday(null); }}
+          >
+            <div className="bg-[#121216] border border-white/[0.1] rounded-[22px] w-full max-w-lg max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl">
+              <div className="shrink-0 px-4 sm:px-6 py-4 border-b border-white/[0.08] flex items-center justify-between gap-2">
+                <h3 className="text-sm font-black text-white uppercase tracking-wide">Pratinjau Keterangan Hari Libur</h3>
+                <button
+                  type="button"
+                  onClick={() => setPreviewHoliday(null)}
+                  aria-label="Tutup pratinjau"
+                  className="w-8 h-8 rounded-full bg-[#18181D] hover:bg-[#1E1E24] border border-white/[0.08] flex items-center justify-center text-[#A1A1AA] hover:text-white cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6">
+                <HolidayDetailCard holiday={previewHoliday} />
               </div>
             </div>
           </div>,

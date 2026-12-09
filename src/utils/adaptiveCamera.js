@@ -11,16 +11,16 @@ export function getNetworkProfile() {
 
     let tier = 'HIGH';
     let targetWidth = 1280;
-    let quality = 0.82;
+    let quality = 0.92;
 
     if (saveData || effectiveType === '2g' || effectiveType === 'slow-2g' || downlink < 0.5) {
       tier = 'LOW_BANDWIDTH';
-      targetWidth = 640;
-      quality = 0.45;
+      targetWidth = 960;
+      quality = 0.82;
     } else if (effectiveType === '3g' || downlink < 2.0) {
       tier = 'MEDIUM_BANDWIDTH';
-      targetWidth = 800;
-      quality = 0.65;
+      targetWidth = 1080;
+      quality = 0.88;
     }
 
     return {
@@ -34,15 +34,15 @@ export function getNetworkProfile() {
     };
   }
 
-  // Standard fallback
+  // Standard fallback (crisp HD)
   return {
     tier: 'STANDARD',
     effectiveType: 'wifi/4g',
     downlink: 'High',
     saveData: false,
-    targetWidth: 1024,
-    quality: 0.75,
-    recommendation: 'Profil Kompresi: Standard (1024px @ 75%)'
+    targetWidth: 1280,
+    quality: 0.92,
+    recommendation: 'Profil Kompresi: HD (1280px @ 92%)'
   };
 }
 

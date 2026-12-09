@@ -49,6 +49,7 @@ import { searchKnowledgeBase, indexDocument } from '../utils/indonesianFts.js';
 import { deduplicateAndRegisterFile, getDeduplicationMetrics } from '../utils/fileDeduplicator.js';
 import { createStagingSandbox, listStagingSandboxes, deleteStagingSandbox } from '../utils/sandboxManager.js';
 import { generatePrintReadySheet } from '../utils/batchQrPrintGenerator.js';
+import { getHolidaysInRange } from '../utils/nationalHolidays.js';
 
 const router = Router();
 
@@ -234,6 +235,115 @@ router.post('/leaves', authenticateToken, async (req, res) => {
       return res.status(400).json({
         success: false,
         message: 'Rentang tanggal mulai dan tanggal selesai tidak valid.'
+      });
+    }
+
+    // Enumerate every calendar date in [startStr .. endStr] in UTC-safe calendar math
+    const enumerateIsoDates = (fromIso, toIso) => {
+      const [fy, fm, fd] = fromIso.split('-').map(Number);
+      const [ty, tm, td] = toIso.split('-').map(Number);
+      const cur = new Date(Date.UTC(fy, fm - 1, fd));
+      const end = new Date(Date.UTC(ty, tm - 1, td));
+      const list = [];
+      while (cur <= end && list.length <= 61) {
+        const y = cur.getUTCFullYear();
+        const m = String(cur.getUTCMonth() + 1).padStart(2, '0');
+        const d = String(cur.getUTCDate()).padStart(2, '0');
+        list.push({ iso: `${y}-${m}-${d}`, dayOfWeek: cur.getUTCDay() });
+        cur.setUTCDate(cur.getUTCDate() + 1);
+      }
+      return list;
+    };
+
+    const formatIndoIsoDate = (iso) => {
+      const [y, m, d] = iso.split('-').map(Number);
+      return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('id-ID', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC'
+      });
+    };
+
+    const requestedDates = enumerateIsoDates(startStr, endStr);
+    if (requestedDates.length === 0 || requestedDates.length > 60) {
+      return res.status(400).json({
+        success: false,
+        message: 'Rentang tanggal permohonan maksimal 60 hari.'
+      });
+    }
+
+    // 1. Validate Work Days (Senin-Jumat / configured attendance_settings) — reject Saturday/Sunday
+    const workSetRes = await query(`SELECT work_days, allow_weekend FROM attendance_settings ORDER BY id ASC LIMIT 1`).catch(() => ({ rows: [] }));
+    const workSettings = workSetRes.rows[0] || { work_days: '1,2,3,4,5', allow_weekend: false };
+    const workDaysArr = String(workSettings.work_days || '1,2,3,4,5')
+      .split(',')
+      .map((v) => parseInt(v.trim(), 10))
+      .filter((n) => !isNaN(n));
+    const allowedWorkDays = new Set(workDaysArr.length > 0 ? workDaysArr : [1, 2, 3, 4, 5]);
+    if (allowedWorkDays.has(7)) allowedWorkDays.add(0);
+    if (!workSettings.allow_weekend) {
+      allowedWorkDays.delete(0);
+      allowedWorkDays.delete(6);
+    }
+
+    const nonWorkDay = requestedDates.find((d) => !allowedWorkDays.has(d.dayOfWeek));
+    if (nonWorkDay) {
+      const isWeekendDay = nonWorkDay.dayOfWeek === 0 || nonWorkDay.dayOfWeek === 6;
+      return res.status(400).json({
+        success: false,
+        message: isWeekendDay
+          ? `Pengajuan tidak dapat diproses: ${formatIndoIsoDate(nonWorkDay.iso)} adalah hari libur akhir pekan (batas hari kerja Senin–Jumat).`
+          : `Pengajuan tidak dapat diproses: ${formatIndoIsoDate(nonWorkDay.iso)} bukan hari kerja aktif.`
+      });
+    }
+
+    // 2. Validate National Holidays & Joint Leave (auto-integrated SKB 3 Menteri + Admin manual)
+    const matchingHolidays = await getHolidaysInRange(startStr, endStr);
+    if (matchingHolidays.length > 0) {
+      const hol = matchingHolidays[0];
+      return res.status(400).json({
+        success: false,
+        message: `Pengajuan tidak dapat diproses: ${formatIndoIsoDate(hol.holiday_date)} merupakan ${hol.holiday_type || 'Hari Libur'} (${hol.holiday_name} — ${hol.source}). ${hol.attendance_note || 'Kehadiran dan laporan harian tidak perlu diisi.'}`
+      });
+    }
+
+    // 3. Validate Existing Attendance Record on any date in [startStr .. endStr]
+    const existingAttRes = await query(
+      `SELECT TO_CHAR(attendance_date, 'YYYY-MM-DD') AS att_date, status
+       FROM attendance_records
+       WHERE user_id = $1
+         AND attendance_date BETWEEN $2::date AND $3::date
+         AND LOWER(COALESCE(status, '')) NOT IN ('alfa', 'alpa', 'ditolak')
+       ORDER BY attendance_date ASC
+       LIMIT 1`,
+      [userId, startStr, endStr]
+    );
+    if (existingAttRes.rows.length > 0) {
+      const att = existingAttRes.rows[0];
+      return res.status(400).json({
+        success: false,
+        message: `Pengajuan tidak dapat diproses: Anda sudah tercatat melakukan presensi (${att.status}) pada ${formatIndoIsoDate(att.att_date)}.`
+      });
+    }
+
+    // 4. Validate Overlapping Pending/Approved Leave Requests
+    const overlapLeaveRes = await query(
+      `SELECT leave_type, status, TO_CHAR(start_date, 'YYYY-MM-DD') AS sdate, TO_CHAR(end_date, 'YYYY-MM-DD') AS edate
+       FROM leave_requests
+       WHERE user_id = $1
+         AND status IN ('Pending', 'Disetujui')
+         AND start_date <= $3::date
+         AND end_date >= $2::date
+       LIMIT 1`,
+      [userId, startStr, endStr]
+    );
+    if (overlapLeaveRes.rows.length > 0) {
+      const ov = overlapLeaveRes.rows[0];
+      return res.status(400).json({
+        success: false,
+        message: `Pengajuan tidak dapat diproses: Anda sudah memiliki pengajuan ${ov.leave_type} berstatus ${ov.status} pada rentang ${ov.sdate} s.d. ${ov.edate}.`
       });
     }
 

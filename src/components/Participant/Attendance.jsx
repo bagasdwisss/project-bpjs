@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useContext, useRef } from 'react';
+import React, { useState, useEffect, useContext, useRef, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import Layout from '../Layout/Layout';
 import { AuthContext } from '../../context/AuthContext';
 import { useDashboard } from '../../context/DashboardContext';
@@ -7,14 +8,16 @@ import {
   XCircle, AlertCircle, RefreshCw, X, ShieldCheck,
   Camera, Upload, FileText, QrCode, Calculator, Navigation,
   Sparkles, Check, AlertTriangle, Eye, ArrowRight, CalendarOff,
-  WifiOff, CloudUpload, Shield
+  WifiOff, CloudUpload, Shield, ZoomIn
 } from 'lucide-react';
 import api from '../../services/api';
 import CalculatorModal from '../Common/CalculatorModal';
 import QRCodeModal from '../Common/QRCodeModal';
 import NeoDatePicker from '../Common/NeoDatePicker';
+import HolidayDetailCard from '../Common/HolidayDetailCard';
 import { AttendanceSkeleton } from '../Common/Skeleton';
 import { sanitizeAndWatermarkSelfie, SensorMotionChecker } from '../../utils/photoSanitizer';
+import { analyzeVideoFrameForFace } from '../../utils/faceValidator';
 import { saveOfflineAttendance, getOfflineAttendances, syncOfflineAttendanceQueue } from '../../utils/offlineQueue';
 import { signRequest } from '../../utils/requestSigner';
 import { getAuthoritativeTime } from '../../utils/trueTime';
@@ -166,13 +169,17 @@ const Attendance = () => {
   // Selfie Camera State
   const [cameraActive, setCameraActive] = useState(false);
   const [selfieImage, setSelfieImage] = useState(null);
+  const [selfieZoomOpen, setSelfieZoomOpen] = useState(false);
   const [faceDetected, setFaceDetected] = useState(false);
+  const [faceFeedback, setFaceFeedback] = useState({ status: 'initializing', message: 'Menyiapkan tampilan kamera...' });
   const [watermarkSig, setWatermarkSig] = useState(null);
   const [offlineCount, setOfflineCount] = useState(0);
   const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
   const [syncingOffline, setSyncingOffline] = useState(false);
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
+  const faceLoopRef = useRef(null);
+  const validFrameStreakRef = useRef(0);
   const sensorCheckerRef = useRef(new SensorMotionChecker());
 
   // Leave / Cuti / Sakit Form State
@@ -395,81 +402,126 @@ const Attendance = () => {
     );
   };
 
-  // Camera Selfie & Sensor Motion Cross-Check (Features 1 & 2)
+  const stopCamera = () => {
+    if (faceLoopRef.current) {
+      clearInterval(faceLoopRef.current);
+      faceLoopRef.current = null;
+    }
+    validFrameStreakRef.current = 0;
+    sensorCheckerRef.current.stop();
+    const video = videoRef.current;
+    if (video && video.srcObject) {
+      video.srcObject.getTracks().forEach((track) => track.stop());
+      video.srcObject = null;
+    }
+    setCameraActive(false);
+    setFaceDetected(false);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (faceLoopRef.current) clearInterval(faceLoopRef.current);
+      sensorCheckerRef.current.stop();
+      const video = videoRef.current;
+      if (video && video.srcObject) {
+        video.srcObject.getTracks().forEach((track) => track.stop());
+      }
+    };
+  }, []);
+
+  // Camera Selfie (HD Non-Mirror) & Real Pixel/Face Validation Loop
   const startCamera = async () => {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showToast('Browser atau perangkat Anda tidak mendukung akses kamera langsung.', 'error');
+      return;
+    }
+
+    stopCamera();
     setCameraActive(true);
     setFaceDetected(false);
+    setFaceFeedback({ status: 'initializing', message: 'Mengaktifkan kamera HD...' });
+    validFrameStreakRef.current = 0;
     sensorCheckerRef.current.start();
+
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ 
-        video: { width: { ideal: 480 }, height: { ideal: 480 }, facingMode: 'user' } 
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          width: { ideal: 1280, min: 640 },
+          height: { ideal: 960, min: 480 },
+          facingMode: 'user'
+        },
+        audio: false
       });
+
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
-        // Simulate face recognition detection after 1.2 seconds of video play
-        setTimeout(() => {
-          setFaceDetected(true);
-        }, 1200);
+        await videoRef.current.play().catch(() => {});
+
+        // Live 250ms real face & anti-black-screen validator loop
+        let busy = false;
+        faceLoopRef.current = setInterval(async () => {
+          if (busy || !videoRef.current) return;
+          busy = true;
+          try {
+            const res = await analyzeVideoFrameForFace(videoRef.current);
+            setFaceFeedback({ status: res.status, message: res.message });
+            if (res.valid) {
+              validFrameStreakRef.current = Math.min(validFrameStreakRef.current + 1, 5);
+              if (validFrameStreakRef.current >= 2) {
+                setFaceDetected(true);
+              }
+            } else {
+              validFrameStreakRef.current = 0;
+              setFaceDetected(false);
+            }
+          } catch {
+            validFrameStreakRef.current = 0;
+            setFaceDetected(false);
+          } finally {
+            busy = false;
+          }
+        }, 250);
       }
     } catch (err) {
-      console.warn('Camera stream error, using simulated photo fallback:', err);
+      console.warn('Camera stream error:', err);
+      stopCamera();
+      showToast('Gagal mengakses kamera. Pastikan izin kamera pada browser telah diaktifkan.', 'error');
     }
   };
 
   const capturePhoto = async () => {
-    sensorCheckerRef.current.stop();
     const video = videoRef.current;
-    if (video && video.videoWidth > 0 && video.readyState >= 2) {
-      try {
-        // Feature 2: Canvas Sanitization & WebP Re-encoding (Anti Polyglot File Attack)
-        // Feature 3: Watermarking Kriptografi Steganografi pada Foto Selfie Presensi
-        const sanitized = await sanitizeAndWatermarkSelfie({
-          imageSource: video,
-          userName: user?.full_name || 'Peserta',
-          userNim: user?.unique_id || '',
-          coordinates: currentCoords ? `${currentCoords.lat.toFixed(6)}, ${currentCoords.lon.toFixed(6)}` : null,
-          distanceMeters: distanceToOffice
-        });
+    if (!video || !video.videoWidth || video.readyState < 2) {
+      showToast('Stream kamera belum siap. Mohon tunggu sebentar.', 'warning');
+      return;
+    }
 
-        setSelfieImage(sanitized.dataUri);
-        setWatermarkSig(sanitized.watermarkSignature);
+    // Final synchronous frame check right at capture moment (blocks dark/covered lens!)
+    const finalCheck = await analyzeVideoFrameForFace(video);
+    if (!finalCheck.valid) {
+      setFaceDetected(false);
+      setFaceFeedback({ status: finalCheck.status, message: finalCheck.message });
+      showToast(finalCheck.message || 'Wajah belum terdeteksi dengan jelas di kamera.', 'warning');
+      return;
+    }
 
-        // Stop camera stream
-        const stream = video.srcObject;
-        if (stream) {
-          stream.getTracks().forEach(track => track.stop());
-        }
-        setCameraActive(false);
-        showToast('Foto wajah berhasil disanitasi & diberi watermark kriptografi WebP!', 'success');
-      } catch (e) {
-        console.error('Sanitization error:', e);
-        showToast('Gagal memproses frame kamera.', 'error');
-      }
-    } else {
-      // Explicit fallback when camera stream unavailable in device/headless mode
-      const dummyCanvas = document.createElement('canvas');
-      dummyCanvas.width = 400;
-      dummyCanvas.height = 400;
-      const ctx = dummyCanvas.getContext('2d');
-      ctx.fillStyle = '#09090B';
-      ctx.fillRect(0, 0, 400, 400);
-      ctx.fillStyle = '#10B981';
-      ctx.font = 'bold 16px monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText('MODE PERANGKAT TANPA KAMERA', 200, 180);
-      ctx.fillText('WATERMARK VERIFIED', 200, 220);
+    try {
       const sanitized = await sanitizeAndWatermarkSelfie({
-        imageSource: dummyCanvas,
+        imageSource: video,
         userName: user?.full_name || 'Peserta',
         userNim: user?.unique_id || '',
         coordinates: currentCoords ? `${currentCoords.lat.toFixed(6)}, ${currentCoords.lon.toFixed(6)}` : null,
-        distanceMeters: distanceToOffice
+        distanceMeters: distanceToOffice,
+        maxDimension: 1280
       });
+
       setSelfieImage(sanitized.dataUri);
       setWatermarkSig(sanitized.watermarkSignature);
-      setCameraActive(false);
-      setFaceDetected(true);
-      showToast('Foto selfie verifikasi berhasil dibuat & disanitasi WebP.', 'info');
+      stopCamera();
+      showToast('Foto wajah HD (non-mirror) berhasil diambil & diberi watermark resmi!', 'success');
+    } catch (e) {
+      console.error('Sanitization error:', e);
+      showToast('Gagal memproses frame kamera.', 'error');
     }
   };
 
@@ -596,11 +648,97 @@ const Attendance = () => {
     }
   };
 
+  // Map of dates where the user already has valid attendance (blocks leave submission on those dates)
+  const attendedDatesMap = useMemo(() => {
+    const map = {};
+    (attendanceHistory || []).forEach((rec) => {
+      const st = String(rec.status || '').toLowerCase();
+      if (!st || st === 'alfa' || st === 'alpa' || st === 'ditolak') return;
+      const iso = typeof rec.attendance_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rec.attendance_date)
+        ? rec.attendance_date
+        : (rec.attendance_date ? new Date(rec.attendance_date).toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' }) : '');
+      if (iso) {
+        map[iso] = `Anda sudah melakukan presensi (${rec.status}) pada tanggal ini`;
+      }
+    });
+    return map;
+  }, [attendanceHistory]);
+
+  // Fast holiday lookup map by ISO date
+  const holidaysByIso = useMemo(() => {
+    const map = new Map();
+    (holidaysList || []).forEach((h) => {
+      const iso = typeof h.holiday_date === 'string'
+        ? h.holiday_date.slice(0, 10)
+        : (h.holiday_date ? new Date(h.holiday_date).toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' }) : '');
+      if (iso) map.set(iso, h);
+    });
+    return map;
+  }, [holidaysList]);
+
+  // Live frontend validation for leave date range (weekends, national holidays, already attended, overlap)
+  const leaveValidationError = useMemo(() => {
+    if (!leaveStartDate || !leaveEndDate) return null;
+    if (leaveEndDate < leaveStartDate) {
+      return 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai.';
+    }
+
+    const allowWeekend = Boolean(dynamicSettings?.allow_weekend);
+    const [sy, sm, sd] = leaveStartDate.split('-').map(Number);
+    const [ey, em, ed] = leaveEndDate.split('-').map(Number);
+    const cur = new Date(Date.UTC(sy, sm - 1, sd));
+    const end = new Date(Date.UTC(ey, em - 1, ed));
+
+    let count = 0;
+    while (cur <= end && count < 61) {
+      const iso = `${cur.getUTCFullYear()}-${String(cur.getUTCMonth() + 1).padStart(2, '0')}-${String(cur.getUTCDate()).padStart(2, '0')}`;
+      const dow = cur.getUTCDay();
+      const labelIndo = cur.toLocaleDateString('id-ID', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'
+      });
+
+      if (!allowWeekend && (dow === 0 || dow === 6)) {
+        return `Tidak dapat mengajukan cuti/izin pada ${labelIndo} karena merupakan akhir pekan (batas hari kerja Senin–Jumat).`;
+      }
+      if (holidaysByIso.has(iso)) {
+        const hol = holidaysByIso.get(iso);
+        return `Tidak dapat mengajukan cuti/izin pada ${labelIndo} karena merupakan ${hol.holiday_type || 'Hari Libur'} (${hol.holiday_name}). Kehadiran dan laporan harian tidak perlu diisi.`;
+      }
+      if (attendedDatesMap[iso]) {
+        return `Tidak dapat mengajukan cuti/izin pada ${labelIndo}: ${attendedDatesMap[iso]}.`;
+      }
+
+      cur.setUTCDate(cur.getUTCDate() + 1);
+      count++;
+    }
+
+    if (count > 60) {
+      return 'Rentang tanggal pengajuan maksimal 60 hari.';
+    }
+
+    const overlapping = (leaveHistory || []).find((lv) => {
+      if (!['Pending', 'Disetujui'].includes(lv.status)) return false;
+      const lvStart = typeof lv.start_date === 'string' ? lv.start_date.slice(0, 10) : new Date(lv.start_date).toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+      const lvEnd = typeof lv.end_date === 'string' ? lv.end_date.slice(0, 10) : new Date(lv.end_date).toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+      return lvStart <= leaveEndDate && lvEnd >= leaveStartDate;
+    });
+    if (overlapping) {
+      return `Anda sudah memiliki pengajuan ${overlapping.leave_type} berstatus ${overlapping.status} pada rentang tanggal tersebut.`;
+    }
+
+    return null;
+  }, [leaveStartDate, leaveEndDate, dynamicSettings, holidaysByIso, attendedDatesMap, leaveHistory]);
+
   // Leave submission handler
   const handleLeaveSubmit = async (e) => {
     e.preventDefault();
-    if (!leaveStartDate || !leaveEndDate || !leaveReason) {
+    if (!leaveStartDate || !leaveEndDate || !leaveReason.trim()) {
       showToast('Mohon lengkapi semua kolom permohonan.', 'error');
+      return;
+    }
+
+    if (leaveValidationError) {
+      showToast(leaveValidationError, 'error');
       return;
     }
 
@@ -629,6 +767,7 @@ const Attendance = () => {
         setLeaveReason('');
         setLeaveProofUrl('');
         loadLeaveHistory();
+        loadLeaveSettings();
       } else {
         throw new Error(res.data?.message || 'Gagal mengirim permohonan');
       }
@@ -902,26 +1041,55 @@ const Attendance = () => {
                   </div>
                 </div>
 
-                {/* Submit Button */}
-                <button
-                  type="button"
-                  onClick={handleCheckIn}
-                  disabled={loading || (attendanceStatus && attendanceStatus.status !== 'pending') || (scheduleStatus && !scheduleStatus.isAllowedToday)}
-                  className="multiline whitespace-normal text-center w-full py-3.5 px-4 bg-[#008F4C] hover:bg-[#10B981] disabled:opacity-50 text-white font-black rounded-xl text-xs transition-all flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed hover:text-[#09090B]"
-                >
-                  {loading ? (
-                    <RefreshCw className="w-4 h-4 animate-spin text-current shrink-0" />
-                  ) : (
-                    <CheckCircle className="w-4 h-4 text-current shrink-0" />
-                  )}
-                  <span>
-                    {attendanceStatus?.status !== 'pending'
-                      ? 'Sudah Melakukan Presensi Hari Ini'
-                      : (scheduleStatus && !scheduleStatus.isAllowedToday)
-                      ? (scheduleStatus.blockReason === 'weekend' ? 'Presensi Tutup (Akhir Pekan)' : scheduleStatus.blockReason === 'holiday' ? `Presensi Tutup (${scheduleStatus.holiday?.holiday_name})` : 'Presensi Tutup (Di Luar Jam Kerja)')
-                      : 'Konfirmasi Presensi Selfie & GPS'}
-                  </span>
-                </button>
+                {/* Smart Submit Button — Gray & Disabled until both GPS & Selfie are fulfilled */}
+                {(() => {
+                  const alreadyCheckedIn = Boolean(attendanceStatus && attendanceStatus.status !== 'pending' && attendanceStatus.status !== 'Alfa');
+                  const isScheduleBlocked = Boolean(scheduleStatus && !scheduleStatus.isAllowedToday);
+                  const missingGps = !currentCoords;
+                  const missingSelfie = !selfieImage;
+                  const isDisabled = loading || alreadyCheckedIn || isScheduleBlocked || missingGps || missingSelfie;
+
+                  let buttonText = 'Konfirmasi Presensi Selfie & GPS';
+                  if (loading) {
+                    buttonText = 'Memproses Presensi...';
+                  } else if (alreadyCheckedIn) {
+                    buttonText = 'Sudah Melakukan Presensi Hari Ini';
+                  } else if (isScheduleBlocked) {
+                    buttonText = scheduleStatus.blockReason === 'weekend'
+                      ? 'Presensi Tutup (Akhir Pekan)'
+                      : scheduleStatus.blockReason === 'holiday'
+                        ? `Presensi Tutup (${scheduleStatus.holiday?.holiday_name})`
+                        : 'Presensi Tutup (Di Luar Jam Kerja)';
+                  } else if (missingGps && missingSelfie) {
+                    buttonText = 'Ambil Foto Selfie & Deteksi GPS Terlebih Dahulu';
+                  } else if (missingGps) {
+                    buttonText = 'Tekan Tombol Deteksi GPS Terlebih Dahulu';
+                  } else if (missingSelfie) {
+                    buttonText = 'Ambil Foto Selfie Terlebih Dahulu';
+                  }
+
+                  return (
+                    <button
+                      type="button"
+                      onClick={handleCheckIn}
+                      disabled={isDisabled}
+                      className={`multiline whitespace-normal text-center w-full py-3.5 px-4 font-black rounded-xl text-xs transition-all flex items-center justify-center gap-2 border ${
+                        isDisabled
+                          ? 'bg-[#27272A] text-[#A1A1AA] border-white/[0.1] cursor-not-allowed'
+                          : 'bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] border-[#10B981]/40 shadow-[0_0_20px_rgba(16,185,129,0.25)] cursor-pointer active:scale-[0.99]'
+                      }`}
+                    >
+                      {loading ? (
+                        <RefreshCw className="w-4 h-4 animate-spin text-current shrink-0" />
+                      ) : isDisabled ? (
+                        <AlertCircle className="w-4 h-4 text-current shrink-0" />
+                      ) : (
+                        <CheckCircle className="w-4 h-4 text-current shrink-0" />
+                      )}
+                      <span>{buttonText}</span>
+                    </button>
+                  );
+                })()}
               </div>
 
               {/* Right Card: Selfie Camera & Field Notes */}
@@ -933,7 +1101,7 @@ const Attendance = () => {
                     </div>
                     <div className="min-w-0">
                       <h3 className="font-black text-sm text-white truncate">Presensi Selfie &amp; Deteksi Wajah</h3>
-                      <p className="text-[11px] text-[#A1A1AA] truncate">Verifikasi biometrik langsung (Anti-Joki &amp; Fake GPS)</p>
+                      <p className="text-[11px] text-[#A1A1AA] truncate">Kamera HD Non-Mirror (Anti-Layar Gelap &amp; Fake GPS)</p>
                     </div>
                   </div>
                   {selfieImage && (
@@ -944,9 +1112,9 @@ const Attendance = () => {
                 </div>
 
                 {/* Camera Viewport or Snapshot Preview */}
-                <div className="flex-1 flex flex-col items-center justify-center p-4 bg-[#18181D] border border-dashed border-white/[0.1] rounded-xl relative min-h-[240px]">
+                <div className="flex-1 flex flex-col items-center justify-center p-4 bg-[#18181D] border border-dashed border-white/[0.1] rounded-xl relative min-h-[260px]">
                   {cameraActive ? (
-                    <div className="relative w-full max-w-[280px] aspect-square rounded-xl overflow-hidden border border-white/[0.08]">
+                    <div className="relative w-full max-w-[360px] aspect-[4/3] rounded-xl overflow-hidden border border-white/[0.12] bg-[#09090B]">
                       <video
                         ref={videoRef}
                         autoPlay
@@ -954,25 +1122,46 @@ const Attendance = () => {
                         muted
                         className="w-full h-full object-cover"
                       />
-                      {/* Face Recognition Frame Overlay */}
-                      <div className="absolute inset-4 border border-dashed border-[#10B981]/40 rounded-full animate-pulse pointer-events-none flex items-center justify-center">
-                        <span className="text-[10px] font-black bg-[#09090B]/78 backdrop-blur-[8px] text-white px-2.5 py-0.5 rounded">
-                          {faceDetected ? 'Wajah Terdeteksi ✓' : 'Arahkan Wajah ke Lingkaran'}
+                      {/* Real Face & Anti-Darkness Guide Overlay */}
+                      <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-between p-3">
+                        <div className={`w-40 sm:w-44 h-48 sm:h-52 my-auto border-2 border-dashed rounded-full transition-colors duration-200 ${
+                          faceDetected
+                            ? 'border-[#10B981] shadow-[0_0_24px_rgba(16,185,129,0.35)]'
+                            : faceFeedback.status === 'dark'
+                              ? 'border-[#E85432]'
+                              : 'border-[#F59E0B]/70'
+                        }`} />
+                        <span className={`text-[10px] font-black px-3 py-1 rounded-full backdrop-blur-md border text-center max-w-full truncate ${
+                          faceDetected
+                            ? 'bg-[#008F4C]/90 text-white border-[#10B981]'
+                            : faceFeedback.status === 'dark'
+                              ? 'bg-[#E85432]/90 text-white border-[#FCA5A5]/40'
+                              : 'bg-[#09090B]/85 text-[#FDE68A] border-[#F59E0B]/40'
+                        }`}>
+                          {faceDetected ? 'Wajah Terdeteksi ✓' : faceFeedback.message}
                         </span>
                       </div>
                       <canvas ref={canvasRef} className="hidden" />
                     </div>
                   ) : selfieImage ? (
-                    <div className="flex flex-col items-center gap-2.5">
-                      <div className="relative w-44 h-44 rounded-xl overflow-hidden border border-white/[0.08]">
-                        <img src={selfieImage} alt="Selfie Presensi" loading="lazy" decoding="async" className="w-full h-full object-cover" />
-                        <div className="absolute bottom-1.5 right-1.5 bg-emerald-500 text-white p-1 rounded-full border border-white/[0.08]">
+                    <div className="flex flex-col items-center gap-2.5 w-full">
+                      <button
+                        type="button"
+                        onClick={() => setSelfieZoomOpen(true)}
+                        title="Klik untuk memperbesar foto"
+                        className="group relative w-full max-w-[360px] aspect-[4/3] rounded-xl overflow-hidden border border-white/[0.12] bg-[#09090B] cursor-pointer"
+                      >
+                        <img src={selfieImage} alt="Selfie Presensi HD" decoding="async" className="w-full h-full object-contain bg-[#09090B]" />
+                        <div className="absolute top-2 right-2 bg-[#09090B]/75 backdrop-blur-sm text-white p-1.5 rounded-lg border border-white/[0.12] opacity-85 group-hover:opacity-100 transition">
+                          <ZoomIn className="w-3.5 h-3.5" />
+                        </div>
+                        <div className="absolute bottom-2 right-2 bg-[#008F4C] text-white p-1 rounded-full border border-[#10B981]">
                           <Check className="w-3 h-3" />
                         </div>
-                      </div>
+                      </button>
                       <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#8B5CF6]/15 border border-[#8B5CF6]/30 text-[10px] font-black text-white">
                         <Shield className="w-3 h-3 text-[#A78BFA] shrink-0" />
-                        <span>WebP Sanitized &amp; Watermark Tersemat</span>
+                        <span>HD Non-Mirror &amp; Watermark Tersemat</span>
                       </div>
                     </div>
                   ) : (
@@ -980,7 +1169,7 @@ const Attendance = () => {
                       <Camera className="w-10 h-10 text-[#63636E] mx-auto" />
                       <p className="text-xs font-bold text-[#A1A1AA]">Kamera belum diaktifkan</p>
                       <p className="text-[11px] text-[#A1A1AA] max-w-xs mx-auto">
-                        Wajib mengambil foto selfie langsung saat berada di lokasi penugasan.
+                        Wajib mengambil foto selfie langsung (HD, non-mirror) saat berada di lokasi penugasan.
                       </p>
                     </div>
                   )}
@@ -988,13 +1177,27 @@ const Attendance = () => {
                   {/* Camera Control Buttons */}
                   <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                     {cameraActive ? (
-                      <button
-                        type="button"
-                        onClick={capturePhoto}
-                        className="px-4 py-2 bg-[#008F4C] hover:bg-[#10B981] font-black text-xs text-white border border-white/[0.08] rounded-xl hover:text-[#09090B] transition-colors cursor-pointer"
-                      >
-                        Ambil Foto Sekarang
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          onClick={capturePhoto}
+                          disabled={!faceDetected}
+                          className={`px-4 py-2 font-black text-xs border rounded-xl transition-colors ${
+                            faceDetected
+                              ? 'bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] border-[#10B981]/40 cursor-pointer'
+                              : 'bg-[#27272A] text-[#A1A1AA] border-white/[0.08] cursor-not-allowed'
+                          }`}
+                        >
+                          {faceDetected ? 'Ambil Foto Sekarang' : 'Menunggu Deteksi Wajah...'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={stopCamera}
+                          className="px-3.5 py-2 bg-[#121216] hover:bg-[#1E1E24] font-bold text-xs text-[#A1A1AA] hover:text-white border border-white/[0.08] rounded-xl transition-colors cursor-pointer"
+                        >
+                          Batal
+                        </button>
+                      </>
                     ) : (
                       <button
                         type="button"
@@ -1023,9 +1226,9 @@ const Attendance = () => {
               </div>
             </div>
 
-            {/* Row 2: Recent Attendance History + National Holidays (Symmetrical Equal-Height Row) */}
+            {/* Row 2: Full Scrollable Attendance History + Official National Holidays (Symmetrical Equal-Height Row) */}
             <div className={`grid grid-cols-1 ${holidaysList && holidaysList.length > 0 ? 'lg:grid-cols-2' : ''} gap-4 sm:gap-6 items-stretch`}>
-              {/* Recent History Card */}
+              {/* Full Scrollable History Card */}
               <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 flex flex-col min-w-0 h-full">
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/[0.08]">
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -1034,9 +1237,9 @@ const Attendance = () => {
                     </div>
                     <div className="min-w-0">
                       <h3 className="font-black text-xs uppercase tracking-wider text-white truncate">
-                        Riwayat Presensi Terakhir Anda
+                        Riwayat Presensi Anda
                       </h3>
-                      <p className="text-[10px] text-[#A1A1AA] font-medium truncate">4 catatan kehadiran terbaru</p>
+                      <p className="text-[10px] text-[#A1A1AA] font-medium truncate">Seluruh catatan kehadiran (gulir untuk melihat semua)</p>
                     </div>
                   </div>
                   <span className="text-[10px] font-black bg-[#18181D] text-[#A1A1AA] px-2.5 py-1 rounded-full border border-white/[0.08] shrink-0 tabular-nums">
@@ -1044,11 +1247,11 @@ const Attendance = () => {
                   </span>
                 </div>
 
-                <div className="divide-y divide-white/[0.06] flex-1 pt-1">
+                <div className="divide-y divide-white/[0.06] flex-1 max-h-[380px] overflow-y-auto overscroll-contain pr-1.5 pt-1">
                   {attendanceHistory.length === 0 ? (
                     <div className="py-10 text-center text-xs text-[#A1A1AA]">Belum ada riwayat kehadiran.</div>
                   ) : (
-                    attendanceHistory.slice(0, 4).map((record) => (
+                    attendanceHistory.map((record) => (
                       <div key={record.attendance_id} className="py-3 flex items-center justify-between gap-3 text-xs">
                         <div className="min-w-0 flex-1">
                           <p className="font-bold text-white truncate">
@@ -1072,7 +1275,7 @@ const Attendance = () => {
                 </div>
               </div>
 
-              {/* Upcoming National Holidays Card */}
+              {/* Official Auto-Integrated National Holidays Card */}
               {holidaysList && holidaysList.length > 0 && (
                 <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 flex flex-col min-w-0 h-full">
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/[0.08]">
@@ -1084,24 +1287,16 @@ const Attendance = () => {
                         <h3 className="font-black text-xs uppercase tracking-wider text-white truncate">
                           Hari Libur Nasional &amp; Cuti Bersama
                         </h3>
-                        <p className="text-[10px] text-[#A1A1AA] font-medium truncate">Presensi ditutup otomatis pada tanggal-tanggal ini</p>
+                        <p className="text-[10px] text-[#A1A1AA] font-medium truncate">Terintegrasi otomatis SKB 3 Menteri (Kemnaker) &amp; ketetapan Admin</p>
                       </div>
                     </div>
                     <span className="text-[10px] font-black bg-[#8B5CF6]/15 text-[#A78BFA] px-2.5 py-1 rounded-full border border-[#8B5CF6]/30 shrink-0 whitespace-nowrap tabular-nums">
                       {holidaysList.length} Terjadwal
                     </span>
                   </div>
-                  <div className="divide-y divide-white/[0.06] max-h-64 overflow-y-auto overscroll-contain pr-1.5 pt-1">
+                  <div className="space-y-3 flex-1 max-h-[380px] overflow-y-auto overscroll-contain pr-1.5 pt-3">
                     {holidaysList.map((h) => (
-                      <div key={h.holiday_id || h.id} className="py-3 flex items-center justify-between gap-3 text-xs">
-                        <div className="min-w-0 flex-1">
-                          <p className="font-black text-white truncate">{h.holiday_name}</p>
-                          <p className="text-[11px] text-[#A1A1AA] font-medium truncate">{h.custom_message || h.description || 'Libur Nasional Resmi'}</p>
-                        </div>
-                        <span className="font-mono text-[11px] font-bold text-white bg-[#18181D] px-2.5 py-1 rounded-lg border border-white/[0.08] shrink-0 whitespace-nowrap tabular-nums">
-                          {new Date(h.holiday_date).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' })}
-                        </span>
-                      </div>
+                      <HolidayDetailCard key={h.holiday_id || h.id || h.holiday_date} holiday={h} compact />
                     ))}
                   </div>
                 </div>
@@ -1178,17 +1373,40 @@ const Attendance = () => {
                       label="Dari Tanggal"
                       required
                       value={leaveStartDate}
-                      onChange={(e) => setLeaveStartDate(e.target.value)}
+                      onChange={(e) => {
+                        const next = e.target.value;
+                        setLeaveStartDate(next);
+                        if (next && (!leaveEndDate || leaveEndDate < next)) {
+                          setLeaveEndDate(next);
+                        }
+                      }}
                       quickChips={true}
+                      holidays={holidaysList}
+                      disableWeekends={!dynamicSettings?.allow_weekend}
+                      disableHolidays={true}
+                      disabledDatesMap={attendedDatesMap}
                     />
                     <NeoDatePicker
                       label="Sampai Tanggal"
                       required
                       value={leaveEndDate}
+                      min={leaveStartDate || undefined}
                       onChange={(e) => setLeaveEndDate(e.target.value)}
                       quickChips={true}
+                      holidays={holidaysList}
+                      disableWeekends={!dynamicSettings?.allow_weekend}
+                      disableHolidays={true}
+                      disabledDatesMap={attendedDatesMap}
                     />
                   </div>
+
+                  {/* Live Conflict Validation Alert (Weekends / National Holidays / Already Attended) */}
+                  {leaveValidationError && (
+                    <div className="p-3 bg-[#E85432]/15 border border-[#E85432]/40 rounded-xl text-xs font-bold text-[#FCA5A5] flex items-start gap-2">
+                      <AlertTriangle className="w-4 h-4 text-[#E85432] shrink-0 mt-0.5" />
+                      <p className="leading-relaxed">{leaveValidationError}</p>
+                    </div>
+                  )}
 
                   <div>
                     <label className="block text-xs font-black uppercase text-white mb-1.5">
@@ -1227,17 +1445,31 @@ const Attendance = () => {
                   </div>
                 </div>
 
-                <button
-                  type="submit"
-                  disabled={submittingLeave || ((leaveType === 'Cuti' || leaveType === 'Izin') && (leaveSettings.remaining_monthly_quota ?? leaveSettings.remaining_leave_days) <= 0)}
-                  className="multiline whitespace-normal text-center w-full py-3 px-4 bg-[#008F4C] hover:bg-[#10B981] disabled:opacity-50 disabled:cursor-not-allowed text-white font-black rounded-xl text-xs border border-white/[0.08] transition-all hover:text-[#09090B] cursor-pointer"
-                >
-                  {submittingLeave 
-                    ? 'Mengirim Pengajuan...' 
-                    : (leaveType === 'Cuti' || leaveType === 'Izin') && (leaveSettings.remaining_monthly_quota ?? leaveSettings.remaining_leave_days) <= 0
-                    ? 'Batas Kuota Bulan Ini Telah Habis (0/3)'
-                    : 'Kirim Permohonan ke Koordinator'}
-                </button>
+                {(() => {
+                  const quotaExhausted = (leaveType === 'Cuti' || leaveType === 'Izin') && (leaveSettings.remaining_monthly_quota ?? leaveSettings.remaining_leave_days) <= 0;
+                  const missingFields = !leaveStartDate || !leaveEndDate || !leaveReason.trim();
+                  const isLeaveSubmitDisabled = submittingLeave || quotaExhausted || Boolean(leaveValidationError) || missingFields;
+
+                  let submitLabel = 'Kirim Permohonan ke Koordinator';
+                  if (submittingLeave) submitLabel = 'Mengirim Pengajuan...';
+                  else if (quotaExhausted) submitLabel = 'Batas Kuota Bulan Ini Telah Habis (0/3)';
+                  else if (leaveValidationError) submitLabel = 'Tanggal Pengajuan Tidak Valid (Hari Libur / Akhir Pekan / Sudah Presensi)';
+                  else if (missingFields) submitLabel = 'Lengkapi Tanggal & Alasan Permohonan Terlebih Dahulu';
+
+                  return (
+                    <button
+                      type="submit"
+                      disabled={isLeaveSubmitDisabled}
+                      className={`multiline whitespace-normal text-center w-full py-3 px-4 font-black rounded-xl text-xs border transition-all ${
+                        isLeaveSubmitDisabled
+                          ? 'bg-[#27272A] text-[#A1A1AA] border-white/[0.1] cursor-not-allowed'
+                          : 'bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] border-[#10B981]/40 cursor-pointer'
+                      }`}
+                    >
+                      {submitLabel}
+                    </button>
+                  );
+                })()}
               </form>
             </div>
 
@@ -1300,6 +1532,33 @@ const Attendance = () => {
         {/* Global Modals */}
         <CalculatorModal isOpen={calcModalOpen} onClose={() => setCalcModalOpen(false)} />
         <QRCodeModal isOpen={qrModalOpen} onClose={() => setQrModalOpen(false)} user={user} />
+        {selfieZoomOpen && selfieImage && typeof document !== 'undefined' && createPortal(
+          <div
+            className="fixed inset-0 z-[130] flex items-center justify-center p-3 sm:p-4 bg-[#09090B]/85 backdrop-blur-md overflow-hidden overscroll-contain"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Pratinjau Foto Selfie Presensi"
+            onClick={(e) => { if (e.target === e.currentTarget) setSelfieZoomOpen(false); }}
+          >
+            <div className="relative bg-[#121216] border border-white/[0.12] rounded-[22px] max-w-2xl w-full max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl">
+              <div className="shrink-0 px-4 sm:px-5 py-3.5 border-b border-white/[0.08] flex items-center justify-between gap-2">
+                <span className="text-xs font-black uppercase tracking-wider text-white">Pratinjau Foto Selfie HD (Non-Mirror)</span>
+                <button
+                  type="button"
+                  onClick={() => setSelfieZoomOpen(false)}
+                  aria-label="Tutup pratinjau foto"
+                  className="w-8 h-8 rounded-full bg-[#18181D] hover:bg-[#1E1E24] border border-white/[0.08] flex items-center justify-center text-[#A1A1AA] hover:text-white cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="flex-1 min-h-0 overflow-auto p-3 sm:p-4 bg-[#09090B] flex items-center justify-center">
+                <img src={selfieImage} alt="Selfie HD Full" className="max-w-full max-h-[75dvh] rounded-xl object-contain" />
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
         {toast && <Toast message={toast.message} type={toast.type} onClose={closeToast} />}
 
       </div>

@@ -5,11 +5,14 @@ import { AuthContext } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { eventService } from '../../services/eventService';
 import batchService from '../../services/batchService';
+import api from '../../services/api';
 import NeoDatePicker from '../Common/NeoDatePicker';
 import NeoSelect from '../Common/NeoSelect';
+import HolidayDetailCard from '../Common/HolidayDetailCard';
 import { CalendarSkeleton } from '../Common/Skeleton';
 import { 
   Calendar as CalendarIcon, 
+  CalendarOff,
   Clock, 
   MapPin, 
   Users, 
@@ -31,6 +34,8 @@ const Calendar = () => {
   const { toast, confirm } = useToast();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [events, setEvents] = useState([]);
+  const [holidays, setHolidays] = useState([]);
+  const [selectedHoliday, setSelectedHoliday] = useState(null);
   const [batches, setBatches] = useState([]);
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -67,12 +72,24 @@ const Calendar = () => {
     const onKey = (e) => {
       if (e.key === 'Escape') {
         setSelectedEvent(null);
+        setSelectedHoliday(null);
         setShowCreateModal(false);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  const fetchHolidays = async () => {
+    try {
+      const res = await api.get('/participant/attendance/holidays');
+      if (res.data?.success && Array.isArray(res.data.data)) {
+        setHolidays(res.data.data);
+      }
+    } catch {
+      // ignore non-fatal holiday fetch error
+    }
+  };
 
   // Fetch events
   const fetchEvents = async () => {
@@ -127,6 +144,7 @@ const Calendar = () => {
 
   useEffect(() => {
     fetchEvents();
+    fetchHolidays();
     if (isPrivileged) {
       batchService.getAll()
         .then((res) => {
@@ -141,6 +159,7 @@ const Calendar = () => {
   const handleRefresh = () => {
     setRefreshing(true);
     fetchEvents();
+    fetchHolidays();
   };
 
   const handleCreateEvent = async (e) => {
@@ -345,12 +364,22 @@ const Calendar = () => {
     }
   };
 
+  const getHolidayForDate = (isoDate) => {
+    return holidays.find((h) => {
+      const hIso = typeof h.holiday_date === 'string'
+        ? h.holiday_date.slice(0, 10)
+        : toWibDateStr(h.holiday_date);
+      return hIso === isoDate;
+    }) || null;
+  };
+
   const MonthView = () => {
     const today = toWibDateStr(new Date());
     const firstDay = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
-    const lastDay = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
+    // Monday-first grid (Sen..Min) matching Indonesian work week
+    const startOffset = (firstDay.getDay() + 6) % 7;
     const startDate = new Date(firstDay);
-    startDate.setDate(startDate.getDate() - firstDay.getDay());
+    startDate.setDate(startDate.getDate() - startOffset);
 
     const weeks = [];
     let currentWeek = [];
@@ -362,12 +391,16 @@ const Calendar = () => {
       const pad = (n) => String(n).padStart(2, '0');
       const dateString = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
       const dayEvents = getEventsForDate(dateString);
+      const holiday = getHolidayForDate(dateString);
+      const dow = date.getDay();
 
       currentWeek.push({
         date: dateString,
         display: date.getDate(),
         isCurrentMonth: date.getMonth() === currentDate.getMonth(),
         isToday: dateString === today,
+        isWeekend: dow === 0 || dow === 6,
+        holiday,
         events: dayEvents,
       });
 
@@ -381,11 +414,16 @@ const Calendar = () => {
       <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] overflow-hidden shadow-sm">
         {/* Responsive Table Wrapper */}
         <div className="overflow-x-auto overscroll-x-contain focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Kalender Kegiatan Bulanan">
-          <div className="min-w-[640px]">
-            {/* Calendar Header */}
+          <div className="min-w-[660px]">
+            {/* Calendar Header (Indonesian Mon-Sun) */}
             <div className="grid grid-cols-7 bg-[#18181D] border-b border-white/[0.08]">
-              {['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'].map((day) => (
-                <div key={day} className="py-3 text-center text-xs font-bold uppercase tracking-wider text-[#A1A1AA]">
+              {['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map((day, idx) => (
+                <div
+                  key={day}
+                  className={`py-3 text-center text-xs font-black uppercase tracking-wider ${
+                    idx >= 5 ? 'text-[#FCA5A5]' : 'text-[#A1A1AA]'
+                  }`}
+                >
                   {day}
                 </div>
               ))}
@@ -398,29 +436,50 @@ const Calendar = () => {
                   key={index} 
                   className={`min-h-24 sm:min-h-28 p-2 flex flex-col justify-start gap-1.5 transition-colors ${
                     day.isToday
-                      ? 'bg-[#10B981]/10 ring-1 ring-inset ring-[#10B981]/30'
-                      : !day.isCurrentMonth
-                        ? 'bg-[#18181D]/60 opacity-45'
-                        : 'bg-[#121216]'
+                      ? 'bg-[#10B981]/10 ring-1 ring-inset ring-[#10B981]/35'
+                      : day.holiday && day.isCurrentMonth
+                        ? 'bg-[#E85432]/[0.08]'
+                        : day.isWeekend && day.isCurrentMonth
+                          ? 'bg-[#18181D]/55'
+                          : !day.isCurrentMonth
+                            ? 'bg-[#18181D]/40 opacity-40'
+                            : 'bg-[#121216] hover:bg-[#18181D]/40'
                   }`}
                 >
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-1">
                     <span className={`inline-flex items-center justify-center text-xs font-bold w-6 h-6 rounded-full tabular-nums ${
                       day.isToday 
-                        ? 'bg-[#10B981] text-[#09090B] shadow-sm' 
-                        : !day.isCurrentMonth 
-                          ? 'text-[#63636E]' 
-                          : 'text-white'
+                        ? 'bg-[#10B981] text-[#09090B] shadow-sm font-black' 
+                        : (day.holiday || day.isWeekend) && day.isCurrentMonth
+                          ? 'text-[#FCA5A5]'
+                          : !day.isCurrentMonth 
+                            ? 'text-[#63636E]' 
+                            : 'text-white'
                     }`}>
                       {day.display}
                     </span>
-                    {day.events.length > 0 && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
-                    )}
+                    <div className="flex items-center gap-1">
+                      {day.holiday && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#E85432]" title={day.holiday.holiday_name} />
+                      )}
+                      {day.events.length > 0 && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
+                      )}
+                    </div>
                   </div>
 
                   <div className="space-y-1">
-                    {day.events.slice(0, 2).map((event) => (
+                    {day.holiday && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedHoliday(day.holiday)}
+                        title={`${day.holiday.holiday_type || 'Hari Libur'}: ${day.holiday.holiday_name}`}
+                        className="w-full text-left text-[10px] px-1.5 py-1 rounded-lg bg-[#E85432]/15 text-[#FCA5A5] border border-[#E85432]/35 font-bold truncate hover:bg-[#E85432]/25 transition-colors cursor-pointer"
+                      >
+                        {day.holiday.holiday_name}
+                      </button>
+                    )}
+                    {day.events.slice(0, day.holiday ? 1 : 2).map((event) => (
                       <div 
                         key={event.event_id} 
                         className={`text-[10px] px-1.5 py-1 rounded-lg ${getEventTypeColor(event)} cursor-pointer font-semibold truncate hover:opacity-80 transition-opacity`} 
@@ -430,9 +489,9 @@ const Calendar = () => {
                         {event.event_title}
                       </div>
                     ))}
-                    {day.events.length > 2 && (
+                    {day.events.length > (day.holiday ? 1 : 2) && (
                       <div className="text-[9px] font-bold text-[#A1A1AA] text-center">
-                        +{day.events.length - 2} lagi
+                        +{day.events.length - (day.holiday ? 1 : 2)} lagi
                       </div>
                     )}
                   </div>
@@ -441,9 +500,47 @@ const Calendar = () => {
             </div>
           </div>
         </div>
+        {/* Legend Bar */}
+        <div className="px-4 py-2.5 bg-[#18181D] border-t border-white/[0.08] flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-[#A1A1AA]">
+          <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#10B981]" /> Hari Ini / Agenda</span>
+          <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#E85432]" /> Hari Libur Nasional &amp; Cuti Bersama (Klik untuk detail resmi)</span>
+          <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded bg-[#18181D] border border-[#FCA5A5]/40" /> Akhir Pekan (Sabtu &amp; Minggu)</span>
+        </div>
       </div>
     );
   };
+
+  const HolidaysView = () => (
+    <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/[0.08]">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-[#E85432]/15 border border-[#E85432]/30 flex items-center justify-center shrink-0">
+            <CalendarOff className="w-4 h-4 text-[#FCA5A5]" />
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-sm font-black text-white uppercase tracking-wider truncate">
+              Hari Libur Nasional &amp; Cuti Bersama Resmi
+            </h2>
+            <p className="text-[11px] text-[#A1A1AA]">
+              Terintegrasi otomatis dari SKB 3 Menteri (Kemnaker) dan ketetapan tambahan Administrator
+            </p>
+          </div>
+        </div>
+        <span className="text-xs font-bold px-3 py-1 rounded-full bg-[#E85432]/15 text-[#FCA5A5] border border-[#E85432]/30 tabular-nums shrink-0">
+          {holidays.length} Hari Libur
+        </span>
+      </div>
+      {holidays.length === 0 ? (
+        <div className="py-10 text-center text-xs text-[#A1A1AA]">Belum ada data hari libur terdaftar.</div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {holidays.map((h) => (
+            <HolidayDetailCard key={h.holiday_id || h.holiday_date} holiday={h} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
 
   const ListView = () => {
     const upcomingEvents = getUpcomingEvents();
@@ -566,28 +663,28 @@ const Calendar = () => {
           </div>
         </div>
 
-        {/* 3 Bento Stat Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="rounded-[20px] bg-[#F59E0B]/15 border border-white/[0.08] text-white p-5 relative overflow-hidden shadow-sm flex flex-col justify-between min-w-0">
+        {/* 4 Bento Stat Cards */}
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+          <div className="rounded-[20px] bg-[#F59E0B]/15 border border-white/[0.08] text-white p-4 sm:p-5 relative overflow-hidden shadow-sm flex flex-col justify-between min-w-0">
             <div className="absolute right-3 -bottom-4 opacity-15 pointer-events-none text-7xl font-black">●</div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#A1A1AA]">Total Agenda</span>
-            <div className="text-3xl font-black text-white my-1 tabular-nums">{events.length}</div>
+            <div className="text-2xl sm:text-3xl font-black text-white my-1 tabular-nums">{events.length}</div>
             <span className="text-[10px] font-bold text-[#A1A1AA]">Kegiatan Terdaftar</span>
           </div>
 
-          <div className="rounded-[20px] bg-[#E85432]/15 border border-white/[0.08] text-white p-5 relative overflow-hidden shadow-sm flex flex-col justify-between min-w-0">
-            <div className="absolute right-3 -bottom-4 opacity-15 pointer-events-none text-7xl font-black">♥</div>
+          <div className="rounded-[20px] bg-[#10B981]/15 border border-white/[0.08] text-white p-4 sm:p-5 relative overflow-hidden shadow-sm flex flex-col justify-between min-w-0">
+            <div className="absolute right-3 -bottom-4 opacity-15 pointer-events-none text-7xl font-black">◆</div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#A1A1AA]">Akan Datang</span>
-            <div className="text-3xl font-black text-white my-1 tabular-nums">
+            <div className="text-2xl sm:text-3xl font-black text-white my-1 tabular-nums">
               {events.filter((e) => new Date(e.start_datetime) >= new Date()).length}
             </div>
             <span className="text-[10px] font-bold text-[#A1A1AA]">Kegiatan Mendatang</span>
           </div>
 
-          <div className="rounded-[20px] bg-[#8B5CF6]/15 border border-white/[0.08] text-white p-5 relative overflow-hidden shadow-sm flex flex-col justify-between min-w-0">
+          <div className="rounded-[20px] bg-[#8B5CF6]/15 border border-white/[0.08] text-white p-4 sm:p-5 relative overflow-hidden shadow-sm flex flex-col justify-between min-w-0">
             <div className="absolute right-3 -bottom-4 opacity-15 pointer-events-none text-7xl font-black">★</div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#A1A1AA]">Ujian &amp; Evaluasi</span>
-            <div className="text-3xl font-black text-white my-1 tabular-nums">
+            <div className="text-2xl sm:text-3xl font-black text-white my-1 tabular-nums">
               {events.filter((e) => 
                 e.event_title?.toLowerCase().includes('ujian') || 
                 e.event_title?.toLowerCase().includes('test')
@@ -595,17 +692,24 @@ const Calendar = () => {
             </div>
             <span className="text-[10px] font-bold text-[#A1A1AA]">Tes Kompetensi</span>
           </div>
+
+          <div className="rounded-[20px] bg-[#E85432]/15 border border-white/[0.08] text-white p-4 sm:p-5 relative overflow-hidden shadow-sm flex flex-col justify-between min-w-0">
+            <div className="absolute right-3 -bottom-4 opacity-15 pointer-events-none text-7xl font-black">✦</div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#A1A1AA]">Hari Libur Resmi</span>
+            <div className="text-2xl sm:text-3xl font-black text-white my-1 tabular-nums">{holidays.length}</div>
+            <span className="text-[10px] font-bold text-[#FCA5A5]">SKB 3 Menteri &amp; Admin</span>
+          </div>
         </div>
 
         {/* Calendar Controls Bento Card */}
         <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-5 shadow-sm">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             {/* View Switcher Pills */}
-            <div className="inline-flex items-center bg-[#18181D] p-1 rounded-full border border-white/[0.08] self-start md:self-auto">
+            <div className="inline-flex flex-wrap items-center bg-[#18181D] p-1 rounded-2xl sm:rounded-full border border-white/[0.08] self-start md:self-auto gap-1">
               <button 
                 type="button"
                 onClick={() => setView('month')} 
-                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                className={`px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                   view === 'month' 
                     ? 'bg-[#008F4C] text-white shadow-sm' 
                     : 'text-[#A1A1AA] hover:text-white'
@@ -616,13 +720,24 @@ const Calendar = () => {
               <button 
                 type="button"
                 onClick={() => setView('list')} 
-                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                className={`px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                   view === 'list' 
                     ? 'bg-[#008F4C] text-white shadow-sm' 
                     : 'text-[#A1A1AA] hover:text-white'
                 }`}
               >
                 Daftar Kegiatan
+              </button>
+              <button 
+                type="button"
+                onClick={() => setView('holidays')} 
+                className={`px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                  view === 'holidays' 
+                    ? 'bg-[#E85432] text-white shadow-sm' 
+                    : 'text-[#A1A1AA] hover:text-white'
+                }`}
+              >
+                Hari Libur ({holidays.length})
               </button>
             </div>
 
@@ -665,7 +780,47 @@ const Calendar = () => {
         </div>
 
         {/* Calendar Content */}
-        {view === 'month' ? <MonthView /> : <ListView />}
+        {view === 'month' ? <MonthView /> : view === 'holidays' ? <HolidaysView /> : <ListView />}
+
+        {/* Official Holiday Detail Modal (Portaled) */}
+        {selectedHoliday && typeof document !== 'undefined' && createPortal(
+          <div
+            className="fixed inset-0 bg-[#09090B]/78 backdrop-blur-[8px] flex items-center justify-center p-3 sm:p-4 z-50 overflow-hidden animate-in fade-in duration-150 overscroll-contain"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Detail Hari Libur Nasional"
+            onClick={(e) => { if (e.target === e.currentTarget) setSelectedHoliday(null); }}
+          >
+            <div className="bg-[#121216] rounded-[22px] border border-white/[0.1] w-full max-w-lg max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl">
+              <div className="shrink-0 px-4 py-4 sm:px-6 border-b border-white/[0.08] flex items-center justify-between gap-3">
+                <h3 className="text-sm sm:text-base font-black text-white tracking-tight truncate">
+                  Keterangan Resmi Hari Libur
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setSelectedHoliday(null)}
+                  aria-label="Tutup detail hari libur"
+                  className="w-9 h-9 rounded-full bg-[#18181D] border border-white/[0.08] hover:bg-[#1E1E24] flex items-center justify-center text-white transition-colors shrink-0 touch-target cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6">
+                <HolidayDetailCard holiday={selectedHoliday} />
+              </div>
+              <div className="shrink-0 px-4 py-3.5 sm:px-6 bg-[#18181D] border-t border-white/[0.08] flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setSelectedHoliday(null)}
+                  className="w-full sm:w-auto px-5 py-2.5 bg-[#008F4C] text-white rounded-full text-xs font-bold hover:bg-[#10B981] hover:text-[#09090B] transition-colors cursor-pointer"
+                >
+                  Tutup
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
 
         {/* Event Detail Modal (Portaled) */}
         {selectedEvent && typeof document !== 'undefined' && createPortal(

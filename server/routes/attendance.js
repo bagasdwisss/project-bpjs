@@ -8,6 +8,7 @@ import { runAutoAbsenceCheck } from '../utils/autoAbsenceManager.js';
 import { getJakartaNow } from '../utils/jakartaTime.js';
 import { buildFieldChanges, formatAuditValue, logEntityChange } from '../utils/auditFormatter.js';
 import { broadcastPresenceEvent } from './features.js';
+import { getAllHolidays, getHolidayByDate } from '../utils/nationalHolidays.js';
 
 const parseWorkDaysSet = (workDaysStr) => {
   const arr = String(workDaysStr || '1,2,3,4,5')
@@ -139,8 +140,7 @@ router.get('/settings', authenticateToken, async (req, res) => {
       after_end_message: 'Presensi hari ini telah ditutup pada pukul {end_time}.'
     };
 
-    const holidayRes = await query(`SELECT * FROM holidays WHERE holiday_date = $1 LIMIT 1`, [today]);
-    const todayHoliday = holidayRes.rows[0] || null;
+    const todayHoliday = await getHolidayByDate(today);
 
     let isAllowedToday = true;
     let blockReason = null;
@@ -198,8 +198,8 @@ router.get('/settings', authenticateToken, async (req, res) => {
  */
 router.get('/holidays', authenticateToken, async (req, res) => {
   try {
-    const result = await query(`SELECT * FROM holidays ORDER BY holiday_date ASC`);
-    return res.json({ success: true, data: result.rows });
+    const holidays = await getAllHolidays();
+    return res.json({ success: true, data: holidays });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }
@@ -375,13 +375,12 @@ router.post('/check-in', authenticateToken, async (req, res) => {
       });
     }
 
-    // 3. Check National Holiday Rule
-    const holidayRes = await query(`SELECT * FROM holidays WHERE holiday_date = $1 LIMIT 1`, [today]);
-    if (holidayRes.rows.length > 0) {
-      const hol = holidayRes.rows[0];
+    // 3. Check National Holiday Rule (auto-integrated SKB 3 Menteri + Admin manual)
+    const todayHol = await getHolidayByDate(today);
+    if (todayHol) {
       return res.status(400).json({
         success: false,
-        message: hol.custom_message || `Hari ini adalah hari libur nasional (${hol.holiday_name}). Presensi tidak dapat dilakukan.`
+        message: `${todayHol.holiday_name} (${todayHol.source}). ${todayHol.attendance_note || 'Kehadiran dan laporan harian tidak perlu diisi.'}`
       });
     }
 

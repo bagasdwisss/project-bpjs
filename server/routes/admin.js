@@ -6,6 +6,15 @@ import { authenticateToken, requireRole } from '../middleware/auth.js';
 import { logActivity } from '../utils/logger.js';
 import { decompressPayload } from '../utils/payloadCompressor.js';
 import cache from '../utils/cache.js';
+import {
+  getAllHolidays,
+  enrichHolidayRow,
+  ensureOfficialHolidaysSynced,
+  markOfficialHolidayDismissed,
+  clearDismissedOfficialDate,
+  toIsoDateStr,
+  invalidateHolidaySyncCache
+} from '../utils/nationalHolidays.js';
 
 const router = Router();
 
@@ -611,13 +620,35 @@ router.put('/geofence/office', authenticateToken, requireRole('Administrator'), 
  */
 router.get('/holidays', authenticateToken, async (req, res) => {
   try {
-    const result = await query(
-      `SELECT h.*, u.full_name as created_by_name
-       FROM holidays h
-       LEFT JOIN users u ON h.created_by = u.user_id
-       ORDER BY h.holiday_date ASC`
-    );
-    return res.json({ success: true, data: result.rows });
+    const holidays = await getAllHolidays();
+    return res.json({ success: true, data: holidays });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+/**
+ * POST /api/admin/holidays/sync-official
+ * Restores and synchronizes official SKB 3 Menteri (2026 & 2027) holidays without deleting manual entries
+ */
+router.post('/holidays/sync-official', authenticateToken, requireRole('Administrator'), async (req, res) => {
+  try {
+    const syncRes = await ensureOfficialHolidaysSynced({ forceRestore: true });
+    const holidays = await getAllHolidays();
+
+    await logActivity({
+      userId: req.user.user_id,
+      type: 'HOLIDAY_OFFICIAL_SYNC',
+      details: `Admin menyinkronkan hari libur resmi SKB 3 Menteri (${syncRes.synced || 0} diperbarui/ditambahkan)`,
+      ip: req.ip,
+      userAgent: req.headers['user-agent']
+    });
+
+    return res.json({
+      success: true,
+      message: `Sinkronisasi Hari Libur Nasional & Cuti Bersama SKB 3 Menteri (2026–2027) berhasil (${holidays.length} total terdaftar).`,
+      data: holidays
+    });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }
@@ -637,7 +668,9 @@ router.post('/holidays', authenticateToken, requireRole('Administrator'), async 
       });
     }
 
-    const defaultMsg = custom_message?.trim() || `Hari ini kantor libur memperingati ${holiday_name.trim()}. Presensi tidak dapat dilakukan.`;
+    const isoDate = toIsoDateStr(holiday_date);
+    await clearDismissedOfficialDate(isoDate);
+    const defaultMsg = custom_message?.trim() || 'Kehadiran dan laporan harian tidak perlu diisi.';
 
     const result = await query(
       `INSERT INTO holidays (holiday_date, holiday_name, description, custom_message, created_by, created_at, updated_at)
@@ -646,15 +679,18 @@ router.post('/holidays', authenticateToken, requireRole('Administrator'), async 
          holiday_name = EXCLUDED.holiday_name,
          description = EXCLUDED.description,
          custom_message = EXCLUDED.custom_message,
+         created_by = EXCLUDED.created_by,
          updated_at = CURRENT_TIMESTAMP
        RETURNING *`,
-      [holiday_date, holiday_name.trim(), description?.trim() || null, defaultMsg, req.user.user_id]
+      [isoDate, holiday_name.trim(), description?.trim() || null, defaultMsg, req.user.user_id]
     );
+
+    invalidateHolidaySyncCache();
 
     await logActivity({
       userId: req.user.user_id,
       type: 'HOLIDAY_ADDED',
-      details: `Admin menambahkan hari libur nasional: ${holiday_name} (${holiday_date})`,
+      details: `Admin menambahkan hari libur manual: ${holiday_name} (${isoDate})`,
       ip: req.ip,
       userAgent: req.headers['user-agent']
     });
@@ -662,7 +698,7 @@ router.post('/holidays', authenticateToken, requireRole('Administrator'), async 
     return res.status(201).json({
       success: true,
       message: 'Hari libur berhasil disimpan.',
-      data: result.rows[0]
+      data: enrichHolidayRow(result.rows[0])
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -676,6 +712,7 @@ router.put('/holidays/:id', authenticateToken, requireRole('Administrator'), asy
   try {
     const { id } = req.params;
     const { holiday_date, holiday_name, description, custom_message } = req.body;
+    const isoDate = holiday_date ? toIsoDateStr(holiday_date) : null;
 
     const result = await query(
       `UPDATE holidays
@@ -683,15 +720,18 @@ router.put('/holidays/:id', authenticateToken, requireRole('Administrator'), asy
            holiday_name = COALESCE($2, holiday_name),
            description = COALESCE($3, description),
            custom_message = COALESCE($4, custom_message),
+           created_by = $5,
            updated_at = CURRENT_TIMESTAMP
-       WHERE holiday_id = $5
+       WHERE holiday_id = $6
        RETURNING *`,
-      [holiday_date, holiday_name?.trim(), description?.trim() || null, custom_message?.trim() || null, id]
+      [isoDate, holiday_name?.trim(), description?.trim() || null, custom_message?.trim() || null, req.user.user_id, id]
     );
 
     if (result.rows.length === 0) {
       return res.status(404).json({ success: false, message: 'Hari libur tidak ditemukan.' });
     }
+
+    invalidateHolidaySyncCache();
 
     await logActivity({
       userId: req.user.user_id,
@@ -704,7 +744,7 @@ router.put('/holidays/:id', authenticateToken, requireRole('Administrator'), asy
     return res.json({
       success: true,
       message: 'Hari libur berhasil diperbarui.',
-      data: result.rows[0]
+      data: enrichHolidayRow(result.rows[0])
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -717,15 +757,19 @@ router.put('/holidays/:id', authenticateToken, requireRole('Administrator'), asy
 router.delete('/holidays/:id', authenticateToken, requireRole('Administrator'), async (req, res) => {
   try {
     const { id } = req.params;
-    const existing = await query(`SELECT holiday_name, holiday_date FROM holidays WHERE holiday_id = $1`, [id]);
+    const existing = await query(`SELECT holiday_name, TO_CHAR(holiday_date, 'YYYY-MM-DD') AS holiday_date FROM holidays WHERE holiday_id = $1`, [id]);
     const hName = existing.rows[0]?.holiday_name || id;
+    const hDate = existing.rows[0]?.holiday_date || '';
 
     await query(`DELETE FROM holidays WHERE holiday_id = $1`, [id]);
+    if (hDate) {
+      await markOfficialHolidayDismissed(hDate);
+    }
 
     await logActivity({
       userId: req.user.user_id,
       type: 'HOLIDAY_DELETED',
-      details: `Admin menghapus hari libur: ${hName}`,
+      details: `Admin menghapus hari libur: ${hName} (${hDate})`,
       ip: req.ip,
       userAgent: req.headers['user-agent']
     });

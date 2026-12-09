@@ -1,6 +1,7 @@
 // server/utils/autoAbsenceManager.js - Automated Absence (Alfa) Enforcement Engine
 import pool, { query, applyRlsToClient } from '../db.js';
 import { getJakartaNow, shiftDateStr } from './jakartaTime.js';
+import { ensureOfficialHolidaysSynced } from './nationalHolidays.js';
 
 const AUTO_ABSENCE_LOCK_KEY = 84729201;
 const LAZY_COOLDOWN_SECONDS = 180; // Throttle passive request checks to max once per 3 minutes across instances
@@ -127,7 +128,8 @@ export async function runAutoAbsenceCheck(options = {}) {
       };
     }
 
-    // 4. Filter out national holidays using exact DATE string formatting (prevents UTC off-by-one shift)
+    // 4. Filter out national holidays (auto-integrated SKB 3 Menteri + manual Admin entries)
+    await ensureOfficialHolidaysSynced().catch(() => {});
     const holRes = await client.query(
       `SELECT TO_CHAR(holiday_date, 'YYYY-MM-DD') AS hdate FROM holidays WHERE holiday_date = ANY($1::date[])`,
       [candidateDates]
