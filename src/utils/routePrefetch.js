@@ -48,6 +48,7 @@ export const routeLoaders = {
   '/admin/office-location': () => import('../components/Admin/OfficeLocation'),
   '/admin/grading-settings': () => import('../components/Admin/GradingSettings'),
   '/admin/bpu-calculator': () => import('../components/Admin/BpuCalculatorSettings'),
+  '/admin/brochures': () => import('../components/Common/DigitalBrochureCatalog'),
 };
 
 const prefetchedPaths = new Set();

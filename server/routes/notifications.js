@@ -157,14 +157,22 @@ router.delete('/:id', authenticateToken, async (req, res) => {
  */
 router.get('/coordinator', authenticateToken, requireRole('Koordinator', 'Administrator'), async (req, res) => {
   try {
-    const result = await query(
-      `SELECT n.*, u.full_name as recipient_name, u.unique_id as recipient_id
-       FROM notifications n
-       JOIN users u ON n.user_id = u.user_id
-       WHERE u.coordinator_id = $1 OR n.user_id = $1
-       ORDER BY n.created_at DESC`,
-      [req.user.user_id]
-    );
+    const isAdmin = req.user.role === 'Administrator' || req.user.role_id === 3;
+    const sql = isAdmin
+      ? `SELECT n.*, u.full_name as recipient_name, u.unique_id as recipient_id, r.role_name as recipient_role
+         FROM notifications n
+         JOIN users u ON n.user_id = u.user_id
+         LEFT JOIN roles r ON u.role_id = r.role_id
+         ORDER BY n.created_at DESC
+         LIMIT 200`
+      : `SELECT n.*, u.full_name as recipient_name, u.unique_id as recipient_id, r.role_name as recipient_role
+         FROM notifications n
+         JOIN users u ON n.user_id = u.user_id
+         LEFT JOIN roles r ON u.role_id = r.role_id
+         WHERE u.coordinator_id = $1 OR n.user_id = $1
+         ORDER BY n.created_at DESC
+         LIMIT 200`;
+    const result = await query(sql, isAdmin ? [] : [req.user.user_id]);
     return res.json({ success: true, data: result.rows });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -173,33 +181,90 @@ router.get('/coordinator', authenticateToken, requireRole('Koordinator', 'Admini
 
 /**
  * POST /api/notifications/coordinator
+ * Supports single user_id, multi-select recipient_user_ids, or group recipients ('participants', 'coordinators', 'all')
  */
 router.post('/coordinator', authenticateToken, requireRole('Koordinator', 'Administrator'), async (req, res) => {
   try {
-    const { user_id, title, message, type, priority, due_date } = req.body;
-    const targetUserId = parseInt(user_id, 10);
-    if (!Number.isInteger(targetUserId) || !title || !message) {
-      return res.status(400).json({ success: false, message: 'user_id, title, dan message wajib diisi.' });
+    const { user_id, recipient_user_ids, recipients, title, message, type, priority, due_date } = req.body;
+    const cleanTitle = String(title || '').trim();
+    const cleanMessage = String(message || '').trim();
+
+    if (!cleanTitle || !cleanMessage) {
+      return res.status(400).json({ success: false, message: 'Judul dan isi pesan notifikasi wajib diisi.' });
     }
 
-    if ((req.user.role === 'Koordinator' || req.user.role_id === 2) && targetUserId !== req.user.user_id) {
-      const check = await query(`SELECT coordinator_id FROM users WHERE user_id = $1`, [targetUserId]);
-      if (check.rows.length === 0 || check.rows[0].coordinator_id !== req.user.user_id) {
-        return res.status(403).json({ success: false, message: 'Akses dilarang. Anda hanya dapat mengirim pengingat ke anak didik Anda sendiri.' });
+    const isAdmin = req.user.role === 'Administrator' || req.user.role_id === 3;
+    const cleanDue = due_date && String(due_date).trim() ? String(due_date).trim().slice(0, 10) : null;
+    let targetIds = [];
+
+    if (Array.isArray(recipient_user_ids) && recipient_user_ids.length > 0) {
+      const requested = [...new Set(recipient_user_ids.map((n) => parseInt(n, 10)).filter((n) => Number.isInteger(n) && n > 0))];
+      if (isAdmin) {
+        const chk = await query(`SELECT user_id FROM users WHERE user_id = ANY($1::int[])`, [requested]);
+        targetIds = chk.rows.map((r) => r.user_id);
+      } else {
+        const chk = await query(
+          `SELECT user_id FROM users WHERE user_id = ANY($1::int[]) AND (coordinator_id = $2 OR user_id = $2)`,
+          [requested, req.user.user_id]
+        );
+        targetIds = chk.rows.map((r) => r.user_id);
       }
+    } else if (user_id !== undefined && user_id !== null && String(user_id).trim() !== '') {
+      const targetUserId = parseInt(user_id, 10);
+      if (!Number.isInteger(targetUserId) || targetUserId <= 0) {
+        return res.status(400).json({ success: false, message: 'user_id penerima tidak valid.' });
+      }
+      if (!isAdmin && targetUserId !== req.user.user_id) {
+        const check = await query(`SELECT coordinator_id FROM users WHERE user_id = $1`, [targetUserId]);
+        if (check.rows.length === 0 || check.rows[0].coordinator_id !== req.user.user_id) {
+          return res.status(403).json({ success: false, message: 'Akses dilarang. Anda hanya dapat mengirim pengingat ke anak didik Anda sendiri.' });
+        }
+      }
+      targetIds = [targetUserId];
+    } else {
+      const mode = Array.isArray(recipients) ? String(recipients[0] || 'participants') : String(recipients || 'participants');
+      if (mode === 'coordinators') {
+        const r = await query(`SELECT user_id FROM users WHERE role_id = 2 AND status = 'Aktif'`);
+        targetIds = r.rows.map((u) => u.user_id);
+      } else if (mode === 'all') {
+        const r = isAdmin
+          ? await query(`SELECT user_id FROM users WHERE status = 'Aktif'`)
+          : await query(
+              `SELECT user_id FROM users WHERE status = 'Aktif' AND (coordinator_id = $1 OR role_id = 2)`,
+              [req.user.user_id]
+            );
+        targetIds = r.rows.map((u) => u.user_id);
+      } else {
+        const r = isAdmin
+          ? await query(`SELECT user_id FROM users WHERE role_id = 1 AND status = 'Aktif'`)
+          : await query(`SELECT user_id FROM users WHERE coordinator_id = $1 AND role_id = 1 AND status = 'Aktif'`, [req.user.user_id]);
+        targetIds = r.rows.map((u) => u.user_id);
+      }
+    }
+
+    targetIds = [...new Set(targetIds)];
+    if (targetIds.length === 0) {
+      return res.status(400).json({ success: false, message: 'Tidak ada penerima aktif yang cocok untuk pengingat ini.' });
     }
 
     const result = await query(
       `INSERT INTO notifications (user_id, title, message, type, priority, due_date, is_read, created_at)
-       VALUES ($1, $2, $3, COALESCE($4, 'reminder'), COALESCE($5, 'medium'), $6, FALSE, CURRENT_TIMESTAMP)
+       SELECT uid, $2, $3, COALESCE($4, 'reminder'), COALESCE($5, 'medium'), $6::date, FALSE, CURRENT_TIMESTAMP
+       FROM UNNEST($1::int[]) AS uid
        RETURNING *`,
-      [targetUserId, title, message, type, priority, due_date || null]
+      [targetIds, cleanTitle, cleanMessage, type || 'reminder', priority || 'medium', cleanDue]
     );
+
+    await logActivity({
+      req,
+      action: 'COORDINATOR_REMINDER_SENT',
+      description: `Mengirim pengingat "${cleanTitle}" ke ${targetIds.length} penerima`
+    });
 
     return res.status(201).json({
       success: true,
-      message: 'Notifikasi berhasil dikirim.',
-      data: result.rows[0]
+      message: `Notifikasi pengingat berhasil dikirim ke ${targetIds.length} penerima.`,
+      data: result.rows.length === 1 ? result.rows[0] : result.rows
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -212,30 +277,40 @@ router.post('/coordinator', authenticateToken, requireRole('Koordinator', 'Admin
 router.post('/coordinator/broadcast', authenticateToken, requireRole('Koordinator', 'Administrator'), async (req, res) => {
   try {
     const { title, message, priority, type, due_date } = req.body;
-
-    // Get all participants assigned to this coordinator
-    const participants = await query(
-      `SELECT user_id FROM users WHERE coordinator_id = $1 AND role_id = 1 AND status = 'Aktif'`,
-      [req.user.user_id]
-    );
-
-    for (const p of participants.rows) {
-      await query(
-        `INSERT INTO notifications (user_id, title, message, type, priority, due_date, is_read, created_at)
-         VALUES ($1, $2, $3, COALESCE($4, 'reminder'), COALESCE($5, 'medium'), $6, FALSE, CURRENT_TIMESTAMP)`,
-        [p.user_id, title, message, type, priority, due_date || null]
-      );
+    const cleanTitle = String(title || '').trim();
+    const cleanMessage = String(message || '').trim();
+    if (!cleanTitle || !cleanMessage) {
+      return res.status(400).json({ success: false, message: 'Judul dan pesan wajib diisi.' });
     }
+
+    const isAdmin = req.user.role === 'Administrator' || req.user.role_id === 3;
+    const cleanDue = due_date && String(due_date).trim() ? String(due_date).trim().slice(0, 10) : null;
+
+    const participants = isAdmin
+      ? await query(`SELECT user_id FROM users WHERE role_id = 1 AND status = 'Aktif'`)
+      : await query(`SELECT user_id FROM users WHERE coordinator_id = $1 AND role_id = 1 AND status = 'Aktif'`, [req.user.user_id]);
+
+    const targetIds = participants.rows.map((p) => p.user_id);
+    if (targetIds.length === 0) {
+      return res.status(400).json({ success: false, message: 'Tidak ada peserta binaan aktif ditemukan.' });
+    }
+
+    await query(
+      `INSERT INTO notifications (user_id, title, message, type, priority, due_date, is_read, created_at)
+       SELECT uid, $2, $3, COALESCE($4, 'reminder'), COALESCE($5, 'medium'), $6::date, FALSE, CURRENT_TIMESTAMP
+       FROM UNNEST($1::int[]) AS uid`,
+      [targetIds, cleanTitle, cleanMessage, type || 'reminder', priority || 'medium', cleanDue]
+    );
 
     await logActivity({
       req,
       action: 'COORDINATOR_BROADCAST',
-      description: `Koordinator mengirim pengumuman "${title}" ke ${participants.rows.length} peserta`
+      description: `Koordinator mengirim pengumuman "${cleanTitle}" ke ${targetIds.length} peserta`
     });
 
     return res.json({
       success: true,
-      message: `Pesan berhasil dikirim ke ${participants.rows.length} peserta.`
+      message: `Pesan berhasil dikirim ke ${targetIds.length} peserta.`
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -247,13 +322,21 @@ router.post('/coordinator/broadcast', authenticateToken, requireRole('Koordinato
  */
 router.get('/coordinator/participants', authenticateToken, requireRole('Koordinator', 'Administrator'), async (req, res) => {
   try {
-    const result = await query(
-      `SELECT user_id, unique_id, full_name, status, penempatan
-       FROM users
-       WHERE coordinator_id = $1 AND role_id = 1
-       ORDER BY full_name ASC`,
-      [req.user.user_id]
-    );
+    const isAdmin = req.user.role === 'Administrator' || req.user.role_id === 3;
+    const result = isAdmin
+      ? await query(
+          `SELECT user_id, unique_id, full_name, status, penempatan
+           FROM users
+           WHERE role_id = 1
+           ORDER BY full_name ASC`
+        )
+      : await query(
+          `SELECT user_id, unique_id, full_name, status, penempatan
+           FROM users
+           WHERE coordinator_id = $1 AND role_id = 1
+           ORDER BY full_name ASC`,
+          [req.user.user_id]
+        );
     return res.json({ success: true, data: result.rows });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });

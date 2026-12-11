@@ -28,5 +28,9 @@ export const notificationService = {
   getParticipants: () => api.get('/notifications/coordinator/participants'),
   
   // TAMBAHKAN METHOD BROADCAST UNTUK MENGIRIM KE SEMUA PESERTA
-  broadcastToParticipants: (data) => api.post('/notifications/coordinator/broadcast', data)
+  broadcastToParticipants: (data) => api.post('/notifications/coordinator/broadcast', data),
+
+  getReminderSettings: () => api.get('/notifications/coordinator/reminders/settings'),
+
+  saveReminderSettings: (data) => api.post('/notifications/coordinator/reminders/settings', data)
 };

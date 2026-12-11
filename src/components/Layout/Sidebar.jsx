@@ -51,6 +51,7 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
           { path: '/admin/monitoring', icon: BarChart3, label: 'Monitoring' },
         ],
         tools: [
+          { path: '/admin/brochures', icon: FileText, label: 'Katalog Brosur BPU' },
           { path: '/admin/import-export', icon: Download, label: 'Import / Export' },
           { path: '/admin/backup', icon: Database, label: 'Backup Data' },
           { path: '/admin/broadcast', icon: Radio, label: 'Broadcast Pesan' },

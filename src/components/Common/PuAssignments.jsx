@@ -787,7 +787,12 @@ const PuAssignments = () => {
               <NeoDatePicker
                 label="Tanggal Rencana Kunjungan"
                 value={formState.visit_date}
-                onChange={(val) => setFormState((p) => ({ ...p, visit_date: val }))}
+                onChange={(e) =>
+                  setFormState((p) => ({
+                    ...p,
+                    visit_date: typeof e === 'string' ? e : (e?.target?.value || '')
+                  }))
+                }
                 placeholder="Pilih tanggal kunjungan"
               />
             </div>

@@ -268,6 +268,11 @@ function App() {
                 <AdminBpuCalculator />
               </ProtectedRoute>
             } />
+            <Route path="/admin/brochures" element={
+              <ProtectedRoute allowedRoles={['Administrator']}>
+                <DigitalBrochureCatalog />
+              </ProtectedRoute>
+            } />
 
             {/* 404 Route */}
             <Route path="*" element={<Navigate to="/login" replace />} />

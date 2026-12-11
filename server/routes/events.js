@@ -63,39 +63,55 @@ router.post('/', authenticateToken, requireRole('Koordinator', 'Administrator'),
       });
     }
 
+    if (new Date(end_datetime) < new Date(start_datetime)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Waktu selesai tidak boleh lebih awal dari waktu mulai.'
+      });
+    }
+
+    let resolvedBatchId = batch_id ? parseInt(batch_id, 10) : null;
+    if (!Number.isInteger(resolvedBatchId) || resolvedBatchId <= 0) {
+      const bRes = await query(`SELECT batch_id FROM batches ORDER BY batch_id ASC LIMIT 1`);
+      resolvedBatchId = bRes.rows[0]?.batch_id || null;
+    }
+
     const result = await query(
       `INSERT INTO events (batch_id, event_title, event_description, start_datetime, end_datetime, created_by, created_at)
        VALUES ($1, $2, $3, $4, $5, $6, CURRENT_TIMESTAMP)
        RETURNING *`,
-      [batch_id || 1, event_title, event_description || null, start_datetime, end_datetime, req.user.user_id]
+      [resolvedBatchId, String(event_title).trim(), event_description ? String(event_description).trim() : null, start_datetime, end_datetime, req.user.user_id]
     );
 
     const eventData = result.rows[0];
 
-    // Format display date
+    // Format display date (WIB)
     const dStr = new Date(start_datetime).toLocaleDateString('id-ID', {
       weekday: 'long',
       day: 'numeric',
       month: 'short',
-      year: 'numeric'
+      year: 'numeric',
+      timeZone: 'Asia/Jakarta'
     });
 
-    // Notify all participants and coordinators
+    // Notify all active participants and coordinators in one atomic batch query
     const targetUsers = await query(
       `SELECT user_id FROM users WHERE role_id IN (1, 2) AND status = 'Aktif' AND user_id != $1`,
       [req.user.user_id]
     );
-
-    for (const u of targetUsers.rows) {
+    const targetIds = targetUsers.rows.map((u) => u.user_id);
+    if (targetIds.length > 0) {
       await query(
-        `INSERT INTO notifications (user_id, title, message, type, priority, is_read, created_at)
-         VALUES ($1, $2, $3, 'event', 'medium', FALSE, CURRENT_TIMESTAMP)`,
+        `INSERT INTO notifications (user_id, title, message, type, priority, due_date, is_read, created_at)
+         SELECT uid, $2, $3, 'event', 'medium', $4::date, FALSE, CURRENT_TIMESTAMP
+         FROM UNNEST($1::int[]) AS uid`,
         [
-          u.user_id,
-          `Agenda Baru: ${event_title}`,
-          `Jadwal kegiatan baru dijadwalkan pada ${dStr}.${event_description ? ` Deskripsi: ${event_description}` : ''}`
+          targetIds,
+          `Agenda Baru: ${String(event_title).trim()}`,
+          `Jadwal kegiatan baru dijadwalkan pada ${dStr}.${event_description ? ` Deskripsi: ${event_description}` : ''}`,
+          new Date(start_datetime).toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' })
         ]
-      );
+      ).catch((err) => console.warn('Event broadcast notice:', err.message));
     }
 
     await logActivity({
@@ -133,16 +149,20 @@ router.put('/:id', authenticateToken, requireRole('Koordinator', 'Administrator'
       return res.status(403).json({ success: false, message: 'Akses dilarang. Anda hanya dapat mengubah event buatan Anda sendiri.' });
     }
 
+    if (start_datetime && end_datetime && new Date(end_datetime) < new Date(start_datetime)) {
+      return res.status(400).json({ success: false, message: 'Waktu selesai tidak boleh lebih awal dari waktu mulai.' });
+    }
+
     const result = await query(
       `UPDATE events
        SET batch_id = COALESCE($1, batch_id),
            event_title = COALESCE($2, event_title),
-           event_description = COALESCE($3, event_description),
+           event_description = $3,
            start_datetime = COALESCE($4, start_datetime),
            end_datetime = COALESCE($5, end_datetime)
        WHERE event_id = $6
        RETURNING *`,
-      [batch_id, event_title, event_description, start_datetime, end_datetime, eventId]
+      [batch_id ? parseInt(batch_id, 10) : null, event_title ? String(event_title).trim() : null, event_description !== undefined ? (String(event_description).trim() || null) : null, start_datetime || null, end_datetime || null, eventId]
     );
 
     await logActivity({

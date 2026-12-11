@@ -26,6 +26,7 @@ import {
   ChevronRight,
   Plus,
   Trash2,
+  Edit2,
   X
 } from 'lucide-react';
 
@@ -40,6 +41,7 @@ const Calendar = () => {
   const [batches, setBatches] = useState([]);
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [editingEventId, setEditingEventId] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [view, setView] = useState('month');
@@ -55,13 +57,39 @@ const Calendar = () => {
     batch_id: ''
   });
 
+  const isAdmin = Boolean(user?.role_id === 3 || user?.role === 'Administrator' || user?.role === 'Admin');
   const isPrivileged = Boolean(
+    isAdmin ||
     user?.role_id === 2 || 
-    user?.role_id === 3 || 
-    user?.role === 'Koordinator' || 
-    user?.role === 'Administrator' || 
-    user?.role === 'Admin'
+    user?.role === 'Koordinator'
   );
+
+  const canModifyEvent = (ev) => {
+    if (!ev || !isPrivileged) return false;
+    if (isAdmin) return true;
+    return Number(ev.created_by) === Number(user?.user_id);
+  };
+
+  const toLocalDateTimeInput = (iso) => {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+
+  const openEditEventModal = (ev) => {
+    setEditingEventId(ev.event_id);
+    setFormData({
+      event_title: ev.event_title || '',
+      event_description: ev.event_description || '',
+      start_datetime: toLocalDateTimeInput(ev.start_datetime),
+      end_datetime: toLocalDateTimeInput(ev.end_datetime),
+      batch_id: ev.batch_id ? String(ev.batch_id) : ''
+    });
+    setSelectedEvent(null);
+    setShowCreateModal(true);
+  };
 
   const toWibDateStr = (d) => {
     const dt = d instanceof Date ? d : new Date(d);
@@ -181,12 +209,19 @@ const Calendar = () => {
         event_description: formData.event_description,
         start_datetime: formData.start_datetime,
         end_datetime: formData.end_datetime,
-        batch_id: formData.batch_id ? Number(formData.batch_id) : (batches[0]?.batch_id || 1)
+        batch_id: formData.batch_id ? Number(formData.batch_id) : (batches[0]?.batch_id || null)
       };
-      const res = await eventService.createEvent(payload);
+      const res = editingEventId
+        ? await eventService.updateEvent(editingEventId, payload)
+        : await eventService.createEvent(payload);
       if (res.success) {
-        toast.success('Agenda kegiatan berhasil ditambahkan dan disiarkan ke semua peserta.');
+        toast.success(
+          editingEventId
+            ? 'Agenda kegiatan berhasil diperbarui.'
+            : 'Agenda kegiatan berhasil ditambahkan dan disiarkan ke semua peserta.'
+        );
         setShowCreateModal(false);
+        setEditingEventId(null);
         setFormData({
           event_title: '',
           event_description: '',
@@ -196,10 +231,10 @@ const Calendar = () => {
         });
         fetchEvents();
       } else {
-        toast.error(res.message || 'Gagal menambahkan agenda.');
+        toast.error(res.message || 'Gagal menyimpan agenda.');
       }
     } catch (err) {
-      toast.error(err.message || 'Terjadi kesalahan saat menambahkan agenda.');
+      toast.error(err.message || 'Terjadi kesalahan saat menyimpan agenda.');
     } finally {
       setIsSubmitting(false);
     }
@@ -682,7 +717,11 @@ const Calendar = () => {
             {isPrivileged && (
               <button 
                 type="button"
-                onClick={() => setShowCreateModal(true)} 
+                onClick={() => {
+                  setEditingEventId(null);
+                  setFormData({ event_title: '', event_description: '', start_datetime: '', end_datetime: '', batch_id: '' });
+                  setShowCreateModal(true);
+                }} 
                 className="inline-flex items-center gap-2 px-4 py-2 bg-[#008F4C] text-white border border-white/[0.08] rounded-full text-xs font-bold hover:bg-[#10B981] transition-all cursor-pointer hover:text-[#09090B]"
               >
                 <Plus className="w-3.5 h-3.5 shrink-0" />
@@ -938,23 +977,33 @@ const Calendar = () => {
                     </div>
                     <div className="min-w-0">
                       <p className="font-bold text-white">Penyelenggara</p>
-                      <p className="text-[#A1A1AA] truncate">{selectedEvent.created_by_name || 'Koordinator BPJSTK'}</p>
+                      <p className="text-[#A1A1AA] truncate">{selectedEvent.creator_name || selectedEvent.created_by_name || 'Koordinator BPJSTK'}</p>
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div className={`shrink-0 px-4 py-3.5 sm:px-6 sm:py-4 bg-[#18181D] border-t border-white/[0.08] flex flex-col-reverse sm:flex-row items-stretch sm:items-center ${isPrivileged ? 'justify-between' : 'justify-end'} gap-2.5`}>
-                {isPrivileged && (
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteEvent(selectedEvent.event_id, selectedEvent.event_title)}
-                    disabled={isDeleting}
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#E85432]/10 text-[#E85432] border border-[#E85432]/30 rounded-full text-xs font-bold hover:bg-[#E85432]/20 transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5 shrink-0" />
-                    {isDeleting ? 'Menghapus...' : 'Hapus Agenda'}
-                  </button>
+              <div className={`shrink-0 px-4 py-3.5 sm:px-6 sm:py-4 bg-[#18181D] border-t border-white/[0.08] flex flex-col-reverse sm:flex-row items-stretch sm:items-center ${canModifyEvent(selectedEvent) ? 'justify-between' : 'justify-end'} gap-2.5`}>
+                {canModifyEvent(selectedEvent) && (
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openEditEventModal(selectedEvent)}
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 rounded-full text-xs font-bold hover:bg-[#8B5CF6]/25 transition-colors cursor-pointer"
+                    >
+                      <Edit2 className="w-3.5 h-3.5 shrink-0" />
+                      Edit Agenda
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteEvent(selectedEvent.event_id, selectedEvent.event_title)}
+                      disabled={isDeleting}
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#E85432]/10 text-[#E85432] border border-[#E85432]/30 rounded-full text-xs font-bold hover:bg-[#E85432]/20 transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                      {isDeleting ? 'Menghapus...' : 'Hapus Agenda'}
+                    </button>
+                  </div>
                 )}
                 <button
                   type="button"
@@ -976,21 +1025,23 @@ const Calendar = () => {
             role="dialog"
             aria-modal="true"
             aria-label="Tambah Agenda Kegiatan"
-            onClick={(e) => { if (e.target === e.currentTarget && !isSubmitting) setShowCreateModal(false); }}
+            onClick={(e) => { if (e.target === e.currentTarget && !isSubmitting) { setShowCreateModal(false); setEditingEventId(null); } }}
           >
             <div className="bg-[#121216] rounded-[20px] border border-white/[0.1] w-full max-w-lg max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl">
               <div className="shrink-0 px-4 py-4 sm:px-6 sm:py-5 border-b border-white/[0.08] flex items-start sm:items-center justify-between gap-3">
                 <div className="min-w-0">
                   <h3 className="text-base sm:text-lg font-black text-white tracking-tight truncate">
-                    Tambah Agenda Kegiatan
+                    {editingEventId ? 'Edit Agenda Kegiatan' : 'Tambah Agenda Kegiatan'}
                   </h3>
                   <p className="text-xs text-[#A1A1AA] mt-0.5">
-                    Agenda baru otomatis memicu notifikasi ke akun peserta dan koordinator
+                    {editingEventId
+                      ? 'Perbarui judul, deskripsi, atau jadwal pelaksanaan kegiatan'
+                      : 'Agenda baru otomatis memicu notifikasi ke akun peserta dan koordinator'}
                   </p>
                 </div>
                 <button
                   type="button"
-                  onClick={() => setShowCreateModal(false)}
+                  onClick={() => { setShowCreateModal(false); setEditingEventId(null); }}
                   aria-label="Tutup dialog"
                   className="w-9 h-9 rounded-full bg-[#18181D] border border-white/[0.08] hover:bg-[#1E1E24] flex items-center justify-center text-white transition-colors shrink-0 touch-target cursor-pointer"
                 >
@@ -1063,7 +1114,7 @@ const Calendar = () => {
                 <div className="shrink-0 px-4 py-3.5 sm:px-6 sm:py-4 bg-[#18181D] border-t border-white/[0.08] flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5">
                   <button
                     type="button"
-                    onClick={() => setShowCreateModal(false)}
+                    onClick={() => { setShowCreateModal(false); setEditingEventId(null); }}
                     className="w-full sm:w-auto px-4 py-2.5 bg-[#121216] border border-white/[0.08] text-white rounded-full text-xs font-bold hover:bg-[#1E1E24] transition-all cursor-pointer"
                   >
                     Batal
@@ -1073,7 +1124,7 @@ const Calendar = () => {
                     disabled={isSubmitting}
                     className="w-full sm:w-auto px-5 py-2.5 bg-[#008F4C] text-white border border-white/[0.08] rounded-full text-xs font-bold hover:bg-[#10B981] transition-all disabled:opacity-50 flex items-center justify-center gap-2 hover:text-[#09090B] cursor-pointer"
                   >
-                    {isSubmitting ? 'Menyimpan...' : 'Simpan & Siarkan Agenda'}
+                    {isSubmitting ? 'Menyimpan...' : editingEventId ? 'Simpan Perubahan' : 'Simpan & Siarkan Agenda'}
                   </button>
                 </div>
               </form>

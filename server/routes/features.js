@@ -38,6 +38,13 @@ import { generateDynamicIdCardPayload, verifyDynamicIdQr } from '../utils/dynami
 import { compileEvaluationDossier } from '../utils/pdfDossierGenerator.js';
 import { getCachedFallback, setCachedFallback } from '../utils/cacheFallback.js';
 import { runBpjstkAgent } from '../utils/bpjstkAgent.js';
+import {
+  listHydratedBrochures,
+  createBrochureMaterial,
+  updateBrochureMaterial,
+  deleteBrochureMaterial,
+  buildPrintableBrochureHtml
+} from '../utils/brochureManager.js';
 import { getTimeBankBalance, recordOvertimeHours, claimCompTimeLeave, getTimeBankLedger } from '../utils/timeBankManager.js';
 import { generateMbkmDossier } from '../utils/mbkmConverter.js';
 import { checkOcspStatus, revokeCertificate, getCrlList } from '../utils/ocspManager.js';
@@ -3071,18 +3078,105 @@ router.post('/upload/direct/:ticket', authenticateToken, async (req, res) => {
 
 /**
  * GET /api/brochures
- * Retrieves active BPU brochures and flyers catalog
+ * Retrieves active BPU brochures and socialization materials catalog (auto-seeded with 6 official BPJSTK BPU guides)
  */
 router.get('/brochures', authenticateToken, async (req, res) => {
   try {
     const brochures = await cache.getOrSet('sys_digital_brochures', async () => {
-      const result = await query(
-        `SELECT * FROM digital_brochures WHERE is_active = TRUE ORDER BY brochure_id ASC`
-      );
-      return result.rows;
-    }, 10 * 60 * 1000);
+      return listHydratedBrochures();
+    }, 5 * 60 * 1000);
 
     return res.json({ success: true, data: brochures });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+/**
+ * GET /api/brochures/attachment/:docId
+ * Streams an uploaded PDF/Image/DOCX brochure file stored under documents(category='katalog_brosur_bpu')
+ */
+router.get('/brochures/attachment/:docId', authenticateToken, async (req, res) => {
+  try {
+    const docId = parseInt(req.params.docId, 10);
+    if (!Number.isInteger(docId) || docId <= 0) {
+      return res.status(400).json({ success: false, message: 'ID lampiran brosur tidak valid.' });
+    }
+    const docRes = await query(
+      `SELECT document_id, file_name, file_type, file_data
+       FROM documents
+       WHERE document_id = $1 AND category = 'katalog_brosur_bpu'
+       LIMIT 1`,
+      [docId]
+    );
+    if (docRes.rows.length === 0 || !docRes.rows[0].file_data) {
+      return res.status(404).json({ success: false, message: 'Berkas brosur tidak ditemukan.' });
+    }
+    const doc = docRes.rows[0];
+    const raw = doc.file_data;
+    let mime = 'application/octet-stream';
+    let base64Str = raw;
+    if (raw.startsWith('data:')) {
+      const commaIdx = raw.indexOf(',');
+      const meta = raw.slice(5, commaIdx);
+      mime = meta.split(';')[0] || mime;
+      base64Str = raw.slice(commaIdx + 1);
+    }
+    const buffer = Buffer.from(base64Str, 'base64');
+    res.setHeader('Content-Type', mime);
+    res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(doc.file_name || 'materi-bpu.pdf')}"`);
+    return res.send(buffer);
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+/**
+ * GET /api/brochures/:id/file
+ * Serves uploaded attachment if present, or generates a clean printable HTML material handout
+ */
+router.get('/brochures/:id/file', authenticateToken, async (req, res) => {
+  try {
+    const bid = parseInt(req.params.id, 10);
+    if (!Number.isInteger(bid) || bid <= 0) {
+      return res.status(400).json({ success: false, message: 'ID materi tidak valid.' });
+    }
+    const all = await listHydratedBrochures();
+    const item = all.find((b) => Number(b.brochure_id) === bid);
+    if (!item) {
+      return res.status(404).json({ success: false, message: 'Materi tidak ditemukan.' });
+    }
+
+    if (item.document_id) {
+      const docRes = await query(
+        `SELECT file_name, file_data FROM documents WHERE document_id = $1 AND category = 'katalog_brosur_bpu' LIMIT 1`,
+        [item.document_id]
+      );
+      if (docRes.rows.length > 0 && docRes.rows[0].file_data) {
+        const raw = docRes.rows[0].file_data;
+        let mime = 'application/octet-stream';
+        let base64Str = raw;
+        if (raw.startsWith('data:')) {
+          const commaIdx = raw.indexOf(',');
+          mime = raw.slice(5, commaIdx).split(';')[0] || mime;
+          base64Str = raw.slice(commaIdx + 1);
+        }
+        const buffer = Buffer.from(base64Str, 'base64');
+        res.setHeader('Content-Type', mime);
+        res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(docRes.rows[0].file_name || 'materi-bpu.pdf')}"`);
+        return res.send(buffer);
+      }
+    }
+
+    const html = buildPrintableBrochureHtml(item);
+    const safeSlug = String(item.title || 'materi-bpu')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '')
+      .slice(0, 60);
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${safeSlug || 'materi-bpu'}.html"`);
+    return res.send(html);
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }
@@ -3094,13 +3188,15 @@ router.get('/brochures', authenticateToken, async (req, res) => {
  */
 router.post('/brochures/:id/stats', authenticateToken, async (req, res) => {
   try {
-    const { id } = req.params;
+    const bid = parseInt(req.params.id, 10);
+    if (!Number.isInteger(bid) || bid <= 0) {
+      return res.status(400).json({ success: false, message: 'ID materi tidak valid.' });
+    }
     const { type } = req.body; // 'share' or 'download'
-
     const col = type === 'share' ? 'share_count' : 'download_count';
     const result = await query(
-      `UPDATE digital_brochures SET ${col} = ${col} + 1 WHERE brochure_id = $1 RETURNING *`,
-      [id]
+      `UPDATE digital_brochures SET ${col} = COALESCE(${col}, 0) + 1 WHERE brochure_id = $1 RETURNING *`,
+      [bid]
     );
 
     cache.del('sys_digital_brochures');
@@ -3112,32 +3208,113 @@ router.post('/brochures/:id/stats', authenticateToken, async (req, res) => {
 
 /**
  * POST /api/brochures
- * Administrator adds a new flyer / brochure to catalog
+ * Administrator or Koordinator adds a new BPU brochure / socialization material to catalog
  */
-router.post('/brochures', authenticateToken, requireRole('Administrator'), async (req, res) => {
+router.post('/brochures', authenticateToken, requireRole('Administrator', 'Koordinator'), async (req, res) => {
   try {
-    const { title, category, target_audience, summary, file_url, thumbnail_url } = req.body;
-    if (!title || !file_url) {
-      return res.status(400).json({ success: false, message: 'Judul dan URL file brosur wajib diisi.' });
+    const { title, category, target_audience, summary, content_body, key_points, file_url, thumbnail_url, accent_theme, attachment } = req.body;
+    if (!title || !String(title).trim()) {
+      return res.status(400).json({ success: false, message: 'Judul materi brosur wajib diisi.' });
+    }
+    if (!summary && !content_body && !file_url && !attachment?.file_data) {
+      return res.status(400).json({
+        success: false,
+        message: 'Isi ringkasan/materi lengkap, unggah file lampiran, atau masukkan URL file brosur.'
+      });
     }
 
-    const result = await query(
-      `INSERT INTO digital_brochures (title, category, target_audience, summary, file_url, thumbnail_url, is_active)
-       VALUES ($1, $2, $3, $4, $5, $6, TRUE)
-       RETURNING *`,
-      [title, category || 'Brosur Resmi', target_audience || 'Pekerja Mandiri / BPU', summary || null, file_url, thumbnail_url || null]
-    );
-
-    cache.del('sys_digital_brochures');
+    const created = await createBrochureMaterial({
+      actor: req.user,
+      title,
+      category,
+      target_audience,
+      summary,
+      content_body,
+      key_points,
+      file_url,
+      thumbnail_url,
+      accent_theme,
+      attachment
+    });
 
     await logActivity({
       userId: req.user.user_id,
       action: 'BROCHURE_ADDED',
-      details: `Brosur baru ditambahkan ke katalog digital: ${title}`,
+      details: `${req.user.full_name || req.user.role} menambahkan materi BPU ke katalog: ${created.title}`,
       req
     });
 
-    return res.status(201).json({ success: true, message: 'Brosur berhasil ditambahkan ke katalog.', data: result.rows[0] });
+    return res.status(201).json({
+      success: true,
+      message: 'Materi brosur berhasil ditambahkan ke katalog BPU.',
+      data: created
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+/**
+ * PUT /api/brochures/:id
+ * Administrator edits any material; Koordinator edits materials they added
+ */
+router.put('/brochures/:id', authenticateToken, requireRole('Administrator', 'Koordinator'), async (req, res) => {
+  try {
+    const bid = parseInt(req.params.id, 10);
+    if (!Number.isInteger(bid) || bid <= 0) {
+      return res.status(400).json({ success: false, message: 'ID materi tidak valid.' });
+    }
+
+    const result = await updateBrochureMaterial({
+      brochureId: bid,
+      actor: req.user,
+      ...req.body
+    });
+    if (result.error) {
+      return res.status(result.status || 400).json({ success: false, message: result.error });
+    }
+
+    await logActivity({
+      userId: req.user.user_id,
+      action: 'BROCHURE_UPDATED',
+      details: `${req.user.full_name || req.user.role} memperbarui materi BPU: ${result.data.title}`,
+      req
+    });
+
+    return res.json({
+      success: true,
+      message: 'Materi katalog BPU berhasil diperbarui.',
+      data: result.data
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+/**
+ * DELETE /api/brochures/:id
+ * Administrator deletes any material; Koordinator deletes materials they added
+ */
+router.delete('/brochures/:id', authenticateToken, requireRole('Administrator', 'Koordinator'), async (req, res) => {
+  try {
+    const bid = parseInt(req.params.id, 10);
+    if (!Number.isInteger(bid) || bid <= 0) {
+      return res.status(400).json({ success: false, message: 'ID materi tidak valid.' });
+    }
+
+    const result = await deleteBrochureMaterial({ brochureId: bid, actor: req.user });
+    if (result.error) {
+      return res.status(result.status || 400).json({ success: false, message: result.error });
+    }
+
+    await logActivity({
+      userId: req.user.user_id,
+      action: 'BROCHURE_DELETED',
+      details: `${req.user.full_name || req.user.role} menghapus materi BPU: ${result.deleted.title}`,
+      req
+    });
+
+    return res.json({ success: true, message: 'Materi brosur berhasil dihapus dari katalog.' });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }
