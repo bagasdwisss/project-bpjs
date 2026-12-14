@@ -21,6 +21,7 @@ const router = Router();
 const ALLOWED_PROOF_MIMES = new Set([
   'image/jpeg',
   'image/jpg',
+  'image/pjpeg',
   'image/png',
   'image/webp',
   'application/pdf'
@@ -74,7 +75,7 @@ async function persistBpuProofValue(rawValue, { ownerId, fileName, fieldType, pe
     };
   }
 
-  const ext = mime === 'application/pdf' ? 'pdf' : mime.split('/')[1].replace('jpeg', 'jpg');
+  const ext = mime === 'application/pdf' ? 'pdf' : mime.split('/')[1].replace('pjpeg', 'jpg').replace('jpeg', 'jpg');
   const safeName = String(fileName || `bukti-${fieldType}-${Date.now()}.${ext}`)
     .replace(/[^\w.\-\s()]/g, '_')
     .slice(0, 220);
@@ -481,7 +482,7 @@ router.post('/peserta', authenticateToken, async (req, res) => {
         pekerjaan || null,
         email || null,
         initialStatus,
-        periode_pelatihan || null,
+        periode_pelatihan || '1bulan',
         biaya ? parseFloat(biaya) : 0,
         program_terdaftar || null,
         payPersist.url || null,

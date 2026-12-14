@@ -7,37 +7,71 @@ const KNOWN_BANKS = [
 ];
 const VALID_BPU_AMOUNTS = [16800, 33600, 36800, 44000, 50400, 100000];
 
+const EXT_TO_MIME = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  pdf: 'application/pdf'
+};
+
+function normalizeDataUrlMime(dataUrl, fallbackMime) {
+  const str = String(dataUrl || '');
+  if (!str.startsWith('data:')) return str;
+  const commaIdx = str.indexOf(',');
+  if (commaIdx === -1) return str;
+  const header = str.slice(5, commaIdx);
+  const currentMime = (header.split(';')[0] || '').toLowerCase().trim();
+  const validMimes = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'application/pdf']);
+  if (validMimes.has(currentMime)) return str;
+  const safeMime = fallbackMime || 'image/jpeg';
+  return `data:${safeMime};base64,${str.slice(commaIdx + 1)}`;
+}
+
 /**
- * Compresses large image files (> 1.4 MB) client-side so uploads stay fast and well below serverless payload limits.
- * Non-image files (e.g. PDF) are returned unchanged as a Base64 Data URI.
+ * Validates and compresses image files client-side so smartphone photos (up to 15 MB raw)
+ * stay crisp yet compact (< 1.1 MB Base64) and well below Vercel's 4.5 MB serverless body limit.
+ * PDF files are capped at 3 MB raw (~4.0 MB Base64) and normalized for reliable MIME headers.
  */
-export function prepareUploadFileDataUrl(file, { maxSizeBytes = 4 * 1024 * 1024, compressAboveBytes = 1.4 * 1024 * 1024 } = {}) {
+export function prepareUploadFileDataUrl(
+  file,
+  { maxImageBytes = 15 * 1024 * 1024, maxPdfBytes = 3 * 1024 * 1024, compressAboveBytes = 400 * 1024 } = {}
+) {
   return new Promise((resolve, reject) => {
     if (!file) {
       reject(new Error('Berkas belum dipilih.'));
       return;
     }
 
-    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'application/pdf'];
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/pjpeg', 'image/png', 'image/webp', 'application/pdf'];
     const ext = String(file.name || '').split('.').pop()?.toLowerCase() || '';
     const allowedExts = ['jpg', 'jpeg', 'png', 'webp', 'pdf'];
+    const isPdf = file.type === 'application/pdf' || ext === 'pdf';
+    const isImage = (file.type && file.type.startsWith('image/')) || ['jpg', 'jpeg', 'png', 'webp'].includes(ext);
+
     if (!allowedTypes.includes(file.type) && !allowedExts.includes(ext)) {
       reject(new Error('Format berkas tidak didukung. Gunakan file JPG, PNG, WEBP, atau PDF.'));
       return;
     }
 
-    if (file.size > maxSizeBytes) {
-      const maxMb = (maxSizeBytes / (1024 * 1024)).toFixed(0);
-      reject(new Error(`Ukuran file terlalu besar (${(file.size / (1024 * 1024)).toFixed(2)} MB). Maksimal ${maxMb} MB.`));
+    if (isPdf && file.size > maxPdfBytes) {
+      const maxMb = (maxPdfBytes / (1024 * 1024)).toFixed(0);
+      reject(new Error(`Ukuran file PDF terlalu besar (${(file.size / (1024 * 1024)).toFixed(2)} MB). Maksimal ${maxMb} MB.`));
       return;
     }
 
-    const isCompressibleImage =
-      file.type && file.type.startsWith('image/') && file.type !== 'image/gif' && file.size > compressAboveBytes;
+    if (isImage && file.size > maxImageBytes) {
+      const maxMb = (maxImageBytes / (1024 * 1024)).toFixed(0);
+      reject(new Error(`Ukuran foto terlalu besar (${(file.size / (1024 * 1024)).toFixed(2)} MB). Maksimal ${maxMb} MB.`));
+      return;
+    }
+
+    const inferredMime = EXT_TO_MIME[ext] || (file.type === 'image/pjpeg' ? 'image/jpeg' : file.type) || (isPdf ? 'application/pdf' : 'image/jpeg');
+    const isCompressibleImage = isImage && file.type !== 'image/gif' && file.size > compressAboveBytes;
 
     if (!isCompressibleImage) {
       const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onload = () => resolve(normalizeDataUrlMime(reader.result, inferredMime));
       reader.onerror = () => reject(new Error('Gagal membaca berkas dari perangkat Anda.'));
       reader.readAsDataURL(file);
       return;
@@ -47,26 +81,37 @@ export function prepareUploadFileDataUrl(file, { maxSizeBytes = 4 * 1024 * 1024,
     const img = new Image();
     img.onload = () => {
       try {
-        const maxDim = 1600;
-        let width = img.naturalWidth || img.width;
-        let height = img.naturalHeight || img.height;
-        if (width > maxDim || height > maxDim) {
-          const ratio = Math.min(maxDim / width, maxDim / height);
-          width = Math.max(1, Math.round(width * ratio));
-          height = Math.max(1, Math.round(height * ratio));
+        const attempts = [
+          { maxDim: 1600, quality: 0.80 },
+          { maxDim: 1280, quality: 0.68 },
+          { maxDim: 1024, quality: 0.56 }
+        ];
+        const targetMaxChars = 1.45 * 1024 * 1024; // ~1.08 MB binary
+        let compressed = '';
+
+        for (const step of attempts) {
+          let width = img.naturalWidth || img.width;
+          let height = img.naturalHeight || img.height;
+          if (width > step.maxDim || height > step.maxDim) {
+            const ratio = Math.min(step.maxDim / width, step.maxDim / height);
+            width = Math.max(1, Math.round(width * ratio));
+            height = Math.max(1, Math.round(height * ratio));
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          compressed = canvas.toDataURL('image/jpeg', step.quality);
+          if (compressed.length <= targetMaxChars) break;
         }
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, width, height);
-        const compressed = canvas.toDataURL('image/jpeg', 0.82);
+
         URL.revokeObjectURL(objectUrl);
         resolve(compressed);
       } catch {
         URL.revokeObjectURL(objectUrl);
         const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onload = () => resolve(normalizeDataUrlMime(reader.result, inferredMime));
         reader.onerror = () => reject(new Error('Gagal memproses gambar bukti.'));
         reader.readAsDataURL(file);
       }

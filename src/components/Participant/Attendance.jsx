@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import Layout from '../Layout/Layout';
 import { AuthContext } from '../../context/AuthContext';
 import { useDashboard } from '../../context/DashboardContext';
+import { useToast } from '../../context/ToastContext';
 import { 
   Calendar, Clock, MapPin, CheckCircle, 
   XCircle, AlertCircle, RefreshCw, X, ShieldCheck,
@@ -22,76 +23,6 @@ import { saveOfflineAttendance, getOfflineAttendances, syncOfflineAttendanceQueu
 import { signRequest } from '../../utils/requestSigner';
 import { getAuthoritativeTime } from '../../utils/trueTime';
 import { captureNetworkProximityTelemetry } from '../../utils/networkProximity';
-
-// Toast Notification Component
-const Toast = ({ message, type = 'info', onClose, duration = 4000 }) => {
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      onClose();
-    }, duration);
-    return () => clearTimeout(timer);
-  }, [onClose, duration]);
-
-  const getColorConfig = () => {
-    switch (type) {
-      case 'success':
-        return {
-          bg: 'bg-[#10B981]/15 text-white',
-          icon: <CheckCircle className="w-4 h-4 text-white shrink-0" />,
-          badge: 'Berhasil'
-        };
-      case 'error':
-        return {
-          bg: 'bg-[#E85432]/15 text-white',
-          icon: <XCircle className="w-4 h-4 text-white shrink-0" />,
-          badge: 'Pemberitahuan'
-        };
-      case 'warning':
-        return {
-          bg: 'bg-[#F59E0B]/15 text-white',
-          icon: <AlertTriangle className="w-4 h-4 text-white shrink-0" />,
-          badge: 'Perhatian'
-        };
-      case 'info':
-      default:
-        return {
-          bg: 'bg-[#8B5CF6]/15 text-white',
-          icon: <AlertCircle className="w-4 h-4 text-white shrink-0" />,
-          badge: 'Informasi'
-        };
-    }
-  };
-
-  const { bg, icon, badge } = getColorConfig();
-
-  return (
-    <div className="fixed top-4 left-3 right-3 sm:left-auto sm:top-5 sm:right-5 sm:max-w-sm z-[9999] animate-in slide-in-from-top-3 duration-200">
-      <div className={`${bg} px-4 py-3 rounded-2xl border border-white/[0.08] flex items-start justify-between gap-3 w-full`}>
-        <div className="flex items-start gap-2.5 min-w-0">
-          <div className="w-6 h-6 rounded-lg bg-[#18181D] text-white flex items-center justify-center shrink-0 mt-0.5">
-            {icon}
-          </div>
-          <div className="min-w-0">
-            <span className="text-[10px] font-black uppercase tracking-wider text-[#A1A1AA] block">
-              {badge}
-            </span>
-            <p className="text-xs font-black text-white leading-snug break-words">
-              {message}
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="p-1.5 rounded-lg hover:bg-white/[0.08] active:scale-95 transition-all text-white shrink-0 mt-0.5 touch-target cursor-pointer"
-          aria-label="Tutup notifikasi"
-        >
-          <X className="w-4 h-4" />
-        </button>
-      </div>
-    </div>
-  );
-};
 
 // Haversine distance calculator in meters (using standard ASCII identifiers)
 const calculateDistance = (lat1, lon1, lat2, lon2) => {
@@ -148,7 +79,7 @@ const Attendance = () => {
   const [notes, setNotes] = useState('');
   const [attendanceStatus, setAttendanceStatus] = useState(null);
   const [currentTime, setCurrentTime] = useState(new Date());
-  const [toast, setToast] = useState(null);
+  const { showToast } = useToast();
   const [attendanceHistory, setAttendanceHistory] = useState([]);
 
   // Dynamic Attendance Settings & Schedule State from Server
@@ -238,8 +169,7 @@ const Attendance = () => {
     };
   }, []);
 
-  const showToast = (message, type = 'info') => setToast({ message, type });
-  const closeToast = () => setToast(null);
+
 
   const loadOfficeLocation = async () => {
     try {
@@ -1570,7 +1500,6 @@ const Attendance = () => {
           </div>,
           document.body
         )}
-        {toast && <Toast message={toast.message} type={toast.type} onClose={closeToast} />}
 
       </div>
     </Layout>

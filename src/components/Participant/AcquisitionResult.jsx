@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useState, useEffect, useContext, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { Table, Search, Download, Eye, AlertCircle, Upload, CheckCircle, Plus, Edit, XCircle, X, Lock } from 'lucide-react';
+import { Table, Search, Download, Eye, AlertCircle, Upload, CheckCircle, Plus, Edit, X, Lock, ImagePlus } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 import Layout from '../Layout/Layout';
 import api from '../../services/api';
@@ -12,79 +12,51 @@ import { extractReceiptData, prepareUploadFileDataUrl } from '../../utils/client
 import { beginBusyOperation, endBusyOperation } from '../../utils/busyOperationTracker';
 import ProofPreviewModal from '../Common/ProofPreviewModal';
 
-// Komponen Toast Berwarna Sistem Intelly Soft Neo-Brutalism
-const Toast = ({ message, type = 'info', onClose, duration = 4000 }) => {
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      onClose();
-    }, duration);
-
-    return () => clearTimeout(timer);
-  }, [onClose, duration]);
-
-  const getColorConfig = () => {
-    switch (type) {
-      case 'success':
-        return {
-          bg: 'bg-[#10B981]/15 text-white',
-          icon: <CheckCircle className="w-4 h-4 text-white shrink-0" />,
-          badge: 'Berhasil'
-        };
-      case 'error':
-        return {
-          bg: 'bg-[#E85432]/15 text-white',
-          icon: <XCircle className="w-4 h-4 text-white shrink-0" />,
-          badge: 'Pemberitahuan'
-        };
-      case 'warning':
-        return {
-          bg: 'bg-[#F59E0B]/15 text-white',
-          icon: <AlertCircle className="w-4 h-4 text-white shrink-0" />,
-          badge: 'Perhatian'
-        };
-      case 'info':
-      default:
-        return {
-          bg: 'bg-[#8B5CF6]/15 text-white',
-          icon: <AlertCircle className="w-4 h-4 text-white shrink-0" />,
-          badge: 'Informasi'
-        };
-    }
-  };
-
-  const { bg, icon, badge } = getColorConfig();
-
-  return (
-    <div className="animate-in slide-in-from-top-3 duration-200 pointer-events-auto">
-      <div className={`${bg} bg-[#121216]/95 backdrop-blur-md px-4 py-3 rounded-2xl border border-white/[0.12] shadow-2xl flex items-start justify-between gap-3 w-full`}>
-        <div className="flex items-start gap-2.5 min-w-0">
-          <div className="w-6 h-6 rounded-lg bg-[#18181D] text-white flex items-center justify-center shrink-0 mt-0.5">
-            {icon}
-          </div>
-          <div className="min-w-0">
-            <span className="text-[10px] font-black uppercase tracking-wider text-[#A1A1AA] block">
-              {badge}
-            </span>
-            <p className="text-xs font-black text-white leading-snug break-words">
-              {message}
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="p-1.5 rounded-lg hover:bg-white/[0.08] active:scale-95 transition-all text-white shrink-0 mt-0.5 touch-target cursor-pointer"
-          aria-label="Tutup notifikasi"
-        >
-          <XCircle className="w-4 h-4" />
-        </button>
-      </div>
-    </div>
-  );
+const EMPTY_FORM_DATA = {
+  nama_peserta: '',
+  program_terdaftar: '',
+  nik: '',
+  tanggal_pendaftaran: '',
+  no_telepon: '',
+  pekerjaan: '',
+  email: '',
+  status_pendaftaran: 'BARU DAFTAR',
+  periode_pelatihan: '',
+  biaya: ''
 };
 
+const PROOF_FILE_ACCEPT = '.jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf';
+const MAX_IMAGE_RAW_BYTES = 15 * 1024 * 1024; // 15 MB raw photo (auto-compressed client-side)
+const MAX_PDF_RAW_BYTES = 3 * 1024 * 1024;    // 3 MB raw PDF (~4 MB Base64, below Vercel 4.5 MB limit)
+
+function validateSelectedProofFile(file, label = 'berkas') {
+  if (!file) return { valid: false, error: '' };
+  const allowedTypes = ['image/jpeg', 'image/jpg', 'image/pjpeg', 'image/png', 'image/webp', 'application/pdf'];
+  const ext = String(file.name || '').split('.').pop()?.toLowerCase() || '';
+  const allowedExts = ['jpg', 'jpeg', 'png', 'webp', 'pdf'];
+  const isPdf = file.type === 'application/pdf' || ext === 'pdf';
+  const isImage = (file.type && file.type.startsWith('image/')) || ['jpg', 'jpeg', 'png', 'webp'].includes(ext);
+
+  if (!allowedTypes.includes(file.type) && !allowedExts.includes(ext)) {
+    return { valid: false, error: `Format ${label} tidak didukung. Gunakan file JPG, PNG, WEBP, atau PDF.` };
+  }
+  if (isPdf && file.size > MAX_PDF_RAW_BYTES) {
+    return {
+      valid: false,
+      error: `Ukuran PDF ${label} ${(file.size / (1024 * 1024)).toFixed(2)} MB melebihi batas maksimal 3 MB.`
+    };
+  }
+  if (isImage && file.size > MAX_IMAGE_RAW_BYTES) {
+    return {
+      valid: false,
+      error: `Ukuran foto ${label} ${(file.size / (1024 * 1024)).toFixed(2)} MB melebihi batas maksimal 15 MB.`
+    };
+  }
+  return { valid: true, error: '' };
+}
+
 const AcquisitionResult = () => {
-  const { confirm } = useToast();
+  const { confirm, showToast } = useToast();
   const [acquisitionData, setAcquisitionData] = useState([]);
   const [bpuLock, setBpuLock] = useState({ locked: false });
   const [loading, setLoading] = useState(true);
@@ -98,41 +70,21 @@ const AcquisitionResult = () => {
   const [previewProof, setPreviewProof] = useState({ open: false, url: '', title: '', subtitle: '' });
   const [showFormModal, setShowFormModal] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
-  const [formData, setFormData] = useState({
-    nama_peserta: '',
-    program_terdaftar: '',
-    nik: '',
-    tanggal_pendaftaran: '',
-    no_telepon: '',
-    pekerjaan: '',
-    email: '',
-    status_pendaftaran: 'BARU DAFTAR',
-    periode_pelatihan: '1bulan',
-    biaya: ''
-  });
+  const [formData, setFormData] = useState({ ...EMPTY_FORM_DATA });
   const [paymentProofFile, setPaymentProofFile] = useState(null);
   const [socializationProofFile, setSocializationProofFile] = useState(null);
   const [formErrors, setFormErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const { user } = useContext(AuthContext);
 
+  // Refs to force-clear native <input type="file"> DOM values on reset/cancel
+  const paymentProofInputRef = useRef(null);
+  const socializationProofInputRef = useRef(null);
+  const uploadModalInputRef = useRef(null);
+
   // Client-Side OCR & Anti-Nota Palsu State (Feature 13)
   const [ocrAnalysis, setOcrAnalysis] = useState(null);
   const [isAnalyzingOcr, setIsAnalyzingOcr] = useState(false);
-
-  // State untuk toast
-  const [toasts, setToasts] = useState([]);
-
-  // Fungsi untuk menampilkan toast
-  const showToast = (message, type = 'info') => {
-    const id = Date.now();
-    setToasts(prev => [...prev, { id, message, type }]);
-  };
-
-  // Fungsi untuk menghapus toast
-  const removeToast = (id) => {
-    setToasts(prev => prev.filter(toast => toast.id !== id));
-  };
 
   // Format angka ke Rupiah dengan separator ribuan
   const formatRupiah = (angka) => {
@@ -194,21 +146,12 @@ const AcquisitionResult = () => {
       setUploadFile(null);
       return;
     }
-    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'application/pdf'];
-    const ext = String(file.name || '').split('.').pop()?.toLowerCase() || '';
-    if (!allowedTypes.includes(file.type) && !['jpg', 'jpeg', 'png', 'webp', 'pdf'].includes(ext)) {
-      const msg = 'Format file tidak didukung. Gunakan file JPG, PNG, WEBP, atau PDF.';
-      setUploadError(msg);
+    const label = uploadType === 'payment' ? 'bukti pembayaran' : 'bukti sosialisasi';
+    const check = validateSelectedProofFile(file, label);
+    if (!check.valid) {
+      setUploadError(check.error);
       setUploadFile(null);
-      showToast(msg, 'error');
-      e.target.value = '';
-      return;
-    }
-    if (file.size > 4 * 1024 * 1024) {
-      const msg = `Ukuran file ${(file.size / (1024 * 1024)).toFixed(2)} MB melebihi batas maksimal 4 MB.`;
-      setUploadError(msg);
-      setUploadFile(null);
-      showToast(msg, 'error');
+      showToast(check.error, 'error');
       e.target.value = '';
       return;
     }
@@ -225,24 +168,19 @@ const AcquisitionResult = () => {
     setUploadError('');
     const busyId = beginBusyOperation(uploadType === 'payment' ? 'Mengunggah bukti pembayaran BPU' : 'Mengunggah bukti sosialisasi BPU');
     try {
-      const dataUrl = await prepareUploadFileDataUrl(uploadFile, { maxSizeBytes: 4 * 1024 * 1024 });
+      const dataUrl = await prepareUploadFileDataUrl(uploadFile, {
+        maxImageBytes: MAX_IMAGE_RAW_BYTES,
+        maxPdfBytes: MAX_PDF_RAW_BYTES
+      });
       const endpoint = uploadType === 'payment' 
         ? `/participant/acquisition-result/${selectedItem.peserta_id}/upload-payment-proof`
         : `/participant/acquisition-result/${selectedItem.peserta_id}/upload-socialization-proof`;
 
-      const payload = uploadType === 'payment'
-        ? {
-            fileDataUri: dataUrl,
-            file_data: dataUrl,
-            file_name: uploadFile.name,
-            bukti_pembayaran_link: dataUrl
-          }
-        : {
-            fileDataUri: dataUrl,
-            file_data: dataUrl,
-            file_name: uploadFile.name,
-            bukti_sosialisasi_link: dataUrl
-          };
+      // Send a single compact copy of the Base64 file to stay well under Vercel's 4.5 MB payload ceiling
+      const payload = {
+        file_data: dataUrl,
+        file_name: uploadFile.name
+      };
 
       const response = await api.post(endpoint, payload, { timeout: 45000 });
 
@@ -268,9 +206,7 @@ const AcquisitionResult = () => {
           ),
           'success'
         );
-        setShowUploadModal(false);
-        setUploadFile(null);
-        setUploadError('');
+        closeUploadModal();
       } else {
         const errMsg = response.data?.message || 'Gagal mengunggah bukti.';
         setUploadError(errMsg);
@@ -278,10 +214,13 @@ const AcquisitionResult = () => {
       }
     } catch (error) {
       console.error('Error uploading proof:', error);
-      const errMsg = error.response?.data?.message || error.message || 'Terjadi kesalahan saat mengunggah bukti';
+      const isPayloadTooLarge = error.response?.status === 413;
+      const errMsg = isPayloadTooLarge
+        ? 'Ukuran berkas melebihi batas unggahan server. Gunakan foto lebih kecil atau PDF maksimal 3 MB.'
+        : (error.response?.data?.message || error.message || 'Terjadi kesalahan saat mengunggah bukti');
       if (error.response?.status === 423) {
         setBpuLock({ locked: true, ...(error.response?.data?.bpuLock || {}) });
-        setShowUploadModal(false);
+        closeUploadModal();
         showToast(errMsg || 'Input Akuisisi BPU Anda dikunci oleh Koordinator.', 'warning');
       } else {
         setUploadError(errMsg);
@@ -396,15 +335,11 @@ const AcquisitionResult = () => {
       return;
     }
 
-    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'application/pdf'];
-    const ext = String(file.name || '').split('.').pop()?.toLowerCase() || '';
-    if (!allowedTypes.includes(file.type) && !['jpg', 'jpeg', 'png', 'webp', 'pdf'].includes(ext)) {
-      showToast('Format bukti pembayaran harus JPG, PNG, WEBP, atau PDF.', 'error');
-      e.target.value = '';
-      return;
-    }
-    if (file.size > 4 * 1024 * 1024) {
-      showToast(`Ukuran bukti pembayaran ${(file.size / (1024 * 1024)).toFixed(2)} MB melebihi batas maksimal 4 MB.`, 'error');
+    const check = validateSelectedProofFile(file, 'bukti pembayaran');
+    if (!check.valid) {
+      showToast(check.error, 'error');
+      setPaymentProofFile(null);
+      setOcrAnalysis(null);
       e.target.value = '';
       return;
     }
@@ -451,15 +386,10 @@ const AcquisitionResult = () => {
       setSocializationProofFile(null);
       return;
     }
-    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'application/pdf'];
-    const ext = String(file.name || '').split('.').pop()?.toLowerCase() || '';
-    if (!allowedTypes.includes(file.type) && !['jpg', 'jpeg', 'png', 'webp', 'pdf'].includes(ext)) {
-      showToast('Format bukti sosialisasi harus JPG, PNG, WEBP, atau PDF.', 'error');
-      e.target.value = '';
-      return;
-    }
-    if (file.size > 4 * 1024 * 1024) {
-      showToast(`Ukuran bukti sosialisasi ${(file.size / (1024 * 1024)).toFixed(2)} MB melebihi batas maksimal 4 MB.`, 'error');
+    const check = validateSelectedProofFile(file, 'bukti sosialisasi');
+    if (!check.valid) {
+      showToast(check.error, 'error');
+      setSocializationProofFile(null);
       e.target.value = '';
       return;
     }
@@ -536,6 +466,7 @@ const AcquisitionResult = () => {
 
       const requestData = {
         ...formData,
+        periode_pelatihan: formData.periode_pelatihan || '1bulan',
         biaya: parseFloat(formData.biaya) || 0,
         user_id: user.user_id
       };
@@ -545,15 +476,20 @@ const AcquisitionResult = () => {
         if (String(requestData.email || '').includes('*')) delete requestData.email;
       }
 
+      // Send a single compressed Base64 copy per file (never duplicated across two fields)
       if (paymentProofFile) {
-        const payData = await prepareUploadFileDataUrl(paymentProofFile, { maxSizeBytes: 4 * 1024 * 1024 });
-        requestData.bukti_pembayaran_link = payData;
+        const payData = await prepareUploadFileDataUrl(paymentProofFile, {
+          maxImageBytes: MAX_IMAGE_RAW_BYTES,
+          maxPdfBytes: MAX_PDF_RAW_BYTES
+        });
         requestData.bukti_pembayaran_data = payData;
         requestData.bukti_pembayaran_name = paymentProofFile.name;
       }
       if (socializationProofFile) {
-        const socData = await prepareUploadFileDataUrl(socializationProofFile, { maxSizeBytes: 4 * 1024 * 1024 });
-        requestData.bukti_sosialisasi_link = socData;
+        const socData = await prepareUploadFileDataUrl(socializationProofFile, {
+          maxImageBytes: MAX_IMAGE_RAW_BYTES,
+          maxPdfBytes: MAX_PDF_RAW_BYTES
+        });
         requestData.bukti_sosialisasi_data = socData;
         requestData.bukti_sosialisasi_name = socializationProofFile.name;
       }
@@ -575,8 +511,7 @@ const AcquisitionResult = () => {
           showToast('Data peserta berhasil ditambahkan!', 'success');
         }
 
-        setShowFormModal(false);
-        resetForm();
+        closeFormModal();
       } else {
         showToast(`Gagal ${isEditMode ? 'memperbarui' : 'menambahkan'} data: ${response.data?.message}`, 'error');
       }
@@ -584,8 +519,10 @@ const AcquisitionResult = () => {
       console.error(`Error ${isEditMode ? 'updating' : 'creating'} data:`, error);
       if (error.response?.status === 423) {
         setBpuLock({ locked: true, ...(error.response?.data?.bpuLock || {}) });
-        setShowFormModal(false);
+        closeFormModal();
         showToast(error.response?.data?.message || 'Input Akuisisi BPU sedang dibekukan oleh Koordinator.', 'warning');
+      } else if (error.response?.status === 413) {
+        showToast('Ukuran gabungan berkas melebihi batas unggahan server. Unggah satu per satu atau gunakan PDF maksimal 3 MB.', 'error');
       } else {
         showToast(`Terjadi kesalahan saat ${isEditMode ? 'memperbarui' : 'menambahkan'} data: ${error.response?.data?.message || error.message}`, 'error');
       }
@@ -595,25 +532,47 @@ const AcquisitionResult = () => {
     }
   };
 
-  const resetForm = () => {
-    setFormData({
-      nama_peserta: '',
-      program_terdaftar: '',
-      nik: '',
-      tanggal_pendaftaran: '',
-      no_telepon: '',
-      pekerjaan: '',
-      email: '',
-      status_pendaftaran: 'BARU DAFTAR',
-      periode_pelatihan: '1bulan',
-      biaya: ''
-    });
+  const resetForm = useCallback(() => {
+    setFormData({ ...EMPTY_FORM_DATA });
     setPaymentProofFile(null);
     setSocializationProofFile(null);
+    setOcrAnalysis(null);
+    setIsAnalyzingOcr(false);
     setFormErrors({});
     setIsEditMode(false);
     setSelectedItem(null);
-  };
+    if (paymentProofInputRef.current) paymentProofInputRef.current.value = '';
+    if (socializationProofInputRef.current) socializationProofInputRef.current.value = '';
+  }, []);
+
+  const closeFormModal = useCallback(() => {
+    setShowFormModal(false);
+    resetForm();
+  }, [resetForm]);
+
+  const closeUploadModal = useCallback(() => {
+    setShowUploadModal(false);
+    setUploadFile(null);
+    setUploadError('');
+    setUploadType(null);
+    setSelectedItem(null);
+    if (uploadModalInputRef.current) uploadModalInputRef.current.value = '';
+  }, []);
+
+  // Ensure Escape ALWAYS closes and completely clears whichever modal is active
+  useEffect(() => {
+    if (!showFormModal && !showUploadModal) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key !== 'Escape') return;
+      if (showUploadModal && !uploading) {
+        closeUploadModal();
+      } else if (showFormModal && !submitting) {
+        closeFormModal();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showFormModal, showUploadModal, uploading, submitting, closeFormModal, closeUploadModal]);
 
   const openAddForm = () => {
     if (bpuLock?.locked) {
@@ -630,6 +589,7 @@ const AcquisitionResult = () => {
       showToast('Perubahan data BPU dikunci sementara oleh Koordinator selama masa penilaian.', 'warning');
       return;
     }
+    resetForm();
     setFormData({
       nama_peserta: item.nama_peserta || item.user?.full_name || '',
       program_terdaftar: item.program_terdaftar || '',
@@ -639,11 +599,9 @@ const AcquisitionResult = () => {
       pekerjaan: item.pekerjaan || '',
       email: item.email || '',
       status_pendaftaran: item.status_pendaftaran || 'BARU DAFTAR',
-      periode_pelatihan: item.periode_pelatihan || '1bulan',
-      biaya: item.biaya || ''
+      periode_pelatihan: item.periode_pelatihan || '',
+      biaya: item.biaya ? String(Math.round(Number(item.biaya))) : ''
     });
-    setPaymentProofFile(null);
-    setSocializationProofFile(null);
     setSelectedItem(item);
     setIsEditMode(true);
     setShowFormModal(true);
@@ -888,11 +846,31 @@ const AcquisitionResult = () => {
                               onClick={() => {
                                 setSelectedItem(item);
                                 setUploadType('payment');
+                                setUploadFile(null);
+                                setUploadError('');
+                                if (uploadModalInputRef.current) uploadModalInputRef.current.value = '';
                                 setShowUploadModal(true);
                               }}
                               className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                             >
                               Upload Bukti
+                            </button>
+                          )}
+                          {!item.bukti_sosialisasi_link && (
+                            <button
+                              type="button"
+                              disabled={Boolean(bpuLock?.locked)}
+                              onClick={() => {
+                                setSelectedItem(item);
+                                setUploadType('socialization');
+                                setUploadFile(null);
+                                setUploadError('');
+                                if (uploadModalInputRef.current) uploadModalInputRef.current.value = '';
+                                setShowUploadModal(true);
+                              }}
+                              className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#8B5CF6]/15 text-[#C4B5FD] border border-[#8B5CF6]/35 hover:bg-[#8B5CF6]/25 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                            >
+                              Upload Sosialisasi
                             </button>
                           )}
                         </div>
@@ -963,11 +941,12 @@ const AcquisitionResult = () => {
                               setUploadType('socialization');
                               setUploadFile(null);
                               setUploadError('');
+                              if (uploadModalInputRef.current) uploadModalInputRef.current.value = '';
                               setShowUploadModal(true);
                             }}
                             title={item.bukti_sosialisasi_link ? 'Ganti Bukti Sosialisasi' : 'Upload Bukti Sosialisasi'}
                           >
-                            <Upload className="w-3.5 h-3.5" />
+                            <ImagePlus className="w-3.5 h-3.5" />
                           </button>
                           {(item.status_pendaftaran === 'BARU DAFTAR' || item.status_pendaftaran === 'MENUNGGU PEMBAYARAN') && item.bukti_pembayaran_link && (
                             <button
@@ -1016,8 +995,7 @@ const AcquisitionResult = () => {
           role="dialog"
           aria-modal="true"
           aria-label="Unggah Bukti"
-          onClick={(e) => { if (e.target === e.currentTarget && !uploading) { setShowUploadModal(false); setUploadFile(null); } }}
-          onKeyDown={(e) => { if (e.key === 'Escape' && !uploading) { setShowUploadModal(false); setUploadFile(null); } }}
+          onClick={(e) => { if (e.target === e.currentTarget && !uploading) closeUploadModal(); }}
         >
           <div className="bg-[#121216] rounded-[20px] border border-white/[0.1] shadow-2xl max-w-md w-full max-h-[90dvh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             <div className="shrink-0 px-4 py-4 sm:px-6 sm:py-5 border-b border-white/[0.08] flex items-center justify-between gap-3">
@@ -1031,9 +1009,10 @@ const AcquisitionResult = () => {
               </div>
               <button
                 type="button"
-                onClick={() => { setShowUploadModal(false); setUploadFile(null); }}
+                disabled={uploading}
+                onClick={closeUploadModal}
                 aria-label="Tutup dialog"
-                className="w-9 h-9 rounded-full bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] hover:text-white flex items-center justify-center shrink-0 touch-target cursor-pointer"
+                className="w-9 h-9 rounded-full bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] hover:text-white flex items-center justify-center shrink-0 touch-target cursor-pointer disabled:opacity-40"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1044,18 +1023,33 @@ const AcquisitionResult = () => {
                 Pilih file {uploadType === 'payment' ? 'bukti pembayaran' : 'bukti sosialisasi'}:
               </label>
               <input
+                ref={uploadModalInputRef}
                 type="file"
-                accept=".jpg,.jpeg,.png,.webp,.pdf"
+                accept={PROOF_FILE_ACCEPT}
                 onChange={handleFileChange}
                 className="w-full text-xs text-[#A1A1AA] file:mr-4 file:py-2 file:px-4 file:rounded-full file:border file:border-white/[0.1] file:text-xs file:font-bold file:bg-[#18181D] file:text-white hover:file:bg-[#008F4C] file:cursor-pointer file:transition"
               />
               <p className="text-[11px] text-[#A1A1AA]">
-                Format: JPG, PNG, WEBP, atau PDF. Maksimal 4 MB (foto besar otomatis dikompresi).
+                Format: JPG, PNG, WEBP (foto kamera hingga 15 MB otomatis dikompresi) atau PDF (maks. 3 MB).
               </p>
               {uploadFile && !uploadError && (
                 <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs text-emerald-300 flex items-center justify-between gap-2">
                   <span className="truncate font-semibold">{uploadFile.name}</span>
-                  <span className="text-[11px] shrink-0 tabular-nums">{(uploadFile.size / 1024).toFixed(0)} KB</span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-[11px] tabular-nums">{(uploadFile.size / 1024).toFixed(0)} KB</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUploadFile(null);
+                        setUploadError('');
+                        if (uploadModalInputRef.current) uploadModalInputRef.current.value = '';
+                      }}
+                      aria-label="Hapus file terpilih"
+                      className="p-1 rounded-lg hover:bg-white/10 text-emerald-200 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
               )}
               {uploadError && (
@@ -1068,11 +1062,9 @@ const AcquisitionResult = () => {
             <div className="shrink-0 px-4 py-3.5 sm:px-6 sm:py-4 bg-[#18181D] border-t border-white/[0.08] flex flex-col-reverse sm:flex-row justify-end items-stretch sm:items-center gap-2.5">
               <button
                 type="button"
-                onClick={() => {
-                  setShowUploadModal(false);
-                  setUploadFile(null);
-                }}
-                className="w-full sm:w-auto px-5 py-2.5 rounded-full border border-white/[0.08] text-xs font-bold text-white hover:bg-[#1E1E24] transition cursor-pointer"
+                disabled={uploading}
+                onClick={closeUploadModal}
+                className="w-full sm:w-auto px-5 py-2.5 rounded-full border border-white/[0.08] text-xs font-bold text-white hover:bg-[#1E1E24] transition cursor-pointer disabled:opacity-40"
               >
                 Batal
               </button>
@@ -1101,8 +1093,7 @@ const AcquisitionResult = () => {
           role="dialog"
           aria-modal="true"
           aria-label={isEditMode ? 'Edit Data Peserta BPJSTK BPU' : 'Tambah Data Akuisisi BPJSTK BPU'}
-          onClick={(e) => { if (e.target === e.currentTarget && !submitting) { setShowFormModal(false); resetForm(); } }}
-          onKeyDown={(e) => { if (e.key === 'Escape' && !submitting) { setShowFormModal(false); resetForm(); } }}
+          onClick={(e) => { if (e.target === e.currentTarget && !submitting) closeFormModal(); }}
         >
           <div className="bg-[#121216] rounded-[20px] border border-white/[0.1] max-w-2xl w-full max-h-[90dvh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             <div className="shrink-0 px-4 py-4 sm:px-6 sm:py-5 border-b border-white/[0.08] flex items-center justify-between gap-3">
@@ -1111,9 +1102,10 @@ const AcquisitionResult = () => {
               </h3>
               <button
                 type="button"
-                onClick={() => { setShowFormModal(false); resetForm(); }}
+                disabled={submitting}
+                onClick={closeFormModal}
                 aria-label="Tutup dialog"
-                className="w-9 h-9 rounded-full bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] hover:text-white flex items-center justify-center shrink-0 touch-target cursor-pointer"
+                className="w-9 h-9 rounded-full bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] hover:text-white flex items-center justify-center shrink-0 touch-target cursor-pointer disabled:opacity-40"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1286,7 +1278,7 @@ const AcquisitionResult = () => {
                       name="periode_pelatihan"
                       value={formData.periode_pelatihan}
                       onChange={handleInputChange}
-                      placeholder=""
+                      placeholder="Pilih periode pendaftaran"
                       options={[
                         { value: '1bulan', label: '1 Bulan' },
                         { value: '2bulan', label: '2 Bulan' },
@@ -1311,19 +1303,21 @@ const AcquisitionResult = () => {
                     <input
                       type="text"
                       name="biaya"
-                      value={formatRupiah(formData.biaya)}
+                      value={formData.biaya ? formatRupiah(formData.biaya) : ''}
                       onChange={handleBiayaChange}
                       className={`w-full px-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white tabular-nums focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition ${
                         formErrors.biaya ? 'border-rose-500 ring-2 ring-rose-400' : ''
                       }`}
-                      placeholder="Masukkan biaya"
+                      placeholder="Contoh: 16800"
                     />
                     {formErrors.biaya && (
                       <p className="mt-1 text-[11px] font-bold text-[#E85432]">{formErrors.biaya}</p>
                     )}
-                    <p className="text-[10px] text-[#A1A1AA] font-semibold mt-1 tabular-nums">
-                      Format: {formatRupiah(formData.biaya)}
-                    </p>
+                    {formData.biaya && (
+                      <p className="text-[10px] text-[#A1A1AA] font-semibold mt-1 tabular-nums">
+                        Format: {formatRupiah(formData.biaya)}
+                      </p>
+                    )}
                   </div>
 
                   <div className="min-w-0">
@@ -1331,14 +1325,32 @@ const AcquisitionResult = () => {
                       Upload Bukti Pembayaran
                     </label>
                     <input
+                      ref={paymentProofInputRef}
                       type="file"
-                      accept=".jpg,.jpeg,.png,.pdf"
+                      accept={PROOF_FILE_ACCEPT}
                       onChange={handlePaymentProofChange}
                       className="w-full text-xs text-[#A1A1AA] file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border file:border-white/[0.1] file:text-xs file:font-bold file:bg-[#18181D] file:text-white hover:file:bg-[#008F4C] file:cursor-pointer file:transition"
                     />
                     <p className="text-[10px] text-[#A1A1AA] font-medium mt-1">
-                      JPG, PNG, PDF (Maks. 5MB)
+                      JPG, PNG, WEBP (hingga 15 MB, otomatis dikompresi) atau PDF (maks. 3 MB)
                     </p>
+                    {paymentProofFile && (
+                      <div className="mt-2 px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-[11px] text-emerald-300 flex items-center justify-between gap-2">
+                        <span className="truncate font-semibold">{paymentProofFile.name}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPaymentProofFile(null);
+                            setOcrAnalysis(null);
+                            if (paymentProofInputRef.current) paymentProofInputRef.current.value = '';
+                          }}
+                          aria-label="Hapus bukti pembayaran"
+                          className="p-0.5 rounded hover:bg-white/10 text-emerald-200 cursor-pointer shrink-0"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
 
                     {isAnalyzingOcr && (
                       <div className="mt-2 p-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs flex items-center gap-2 text-[#A1A1AA]">
@@ -1389,14 +1401,31 @@ const AcquisitionResult = () => {
                       Upload Bukti Sosialisasi
                     </label>
                     <input
+                      ref={socializationProofInputRef}
                       type="file"
-                      accept=".jpg,.jpeg,.png,.pdf"
+                      accept={PROOF_FILE_ACCEPT}
                       onChange={handleSocializationProofChange}
                       className="w-full text-xs text-[#A1A1AA] file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border file:border-white/[0.1] file:text-xs file:font-bold file:bg-[#18181D] file:text-white hover:file:bg-[#008F4C] file:cursor-pointer file:transition"
                     />
                     <p className="text-[10px] text-[#A1A1AA] font-medium mt-1">
-                      JPG, PNG, PDF (Maks. 5MB)
+                      JPG, PNG, WEBP (hingga 15 MB, otomatis dikompresi) atau PDF (maks. 3 MB)
                     </p>
+                    {socializationProofFile && (
+                      <div className="mt-2 px-3 py-2 rounded-xl bg-[#8B5CF6]/12 border border-[#8B5CF6]/35 text-[11px] text-[#C4B5FD] flex items-center justify-between gap-2">
+                        <span className="truncate font-semibold">{socializationProofFile.name}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSocializationProofFile(null);
+                            if (socializationProofInputRef.current) socializationProofInputRef.current.value = '';
+                          }}
+                          aria-label="Hapus bukti sosialisasi"
+                          className="p-0.5 rounded hover:bg-white/10 text-[#C4B5FD] cursor-pointer shrink-0"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1404,11 +1433,9 @@ const AcquisitionResult = () => {
               <div className="shrink-0 px-4 py-3.5 sm:px-6 sm:py-4 bg-[#18181D] border-t border-white/[0.08] flex flex-col-reverse sm:flex-row justify-end items-stretch sm:items-center gap-2.5">
                 <button
                   type="button"
-                  onClick={() => {
-                    setShowFormModal(false);
-                    resetForm();
-                  }}
-                  className="w-full sm:w-auto px-5 py-2.5 rounded-2xl border border-white/[0.08] bg-[#121216] text-xs font-bold text-white hover:bg-[#1E1E24] transition cursor-pointer"
+                  disabled={submitting}
+                  onClick={closeFormModal}
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-2xl border border-white/[0.08] bg-[#121216] text-xs font-bold text-white hover:bg-[#1E1E24] transition cursor-pointer disabled:opacity-40"
                 >
                   Batal
                 </button>
@@ -1438,21 +1465,6 @@ const AcquisitionResult = () => {
         title={previewProof.title}
         subtitle={previewProof.subtitle}
       />
-
-      {/* Render semua toast dalam stack */}
-      {toasts.length > 0 && typeof document !== 'undefined' && createPortal(
-        <div className="fixed top-4 left-3 right-3 sm:left-auto sm:top-5 sm:right-5 sm:max-w-sm sm:w-full z-[9999] flex flex-col gap-2 pointer-events-none">
-          {toasts.map(toast => (
-            <Toast
-              key={toast.id}
-              message={toast.message}
-              type={toast.type}
-              onClose={() => removeToast(toast.id)}
-            />
-          ))}
-        </div>,
-        document.body
-      )}
       </div>
     </Layout>
   );

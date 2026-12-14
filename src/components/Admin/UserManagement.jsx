@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import Layout from '../Layout/Layout';
 import userService from '../../services/userService';
+import { useToast } from '../../context/ToastContext';
 
 const UserModal = lazy(() => import('./UserModal'));
 import { TableSkeleton } from '../Common/Skeleton';
@@ -10,35 +11,6 @@ import {
   Edit3, Trash2, CheckCircle2, AlertCircle, X, Shield, Sparkles
 } from 'lucide-react';
 import { filterWithTypoTolerance } from '../../utils/fuzzySearch';
-
-// Toast Notification
-const Toast = ({ message, type = 'success', onClose, duration = 3500 }) => {
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      onClose();
-    }, duration);
-    return () => clearTimeout(timer);
-  }, [onClose, duration]);
-
-  const isSuccess = type === 'success';
-  const toastNode = (
-    <div className="fixed top-4 inset-x-3 sm:inset-x-auto sm:top-6 sm:right-6 sm:max-w-sm z-[140] animate-in fade-in slide-in-from-top-3 duration-200 pointer-events-none flex justify-end">
-      <div className={`pointer-events-auto w-full px-4 py-3 rounded-2xl bg-[#121216]/95 backdrop-blur-md shadow-2xl border flex items-center justify-between gap-3 text-xs font-bold ${
-        isSuccess ? 'border-[#10B981]/40 text-white' : 'border-[#E85432]/40 text-white'
-      }`}>
-        <div className="flex items-center gap-2.5 min-w-0">
-          {isSuccess ? <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0" /> : <AlertCircle className="w-4 h-4 text-[#E85432] shrink-0" />}
-          <span className="break-words leading-snug">{message}</span>
-        </div>
-        <button type="button" onClick={onClose} aria-label="Tutup pemberitahuan" className="p-1 text-[#A1A1AA] hover:text-white transition-colors shrink-0 touch-target cursor-pointer">
-          <X className="w-3.5 h-3.5" />
-        </button>
-      </div>
-    </div>
-  );
-
-  return typeof document !== 'undefined' ? createPortal(toastNode, document.body) : toastNode;
-};
 
 // Confirm Delete Modal
 const ConfirmDeleteModal = ({ isOpen, onClose, onConfirm, userName }) => {
@@ -105,7 +77,7 @@ const UserManagement = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
   const [savingUser, setSavingUser] = useState(false);
-  const [toast, setToast] = useState(null);
+  const { showToast } = useToast();
   const [deleteModal, setDeleteModal] = useState({ isOpen: false, user: null });
   const fileInputRef = useRef(null);
 
@@ -113,8 +85,7 @@ const UserManagement = () => {
     loadUsers();
   }, []);
 
-  const showToast = (message, type = 'success') => setToast({ message, type });
-  const closeToast = () => setToast(null);
+
 
   const loadUsers = async () => {
     try {
@@ -445,14 +416,6 @@ const UserManagement = () => {
           onConfirm={handleDeleteConfirm}
           userName={deleteModal.user?.full_name || ''}
         />
-
-        {toast && (
-          <Toast
-            message={toast.message}
-            type={toast.type}
-            onClose={closeToast}
-          />
-        )}
       </div>
     </Layout>
   );

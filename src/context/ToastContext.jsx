@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { CheckCircle2, XCircle, AlertTriangle, Info, X } from 'lucide-react';
 
 const ToastContext = createContext(null);
@@ -107,70 +108,83 @@ export const ToastProvider = ({ children }) => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [confirmDialog]);
 
+  const toastPortalNode = (
+    <div
+      className="fixed top-[72px] sm:top-[76px] left-3 right-3 sm:left-auto sm:right-5 z-[999999] flex flex-col gap-2.5 sm:w-[390px] sm:max-w-[calc(100vw-2.5rem)] pointer-events-none"
+      aria-live="polite"
+      aria-atomic="false"
+    >
+      {toasts.map((item) => {
+        let borderClass = 'border-[#8B5CF6]/55';
+        let accentBar = 'bg-[#8B5CF6]';
+        let IconComp = Info;
+        let iconWrap = 'bg-[#1B1828] text-[#A78BFA] border-[#8B5CF6]/45';
+        let badgeText = 'Informasi Sistem';
+        let badgeClass = 'bg-[#1E1A2E] text-[#C4B5FD] border border-[#8B5CF6]/40';
+
+        if (item.type === 'success') {
+          borderClass = 'border-[#10B981]/55';
+          accentBar = 'bg-[#10B981]';
+          IconComp = CheckCircle2;
+          iconWrap = 'bg-[#0F241D] text-[#10B981] border-[#10B981]/45';
+          badgeText = 'Berhasil';
+          badgeClass = 'bg-[#0F241D] text-[#34D399] border border-[#10B981]/40';
+        } else if (item.type === 'error' || item.type === 'danger') {
+          borderClass = 'border-[#E85432]/60';
+          accentBar = 'bg-[#E85432]';
+          IconComp = XCircle;
+          iconWrap = 'bg-[#291513] text-[#F87171] border-[#E85432]/50';
+          badgeText = 'Peringatan / Gagal';
+          badgeClass = 'bg-[#291513] text-[#FCA5A5] border border-[#E85432]/45';
+        } else if (item.type === 'warning') {
+          borderClass = 'border-[#F59E0B]/55';
+          accentBar = 'bg-[#F59E0B]';
+          IconComp = AlertTriangle;
+          iconWrap = 'bg-[#261E10] text-[#FBBF24] border-[#F59E0B]/45';
+          badgeText = 'Perhatian Khusus';
+          badgeClass = 'bg-[#261E10] text-[#FDE68A] border border-[#F59E0B]/40';
+        }
+
+        return (
+          <div
+            key={item.id}
+            className={`pointer-events-auto relative overflow-hidden rounded-2xl bg-[#121216] border pl-4 pr-3 py-3.5 shadow-[0_20px_50px_rgba(0,0,0,0.85)] ring-1 ring-black/60 flex items-start justify-between gap-3 transition-all duration-200 animate-in fade-in slide-in-from-top-3 text-white ${borderClass}`}
+            role="alert"
+          >
+            <span className={`absolute left-0 top-0 bottom-0 w-1 ${accentBar}`} aria-hidden="true" />
+            <div className="flex items-start gap-2.5 min-w-0">
+              <div className={`w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 mt-0.5 ${iconWrap}`}>
+                <IconComp className="w-3.5 h-3.5" />
+              </div>
+              <div className="min-w-0">
+                <span className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full inline-block mb-1 ${badgeClass}`}>
+                  {badgeText}
+                </span>
+                <p className="text-xs font-medium text-white leading-snug break-words">
+                  {item.message}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => removeToast(item.id)}
+              className="p-1.5 rounded-lg hover:bg-white/10 active:scale-95 transition-all text-[#A1A1AA] hover:text-white shrink-0 cursor-pointer"
+              aria-label="Tutup notifikasi"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        );
+      })}
+    </div>
+  );
+
   return (
     <ToastContext.Provider value={{ showToast, removeToast, toast: toastHelpers, confirm }}>
       {children}
-      {/* Toast Container - Neo-Dark Bento AI */}
-      <div className="fixed top-4 left-3 right-3 sm:left-auto sm:right-5 sm:top-5 z-[99999] flex flex-col gap-2.5 sm:max-w-md pointer-events-none">
-        {toasts.map((item) => {
-          let borderClass = 'border-[#8B5CF6]/45 bg-[#121216]';
-          let IconComp = Info;
-          let iconWrap = 'bg-[#8B5CF6]/20 text-[#A78BFA] border-[#8B5CF6]/40';
-          let badgeText = 'Informasi Sistem';
-          let badgeClass = 'bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/35';
-
-          if (item.type === 'success') {
-            borderClass = 'border-[#10B981]/45 bg-[#121216]';
-            IconComp = CheckCircle2;
-            iconWrap = 'bg-[#10B981]/20 text-[#10B981] border-[#10B981]/40';
-            badgeText = 'Berhasil';
-            badgeClass = 'bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/35';
-          } else if (item.type === 'error' || item.type === 'danger') {
-            borderClass = 'border-[#E85432]/50 bg-[#121216]';
-            IconComp = XCircle;
-            iconWrap = 'bg-[#E85432]/20 text-[#E85432] border-[#E85432]/45';
-            badgeText = 'Peringatan / Gagal';
-            badgeClass = 'bg-[#E85432]/15 text-[#FCA5A5] border border-[#E85432]/40';
-          } else if (item.type === 'warning') {
-            borderClass = 'border-[#F59E0B]/45 bg-[#121216]';
-            IconComp = AlertTriangle;
-            iconWrap = 'bg-[#F59E0B]/20 text-[#F59E0B] border-[#F59E0B]/40';
-            badgeText = 'Perhatian Khusus';
-            badgeClass = 'bg-[#F59E0B]/15 text-[#FDE68A] border border-[#F59E0B]/35';
-          }
-
-          return (
-            <div
-              key={item.id}
-              className={`pointer-events-auto relative overflow-hidden rounded-[18px] border p-3.5 shadow-[0_14px_36px_rgba(0,0,0,0.65)] backdrop-blur-md flex items-start justify-between gap-3 transition-all duration-200 animate-in fade-in slide-in-from-top-3 text-white ${borderClass}`}
-              role="alert"
-            >
-              <div className="flex items-start gap-2.5 min-w-0">
-                <div className={`w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 mt-0.5 ${iconWrap}`}>
-                  <IconComp className="w-3.5 h-3.5" />
-                </div>
-                <div className="min-w-0">
-                  <span className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full inline-block mb-1 ${badgeClass}`}>
-                    {badgeText}
-                  </span>
-                  <p className="text-xs font-medium text-white leading-snug break-words">
-                    {item.message}
-                  </p>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => removeToast(item.id)}
-                className="p-1 rounded-lg hover:bg-white/10 active:scale-95 transition-all text-[#A1A1AA] hover:text-white shrink-0 mt-0.5 cursor-pointer"
-                aria-label="Tutup notifikasi"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          );
-        })}
-      </div>
+      {/* Toast Container - Portaled to document.body at top z-index with 100% opaque Neo-Dark surface */}
+      {toasts.length > 0 && (typeof document !== 'undefined' ? createPortal(toastPortalNode, document.body) : toastPortalNode)}
 
       {/* Neo-Dark Branded Confirmation Modal */}
       {confirmDialog && (
