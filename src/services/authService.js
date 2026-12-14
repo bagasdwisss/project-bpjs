@@ -1,11 +1,14 @@
 // src/services/authService.js - In-Memory Access Token + HttpOnly Refresh Cookie + TOTP MFA Client
-import api, { executeSilentRefresh, clearApiCache } from './api';
+import api, { executeSilentRefresh, clearApiCache, abortAllProtectedRequests, resetProtectedRequestAbortController } from './api';
 import {
   getAccessToken,
   setAccessToken,
   getMemoryUser,
   setMemoryUser,
-  clearMemoryAuth
+  clearMemoryAuth,
+  isAccessTokenExpired,
+  isIdleExpired,
+  markSessionActive
 } from './tokenStore';
 
 const authService = {
@@ -33,8 +36,10 @@ const authService = {
         }
 
         const { token, user } = response.data.data;
+        resetProtectedRequestAbortController();
         setAccessToken(token);
         setMemoryUser(user);
+        markSessionActive();
 
         return {
           success: true,
@@ -80,8 +85,10 @@ const authService = {
 
       if (response.data?.success && response.data?.data?.token) {
         const { token, user, recoveryCodes } = response.data.data;
+        resetProtectedRequestAbortController();
         setAccessToken(token);
         setMemoryUser(user);
+        markSessionActive();
 
         return {
           success: true,
@@ -105,18 +112,25 @@ const authService = {
   },
 
   async refreshSession() {
-    return executeSilentRefresh();
+    const res = await executeSilentRefresh();
+    if (res.success && res.token) {
+      resetProtectedRequestAbortController();
+      markSessionActive();
+    }
+    return res;
   },
 
-  async logout(reason = null) {
+  async logout(reason = null, { broadcastLogout = true } = {}) {
     const token = this.getToken();
-    // 1. Synchronously wipe credentials from RAM and API cache
-    this.clearAuth();
+    // 1. Synchronously abort pending protected API calls, wipe RAM/localStorage hints, and clear API cache
+    abortAllProtectedRequests('User logout');
+    this.clearAuth({ broadcastLogout, reason });
     clearApiCache();
 
-    // 2. Notify backend to revoke refresh family & clear HttpOnly cookie
+    // 2. Notify backend to revoke refresh family & clear HttpOnly cookie (capped at 2.5s so logout never hangs)
     try {
       await api.post('/auth/logout', { reason }, {
+        timeout: 2500,
         headers: token ? { Authorization: `Bearer ${token}` } : {}
       });
     } catch (error) {
@@ -126,16 +140,25 @@ const authService = {
     }
   },
 
-  clearAuth() {
-    clearMemoryAuth();
+  clearAuth(options) {
+    clearMemoryAuth(options);
   },
 
   getCurrentUser() {
     return getMemoryUser();
   },
 
+  hasValidAccessToken(skewMs = 0) {
+    return Boolean(getAccessToken() && !isAccessTokenExpired(skewMs));
+  },
+
   isAuthenticated() {
-    return Boolean(getAccessToken() && getMemoryUser());
+    return Boolean(
+      getAccessToken() &&
+      getMemoryUser() &&
+      !isAccessTokenExpired(0) &&
+      !isIdleExpired()
+    );
   },
 
   getToken() {

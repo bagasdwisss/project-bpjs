@@ -1,5 +1,6 @@
 // src/utils/routePrefetch.js
 // Centralized lazy route loaders + deduplicated hover/idle prefetching
+import { getAccessToken, isAccessTokenExpired, isIdleExpired, isSessionTerminating } from '../services/tokenStore';
 
 export const routeLoaders = {
   // Public (Login is loaded eagerly in App.jsx for zero skeleton flash)
@@ -75,6 +76,9 @@ export function prefetchRoleTopRoutes(role = '') {
   }
 
   const run = () => {
+    if (isSessionTerminating() || isIdleExpired() || !getAccessToken() || isAccessTokenExpired(0)) {
+      return;
+    }
     paths.forEach((p) => prefetchRoute(p));
   };
 

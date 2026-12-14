@@ -606,7 +606,8 @@ router.post('/refresh', async (req, res) => {
     const familyRes = await query(
       `SELECT f.*, u.unique_id, u.full_name, u.email, u.role_id, u.coordinator_id,
               u.status, u.penempatan, u.current_session_token, u.totp_enabled,
-              r.role_name, c.full_name AS coordinator_name
+              r.role_name, c.full_name AS coordinator_name,
+              (SELECT COALESCE(inactivity_timeout_minutes, 15) FROM attendance_settings ORDER BY id DESC LIMIT 1) AS inactivity_timeout_minutes
        FROM refresh_token_families f
        JOIN users u ON f.user_id = u.user_id
        JOIN roles r ON u.role_id = r.role_id
@@ -630,12 +631,48 @@ router.post('/refresh', async (req, res) => {
     if (row.is_revoked || new Date(row.expires_at).getTime() <= Date.now()) {
       clearRefreshCookie(res);
       const isConcurrent = row.revocation_reason === 'NEW_LOGIN_SINGLE_SESSION';
+      const isIdleRevoked = row.revocation_reason === 'IDLE_TIMEOUT_EXCEEDED';
       return res.status(401).json({
         success: false,
-        code: isConcurrent ? 'CONCURRENT_LOGIN_DETECTED' : 'TOKEN_FAMILY_REVOKED',
+        code: isConcurrent
+          ? 'CONCURRENT_LOGIN_DETECTED'
+          : isIdleRevoked
+            ? 'SESSION_IDLE_EXPIRED'
+            : 'TOKEN_FAMILY_REVOKED',
         message: isConcurrent
           ? 'Akun Anda login di perangkat lain. Sesi ini telah ditutup otomatis.'
-          : 'Sesi telah kedaluwarsa atau dicabut. Silakan login kembali.'
+          : isIdleRevoked
+            ? 'Sesi telah berakhir karena tidak ada aktivitas. Silakan login kembali.'
+            : 'Sesi telah kedaluwarsa atau dicabut. Silakan login kembali.'
+      });
+    }
+
+    // Authoritative server-side inactivity enforcement:
+    // Reject stale refresh tokens if no rotation/activity occurred beyond (inactivity_timeout + access TTL + 5m grace)
+    const idleMinutes = Math.max(1, Number(row.inactivity_timeout_minutes) || 15);
+    const serverMaxIdleMs = (idleMinutes + Math.ceil(ACCESS_TOKEN_TTL_SECONDS / 60) + 5) * 60 * 1000;
+    const lastFamilyActivityMs = new Date(row.updated_at || row.created_at).getTime();
+    if (Number.isFinite(lastFamilyActivityMs) && (Date.now() - lastFamilyActivityMs > serverMaxIdleMs)) {
+      await Promise.all([
+        query(
+          `UPDATE refresh_token_families
+           SET is_revoked = TRUE, revocation_reason = 'IDLE_TIMEOUT_EXCEEDED', updated_at = CURRENT_TIMESTAMP
+           WHERE family_id = $1`,
+          [familyId]
+        ),
+        row.session_token
+          ? query(
+              `UPDATE users SET current_session_token = NULL WHERE user_id = $1 AND current_session_token = $2`,
+              [row.user_id, row.session_token]
+            )
+          : Promise.resolve()
+      ]).catch(() => {});
+
+      clearRefreshCookie(res);
+      return res.status(401).json({
+        success: false,
+        code: 'SESSION_IDLE_EXPIRED',
+        message: 'Sesi telah berakhir karena tidak ada aktivitas dalam waktu lama. Silakan login kembali.'
       });
     }
 
@@ -1067,14 +1104,23 @@ router.get('/session-stream', async (req, res) => {
         const rawJti = rawCookie.slice(dotIdx + 1);
         const jtiHash = hashOpaqueToken(rawJti);
         const famRes = await query(
-          `SELECT user_id, current_jti, is_revoked, expires_at
-           FROM refresh_token_families
-           WHERE family_id = $1 LIMIT 1`,
+          `SELECT f.user_id, f.current_jti, f.is_revoked, f.expires_at, f.updated_at, f.created_at,
+                  f.session_token, u.current_session_token,
+                  (SELECT COALESCE(inactivity_timeout_minutes, 15) FROM attendance_settings ORDER BY id DESC LIMIT 1) AS inactivity_timeout_minutes
+           FROM refresh_token_families f
+           JOIN users u ON f.user_id = u.user_id
+           WHERE f.family_id = $1 LIMIT 1`,
           [familyId]
         );
         const fam = famRes.rows[0];
         if (fam && !fam.is_revoked && new Date(fam.expires_at).getTime() > Date.now() && fam.current_jti === jtiHash) {
-          userId = fam.user_id;
+          const idleMinutes = Math.max(1, Number(fam.inactivity_timeout_minutes) || 15);
+          const serverMaxIdleMs = (idleMinutes + Math.ceil(ACCESS_TOKEN_TTL_SECONDS / 60) + 5) * 60 * 1000;
+          const lastActivityMs = new Date(fam.updated_at || fam.created_at).getTime();
+          const sessionMatches = !fam.session_token || (fam.current_session_token && fam.current_session_token === fam.session_token);
+          if (sessionMatches && Number.isFinite(lastActivityMs) && (Date.now() - lastActivityMs <= serverMaxIdleMs)) {
+            userId = fam.user_id;
+          }
         }
       }
     }

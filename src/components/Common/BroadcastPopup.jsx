@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import api from '../../services/api';
+import authService from '../../services/authService';
+import { isIdleExpired, isSessionTerminating } from '../../services/tokenStore';
 import { useAuth } from '../../context/AuthContext';
 import { 
   Megaphone, 
@@ -35,7 +37,8 @@ const BroadcastPopup = () => {
   };
 
   const fetchActiveBroadcasts = async () => {
-    if (!user) return;
+    if (!user || isSessionTerminating() || isIdleExpired() || !authService.isAuthenticated()) return;
+    if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
     try {
       const res = await api.get('/notifications/broadcasts/active', { skipCache: true });
       if (res.data?.success && Array.isArray(res.data.data)) {

@@ -8,6 +8,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Sparkles, RefreshCw, X, AlertCircle } from 'lucide-react';
 import { isAppBusy, getBusyLabels, subscribeBusyState } from '../../utils/busyOperationTracker';
+import { isIdleExpired, isPublicRoutePath, isSessionTerminating } from '../../services/tokenStore';
 
 /* global __APP_BUILD_ID__ */
 const CURRENT_BUILD_ID = typeof __APP_BUILD_ID__ !== 'undefined' ? __APP_BUILD_ID__ : 'dev';
@@ -50,6 +51,8 @@ export default function PwaUpdateNudge() {
     if (import.meta.env.DEV || CURRENT_BUILD_ID === 'dev') return;
     if (checkInFlightRef.current) return;
     if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+    // Never interrupt or reload an expired/terminating protected session; auth redirects to /login first
+    if (isSessionTerminating() || (!isPublicRoutePath() && isIdleExpired())) return;
 
     checkInFlightRef.current = true;
     try {
@@ -99,6 +102,10 @@ export default function PwaUpdateNudge() {
         return;
       }
       // Tab became visible again
+      if (isSessionTerminating() || (!isPublicRoutePath() && isIdleExpired())) {
+        hiddenSinceRef.current = null;
+        return;
+      }
       const awayDuration = hiddenSinceRef.current ? Date.now() - hiddenSinceRef.current : 0;
       hiddenSinceRef.current = null;
       lastInteractionRef.current = Date.now();

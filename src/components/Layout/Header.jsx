@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { Menu, Bell, User, Settings, LogOut, Key, Search, ChevronDown, Check, ChevronRight, Clock, Sparkles, X, ShieldCheck, RefreshCw, AlertTriangle, Command } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 import api from '../../services/api';
+import authService from '../../services/authService';
+import { isIdleExpired, isSessionTerminating } from '../../services/tokenStore';
 import { getClockStatus } from '../../utils/trueTime';
 import { getPendingDlqCount } from '../../utils/deadLetterQueue';
 
@@ -28,6 +30,8 @@ const Header = ({ toggleSidebar }) => {
 
   const loadNotificationsData = async () => {
     if (!user || isAdmin) return;
+    if (isSessionTerminating() || isIdleExpired() || !authService.isAuthenticated()) return;
+    if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
     try {
       const countRes = await api.get('/notifications/unread-count', { skipCache: true });
       if (countRes.data?.success) {

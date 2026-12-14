@@ -65,12 +65,25 @@ function App() {
             <MaintenanceOverlay />
             <PwaUpdateNudge />
             <ChunkErrorBoundary>
-              <Suspense fallback={<PageLoader />}>
               <Routes>
             {/* Public Routes */}
             <Route path="/login" element={<Login />} />
-            <Route path="/verify-certificate/:certNumber" element={<VerifyCertificate />} />
-            <Route path="/verify-certificate" element={<VerifyCertificate />} />
+            <Route
+              path="/verify-certificate/:certNumber"
+              element={
+                <Suspense fallback={<PageLoader variant="public" />}>
+                  <VerifyCertificate />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/verify-certificate"
+              element={
+                <Suspense fallback={<PageLoader variant="public" />}>
+                  <VerifyCertificate />
+                </Suspense>
+              }
+            />
             <Route path="/" element={<Navigate to="/login" replace />} />
 
             {/* Participant Routes */}
@@ -277,7 +290,6 @@ function App() {
             {/* 404 Route */}
             <Route path="*" element={<Navigate to="/login" replace />} />
           </Routes>
-        </Suspense>
         </ChunkErrorBoundary>
         </Router>
       </DashboardProvider>

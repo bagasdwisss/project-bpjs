@@ -29,7 +29,6 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
 
   const handleLogout = async () => {
     await logout();
-    navigate('/login');
   };
 
   const role = user?.role || '';
