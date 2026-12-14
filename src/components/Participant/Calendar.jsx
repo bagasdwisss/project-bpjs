@@ -65,7 +65,7 @@ const Calendar = () => {
   );
 
   const canModifyEvent = (ev) => {
-    if (!ev || !isPrivileged) return false;
+    if (!ev || !isPrivileged || ev.source === 'leave' || ev.source === 'pu_assignment') return false;
     if (isAdmin) return true;
     return Number(ev.created_by) === Number(user?.user_id);
   };
@@ -120,50 +120,69 @@ const Calendar = () => {
     }
   };
 
-  // Fetch events
+  // Fetch events + participant leaves + PU visit schedules into a unified calendar
   const fetchEvents = async () => {
     try {
       setError(null);
-      const result = await eventService.getEvents();
-      
-      console.log('Calendar component received:', result);
-      
+      const isPeserta = user?.role_id === 1 || String(user?.role || '').toLowerCase() === 'peserta';
+      const [result, leavesRes, puRes] = await Promise.all([
+        eventService.getEvents(),
+        api.get(isPeserta ? '/leaves/my' : '/leaves', { skipCache: true }).catch(() => ({ data: { data: [] } })),
+        api.get('/pu-assignments', { skipCache: true }).catch(() => ({ data: { data: [] } }))
+      ]);
+
       if (result.success && Array.isArray(result.data)) {
-        // Process events dengan validasi yang lebih baik
         const processedEvents = result.data
           .filter(event => {
-            // Validasi data event
-            if (!event.event_id || !event.event_title || !event.start_datetime) {
-              console.warn('Invalid event data:', event);
-              return false;
-            }
-            
-            // Pastikan tanggal valid
+            if (!event.event_id || !event.event_title || !event.start_datetime) return false;
             const startDate = new Date(event.start_datetime);
-            const endDate = new Date(event.end_datetime);
-            
-            if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
-              console.warn('Invalid date in event:', event);
-              return false;
-            }
-            
-            return true;
+            const endDate = new Date(event.end_datetime || event.start_datetime);
+            return !isNaN(startDate.getTime()) && !isNaN(endDate.getTime());
           })
           .map(event => ({
             ...event,
-            // Pastikan format tanggal konsisten
+            source: 'event',
             start_datetime: new Date(event.start_datetime).toISOString(),
-            end_datetime: new Date(event.end_datetime).toISOString()
+            end_datetime: new Date(event.end_datetime || event.start_datetime).toISOString()
           }));
-        
-        console.log('Processed events:', processedEvents);
-        setEvents(processedEvents);
+
+        const leaveItems = (Array.isArray(leavesRes.data?.data) ? leavesRes.data.data : [])
+          .filter((l) => ['Disetujui', 'Pending'].includes(l.status) && l.start_date)
+          .map((l) => {
+            const startIso = String(l.start_date).slice(0, 10);
+            const endIso = String(l.end_date || l.start_date).slice(0, 10);
+            return {
+              event_id: `leave-${l.id || l.leave_id}`,
+              source: 'leave',
+              event_title: `${l.leave_type || 'Izin'}${l.participant_name ? ` — ${l.participant_name}` : ''} (${l.status})`,
+              event_description: `${l.reason || 'Permohonan izin/cuti'} • Periode ${startIso} s.d. ${endIso}`,
+              start_datetime: `${startIso}T08:00:00+07:00`,
+              end_datetime: `${endIso}T17:00:00+07:00`,
+              batch_name: 'Cuti / Izin'
+            };
+          });
+
+        const puItems = (Array.isArray(puRes.data?.data) ? puRes.data.data : [])
+          .filter((pu) => pu.visit_date)
+          .map((pu) => {
+            const visitIso = String(pu.visit_date).slice(0, 10);
+            return {
+              event_id: `pu-${pu.id}`,
+              source: 'pu_assignment',
+              event_title: `Kunjungan PU: ${pu.company_name}`,
+              event_description: `${pu.subject || 'Penugasan Kunjungan Pemberi Upah'} — ${pu.company_address || ''}`,
+              start_datetime: `${visitIso}T09:00:00+07:00`,
+              end_datetime: `${visitIso}T16:00:00+07:00`,
+              batch_name: 'Penugasan PU'
+            };
+          });
+
+        setEvents([...processedEvents, ...puItems, ...leaveItems]);
       } else {
-        console.error('Invalid response format:', result);
         throw new Error(result.message || 'Failed to load events - invalid response format');
       }
     } catch (err) {
-      console.error('Error details:', err);
+      console.error('Error loading calendar events:', err);
       setError(err.message || 'Terjadi kesalahan saat memuat events');
     } finally {
       setLoading(false);
@@ -335,33 +354,27 @@ const Calendar = () => {
   };
 
   const getEventsForDate = (date) => {
-    console.log('Checking events for date:', date);
-    
-    const dayEvents = events.filter((event) => {
+    const targetDateStr = typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : toWibDateStr(new Date(date));
+    return events.filter((event) => {
       if (!event.start_datetime) return false;
-      
-      const eventDate = new Date(event.start_datetime);
-      const targetDate = new Date(date);
-      
-      // Bandingkan tanggal saja (WIB Asia/Jakarta, abaikan waktu)
-      const eventDateStr = toWibDateStr(eventDate);
-      const targetDateStr = typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : toWibDateStr(targetDate);
-      
-      return eventDateStr === targetDateStr;
+      const startStr = toWibDateStr(new Date(event.start_datetime));
+      const endStr = event.end_datetime ? toWibDateStr(new Date(event.end_datetime)) : startStr;
+      if (event.source === 'leave' && endStr >= startStr) {
+        return targetDateStr >= startStr && targetDateStr <= endStr;
+      }
+      return startStr === targetDateStr;
     });
-    
-    return dayEvents;
   };
 
-  const getUpcomingEvents = () => {
-    const now = new Date();
-    return events
+  const getUpcomingEvents = (limit = null) => {
+    const todayWib = toWibDateStr(new Date());
+    const upcoming = events
       .filter((event) => {
-        const eventDate = new Date(event.start_datetime);
-        return eventDate >= now;
+        const endIso = toWibDateStr(new Date(event.end_datetime || event.start_datetime));
+        return endIso >= todayWib;
       })
-      .sort((a, b) => new Date(a.start_datetime) - new Date(b.start_datetime))
-      .slice(0, 5);
+      .sort((a, b) => new Date(a.start_datetime) - new Date(b.start_datetime));
+    return limit ? upcoming.slice(0, limit) : upcoming;
   };
 
   const formatDate = (dateString) => {

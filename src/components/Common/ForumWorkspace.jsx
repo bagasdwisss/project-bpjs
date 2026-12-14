@@ -44,7 +44,7 @@ const ForumWorkspace = ({ subtitle }) => {
   const loadTopics = useCallback(async (silent = false) => {
     try {
       if (!silent) setLoading(true);
-      const res = await api.get('/forum/topics');
+      const res = await api.get('/forum/topics', { skipCache: true });
       if (res.data?.success && Array.isArray(res.data.data)) {
         setTopics(res.data.data);
       }
@@ -62,7 +62,7 @@ const ForumWorkspace = ({ subtitle }) => {
   const fetchMessages = useCallback(async (topicId, silent = false) => {
     try {
       if (!silent) setLoadingMessages(true);
-      const res = await api.get(`/forum/topics/${topicId}/messages`);
+      const res = await api.get(`/forum/topics/${topicId}/messages`, { skipCache: true });
       if (res.data?.success && Array.isArray(res.data.data)) {
         setMessages(res.data.data);
       }

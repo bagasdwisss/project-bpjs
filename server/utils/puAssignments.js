@@ -256,9 +256,26 @@ export async function updatePuAssignment(id, updates, actor) {
 
 export async function deletePuAssignment(id, actorId) {
   const all = await readRegistry();
+  const target = all.find((a) => a.id === id);
+  if (!target) return false;
   const next = all.filter((a) => a.id !== id);
-  if (next.length === all.length) return false;
   await writeRegistry(next, actorId);
+
+  // Decrement progress.kunjungan_pu for any participant whose submission on this assignment was already verified
+  const verifiedUserIds = Object.entries(target.submissions || {})
+    .filter(([, sub]) => sub && sub.status === 'Terverifikasi')
+    .map(([uid]) => parseInt(uid, 10))
+    .filter((n) => Number.isInteger(n) && n > 0);
+
+  for (const uid of verifiedUserIds) {
+    try {
+      const pRes = await query(`SELECT kunjungan_pu FROM progress WHERE user_id = $1 LIMIT 1`, [uid]);
+      const currentPu = parseInt(pRes.rows[0]?.kunjungan_pu, 10) || 0;
+      await syncUserProgressFromDb(uid, { kunjungan_pu: Math.max(0, currentPu - 1) });
+    } catch {
+      // non-fatal
+    }
+  }
   return true;
 }
 

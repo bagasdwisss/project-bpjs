@@ -149,9 +149,10 @@ const BroadcastPopup = () => {
       setUrgentBroadcast(null);
     }
 
-    // Backend dismissal recording
+    // Only persist permanent server dismissal if show_on_login is false;
+    // broadcasts with show_on_login=true stay dismissed only for the current browser session so they re-appear on next login.
     try {
-      if (broadcast.broadcast_id && !String(broadcast.broadcast_id).startsWith('preview-')) {
+      if (!broadcast.show_on_login && broadcast.broadcast_id && !String(broadcast.broadcast_id).startsWith('preview-')) {
         await api.post(`/notifications/broadcasts/${broadcast.broadcast_id}/dismiss`);
       }
     } catch (err) {
@@ -171,7 +172,7 @@ const BroadcastPopup = () => {
     setActiveToastBroadcasts(prev => prev.filter(t => t.broadcast_id !== broadcast.broadcast_id));
 
     try {
-      if (broadcast.broadcast_id && !String(broadcast.broadcast_id).startsWith('preview-')) {
+      if (!broadcast.show_on_login && broadcast.broadcast_id && !String(broadcast.broadcast_id).startsWith('preview-')) {
         await api.post(`/notifications/broadcasts/${broadcast.broadcast_id}/dismiss`);
       }
     } catch (err) {

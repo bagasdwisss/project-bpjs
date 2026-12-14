@@ -122,13 +122,13 @@ const QRCodeModal = ({ isOpen, onClose, user }) => {
               <span className="font-mono font-bold text-white tabular-nums">{participantNim}</span>
             </div>
             <div className="flex justify-between gap-2 pt-1.5 border-t border-white/[0.06]">
-              <span className="text-[#A1A1AA]">Tracking Otomatis:</span>
-              <span className="text-[#10B981] font-bold">Aktif (Live Akuisisi)</span>
+              <span className="text-[#A1A1AA]">Pencatatan KPI:</span>
+              <span className="text-[#F59E0B] font-bold">Input di Menu Akuisisi BPU</span>
             </div>
           </div>
 
           <p className="text-[11px] text-[#A1A1AA] leading-relaxed px-2">
-            Perlihatkan QR ini kepada calon peserta di pasar atau sentra UMKM. Setiap pekerja yang scan &amp; mendaftar akan otomatis tercatat sebagai capaian akuisisi Anda.
+            Perlihatkan QR ini kepada calon pekerja informal untuk membuka portal pendaftaran BPU resmi dengan kode referensi Anda (<strong className="text-white">{referralCode}</strong>). Setelah calon peserta mendaftar, catat datanya &amp; unggah bukti pembayaran di menu <strong className="text-[#10B981]">Hasil Akuisisi BPU</strong> agar masuk penilaian KPI.
           </p>
 
         </div>

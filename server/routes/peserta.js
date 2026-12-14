@@ -226,7 +226,9 @@ router.get('/acquisition-result', authenticateToken, async (req, res) => {
     const paidRecords = enriched.filter(r => isVerifiedBpuStatus(r.status_pendaftaran)).length;
     const waitingRecords = enriched.filter(r => isWaitingVerificationBpuStatus(r.status_pendaftaran) || (!isVerifiedBpuStatus(r.status_pendaftaran) && r.bukti_pembayaran_link)).length;
     const prospectRecords = enriched.filter(r => !isVerifiedBpuStatus(r.status_pendaftaran) && !isWaitingVerificationBpuStatus(r.status_pendaftaran) && !r.bukti_pembayaran_link).length;
-    const totalRevenue = enriched.reduce((acc, r) => acc + (parseFloat(r.biaya) || 0), 0);
+    const totalRevenue = enriched
+      .filter(r => isVerifiedBpuStatus(r.status_pendaftaran))
+      .reduce((acc, r) => acc + (parseFloat(r.biaya) || 0), 0);
 
     // Apply PDP Masking
     const maskedData = applyPdpMasking(enriched, req.user.role);
@@ -295,7 +297,9 @@ const getCoordinatorAcquisitionsHandler = async (req, res) => {
     const waitingRecords = rows.filter(r => isWaitingVerificationBpuStatus(r.status_pendaftaran) || (!isVerifiedBpuStatus(r.status_pendaftaran) && r.bukti_pembayaran_link)).length;
     const prospectRecords = rows.filter(r => !isVerifiedBpuStatus(r.status_pendaftaran) && !isWaitingVerificationBpuStatus(r.status_pendaftaran) && !r.bukti_pembayaran_link).length;
     const pendingRecords = waitingRecords + prospectRecords;
-    const totalRevenue = rows.reduce((acc, r) => acc + (parseFloat(r.biaya) || 0), 0);
+    const totalRevenue = rows
+      .filter(r => isVerifiedBpuStatus(r.status_pendaftaran))
+      .reduce((acc, r) => acc + (parseFloat(r.biaya) || 0), 0);
     const maskedRows = applyPdpMasking(rows, req.user.role);
 
     return res.json({

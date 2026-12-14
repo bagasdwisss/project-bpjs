@@ -23,7 +23,7 @@ const Documents = () => {
   useEffect(() => {
     const fetchDocuments = async () => {
       try {
-        const response = await api.get('/documents');
+        const response = await api.get('/documents', { skipCache: true });
         const raw = response.data;
         const docList = Array.isArray(raw) ? raw : (Array.isArray(raw?.data) ? raw.data : []);
         setDocuments(docList);
@@ -164,7 +164,23 @@ const Documents = () => {
         });
 
         if (res.data.success) {
-          setDocuments(prev => [res.data.data, ...prev]);
+          const created = res.data.data || {};
+          const normalized = {
+            id: created.id || created.document_id,
+            user_id: created.user_id,
+            name: created.name || created.file_name || file.name,
+            fileName: created.fileName || created.file_name || file.name,
+            filePath: created.filePath || created.file_path,
+            fileType: created.fileType || created.file_type || ext.toUpperCase(),
+            fileSize: created.fileSize || `${created.file_size_kb || Math.max(1, Math.round(file.size / 1024))} KB`,
+            category: created.category || (selectedCategory !== 'all' ? selectedCategory : 'submissions'),
+            description: created.description || `Diunggah oleh ${user?.full_name || 'Pembina'}`,
+            status: created.status || 'Disetujui',
+            uploadedBy: created.uploadedBy || user?.full_name || 'Pembina',
+            uploadedAt: created.uploadedAt || created.uploaded_at || new Date().toISOString(),
+            downloadCount: Number(created.downloadCount ?? created.download_count ?? 0)
+          };
+          setDocuments(prev => [normalized, ...prev]);
           toast.success('File berhasil diupload!');
         }
       } catch (error) {
@@ -191,8 +207,8 @@ const Documents = () => {
 
   const stats = {
     total: safeDocs.length,
-    approved: safeDocs.filter(d => d.status === 'approved').length,
-    pending: safeDocs.filter(d => d.status === 'pending').length,
+    approved: safeDocs.filter(d => ['approved', 'disetujui', 'terverifikasi'].includes(String(d.status || '').toLowerCase())).length,
+    pending: safeDocs.filter(d => ['pending', 'menunggu'].includes(String(d.status || '').toLowerCase())).length,
     myUploads: (user?.role && (user.role.toLowerCase().includes('admin') || user.role.toLowerCase().includes('koordinator'))) 
       ? safeDocs.filter(d => d.uploadedBy === (user?.full_name || 'Peserta')).length 
       : 0
@@ -340,23 +356,23 @@ const Documents = () => {
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div className="flex items-start gap-3.5 flex-1 min-w-0">
                         <div className="w-10 h-10 rounded-xl bg-[#18181D] border border-white/[0.08] flex items-center justify-center shrink-0">
-                          {getFileIcon(doc.type)}
+                          {getFileIcon(doc.fileType || doc.file_type || doc.type)}
                         </div>
                         
                         <div className="flex-1 min-w-0">
                           <div className="flex flex-wrap items-center gap-2 mb-1 min-w-0">
-                            <h3 className="font-bold text-sm text-white truncate min-w-0 max-w-full">{doc.name}</h3>
+                            <h3 className="font-bold text-sm text-white truncate min-w-0 max-w-full">{doc.name || doc.file_name}</h3>
                             <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full shrink-0 ${getCategoryColor(doc.category)}`}>
-                              {categories.find(c => c.id === doc.category)?.label}
+                              {categories.find(c => c.id === doc.category)?.label || doc.category || 'Dokumen'}
                             </span>
                           </div>
                           
-                          <p className="text-xs text-[#A1A1AA] mb-2 line-clamp-1">{doc.description}</p>
+                          <p className="text-xs text-[#A1A1AA] mb-2 line-clamp-1">{doc.description || '-'}</p>
                           
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:gap-x-3 text-[11px] text-[#63636E] tabular-nums">
-                            <span>{doc.size || doc.file_size || '-'}</span>
+                            <span>{doc.fileSize || doc.size || (doc.file_size_kb ? `${doc.file_size_kb} KB` : '-')}</span>
                             <span>•</span>
-                            <span>{doc.uploadDate || doc.created_at ? new Date(doc.uploadDate || doc.created_at).toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta' }) : '-'}</span>
+                            <span>{(doc.uploadedAt || doc.uploadDate || doc.uploaded_at || doc.created_at) ? new Date(doc.uploadedAt || doc.uploadDate || doc.uploaded_at || doc.created_at).toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta' }) : '-'}</span>
                             <span>•</span>
                             <span>{doc.uploadedBy || doc.uploaded_by_name || 'Admin BPJSTK'}</span>
                             <span>•</span>

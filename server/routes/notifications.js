@@ -115,14 +115,19 @@ router.delete('/coordinator/:id', authenticateToken, requireRole('Koordinator', 
 
     if (req.user.role === 'Koordinator' || req.user.role_id === 2) {
       const check = await query(
-        `SELECT n.notification_id
+        `SELECT n.notification_id, n.type
          FROM notifications n
          JOIN users u ON n.user_id = u.user_id
-         WHERE n.notification_id = $1 AND (u.coordinator_id = $2 OR n.user_id = $2)`,
+         WHERE n.notification_id = $1
+           AND (u.coordinator_id = $2 OR n.user_id = $2)
+           AND LOWER(COALESCE(n.type, '')) IN ('reminder', 'announcement', 'alert')`,
         [notifId, req.user.user_id]
       );
       if (check.rows.length === 0) {
-        return res.status(403).json({ success: false, message: 'Akses dilarang. Notifikasi ini bukan milik bimbingan Anda.' });
+        return res.status(403).json({
+          success: false,
+          message: 'Akses dilarang. Koordinator hanya dapat menghapus pengingat buatan koordinator (bukan notifikasi Admin/sistem).'
+        });
       }
     }
 
@@ -169,7 +174,8 @@ router.get('/coordinator', authenticateToken, requireRole('Koordinator', 'Admini
          FROM notifications n
          JOIN users u ON n.user_id = u.user_id
          LEFT JOIN roles r ON u.role_id = r.role_id
-         WHERE u.coordinator_id = $1 OR n.user_id = $1
+         WHERE (u.coordinator_id = $1 OR n.user_id = $1)
+           AND LOWER(COALESCE(n.type, '')) IN ('reminder', 'announcement', 'alert')
          ORDER BY n.created_at DESC
          LIMIT 200`;
     const result = await query(sql, isAdmin ? [] : [req.user.user_id]);
@@ -403,6 +409,78 @@ router.post('/coordinator/reminders/settings', authenticateToken, requireRole('K
   }
 });
 
+/**
+ * POST /api/notifications/coordinator/reminders/run
+ * Evaluates & dispatches automatic attendance reminders to active mentees who haven't checked in today WIB
+ */
+router.post('/coordinator/reminders/run', authenticateToken, requireRole('Koordinator', 'Administrator'), async (req, res) => {
+  try {
+    const isAdmin = req.user.role === 'Administrator' || req.user.role_id === 3;
+    const todayWib = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+    const settingKey = `reminder_settings_${req.user.user_id}`;
+    const setRes = await query(`SELECT setting_value FROM system_settings WHERE setting_key = $1 LIMIT 1`, [settingKey]).catch(() => ({ rows: [] }));
+    let cfg = { attendance_reminder_time: '08:00', progress_reminder_day: 'Friday', auto_send: true };
+    if (setRes.rows[0]?.setting_value) {
+      try { cfg = { ...cfg, ...JSON.parse(setRes.rows[0].setting_value) }; } catch {}
+    }
+
+    const menteesRes = isAdmin
+      ? await query(
+          `SELECT u.user_id, u.full_name
+           FROM users u
+           WHERE u.role_id = 1 AND LOWER(u.status) = 'aktif'
+             AND NOT EXISTS (
+               SELECT 1 FROM attendance_records a WHERE a.user_id = u.user_id AND a.attendance_date = $1::date
+             )`,
+          [todayWib]
+        )
+      : await query(
+          `SELECT u.user_id, u.full_name
+           FROM users u
+           WHERE u.role_id = 1 AND u.coordinator_id = $1 AND LOWER(u.status) = 'aktif'
+             AND NOT EXISTS (
+               SELECT 1 FROM attendance_records a WHERE a.user_id = u.user_id AND a.attendance_date = $2::date
+             )`,
+          [req.user.user_id, todayWib]
+        );
+
+    const targets = menteesRes.rows || [];
+    let sentCount = 0;
+    const title = `Pengingat Presensi Harian (${todayWib})`;
+    for (const m of targets) {
+      const dup = await query(
+        `SELECT 1 FROM notifications WHERE user_id = $1 AND title = $2 AND type = 'reminder' LIMIT 1`,
+        [m.user_id, title]
+      );
+      if (dup.rows.length > 0) continue;
+      await query(
+        `INSERT INTO notifications (user_id, title, message, type, priority, due_date, is_read, created_at)
+         VALUES ($1, $2, $3, 'reminder', 'high', $4, FALSE, CURRENT_TIMESTAMP)`,
+        [
+          m.user_id,
+          title,
+          `Halo ${m.full_name}, Anda tercatat belum mengisi presensi hari ini (${todayWib}). Mohon segera lakukan check-in (batas tepat waktu ${cfg.attendance_reminder_time || '08:00'} WIB).`,
+          todayWib
+        ]
+      );
+      sentCount++;
+    }
+
+    return res.json({
+      success: true,
+      sentCount,
+      pendingAttendanceCount: targets.length,
+      message: sentCount > 0
+        ? `Pengingat presensi otomatis berhasil dikirim ke ${sentCount} peserta yang belum check-in hari ini.`
+        : targets.length === 0
+        ? 'Seluruh anak didik aktif sudah mengisi presensi hari ini.'
+        : `Pengingat presensi hari ini sudah pernah dikirim sebelumnya ke ${targets.length} peserta.`
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+});
+
 // ========================================================
 // ADMIN BROADCAST
 // ========================================================
@@ -425,13 +503,18 @@ router.post('/admin/broadcast/send', authenticateToken, requireRole('Administrat
     }
 
     const recipients = await query(userSql);
+    const parsedStartMs = start_at ? new Date(start_at).getTime() : NaN;
+    const isFutureScheduled = Number.isFinite(parsedStartMs) && parsedStartMs > Date.now() + 60 * 1000;
 
-    for (const u of recipients.rows) {
-      await query(
-        `INSERT INTO notifications (user_id, title, message, type, priority, is_read, created_at)
-         VALUES ($1, $2, $3, 'broadcast', COALESCE($4, 'Biasa'), FALSE, CURRENT_TIMESTAMP)`,
-        [u.user_id, msgTitle, msgContent, priority]
-      );
+    // Only dispatch inbox notifications immediately if broadcast is active now (not future-scheduled)
+    if (!isFutureScheduled) {
+      for (const u of recipients.rows) {
+        await query(
+          `INSERT INTO notifications (user_id, title, message, type, priority, is_read, created_at)
+           VALUES ($1, $2, $3, 'broadcast', COALESCE($4, 'Biasa'), FALSE, CURRENT_TIMESTAMP)`,
+          [u.user_id, msgTitle, msgContent, priority]
+        );
+      }
     }
 
     // Record in broadcast_messages table with duration, display_mode, and persistent login settings
@@ -457,13 +540,16 @@ router.post('/admin/broadcast/send', authenticateToken, requireRole('Administrat
 
     await logActivity({
       req,
+      userId: req.user.user_id,
       action: 'BROADCAST_SENT',
-      description: `Admin mengirim broadcast: "${msgTitle}" (Prioritas: ${priority || 'Biasa'}, Target: ${targetGroup})`
+      description: `Admin ${isFutureScheduled ? 'menjadwalkan' : 'mengirim'} broadcast: "${msgTitle}" (Prioritas: ${priority || 'Biasa'}, Target: ${targetGroup})`
     });
 
     return res.json({
       success: true,
-      message: `Broadcast berhasil dikirim ke ${recipients.rows.length} penerima.`,
+      message: isFutureScheduled
+        ? `Broadcast berhasil dijadwalkan untuk ${recipients.rows.length} penerima mulai ${new Date(parsedStartMs).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })} WIB.`
+        : `Broadcast berhasil dikirim ke ${recipients.rows.length} penerima.`,
       data: broadcastResult.rows[0]
     });
   } catch (error) {
@@ -477,15 +563,25 @@ router.post('/admin/broadcast/send', authenticateToken, requireRole('Administrat
 router.delete('/admin/broadcast/:id', authenticateToken, requireRole('Administrator'), async (req, res) => {
   try {
     const { id } = req.params;
+    const existingRes = await query(`SELECT title, content FROM broadcast_messages WHERE broadcast_id = $1`, [id]);
+    const existing = existingRes.rows[0];
+    await query(`DELETE FROM broadcast_dismissals WHERE broadcast_id = $1`, [id]).catch(() => {});
     await query(`DELETE FROM broadcast_messages WHERE broadcast_id = $1`, [id]);
+    if (existing) {
+      await query(
+        `DELETE FROM notifications WHERE type = 'broadcast' AND title = $1 AND message = $2`,
+        [existing.title, existing.content]
+      ).catch(() => {});
+    }
     await logActivity({
       req,
+      userId: req.user.user_id,
       action: 'BROADCAST_DELETED',
-      description: `Admin menghapus broadcast pesan ID: ${id}`
+      description: `Admin menghapus broadcast pesan ID: ${id}${existing?.title ? ` ("${existing.title}")` : ''}`
     });
     return res.json({
       success: true,
-      message: 'Pesan siaran berhasil dihapus.'
+      message: 'Pesan siaran dan notifikasi terkait berhasil dihapus.'
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -541,9 +637,12 @@ router.get('/broadcasts/active', authenticateToken, async (req, res) => {
         AND ${targetFilter}
         AND (b.start_at IS NULL OR b.start_at <= CURRENT_TIMESTAMP)
         AND (b.end_at IS NULL OR b.end_at >= CURRENT_TIMESTAMP)
-        AND NOT EXISTS (
-          SELECT 1 FROM broadcast_dismissals bd 
-          WHERE bd.broadcast_id = b.broadcast_id AND bd.user_id = $1
+        AND (
+          b.show_on_login = TRUE
+          OR NOT EXISTS (
+            SELECT 1 FROM broadcast_dismissals bd 
+            WHERE bd.broadcast_id = b.broadcast_id AND bd.user_id = $1
+          )
         )
       ORDER BY 
         CASE 

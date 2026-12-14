@@ -4,7 +4,7 @@ import api from './api';
 
 export const notificationService = {
   // Untuk peserta
-  getAll: (params = {}) => api.get('/notifications', { params }),
+  getAll: (params = {}) => api.get('/notifications', { params, skipCache: true }),
   
   markAsRead: (id) => api.put(`/notifications/${id}/read`),
   
@@ -16,10 +16,10 @@ export const notificationService = {
   
   clearAll: () => api.delete('/notifications/clear/all'),
   
-  getUnreadCount: () => api.get('/notifications/unread-count'),
+  getUnreadCount: () => api.get('/notifications/unread-count', { skipCache: true }),
 
   // Untuk koordinator
-  getCoordinatorNotifications: (params = {}) => api.get('/notifications/coordinator', { params }),
+  getCoordinatorNotifications: (params = {}) => api.get('/notifications/coordinator', { params, skipCache: true }),
   
   create: (data) => api.post('/notifications/coordinator', data),
   
@@ -30,7 +30,9 @@ export const notificationService = {
   // TAMBAHKAN METHOD BROADCAST UNTUK MENGIRIM KE SEMUA PESERTA
   broadcastToParticipants: (data) => api.post('/notifications/coordinator/broadcast', data),
 
-  getReminderSettings: () => api.get('/notifications/coordinator/reminders/settings'),
+  getReminderSettings: () => api.get('/notifications/coordinator/reminders/settings', { skipCache: true }),
 
-  saveReminderSettings: (data) => api.post('/notifications/coordinator/reminders/settings', data)
+  saveReminderSettings: (data) => api.post('/notifications/coordinator/reminders/settings', data),
+
+  runAutoReminders: () => api.post('/notifications/coordinator/reminders/run')
 };

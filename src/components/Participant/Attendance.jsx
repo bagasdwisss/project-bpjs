@@ -15,6 +15,7 @@ import api from '../../services/api';
 import CalculatorModal from '../Common/CalculatorModal';
 import QRCodeModal from '../Common/QRCodeModal';
 import NeoDatePicker from '../Common/NeoDatePicker';
+import NeoSelect from '../Common/NeoSelect';
 import HolidayDetailCard from '../Common/HolidayDetailCard';
 import { AttendanceSkeleton } from '../Common/Skeleton';
 import { sanitizeAndWatermarkSelfie, SensorMotionChecker } from '../../utils/photoSanitizer';
@@ -78,7 +79,7 @@ const Attendance = () => {
   const [checkingLocation, setCheckingLocation] = useState(false);
   const [notes, setNotes] = useState('');
   const [attendanceStatus, setAttendanceStatus] = useState(null);
-  const [currentTime, setCurrentTime] = useState(new Date());
+  const [currentTime, setCurrentTime] = useState(() => getAuthoritativeTime());
   const { showToast } = useToast();
   const [attendanceHistory, setAttendanceHistory] = useState([]);
 
@@ -87,8 +88,9 @@ const Attendance = () => {
   const [scheduleStatus, setScheduleStatus] = useState(null);
   const [holidaysList, setHolidaysList] = useState([]);
 
-  // Dynamic Office Location from Backend
+  // Dynamic Office Location(s) from Backend
   const [officeLocation, setOfficeLocation] = useState(DEFAULT_OFFICE_LOCATION);
+  const [geofencesList, setGeofencesList] = useState([]);
 
   // Geofencing & Office Location State
   const [currentCoords, setCurrentCoords] = useState(null);
@@ -141,7 +143,7 @@ const Attendance = () => {
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setCurrentTime(new Date());
+      setCurrentTime(getAuthoritativeTime());
     }, 1000);
     loadInitialData();
 
@@ -155,6 +157,7 @@ const Attendance = () => {
         if (res?.synced > 0) {
           showToast(`${res.synced} presensi offline otomatis disinkronkan.`, 'success');
           loadAttendanceData();
+          setRefreshNeeded();
         }
       } catch (_) {}
     };
@@ -173,20 +176,59 @@ const Attendance = () => {
 
   const loadOfficeLocation = async () => {
     try {
-      const res = await api.get('/participant/attendance/office');
-      const off = res.data?.data || res.data?.office;
-      if (res.data?.success && off) {
-        setOfficeLocation({
+      const [geoRes, offRes] = await Promise.all([
+        api.get('/geofences', { skipCache: true }).catch(() => ({ data: { data: [] } })),
+        api.get('/participant/attendance/office', { skipCache: true }).catch(() => ({ data: {} }))
+      ]);
+
+      const activeGeos = (Array.isArray(geoRes.data?.data) ? geoRes.data.data : [])
+        .filter((g) => g.is_active !== false)
+        .map((g) => ({
+          id: g.id,
+          name: g.name || DEFAULT_OFFICE_LOCATION.name,
+          address: g.address || DEFAULT_OFFICE_LOCATION.address,
+          category: g.category || 'Kantor',
+          lat: Number(g.latitude) || DEFAULT_OFFICE_LOCATION.lat,
+          lon: Number(g.longitude) || DEFAULT_OFFICE_LOCATION.lon,
+          radiusMeters: Number(g.radius_meters) || DEFAULT_OFFICE_LOCATION.radiusMeters
+        }));
+
+      if (activeGeos.length > 0) {
+        setGeofencesList(activeGeos);
+        const preferred =
+          activeGeos.find((g) => String(g.category || '').toLowerCase() === 'kantor') ||
+          activeGeos[0];
+        setOfficeLocation(preferred);
+        return;
+      }
+
+      const off = offRes.data?.data || offRes.data?.office;
+      if (offRes.data?.success && off) {
+        const single = {
           id: off.id || DEFAULT_OFFICE_LOCATION.id,
           name: off.name || DEFAULT_OFFICE_LOCATION.name,
           address: off.address || DEFAULT_OFFICE_LOCATION.address,
+          category: off.category || 'Kantor',
           lat: Number(off.latitude) || DEFAULT_OFFICE_LOCATION.lat,
           lon: Number(off.longitude) || DEFAULT_OFFICE_LOCATION.lon,
           radiusMeters: Number(off.radius_meters) || DEFAULT_OFFICE_LOCATION.radiusMeters
-        });
+        };
+        setGeofencesList([single]);
+        setOfficeLocation(single);
       }
     } catch (err) {
       console.warn('Could not load dynamic office location, using default:', err);
+    }
+  };
+
+  const handleSelectGeofence = (selectedId) => {
+    const found = geofencesList.find((g) => String(g.id) === String(selectedId));
+    if (!found) return;
+    setOfficeLocation(found);
+    if (currentCoords) {
+      const dist = calculateDistance(currentCoords.lat, currentCoords.lon, found.lat, found.lon);
+      setDistanceToOffice(dist);
+      setIsWithinRadius(dist <= found.radiusMeters);
     }
   };
 
@@ -480,26 +522,28 @@ const Attendance = () => {
     const isLapanganPlacement = String(user?.penempatan || '').trim().toLowerCase() === 'lapangan';
     if (!isLapanganPlacement && !isWithinRadius) {
       showToast(
-        `Lokasi Anda (${formatDistance(distanceToOffice)}) berada di luar radius sah ${officeLocation.name} (maksimal ${officeLocation.radius_meters || 150} meter).`,
+        `Lokasi Anda (${formatDistance(distanceToOffice)}) berada di luar radius sah ${officeLocation.name} (maksimal ${officeLocation.radiusMeters || 150} meter).`,
         'error'
       );
       return;
     }
 
     setLoading(true);
+    let checkInPayload = null;
 
     try {
+      const authoritativeNow = getAuthoritativeTime();
       let status = 'Hadir';
       if (dynamicSettings) {
         const ontimeLimitStr = String(dynamicSettings.work_ontime_limit || '08:00').substring(0, 5);
         const [oH, oM] = ontimeLimitStr.split(':').map(Number);
         const limitMinutes = oH * 60 + oM + (parseInt(dynamicSettings.late_tolerance_minutes, 10) || 0);
 
-        const nowMinutes = currentTime.getHours() * 60 + currentTime.getMinutes();
+        const nowMinutes = authoritativeNow.getHours() * 60 + authoritativeNow.getMinutes();
         status = nowMinutes > limitMinutes ? 'Terlambat' : 'Hadir';
       } else {
-        const currentHour = currentTime.getHours();
-        const currentMinute = currentTime.getMinutes();
+        const currentHour = authoritativeNow.getHours();
+        const currentMinute = authoritativeNow.getMinutes();
         status = (currentHour > 8 || (currentHour === 8 && currentMinute > 0)) ? 'Terlambat' : 'Hadir';
       }
 
@@ -526,8 +570,9 @@ const Attendance = () => {
         watermark_signature: watermarkSig,
         sensor_telemetry: telemetry,
         network_telemetry: netTelemetry,
-        client_timestamp: new Date().toISOString()
+        client_timestamp: authoritativeNow.toISOString()
       };
+      checkInPayload = payload;
 
       // Feature 20: PWA Offline Attendance Queue
       if (!navigator.onLine) {
@@ -547,7 +592,7 @@ const Attendance = () => {
         showToast('Presensi selfie & GPS berhasil dicatat!', 'success');
         setAttendanceStatus({
           id: res.data.data.attendance_id,
-          status,
+          status: res.data.data.status || status,
           checkIn: res.data.data.check_in_time,
           notes: res.data.data.notes,
           location: locationAddress || officeLocation.address,
@@ -559,20 +604,24 @@ const Attendance = () => {
         throw new Error(res.data?.message || 'Gagal menyimpan absensi');
       }
     } catch (err) {
-      // Fallback to offline queue if network disconnected midway
+      // Fallback to offline queue if network disconnected midway — preserve full telemetry, status & authoritative client_timestamp
       if (!navigator.onLine || err.message === 'Network Error' || !err.response) {
         try {
-          await saveOfflineAttendance({
-            status: 'Hadir',
-            notes,
-            coordinates: `${currentCoords.lat},${currentCoords.lon}`,
-            address: locationAddress || officeLocation.address,
-            device_info: navigator.userAgent,
-            selfie_image_url: selfieImage,
-            geofence_id: officeLocation.id || 1,
-            distance_meters: distanceToOffice !== null ? distanceToOffice : 0,
-            watermark_signature: watermarkSig
-          });
+          await saveOfflineAttendance(
+            checkInPayload || {
+              status: 'Hadir',
+              notes,
+              coordinates: `${currentCoords.lat},${currentCoords.lon}`,
+              address: locationAddress || officeLocation.address,
+              device_info: navigator.userAgent,
+              selfie_image_url: selfieImage,
+              geofence_id: officeLocation.id || 1,
+              distance_meters: distanceToOffice !== null ? distanceToOffice : 0,
+              is_mock_location: isMockLocation,
+              watermark_signature: watermarkSig,
+              client_timestamp: getAuthoritativeTime().toISOString()
+            }
+          );
           const items = await getOfflineAttendances();
           setOfflineCount(items.length);
           showToast('Koneksi terputus: Presensi Anda aman tersimpan di antrean lokal (PWA Offline Queue).', 'info');
@@ -692,10 +741,16 @@ const Attendance = () => {
       return;
     }
 
+    if (leaveType === 'Sakit' && !leaveProofUrl) {
+      showToast('Untuk pengajuan izin Sakit, wajib melampirkan foto atau PDF surat keterangan dokter.', 'error');
+      return;
+    }
+
     const isCutiOrIzin = leaveType === 'Cuti' || leaveType === 'Izin';
+    const maxMonthlyQuota = leaveSettings.max_monthly_quota ?? leaveSettings.max_leave_days ?? 3;
     const remainingQuota = leaveSettings.remaining_monthly_quota !== undefined ? leaveSettings.remaining_monthly_quota : leaveSettings.remaining_leave_days;
     if (isCutiOrIzin && remainingQuota <= 0) {
-      showToast('Batas kuota pengajuan cuti/izin Anda untuk bulan ini telah habis (Maksimal 3 kali per bulan).', 'error');
+      showToast(`Batas kuota pengajuan cuti/izin Anda untuk bulan ini telah habis (Maksimal ${maxMonthlyQuota} kali per bulan).`, 'error');
       return;
     }
 
@@ -718,6 +773,7 @@ const Attendance = () => {
         setLeaveProofUrl('');
         loadLeaveHistory();
         loadLeaveSettings();
+        setRefreshNeeded();
       } else {
         throw new Error(res.data?.message || 'Gagal mengirim permohonan');
       }
@@ -942,6 +998,21 @@ const Attendance = () => {
                         Radius {officeLocation.radiusMeters}m
                       </span>
                     </div>
+                    {geofencesList.length > 1 && (
+                      <div className="pt-1">
+                        <NeoSelect
+                          label="Pilih Titik Lokasi Geofence"
+                          value={String(officeLocation.id)}
+                          onChange={(e) => handleSelectGeofence(e.target.value)}
+                          placeholder=""
+                          searchable={geofencesList.length > 5}
+                          options={geofencesList.map((g) => ({
+                            value: String(g.id),
+                            label: `${g.name} (${g.radiusMeters}m)`
+                          }))}
+                        />
+                      </div>
+                    )}
                     <p className="text-[11px] text-[#D4D4D8] font-medium leading-relaxed bg-[#18181D] p-2.5 rounded-lg border border-white/[0.06]">
                       {officeLocation.address}
                     </p>

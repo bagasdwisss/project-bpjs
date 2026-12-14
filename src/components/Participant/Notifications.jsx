@@ -62,6 +62,7 @@ const Notifications = () => {
           prev.map(n => n.notification_id === id ? { ...n, is_read: true } : n)
         );
         loadUnreadCount();
+        window.dispatchEvent(new Event('notifications-updated'));
       }
     } catch (error) {
       console.error('Error marking as read:', error);
@@ -74,6 +75,7 @@ const Notifications = () => {
       if (response.data?.success) {
         setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
         setUnreadCount(0);
+        window.dispatchEvent(new Event('notifications-updated'));
       }
     } catch (error) {
       console.error('Error marking all as read:', error);
@@ -95,6 +97,7 @@ const Notifications = () => {
       if (response.data?.success) {
         setNotifications(prev => prev.filter(n => n.notification_id !== id));
         loadUnreadCount();
+        window.dispatchEvent(new Event('notifications-updated'));
         toast.success('Notifikasi berhasil dihapus.');
       }
     } catch (error) {
@@ -116,6 +119,7 @@ const Notifications = () => {
       const response = await notificationService.clearAllRead();
       if (response.data?.success) {
         setNotifications(prev => prev.filter(n => !n.is_read));
+        window.dispatchEvent(new Event('notifications-updated'));
         toast.success('Notifikasi yang terbaca berhasil dibersihkan.');
       }
     } catch (error) {
@@ -138,6 +142,7 @@ const Notifications = () => {
       if (response.data?.success) {
         setNotifications([]);
         setUnreadCount(0);
+        window.dispatchEvent(new Event('notifications-updated'));
         toast.success('Seluruh notifikasi berhasil dibersihkan.');
       }
     } catch (error) {

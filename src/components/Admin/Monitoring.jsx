@@ -55,11 +55,12 @@ const Monitoring = () => {
   const [rejectReasonText, setRejectReasonText] = useState('');
   const [approvingId, setApprovingId] = useState(null);
   const [rejectingId, setRejectingId] = useState(null);
+  const [coldArchive, setColdArchive] = useState({ logs: [], messages: [], summary: { total_archived_logs: 0, total_archived_messages: 0 } });
 
   const fetchMonitoringData = async () => {
     try {
       setLoading(true);
-      const [statsRes, auditRes, compRes, teleRes, brinRes, jailRes, trapRes, wbRes, certRes, reissueRes] = await Promise.all([
+      const [statsRes, auditRes, compRes, teleRes, brinRes, jailRes, trapRes, wbRes, certRes, reissueRes, archiveRes] = await Promise.all([
         api.get('/admin/monitoring/system-stats'),
         api.get(`/admin/forensic-audit?anomaly_only=${anomalyOnly}&category=${auditCategory}`),
         api.get('/admin/comparison'),
@@ -69,7 +70,8 @@ const Monitoring = () => {
         api.get('/admin/security/honeytoken-traps').catch(() => ({ data: { success: false } })),
         api.get('/admin/whistleblowing').catch(() => ({ data: { success: false } })),
         api.get('/admin/certificates/monitoring-logs').catch(() => ({ data: { success: false } })),
-        api.get('/admin/certificates/reissue-requests').catch(() => ({ data: { success: false } }))
+        api.get('/admin/certificates/reissue-requests').catch(() => ({ data: { success: false } })),
+        api.get('/admin/maintenance/archive/records', { skipCache: true }).catch(() => ({ data: { success: false } }))
       ]);
 
       if (statsRes.data?.success) setSystemStatus(statsRes.data.data);
@@ -88,6 +90,7 @@ const Monitoring = () => {
         if (certRes.data.summary) setCertSummary(certRes.data.summary);
       }
       if (reissueRes.data?.success) setReissueRequests(reissueRes.data.data || []);
+      if (archiveRes.data?.success && archiveRes.data.data) setColdArchive(archiveRes.data.data);
     } catch (err) {
       console.error('Error fetching monitoring data:', err);
     } finally {
@@ -341,6 +344,18 @@ const Monitoring = () => {
             {certSummary.pending_reissues > 0 && (
               <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping ml-0.5 shrink-0" />
             )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('archive')}
+            className={`px-4 py-2 rounded-xl border font-bold text-xs transition-all whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer ${
+              activeTab === 'archive'
+                ? 'bg-[#008F4C] border-[#10B981]/50 text-white'
+                : 'bg-[#121216] border-white/[0.08] text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24]'
+            }`}
+          >
+            <Database className="w-3.5 h-3.5 text-current shrink-0" />
+            <span>Arsip Cold Storage ({(coldArchive.summary?.total_archived_logs || 0) + (coldArchive.summary?.total_archived_messages || 0)})</span>
           </button>
         </div>
 
@@ -1270,6 +1285,112 @@ const Monitoring = () => {
           </div>
           );
         })()}
+
+        {/* TAB 7: ARSIP COLD STORAGE (ARCHIVED AUDIT LOGS & MESSAGES) */}
+        {activeTab === 'archive' && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 tabular-nums">
+              <div className="bg-[#121216] p-5 rounded-[20px] border border-white/[0.08]">
+                <p className="text-[11px] font-bold uppercase text-[#A1A1AA]">Log Audit Terarsip (Cold Storage)</p>
+                <p className="text-3xl font-black text-white mt-1">{coldArchive.summary?.total_archived_logs || 0}</p>
+                <p className="text-xs text-[#63636E] mt-1">Baris riwayat aktivitas yang dipindahkan dari tabel aktif</p>
+              </div>
+              <div className="bg-[#121216] p-5 rounded-[20px] border border-white/[0.08]">
+                <p className="text-[11px] font-bold uppercase text-[#A1A1AA]">Pesan Chat Terarsip (Cold Storage)</p>
+                <p className="text-3xl font-black text-white mt-1">{coldArchive.summary?.total_archived_messages || 0}</p>
+                <p className="text-xs text-[#63636E] mt-1">Pesan direct chat kedaluwarsa yang tersimpan aman</p>
+              </div>
+            </div>
+
+            <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 space-y-4">
+              <div>
+                <h3 className="text-sm sm:text-base font-black text-white">Arsip Log Aktivitas Forensik</h3>
+                <p className="text-xs text-[#A1A1AA]">Menampilkan hingga 100 entri terbaru dari tabel <code className="text-white">archived_activity_logs</code></p>
+              </div>
+              <div className="overflow-x-auto max-h-[360px] rounded-xl border border-white/[0.08]">
+                <table className="w-full min-w-[680px] divide-y divide-white/[0.06] text-xs">
+                  <thead className="bg-[#18181D] text-[#A1A1AA] uppercase text-[10px] font-bold sticky top-0">
+                    <tr>
+                      <th className="px-4 py-3 text-left">Pengguna</th>
+                      <th className="px-4 py-3 text-left">Aktivitas</th>
+                      <th className="px-4 py-3 text-left">Detail</th>
+                      <th className="px-4 py-3 text-left">Diarsipkan Pada</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/[0.06]">
+                    {(coldArchive.logs || []).length === 0 ? (
+                      <tr>
+                        <td colSpan={4} className="px-6 py-10 text-center text-[#A1A1AA] font-bold">
+                          Belum ada log aktivitas yang dipindahkan ke Cold Storage.
+                        </td>
+                      </tr>
+                    ) : (
+                      coldArchive.logs.map((row) => (
+                        <tr key={row.log_id} className="hover:bg-[#1E1E24]">
+                          <td className="px-4 py-3 whitespace-nowrap font-bold text-white">
+                            {row.full_name || 'Sistem'} <span className="text-[10px] text-[#63636E] font-mono">({row.unique_id || 'SYS'})</span>
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-[#18181D] border border-white/[0.08] text-white">
+                              {row.activity_type}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-[#D4D4D8] max-w-md break-words">{row.details || '-'}</td>
+                          <td className="px-4 py-3 whitespace-nowrap text-[11px] font-mono text-[#A1A1AA]">
+                            {row.archived_at ? new Date(row.archived_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) : '-'} WIB
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 space-y-4">
+              <div>
+                <h3 className="text-sm sm:text-base font-black text-white">Arsip Pesan Chat Bimbingan</h3>
+                <p className="text-xs text-[#A1A1AA]">Menampilkan hingga 100 pesan terbaru dari tabel <code className="text-white">archived_messages</code></p>
+              </div>
+              <div className="overflow-x-auto max-h-[360px] rounded-xl border border-white/[0.08]">
+                <table className="w-full min-w-[680px] divide-y divide-white/[0.06] text-xs">
+                  <thead className="bg-[#18181D] text-[#A1A1AA] uppercase text-[10px] font-bold sticky top-0">
+                    <tr>
+                      <th className="px-4 py-3 text-left">Pengirim → Penerima</th>
+                      <th className="px-4 py-3 text-left">Isi Pesan</th>
+                      <th className="px-4 py-3 text-left">Waktu Kirim</th>
+                      <th className="px-4 py-3 text-left">Diarsipkan Pada</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/[0.06]">
+                    {(coldArchive.messages || []).length === 0 ? (
+                      <tr>
+                        <td colSpan={4} className="px-6 py-10 text-center text-[#A1A1AA] font-bold">
+                          Belum ada pesan chat yang dipindahkan ke Cold Storage.
+                        </td>
+                      </tr>
+                    ) : (
+                      coldArchive.messages.map((msg) => (
+                        <tr key={msg.message_id} className="hover:bg-[#1E1E24]">
+                          <td className="px-4 py-3 whitespace-nowrap font-bold text-white">
+                            {msg.sender_name || `#${msg.sender_id}`} → {msg.receiver_name || `#${msg.receiver_id}`}
+                          </td>
+                          <td className="px-4 py-3 text-[#D4D4D8] max-w-md break-words">{msg.message || '-'}</td>
+                          <td className="px-4 py-3 whitespace-nowrap text-[11px] font-mono text-[#A1A1AA]">
+                            {msg.created_at ? new Date(msg.created_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) : '-'}
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap text-[11px] font-mono text-[#A1A1AA]">
+                            {msg.archived_at ? new Date(msg.archived_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) : '-'}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* =========================================================================
             MODAL KONFIRMASI HAPUS BERSIH DATABASE (ADMIN APPROVE REISSUE)

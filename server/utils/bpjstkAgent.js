@@ -381,7 +381,7 @@ function createAgentTools(user, executionTrace) {
           ).catch(() => ({ rows: [] })),
           query(`SELECT holiday_name, TO_CHAR(holiday_date, 'YYYY-MM-DD') AS holiday_date FROM holidays WHERE holiday_date >= $1::date ORDER BY holiday_date ASC LIMIT 5`, [dateStr]).catch(() => ({ rows: [] })),
           query(`SELECT name, category, address, radius_meters FROM geofence_locations WHERE is_active = TRUE ORDER BY id ASC LIMIT 10`).catch(() => ({ rows: [] })),
-          query(`SELECT setting_value FROM system_settings WHERE setting_key = 'max_monthly_leaves' LIMIT 1`).catch(() => ({ rows: [] }))
+          query(`SELECT max_leave_days_per_batch, allowed_leave_types FROM leave_settings ORDER BY id ASC LIMIT 1`).catch(() => ({ rows: [] }))
         ]);
 
         const sched = schedRes.rows[0] || {
@@ -396,7 +396,8 @@ function createAgentTools(user, executionTrace) {
         track('get_attendance_schedule_and_geofence', `${geoRes.rows.length} titik geofence, ${holRes.rows.length} libur`);
         return {
           schedule: sched,
-          maxMonthlyLeavesQuota: parseInt(quotaRes.rows[0]?.setting_value || '3', 10),
+          maxMonthlyLeavesQuota: parseInt(quotaRes.rows[0]?.max_leave_days_per_batch || '3', 10),
+          allowedLeaveTypes: quotaRes.rows[0]?.allowed_leave_types || 'Sakit,Izin,Cuti,Keperluan Mendesak',
           upcomingHolidays: holRes.rows || [],
           activeGeofences: geoRes.rows || []
         };

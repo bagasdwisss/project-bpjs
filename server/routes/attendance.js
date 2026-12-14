@@ -641,7 +641,8 @@ router.get('/statistics', authenticateToken, async (req, res) => {
     const row = result.rows[0];
     const total = parseInt(row.total, 10) || 0;
     const present = parseInt(row.present, 10) || 0;
-    const rate = total > 0 ? Math.round((present / total) * 100) : 100;
+    const late = parseInt(row.late, 10) || 0;
+    const rate = total > 0 ? Math.round(((present + late) / total) * 100) : 0;
 
     return res.json({
       success: true,
@@ -651,7 +652,7 @@ router.get('/statistics', authenticateToken, async (req, res) => {
         permission: parseInt(row.permission, 10) || 0,
         sick: parseInt(row.sick, 10) || 0,
         absent: parseInt(row.absent, 10) || 0,
-        late: parseInt(row.late, 10) || 0,
+        late,
         rate
       }
     });
@@ -844,6 +845,16 @@ router.put(['/coordinator/verify/:id', '/verify/:id'], authenticateToken, async 
       changes,
       notes: notes !== undefined ? notes : null
     });
+
+    await query(
+      `INSERT INTO notifications (user_id, title, message, type, priority, is_read, created_at)
+       VALUES ($1, $2, $3, 'system', 'medium', FALSE, CURRENT_TIMESTAMP)`,
+      [
+        existingRow.user_id,
+        `Status Presensi Diperbarui: ${updatedRow.status}`,
+        `${req.user.full_name || 'Koordinator'} memperbarui status presensi Anda tanggal ${formatAuditValue(existingRow.attendance_date, 'date')} menjadi "${updatedRow.status}".${notes ? ` Catatan: ${notes}` : ''}`
+      ]
+    ).catch(() => {});
 
     return res.json({ success: true, message: 'Status kehadiran berhasil diperbarui.', data: updatedRow });
   } catch (error) {

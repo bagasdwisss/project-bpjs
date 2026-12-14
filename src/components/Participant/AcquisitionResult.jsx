@@ -2,6 +2,7 @@ import React, { useState, useEffect, useContext, useRef, useCallback } from 'rea
 import { createPortal } from 'react-dom';
 import { Table, Search, Download, Eye, AlertCircle, Upload, CheckCircle, Plus, Edit, X, Lock, ImagePlus } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
+import { useDashboard } from '../../context/DashboardContext';
 import Layout from '../Layout/Layout';
 import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
@@ -57,6 +58,7 @@ function validateSelectedProofFile(file, label = 'berkas') {
 
 const AcquisitionResult = () => {
   const { confirm, showToast } = useToast();
+  const { setRefreshNeeded } = useDashboard();
   const [acquisitionData, setAcquisitionData] = useState([]);
   const [bpuLock, setBpuLock] = useState({ locked: false });
   const [loading, setLoading] = useState(true);
@@ -206,6 +208,7 @@ const AcquisitionResult = () => {
           ),
           'success'
         );
+        setRefreshNeeded();
         closeUploadModal();
       } else {
         const errMsg = response.data?.message || 'Gagal mengunggah bukti.';
@@ -511,6 +514,7 @@ const AcquisitionResult = () => {
           showToast('Data peserta berhasil ditambahkan!', 'success');
         }
 
+        setRefreshNeeded();
         closeFormModal();
       } else {
         showToast(`Gagal ${isEditMode ? 'memperbarui' : 'menambahkan'} data: ${response.data?.message}`, 'error');
@@ -519,6 +523,7 @@ const AcquisitionResult = () => {
       console.error(`Error ${isEditMode ? 'updating' : 'creating'} data:`, error);
       if (error.response?.status === 423) {
         setBpuLock({ locked: true, ...(error.response?.data?.bpuLock || {}) });
+        setRefreshNeeded();
         closeFormModal();
         showToast(error.response?.data?.message || 'Input Akuisisi BPU sedang dibekukan oleh Koordinator.', 'warning');
       } else if (error.response?.status === 413) {
@@ -567,6 +572,7 @@ const AcquisitionResult = () => {
       if (showUploadModal && !uploading) {
         closeUploadModal();
       } else if (showFormModal && !submitting) {
+        setRefreshNeeded();
         closeFormModal();
       }
     };
@@ -756,13 +762,15 @@ const AcquisitionResult = () => {
                   const rows = filteredData.map(item => ({
                     'Nama Peserta': item.nama_peserta || '-',
                     'NIK': item.nik || '-',
-                    'Tanggal Daftar': item.tgl_daftar || '-',
+                    'Tanggal Daftar': item.tanggal_pendaftaran
+                      ? new Date(item.tanggal_pendaftaran).toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta' })
+                      : (item.tgl_daftar || '-'),
                     'Pekerjaan': item.pekerjaan || '-',
                     'No. Telepon': item.no_telepon || '-',
                     'Email': item.email || '-',
-                    'Program': item.program_bpjs || '-',
+                    'Program': item.program_terdaftar || item.program_bpjs || '-',
                     'Status': item.status_pendaftaran || '-',
-                    'Periode': item.periode_bulan || '-',
+                    'Periode': item.periode_pelatihan || item.periode_bulan || '-',
                     'Iuran (Rp)': Number(item.biaya || 0)
                   }));
                   if (rows.length === 0) {

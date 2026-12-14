@@ -161,7 +161,7 @@ router.post('/reports/generate', authenticateToken, requireRole('Administrator')
     const summary = {
       ...coreStats.rows[0],
       ...attStats.rows[0],
-      total_hours: (attStats.rows[0]?.hadir_count || 0) * 8,
+      total_hours: ((attStats.rows[0]?.hadir_count || 0) + (attStats.rows[0]?.terlambat_count || 0)) * 8,
       start_date: start_date || null,
       end_date: end_date || null
     };
@@ -173,7 +173,11 @@ router.post('/reports/generate', authenticateToken, requireRole('Administrator')
       [reportName, req.user.user_id, fmt, '']
     );
     const created = result.rows[0];
-    const apiPath = `/api/admin/reports/${created.log_id}/download`;
+    const queryParts = new URLSearchParams();
+    queryParts.set('type', String(report_type || 'monthly').toLowerCase());
+    if (start_date) queryParts.set('start', String(start_date).slice(0, 10));
+    if (end_date) queryParts.set('end', String(end_date).slice(0, 10));
+    const apiPath = `/api/admin/reports/${created.log_id}/download?${queryParts.toString()}`;
     await query(`UPDATE report_logs SET file_path = $1 WHERE log_id = $2`, [apiPath, created.log_id]);
     created.file_path = apiPath;
 
@@ -408,37 +412,121 @@ router.get(['/reports/:id/download', '/:id/download'], authenticateToken, requir
     }
     const report = result.rows[0];
 
-    const rowsRes = await query(`
-      SELECT u.unique_id, u.full_name, u.penempatan, u.status,
-             COALESCE(p.kunjungan_bpu, 0) as kunjungan_bpu,
-             COALESCE(p.hasil_akuisisi_bpu, 0) as hasil_akuisisi_bpu,
-             COALESCE(p.kunjungan_pu, 0) as kunjungan_pu,
-             COALESCE(p.nilai, 0) as nilai,
-             COALESCE(p.grade, '-') as grade,
-             COUNT(CASE WHEN a.status = 'Hadir' THEN 1 END)::int as total_hadir,
-             COUNT(CASE WHEN a.status = 'Terlambat' THEN 1 END)::int as total_terlambat,
-             COUNT(CASE WHEN a.status IN ('Alfa', 'Alpa') THEN 1 END)::int as total_alfa
-      FROM users u
-      LEFT JOIN progress p ON u.user_id = p.user_id
-      LEFT JOIN attendance_records a ON u.user_id = a.user_id
-      WHERE u.role_id = 1
-      GROUP BY u.user_id, u.unique_id, u.full_name, u.penempatan, u.status,
-               p.kunjungan_bpu, p.hasil_akuisisi_bpu, p.kunjungan_pu, p.nilai, p.grade
-      ORDER BY u.full_name ASC
-    `);
+    // Recover persisted report type & date range from report.file_path or report_name
+    const parsedParams = new URLSearchParams(String(report.file_path || '').split('?')[1] || '');
+    const reportType = String(req.query.type || parsedParams.get('type') || 'monthly').toLowerCase();
+    const startDate = (req.query.start || parsedParams.get('start') || '').trim();
+    const endDate = (req.query.end || parsedParams.get('end') || '').trim();
+    const hasRange = /^\d{4}-\d{2}-\d{2}$/.test(startDate) && /^\d{4}-\d{2}-\d{2}$/.test(endDate);
 
-    const header = [
-      'NIM/NIP', 'Nama Lengkap', 'Penempatan', 'Status',
-      'Kunjungan BPU', 'Akuisisi BPU', 'Kunjungan PU',
-      'Hadir', 'Terlambat', 'Alfa', 'Nilai Akhir', 'Grade'
-    ];
-    const csvLines = [
-      header.map(escapeCsvCell).join(','),
-      ...rowsRes.rows.map(r => [
+    let header = [];
+    let csvRows = [];
+    let rawRows = [];
+
+    if (reportType === 'attendance') {
+      const attRes = await query(
+        `SELECT TO_CHAR(a.attendance_date, 'YYYY-MM-DD') as attendance_date,
+                u.unique_id, u.full_name, u.penempatan, a.status,
+                a.check_in_time, a.location_address, a.distance_meters, a.notes
+         FROM attendance_records a
+         JOIN users u ON a.user_id = u.user_id
+         WHERE u.role_id = 1
+           ${hasRange ? 'AND a.attendance_date BETWEEN $1::date AND $2::date' : ''}
+         ORDER BY a.attendance_date DESC, u.full_name ASC`,
+        hasRange ? [startDate, endDate] : []
+      );
+      rawRows = attRes.rows;
+      header = ['Tanggal', 'NIM/NIP', 'Nama Lengkap', 'Penempatan', 'Status', 'Jam Check-In', 'Lokasi', 'Jarak (m)', 'Catatan'];
+      csvRows = rawRows.map((r) => [
+        r.attendance_date, r.unique_id, r.full_name, r.penempatan || '-',
+        r.status, r.check_in_time || '-', r.location_address || '-',
+        r.distance_meters ?? '-', r.notes || '-'
+      ]);
+    } else if (reportType === 'bpu' || reportType === 'acquisitions') {
+      const bpuRes = await query(
+        `SELECT TO_CHAR(COALESCE(p.tanggal_pendaftaran, p.created_at), 'YYYY-MM-DD') as tanggal,
+                u.unique_id as intern_nim, u.full_name as intern_name,
+                p.nama_peserta, p.pekerjaan, p.program_terdaftar, p.status_pendaftaran, p.biaya
+         FROM peserta p
+         JOIN users u ON p.user_id = u.user_id
+         WHERE 1=1
+           ${hasRange ? 'AND COALESCE(p.tanggal_pendaftaran::date, p.created_at::date) BETWEEN $1::date AND $2::date' : ''}
+         ORDER BY COALESCE(p.tanggal_pendaftaran, p.created_at) DESC`,
+        hasRange ? [startDate, endDate] : []
+      );
+      rawRows = bpuRes.rows;
+      header = ['Tanggal', 'NIM Magang', 'Nama Peserta Magang', 'Nama Calon BPU', 'Pekerjaan', 'Program', 'Status Pendaftaran', 'Iuran (Rp)'];
+      csvRows = rawRows.map((r) => [
+        r.tanggal, r.intern_nim, r.intern_name, r.nama_peserta,
+        r.pekerjaan || '-', r.program_terdaftar || '-', r.status_pendaftaran || '-', Number(r.biaya || 0)
+      ]);
+    } else if (reportType === 'performance') {
+      const perfRes = await query(`
+        SELECT u.unique_id, u.full_name, u.penempatan, u.status,
+               COALESCE(p.kunjungan_bpu, 0) as kunjungan_bpu,
+               COALESCE(p.hasil_akuisisi_bpu, 0) as hasil_akuisisi_bpu,
+               COALESCE(p.kunjungan_pu, 0) as kunjungan_pu,
+               COALESCE(p.video_viralisasi, 0) as video_viralisasi,
+               COALESCE(p.kehadiran_seminar, 0) as kehadiran_seminar,
+               COALESCE(p.kehadiran_sosialisasi, 0) as kehadiran_sosialisasi,
+               COALESCE(p.total_poin, 0) as total_poin,
+               COALESCE(p.nilai, 0) as nilai,
+               COALESCE(p.grade, '-') as grade
+        FROM users u
+        LEFT JOIN progress p ON u.user_id = p.user_id
+        WHERE u.role_id = 1
+        ORDER BY COALESCE(p.nilai, 0) DESC, u.full_name ASC
+      `);
+      rawRows = perfRes.rows;
+      header = [
+        'NIM/NIP', 'Nama Lengkap', 'Penempatan', 'Status',
+        'Kunjungan BPU', 'Akuisisi BPU', 'Kunjungan PU',
+        'Video Viralisasi', 'Seminar', 'Sosialisasi', 'Total Poin', 'Nilai Akhir', 'Grade'
+      ];
+      csvRows = rawRows.map((r) => [
+        r.unique_id, r.full_name, r.penempatan || '-', r.status,
+        r.kunjungan_bpu, r.hasil_akuisisi_bpu, r.kunjungan_pu,
+        r.video_viralisasi, r.kehadiran_seminar, r.kehadiran_sosialisasi,
+        r.total_poin, r.nilai, r.grade
+      ]);
+    } else {
+      const rowsRes = await query(
+        `SELECT u.unique_id, u.full_name, u.penempatan, u.status,
+                COALESCE(p.kunjungan_bpu, 0) as kunjungan_bpu,
+                COALESCE(p.hasil_akuisisi_bpu, 0) as hasil_akuisisi_bpu,
+                COALESCE(p.kunjungan_pu, 0) as kunjungan_pu,
+                COALESCE(p.nilai, 0) as nilai,
+                COALESCE(p.grade, '-') as grade,
+                COUNT(CASE WHEN a.status = 'Hadir' THEN 1 END)::int as total_hadir,
+                COUNT(CASE WHEN a.status = 'Terlambat' THEN 1 END)::int as total_terlambat,
+                COUNT(CASE WHEN a.status IN ('Alfa', 'Alpa') THEN 1 END)::int as total_alfa
+         FROM users u
+         LEFT JOIN progress p ON u.user_id = p.user_id
+         LEFT JOIN attendance_records a
+           ON u.user_id = a.user_id
+          ${hasRange ? 'AND a.attendance_date BETWEEN $1::date AND $2::date' : ''}
+         WHERE u.role_id = 1
+         GROUP BY u.user_id, u.unique_id, u.full_name, u.penempatan, u.status,
+                  p.kunjungan_bpu, p.hasil_akuisisi_bpu, p.kunjungan_pu, p.nilai, p.grade
+         ORDER BY u.full_name ASC`,
+        hasRange ? [startDate, endDate] : []
+      );
+      rawRows = rowsRes.rows;
+      header = [
+        'NIM/NIP', 'Nama Lengkap', 'Penempatan', 'Status',
+        'Kunjungan BPU', 'Akuisisi BPU', 'Kunjungan PU',
+        'Hadir', 'Terlambat', 'Alfa', 'Nilai Akhir', 'Grade'
+      ];
+      csvRows = rawRows.map((r) => [
         r.unique_id, r.full_name, r.penempatan || '-', r.status,
         r.kunjungan_bpu, r.hasil_akuisisi_bpu, r.kunjungan_pu,
         r.total_hadir, r.total_terlambat, r.total_alfa, r.nilai, r.grade
-      ].map(escapeCsvCell).join(','))
+      ]);
+    }
+
+    const csvLines = [
+      header.map(escapeCsvCell).join(','),
+      ...csvRows.map((row) => row.map(escapeCsvCell).join(','))
     ];
     const csvContent = `\uFEFF${csvLines.join('\r\n')}`;
 
@@ -452,7 +540,7 @@ router.get(['/reports/:id/download', '/:id/download'], authenticateToken, requir
       success: true,
       message: 'Laporan siap diunduh.',
       data: report,
-      rows: rowsRes.rows,
+      rows: rawRows,
       csvContent,
       downloadUrl: `/api/admin/reports/${report.log_id}/download?format=csv`
     });

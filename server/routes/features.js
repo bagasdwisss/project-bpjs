@@ -302,7 +302,10 @@ router.post('/leaves', authenticateToken, async (req, res) => {
       .filter((n) => !isNaN(n));
     const allowedWorkDays = new Set(workDaysArr.length > 0 ? workDaysArr : [1, 2, 3, 4, 5]);
     if (allowedWorkDays.has(7)) allowedWorkDays.add(0);
-    if (!workSettings.allow_weekend) {
+    if (workSettings.allow_weekend) {
+      allowedWorkDays.add(0);
+      allowedWorkDays.add(6);
+    } else {
       allowedWorkDays.delete(0);
       allowedWorkDays.delete(6);
     }
@@ -471,25 +474,65 @@ router.put('/leaves/:id/status', authenticateToken, requireRole('Koordinator', '
       ]
     );
 
-    // If approved, backfill or override every day in [start_date .. end_date]
+    // If approved, backfill or override working (non-weekend, non-holiday) days in [start_date .. end_date]
+    const startIso = typeof leave.start_date === 'string'
+      ? leave.start_date.slice(0, 10)
+      : new Date(leave.start_date).toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+    const endIso = leave.end_date
+      ? (typeof leave.end_date === 'string'
+        ? leave.end_date.slice(0, 10)
+        : new Date(leave.end_date).toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' }))
+      : startIso;
+
     if (status === 'Disetujui') {
       const attendanceStatus = leave.leave_type === 'Sakit' ? 'Sakit' : 'Izin';
+      const workSetRes = await query(`SELECT allow_weekend FROM attendance_settings ORDER BY id ASC LIMIT 1`).catch(() => ({ rows: [] }));
+      const allowWeekend = Boolean(workSetRes.rows[0]?.allow_weekend);
+      const holidaysInPeriod = await getHolidaysInRange(startIso, endIso).catch(() => []);
+      const holidayIsoSet = new Set(holidaysInPeriod.map((h) => String(h.holiday_date).slice(0, 10)));
+
+      const [sy, sm, sd] = startIso.split('-').map(Number);
+      const [ey, em, ed] = endIso.split('-').map(Number);
+      const cur = new Date(Date.UTC(sy, sm - 1, sd));
+      const endDt = new Date(Date.UTC(ey, em - 1, ed));
+      const validDates = [];
+      while (cur <= endDt && validDates.length <= 61) {
+        const iso = `${cur.getUTCFullYear()}-${String(cur.getUTCMonth() + 1).padStart(2, '0')}-${String(cur.getUTCDate()).padStart(2, '0')}`;
+        const dow = cur.getUTCDay();
+        const isWeekendDay = dow === 0 || dow === 6;
+        if ((allowWeekend || !isWeekendDay) && !holidayIsoSet.has(iso)) {
+          validDates.push(iso);
+        }
+        cur.setUTCDate(cur.getUTCDate() + 1);
+      }
+
+      if (validDates.length > 0) {
+        await query(
+          `INSERT INTO attendance_records (user_id, attendance_date, check_in_time, status, notes, created_at)
+           SELECT $1, d::date, '08:00:00', $3, $4, CURRENT_TIMESTAMP
+           FROM UNNEST($2::date[]) AS d
+           ON CONFLICT (user_id, attendance_date) DO UPDATE SET
+             status = EXCLUDED.status,
+             notes = EXCLUDED.notes
+           WHERE attendance_records.status IN ('Alfa', 'Alpa', 'Izin', 'Sakit')`,
+          [
+            leave.user_id,
+            validDates,
+            attendanceStatus,
+            `Disetujui koordinator: ${leave.reason}`
+          ]
+        );
+      }
+    } else if (status === 'Ditolak' && String(prevLeave.status || '').toLowerCase() === 'disetujui') {
+      // Clean up previously backfilled Izin/Sakit rows if an approved leave is reversed to Ditolak
       await query(
-        `INSERT INTO attendance_records (user_id, attendance_date, check_in_time, status, notes, created_at)
-         SELECT $1, d::date, '08:00:00', $4, $5, CURRENT_TIMESTAMP
-         FROM generate_series($2::date, $3::date, INTERVAL '1 day') AS d
-         ON CONFLICT (user_id, attendance_date) DO UPDATE SET
-           status = EXCLUDED.status,
-           notes = EXCLUDED.notes
-         WHERE attendance_records.status IN ('Alfa', 'Alpa', 'Izin', 'Sakit')`,
-        [
-          leave.user_id,
-          leave.start_date,
-          leave.end_date || leave.start_date,
-          attendanceStatus,
-          `Disetujui koordinator: ${leave.reason}`
-        ]
-      );
+        `DELETE FROM attendance_records
+         WHERE user_id = $1
+           AND attendance_date BETWEEN $2::date AND $3::date
+           AND status IN ('Izin', 'Sakit')
+           AND notes LIKE 'Disetujui koordinator:%'`,
+        [leave.user_id, startIso, endIso]
+      ).catch(() => {});
     }
 
     // Forensic Audit Log for Admin Monitoring
@@ -1518,6 +1561,28 @@ router.post('/admin/certificates/approve-reissue', authenticateToken, requireRol
       details: `Admin ${req.user.full_name || req.user.unique_id || "Sistem"} menyetujui koreksi dan MENGHAPUS BERSIH sertifikat (${cert.certificate_number}) milik ${cert.participant_name} dari database. Izin penerbitan ulang telah dibuka.`
     });
 
+    // Notify participant & requesting coordinator
+    await query(
+      `INSERT INTO notifications (user_id, title, message, type, priority, is_read, created_at)
+       VALUES ($1, $2, $3, 'certificate', 'high', FALSE, CURRENT_TIMESTAMP)`,
+      [
+        cert.user_id,
+        'Revisi E-Sertifikat Disetujui Admin',
+        `Sertifikat lama (${cert.certificate_number}) telah dibatalkan oleh Administrator untuk penerbitan ulang dengan data yang benar.`
+      ]
+    ).catch(() => {});
+    if (cert.reissue_requested_by && Number(cert.reissue_requested_by) !== Number(cert.user_id)) {
+      await query(
+        `INSERT INTO notifications (user_id, title, message, type, priority, is_read, created_at)
+         VALUES ($1, $2, $3, 'certificate', 'high', FALSE, CURRENT_TIMESTAMP)`,
+        [
+          cert.reissue_requested_by,
+          `Revisi Sertifikat ${cert.participant_name} Disetujui`,
+          `Administrator menyetujui penghapusan sertifikat ${cert.certificate_number}. Anda kini dapat menerbitkan ulang sertifikat baru.`
+        ]
+      ).catch(() => {});
+    }
+
     return res.json({
       success: true,
       message: `Sertifikat ${cert.certificate_number} berhasil dihapus bersih dari database. Koordinator kini dapat menerbitkan sertifikat baru dengan data yang benar.`
@@ -1534,12 +1599,30 @@ router.post('/admin/certificates/approve-reissue', authenticateToken, requireRol
 router.post('/admin/certificates/reject-reissue', authenticateToken, requireRole('Administrator'), async (req, res) => {
   try {
     const { certificate_id, reject_reason } = req.body;
+    const certLookup = await query(
+      `SELECT c.certificate_number, c.reissue_requested_by, u.full_name as participant_name
+       FROM certificates c JOIN users u ON c.user_id = u.user_id WHERE c.certificate_id = $1`,
+      [certificate_id]
+    ).catch(() => ({ rows: [] }));
     await query(
       `UPDATE certificates 
        SET reissue_requested = FALSE 
        WHERE certificate_id = $1`,
       [certificate_id]
     );
+
+    const rejectedCert = certLookup.rows[0];
+    if (rejectedCert?.reissue_requested_by) {
+      await query(
+        `INSERT INTO notifications (user_id, title, message, type, priority, is_read, created_at)
+         VALUES ($1, $2, $3, 'certificate', 'medium', FALSE, CURRENT_TIMESTAMP)`,
+        [
+          rejectedCert.reissue_requested_by,
+          `Permohonan Revisi Sertifikat Ditolak`,
+          `Permohonan revisi sertifikat ${rejectedCert.certificate_number} (${rejectedCert.participant_name}) ditolak oleh Administrator.${reject_reason ? ` Alasan: ${reject_reason}` : ''}`
+        ]
+      ).catch(() => {});
+    }
 
     await logActivity({
       req,
@@ -2436,9 +2519,9 @@ router.get('/admin/comparison', authenticateToken, requireRole('Administrator'),
         LOWER(COALESCE(u.penempatan, 'kantor')) as placement_key,
         MAX(COALESCE(u.penempatan, 'Kantor')) as placement_label,
         COUNT(DISTINCT u.user_id) as participants,
-        COUNT(DISTINCT pes.peserta_id) as bpu_acquired,
+        COUNT(DISTINCT CASE WHEN UPPER(COALESCE(pes.status_pendaftaran, '')) IN ('PEMBAYARAN BERHASIL', 'SUDAH DAFTAR', 'LENGKAP') THEN pes.peserta_id END) as bpu_acquired,
         COUNT(DISTINCT a.attendance_id) as total_att,
-        COUNT(DISTINCT CASE WHEN a.status = 'Hadir' THEN a.attendance_id END) as hadir_att
+        COUNT(DISTINCT CASE WHEN a.status IN ('Hadir', 'Terlambat') THEN a.attendance_id END) as hadir_att
       FROM users u
       LEFT JOIN peserta pes ON u.user_id = pes.user_id
       LEFT JOIN attendance_records a ON u.user_id = a.user_id
@@ -2447,7 +2530,7 @@ router.get('/admin/comparison', authenticateToken, requireRole('Administrator'),
       ORDER BY participants DESC
     `);
 
-    const regionalData = placementRes.rows.map((r, idx) => {
+    const regionalData = placementRes.rows.map((r) => {
       const totalA = parseInt(r.total_att, 10) || 0;
       const hadirA = parseInt(r.hadir_att, 10) || 0;
       const retRate = totalA > 0 ? parseFloat(((hadirA / totalA) * 100).toFixed(1)) : 0;
@@ -2465,6 +2548,33 @@ router.get('/admin/comparison', authenticateToken, requireRole('Administrator'),
       };
     });
 
+    // 3. Real per-coordinator performance comparison directly from database
+    const coordRes = await query(`
+      SELECT
+        c.user_id as coordinator_id,
+        c.full_name as coordinator_name,
+        c.unique_id as coordinator_npp,
+        COUNT(DISTINCT u.user_id)::int as mentees_count,
+        COALESCE(ROUND(AVG(p.nilai)::numeric, 1), 0) as avg_score,
+        COUNT(DISTINCT CASE WHEN UPPER(COALESCE(pes.status_pendaftaran, '')) IN ('PEMBAYARAN BERHASIL', 'SUDAH DAFTAR', 'LENGKAP') THEN pes.peserta_id END)::int as bpu_verified
+      FROM users c
+      LEFT JOIN users u ON u.coordinator_id = c.user_id AND u.role_id = 1 AND u.status = 'Aktif'
+      LEFT JOIN progress p ON u.user_id = p.user_id
+      LEFT JOIN peserta pes ON u.user_id = pes.user_id
+      WHERE c.role_id = 2 AND c.status = 'Aktif'
+      GROUP BY c.user_id, c.full_name, c.unique_id
+      ORDER BY avg_score DESC, mentees_count DESC
+    `).catch(() => ({ rows: [] }));
+
+    const coordinatorComparison = coordRes.rows.map((row) => ({
+      coordinator_id: row.coordinator_id,
+      coordinator_name: row.coordinator_name,
+      coordinator_npp: row.coordinator_npp,
+      mentees_count: parseInt(row.mentees_count, 10) || 0,
+      avg_score: parseFloat(row.avg_score) || 0,
+      bpu_verified: parseInt(row.bpu_verified, 10) || 0
+    }));
+
     const totalRealizedBpu = batchData.reduce((acc, b) => acc + b.realizedBPU, 0);
     const activeAttBatches = batchData.filter(b => b.attendanceRate > 0);
     const avgAttendance = activeAttBatches.length > 0
@@ -2476,6 +2586,7 @@ router.get('/admin/comparison', authenticateToken, requireRole('Administrator'),
       data: {
         batchComparison: batchData,
         regionalComparison: regionalData,
+        coordinatorComparison,
         keyInsights: [
           `Total realisasi akuisisi BPU terverifikasi saat ini mencapai ${totalRealizedBpu} peserta.`,
           `Rata-rata tingkat kehadiran presensi terverifikasi GPS berada di angka ${avgAttendance}%.`,
@@ -2865,6 +2976,53 @@ router.get('/admin/maintenance/archive/status', authenticateToken, requireRole('
         chatDays,
         logDays,
         lastArchival: lastArchiveRes.rows[0]?.setting_value || null
+      }
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+/**
+ * GET /api/admin/maintenance/archive/records
+ * Reads archived audit logs & archived chat messages from Cold Storage tables
+ */
+router.get('/admin/maintenance/archive/records', authenticateToken, requireRole('Administrator'), async (req, res) => {
+  try {
+    const limit = Math.min(200, Math.max(10, parseInt(req.query.limit, 10) || 100));
+    const [logsRes, msgsRes, countsRes] = await Promise.all([
+      query(
+        `SELECT a.log_id, a.user_id, a.activity_type, a.details, a.ip_address, a.created_at, a.archived_at,
+                u.full_name, u.unique_id
+         FROM archived_activity_logs a
+         LEFT JOIN users u ON a.user_id = u.user_id
+         ORDER BY a.archived_at DESC, a.created_at DESC
+         LIMIT $1`,
+        [limit]
+      ).catch(() => ({ rows: [] })),
+      query(
+        `SELECT m.message_id, m.sender_id, m.receiver_id, m.message, m.created_at, m.archived_at,
+                s.full_name as sender_name, r.full_name as receiver_name
+         FROM archived_messages m
+         LEFT JOIN users s ON m.sender_id = s.user_id
+         LEFT JOIN users r ON m.receiver_id = r.user_id
+         ORDER BY m.archived_at DESC, m.created_at DESC
+         LIMIT $1`,
+        [limit]
+      ).catch(() => ({ rows: [] })),
+      query(`
+        SELECT
+          (SELECT COUNT(*)::int FROM archived_activity_logs) AS total_archived_logs,
+          (SELECT COUNT(*)::int FROM archived_messages) AS total_archived_messages
+      `).catch(() => ({ rows: [{ total_archived_logs: 0, total_archived_messages: 0 }] }))
+    ]);
+
+    return res.json({
+      success: true,
+      data: {
+        logs: logsRes.rows,
+        messages: msgsRes.rows,
+        summary: countsRes.rows[0] || { total_archived_logs: 0, total_archived_messages: 0 }
       }
     });
   } catch (error) {

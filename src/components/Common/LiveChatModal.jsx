@@ -36,7 +36,7 @@ const LiveChatModal = ({ isOpen, onClose, defaultRecipientId = null }) => {
   // Fetch contacts
   const fetchContacts = async () => {
     try {
-      const res = await api.get('/messages/contacts');
+      const res = await api.get('/messages/contacts', { skipCache: true });
       if (res.data?.success) {
         const contactList = res.data.data || [];
         setContacts(contactList);
@@ -63,9 +63,12 @@ const LiveChatModal = ({ isOpen, onClose, defaultRecipientId = null }) => {
     if (!contactId) return;
     if (!isBackground) setLoadingMessages(true);
     try {
-      const res = await api.get(`/messages/${contactId}`);
+      const res = await api.get(`/messages/${contactId}`, { skipCache: true });
       if (res.data?.success) {
         setMessages(res.data.data || []);
+        if (!isBackground) {
+          window.dispatchEvent(new Event('notifications-updated'));
+        }
       }
     } catch (err) {
       console.error('Error fetching messages:', err);

@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useContext, useMemo, useCallback } from 'react';
 import Layout from '../Layout/Layout';
 import { AuthContext } from '../../context/AuthContext';
+import { useDashboard } from '../../context/DashboardContext';
 import { useToast } from '../../context/ToastContext';
 import api from '../../services/api';
 import Modal from './Modal';
@@ -44,6 +45,7 @@ const readFileAsDataUri = (file) =>
 
 const PuAssignments = () => {
   const { user } = useContext(AuthContext);
+  const { setRefreshNeeded } = useDashboard();
   const { toast, confirm } = useToast();
 
   const roleLower = String(user?.role || '').toLowerCase();
@@ -291,6 +293,7 @@ const PuAssignments = () => {
       });
       toast.success('Laporan kunjungan PU berhasil dikirim ke Koordinator untuk verifikasi.');
       setSubmitModalItem(null);
+      setRefreshNeeded();
       await loadData();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Gagal mengirim laporan kunjungan.');
@@ -319,6 +322,7 @@ const PuAssignments = () => {
       );
       setVerifyTarget(null);
       setVerifyNotes('');
+      setRefreshNeeded();
       await loadData();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Gagal memproses verifikasi.');

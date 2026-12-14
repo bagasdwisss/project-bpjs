@@ -646,6 +646,17 @@ router.put('/participants/:progressId/progress', authenticateToken, requireRole(
       changes: progressChanges
     });
 
+    // Notify participant when their internship evaluation/progress is updated
+    await query(
+      `INSERT INTO notifications (user_id, title, message, type, priority, is_read, created_at)
+       VALUES ($1, $2, $3, 'system', 'medium', FALSE, CURRENT_TIMESTAMP)`,
+      [
+        targetUserId,
+        'Penilaian Progres Magang Diperbarui',
+        `${req.user.full_name || 'Koordinator'} memperbarui progres penilaian Anda. Nilai akhir terkini: ${result.rows[0]?.nilai ?? 0} (Grade ${result.rows[0]?.grade || '-'}).`
+      ]
+    ).catch(() => {});
+
     return res.json({
       success: true,
       message: 'Progress updated successfully',
@@ -698,10 +709,24 @@ router.post('/participants/bulk-bpu-lock', authenticateToken, requireRole('Koord
     });
 
     await logActivity({
-      user_id: req.user.user_id,
+      req,
+      userId: req.user.user_id,
       action: locked ? 'BPU_INPUT_BULK_LOCKED' : 'BPU_INPUT_BULK_UNLOCKED',
       description: `${req.user.full_name || 'Koordinator'} ${locked ? 'mengunci (freeze)' : 'membuka kunci'} input Akuisisi BPU untuk ${userIds.length} peserta binaan.`
     });
+
+    await query(
+      `INSERT INTO notifications (user_id, title, message, type, priority, is_read, created_at)
+       SELECT uid, $2, $3, 'system', 'high', FALSE, CURRENT_TIMESTAMP
+       FROM UNNEST($1::int[]) AS uid`,
+      [
+        userIds,
+        locked ? 'Input Akuisisi BPU Dikunci (Freeze)' : 'Input Akuisisi BPU Dibuka Kembali',
+        locked
+          ? `${req.user.full_name || 'Koordinator'} telah mengunci (freeze) input data Akuisisi BPU untuk finalisasi penilaian.`
+          : `${req.user.full_name || 'Koordinator'} telah membuka kembali akses input data Akuisisi BPU Anda.`
+      ]
+    ).catch(() => {});
 
     return res.json({
       success: true,
@@ -750,10 +775,23 @@ router.post('/participants/:userId/bpu-lock', authenticateToken, requireRole('Ko
     });
 
     await logActivity({
-      user_id: req.user.user_id,
+      req,
+      userId: req.user.user_id,
       action: locked ? 'BPU_INPUT_LOCKED' : 'BPU_INPUT_UNLOCKED',
       description: `${req.user.full_name || 'Koordinator'} ${locked ? 'mengunci (freeze)' : 'membuka kunci'} input Akuisisi BPU untuk ${student.full_name}.`
     });
+
+    await query(
+      `INSERT INTO notifications (user_id, title, message, type, priority, is_read, created_at)
+       VALUES ($1, $2, $3, 'system', 'high', FALSE, CURRENT_TIMESTAMP)`,
+      [
+        targetUserId,
+        locked ? 'Input Akuisisi BPU Dikunci (Freeze)' : 'Input Akuisisi BPU Dibuka Kembali',
+        locked
+          ? `${req.user.full_name || 'Koordinator'} telah mengunci (freeze) input Akuisisi BPU Anda untuk finalisasi penilaian.`
+          : `${req.user.full_name || 'Koordinator'} telah membuka kembali akses input Akuisisi BPU Anda.`
+      ]
+    ).catch(() => {});
 
     return res.json({
       success: true,

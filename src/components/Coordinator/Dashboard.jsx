@@ -47,11 +47,13 @@ const CoordinatorDashboard = () => {
     submitting: false
   });
   const [liveStats, setLiveStats] = useState({
-    attendanceRate: 88,
+    attendanceRate: 0,
     targetAkuisisi: 20,
     passingMin: 75,
     activeBatchName: 'Batch Aktif'
   });
+  const [weeklyBpuFromDb, setWeeklyBpuFromDb] = useState([]);
+  const [heatmapFromDb, setHeatmapFromDb] = useState([]);
 
   const loadParticipants = async () => {
     try {
@@ -71,19 +73,24 @@ const CoordinatorDashboard = () => {
         participantsList = Array.isArray(raw?.data) ? raw.data : (Array.isArray(raw) ? raw : []);
         fetchedTargetBpu = Number(cfgRes?.data?.data?.targets?.max_akuisisi_bpu) || 20;
         const passingMin = Number(cfgRes?.data?.data?.cutoffs?.grade_b) || 75;
-        const attRate = Number(dashRes?.data?.stats?.attendanceRate ?? dashRes?.data?.stats?.complianceRate ?? 88);
+        const attRate = Number(dashRes?.data?.stats?.attendanceRate ?? dashRes?.data?.stats?.complianceRate ?? 0);
         const batchName = dashRes?.data?.stats?.activeBatchName || 'Batch Aktif';
         setLiveStats({
-          attendanceRate: Number.isFinite(attRate) ? attRate : 88,
+          attendanceRate: Number.isFinite(attRate) ? attRate : 0,
           targetAkuisisi: fetchedTargetBpu,
           passingMin,
           activeBatchName: batchName
         });
+        setWeeklyBpuFromDb(Array.isArray(dashRes?.data?.weeklyBpuTrend) ? dashRes.data.weeklyBpuTrend : []);
+        setHeatmapFromDb(Array.isArray(dashRes?.data?.attendanceHeatmap) ? dashRes.data.attendanceHeatmap : []);
 
         const acqList = Array.isArray(acqRes?.data?.data) ? acqRes.data.data : [];
+        // Count only rows truly awaiting coordinator verification (not unsubmitted BARU DAFTAR prospects)
         const pendingBpu = acqList.filter((a) => {
           const st = String(a.status_pendaftaran || '').toUpperCase();
-          return st === 'MENUNGGU VERIFIKASI' || st === 'MENUNGGU PEMBAYARAN' || st === 'BARU DAFTAR';
+          const isVerified = ['PEMBAYARAN BERHASIL', 'SUDAH DAFTAR', 'LENGKAP'].includes(st);
+          if (isVerified) return false;
+          return st === 'MENUNGGU VERIFIKASI' || st === 'MENUNGGU_VERIFIKASI_KOORDINATOR' || Boolean(a.bukti_pembayaran_link);
         }).length;
         setPendingBpuCount(pendingBpu);
       } catch {
@@ -218,41 +225,33 @@ const CoordinatorDashboard = () => {
 
   const atRiskWarnings = earlyWarnings.filter((w) => w.riskLevel === 'Tinggi' || w.riskLevel === 'Sedang');
 
-  // Weekly BPU trajectory
+  // Weekly BPU trajectory strictly from live PostgreSQL weekly aggregation
   const weeklyBpu = useMemo(() => {
-    const base = Math.max(4, totalAkuisisi);
+    if (Array.isArray(weeklyBpuFromDb) && weeklyBpuFromDb.length > 0) {
+      return {
+        labels: weeklyBpuFromDb.map((w) => w.label),
+        data: weeklyBpuFromDb.map((w) => Number(w.value || 0))
+      };
+    }
     return {
-      labels: ['Mgg 1', 'Mgg 2', 'Mgg 3', 'Mgg 4', 'Mgg 5', 'Total'],
-      data: [
-        Math.round(base * 0.14),
-        Math.round(base * 0.31),
-        Math.round(base * 0.5),
-        Math.round(base * 0.72),
-        Math.round(base * 0.88),
-        totalAkuisisi
-      ]
+      labels: ['Mgg -5', 'Mgg -4', 'Mgg -3', 'Mgg -2', 'Mgg -1', 'Minggu Ini'],
+      data: [0, 0, 0, 0, 0, totalAkuisisi]
     };
-  }, [totalAkuisisi]);
+  }, [weeklyBpuFromDb, totalAkuisisi]);
 
-  // Attendance density heatmap (4 weeks x 6 days, Saturday hatched as holiday)
+  // Attendance density heatmap (4 weeks x 6 days) strictly from live PostgreSQL aggregation
   const heatmapWeeks = useMemo(() => {
-    const baseRate = Math.max(55, Math.min(100, liveStats.attendanceRate || 88));
-    const offsets = [
-      [0, -4, 3, -2, -8, null],
-      [4, 2, -5, 1, -12, null],
-      [-2, 5, 4, -6, 0, null],
-      [3, -1, 6, 2, -3, null]
-    ];
-    return offsets.map((row, wIdx) =>
-      row.map((delta, dIdx) => {
-        if (delta === null) {
-          return { isHoliday: true, tooltip: `Minggu ${wIdx + 1} • Akhir Pekan / Libur` };
-        }
-        const val = Math.max(25, Math.min(100, baseRate + delta));
-        return { value: val, tooltip: `Minggu ${wIdx + 1}, Hari ${dIdx + 1}: ${val}% hadir` };
-      })
+    if (Array.isArray(heatmapFromDb) && heatmapFromDb.length > 0) {
+      return heatmapFromDb;
+    }
+    return [0, 1, 2, 3].map((wIdx) =>
+      [0, 1, 2, 3, 4, 5].map((dIdx) =>
+        dIdx === 5
+          ? { isHoliday: true, tooltip: `Minggu ${wIdx + 1} • Akhir Pekan / Libur` }
+          : { value: 0, tooltip: `Minggu ${wIdx + 1}, Hari ${dIdx + 1}: Belum ada data` }
+      )
     );
-  }, [liveStats.attendanceRate]);
+  }, [heatmapFromDb]);
 
   if (loading && participants.length === 0) {
     return (

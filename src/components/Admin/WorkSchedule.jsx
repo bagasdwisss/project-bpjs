@@ -43,7 +43,9 @@ const WorkSchedule = () => {
     inactivity_timeout_minutes: 15,
     weekend_message: 'Hari ini adalah hari libur akhir pekan (Sabtu/Minggu). Presensi dinonaktifkan.',
     before_start_message: 'Presensi belum dibuka. Jam masuk dimulai pukul {start_time}.',
-    after_end_message: 'Presensi hari ini telah ditutup pada pukul {end_time}.'
+    after_end_message: 'Presensi hari ini telah ditutup pada pukul {end_time}.',
+    max_leave_days_per_batch: 3,
+    allowed_leave_types: 'Sakit,Izin,Cuti,Keperluan Mendesak'
   });
 
   // Holidays State
@@ -69,7 +71,11 @@ const WorkSchedule = () => {
   const fetchSettings = async () => {
     try {
       setLoadingSettings(true);
-      const res = await api.get('/admin/attendance-settings');
+      const [res, leaveRes] = await Promise.all([
+        api.get('/admin/attendance-settings', { skipCache: true }),
+        api.get('/leaves/settings', { skipCache: true }).catch(() => ({ data: { data: {} } }))
+      ]);
+      const lRaw = leaveRes.data?.data?.raw || leaveRes.data?.data || {};
       if (res.data?.success && res.data?.data) {
         const d = res.data.data;
         setSettings({
@@ -81,7 +87,9 @@ const WorkSchedule = () => {
           inactivity_timeout_minutes: parseInt(d.inactivity_timeout_minutes, 10) || 15,
           weekend_message: d.weekend_message || 'Hari ini adalah hari libur akhir pekan (Sabtu/Minggu). Presensi dinonaktifkan.',
           before_start_message: d.before_start_message || 'Presensi belum dibuka. Jam masuk dimulai pukul {start_time}.',
-          after_end_message: d.after_end_message || 'Presensi hari ini telah ditutup pada pukul {end_time}.'
+          after_end_message: d.after_end_message || 'Presensi hari ini telah ditutup pada pukul {end_time}.',
+          max_leave_days_per_batch: parseInt(lRaw.max_leave_days_per_batch ?? lRaw.max_monthly_quota, 10) || 3,
+          allowed_leave_types: lRaw.allowed_leave_types || (Array.isArray(lRaw.allowed_types) ? lRaw.allowed_types.join(',') : 'Sakit,Izin,Cuti,Keperluan Mendesak')
         });
       }
     } catch (err) {
@@ -139,10 +147,16 @@ const WorkSchedule = () => {
         after_end_message: settings.after_end_message.trim()
       };
 
-      const res = await api.put('/admin/attendance-settings', payload);
-      if (res.data?.success) {
+      const [res, leaveSaveRes] = await Promise.all([
+        api.put('/admin/attendance-settings', payload),
+        api.put('/leaves/settings', {
+          max_leave_days_per_batch: Math.max(1, parseInt(settings.max_leave_days_per_batch, 10) || 3),
+          allowed_leave_types: String(settings.allowed_leave_types || 'Sakit,Izin,Cuti,Keperluan Mendesak').trim()
+        })
+      ]);
+      if (res.data?.success && leaveSaveRes.data?.success) {
         localStorage.setItem('sys_inactivity_minutes', (settings.inactivity_timeout_minutes || 15).toString());
-        toast.success('Pengaturan jam kerja dan aturan presensi berhasil disimpan secara dinamis!');
+        toast.success('Pengaturan jam kerja, aturan presensi, & kuota izin bulanan berhasil disimpan!');
       }
     } catch (err) {
       console.error('Error saving settings:', err);
@@ -534,6 +548,53 @@ const WorkSchedule = () => {
                       placeholder="Masukkan kata-kata pesan kustom..."
                       className="w-full px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-semibold text-white placeholder-[#63636E] focus:bg-[#1E1E24] focus:outline-none focus:ring-2 focus:ring-[#F59E0B]/40"
                     />
+                  </div>
+                </div>
+
+                {/* Kebijakan Kuota Izin & Cuti Bulanan (leave_settings) */}
+                <div className="bg-[#121216] border border-white/[0.08] rounded-[20px] p-4 sm:p-6 space-y-4">
+                  <div className="flex items-center gap-2.5 border-b border-white/[0.08] pb-3.5">
+                    <div className="w-9 h-9 rounded-xl bg-[#8B5CF6]/15 border border-[#8B5CF6]/30 flex items-center justify-center text-[#A78BFA] shrink-0">
+                      <Calendar className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <h2 className="text-sm font-black text-white uppercase tracking-wide">
+                        Kuota Izin &amp; Cuti Bulanan
+                      </h2>
+                      <p className="text-xs text-[#A1A1AA] font-medium">
+                        Terhubung ke Dashboard Peserta, Form Izin, &amp; Asisten AI.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="block text-xs font-bold text-white">
+                        Maks. Kuota Izin / Cuti per Bulan
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={30}
+                        value={settings.max_leave_days_per_batch}
+                        onChange={(e) => setSettings({ ...settings, max_leave_days_per_batch: parseInt(e.target.value, 10) || 1 })}
+                        className="w-full min-h-[42px] px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-semibold text-white tabular-nums focus:bg-[#1E1E24] focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/40"
+                      />
+                      <p className="text-[11px] text-[#63636E]">Berlaku untuk tipe Izin &amp; Cuti (Sakit tidak mengurangi kuota).</p>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="block text-xs font-bold text-white">
+                        Jenis Izin Diizinkan (pisahkan koma)
+                      </label>
+                      <input
+                        type="text"
+                        value={settings.allowed_leave_types}
+                        onChange={(e) => setSettings({ ...settings, allowed_leave_types: e.target.value })}
+                        placeholder="Sakit,Izin,Cuti,Keperluan Mendesak"
+                        className="w-full min-h-[42px] px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-semibold text-white focus:bg-[#1E1E24] focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/40"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>

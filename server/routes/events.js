@@ -5,18 +5,23 @@ import { logActivity } from '../utils/logger.js';
 
 const router = Router();
 
-/**
- * GET /api/events/participant
- */
-router.get('/participant', authenticateToken, async (req, res) => {
+const listScopedEvents = async (req, res) => {
   try {
-    const result = await query(
-      `SELECT e.*, u.full_name as creator_name, b.batch_name
-       FROM events e
-       LEFT JOIN users u ON e.created_by = u.user_id
-       LEFT JOIN batches b ON e.batch_id = b.batch_id
-       ORDER BY e.start_datetime ASC`
-    );
+    const isPeserta = req.user.role === 'Peserta' || req.user.role_id === 1;
+    const sql = isPeserta
+      ? `SELECT e.*, u.full_name as creator_name, b.batch_name
+         FROM events e
+         LEFT JOIN users u ON e.created_by = u.user_id
+         LEFT JOIN batches b ON e.batch_id = b.batch_id
+         WHERE e.batch_id IS NULL
+            OR e.batch_id IN (SELECT batch_id FROM user_batches WHERE user_id = $1)
+         ORDER BY e.start_datetime ASC`
+      : `SELECT e.*, u.full_name as creator_name, b.batch_name
+         FROM events e
+         LEFT JOIN users u ON e.created_by = u.user_id
+         LEFT JOIN batches b ON e.batch_id = b.batch_id
+         ORDER BY e.start_datetime ASC`;
+    const result = await query(sql, isPeserta ? [req.user.user_id] : []);
 
     return res.json({
       success: true,
@@ -25,29 +30,17 @@ router.get('/participant', authenticateToken, async (req, res) => {
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }
-});
+};
+
+/**
+ * GET /api/events/participant
+ */
+router.get('/participant', authenticateToken, listScopedEvents);
 
 /**
  * GET /api/events
  */
-router.get('/', authenticateToken, async (req, res) => {
-  try {
-    const result = await query(
-      `SELECT e.*, u.full_name as creator_name, b.batch_name
-       FROM events e
-       LEFT JOIN users u ON e.created_by = u.user_id
-       LEFT JOIN batches b ON e.batch_id = b.batch_id
-       ORDER BY e.start_datetime ASC`
-    );
-
-    return res.json({
-      success: true,
-      data: result.rows
-    });
-  } catch (error) {
-    return res.status(500).json({ success: false, message: error.message });
-  }
-});
+router.get('/', authenticateToken, listScopedEvents);
 
 /**
  * POST /api/events
@@ -72,7 +65,12 @@ router.post('/', authenticateToken, requireRole('Koordinator', 'Administrator'),
 
     let resolvedBatchId = batch_id ? parseInt(batch_id, 10) : null;
     if (!Number.isInteger(resolvedBatchId) || resolvedBatchId <= 0) {
-      const bRes = await query(`SELECT batch_id FROM batches ORDER BY batch_id ASC LIMIT 1`);
+      const bRes = await query(
+        `SELECT batch_id FROM batches
+         ORDER BY CASE WHEN LOWER(COALESCE(status, '')) = 'aktif' THEN 0 ELSE 1 END,
+                  start_date DESC NULLS LAST, batch_id DESC
+         LIMIT 1`
+      );
       resolvedBatchId = bRes.rows[0]?.batch_id || null;
     }
 
@@ -94,11 +92,20 @@ router.post('/', authenticateToken, requireRole('Koordinator', 'Administrator'),
       timeZone: 'Asia/Jakarta'
     });
 
-    // Notify all active participants and coordinators in one atomic batch query
-    const targetUsers = await query(
-      `SELECT user_id FROM users WHERE role_id IN (1, 2) AND status = 'Aktif' AND user_id != $1`,
-      [req.user.user_id]
-    );
+    // Notify coordinators + active participants in the target batch (or all active participants if global)
+    const targetUsers = resolvedBatchId
+      ? await query(
+          `SELECT DISTINCT u.user_id
+           FROM users u
+           LEFT JOIN user_batches ub ON u.user_id = ub.user_id
+           WHERE u.status = 'Aktif' AND u.user_id != $1
+             AND (u.role_id = 2 OR (u.role_id = 1 AND ub.batch_id = $2))`,
+          [req.user.user_id, resolvedBatchId]
+        )
+      : await query(
+          `SELECT user_id FROM users WHERE role_id IN (1, 2) AND status = 'Aktif' AND user_id != $1`,
+          [req.user.user_id]
+        );
     const targetIds = targetUsers.rows.map((u) => u.user_id);
     if (targetIds.length > 0) {
       await query(

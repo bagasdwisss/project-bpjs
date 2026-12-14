@@ -13,6 +13,7 @@ import api from '../../services/api';
 import { buildAttendancePrintHtml, triggerIframeDocumentPrint } from '../../utils/attendancePrintBuilder';
 import { TableSkeleton } from '../Common/Skeleton';
 import NeoSelect from '../Common/NeoSelect';
+import ProofPreviewModal from '../Common/ProofPreviewModal';
 
 const MONTH_NAMES = [
   'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -71,6 +72,7 @@ export default function MenteeAttendance() {
   // Modals & Action states
   const [detailModalRecord, setDetailModalRecord] = useState(null);
   const [verifyModalRecord, setVerifyModalRecord] = useState(null);
+  const [previewLeaveProof, setPreviewLeaveProof] = useState(null);
   const [verifyStatus, setVerifyStatus] = useState('Hadir');
   const [verifyNotes, setVerifyNotes] = useState('');
   const [processingAction, setProcessingAction] = useState(false);
@@ -82,9 +84,10 @@ export default function MenteeAttendance() {
     setTimeout(() => setToastMessage(null), 3500);
   };
 
-  // Load initial data and mentees
+  // Load initial data, mentees, and pending leaves badge immediately
   useEffect(() => {
     loadMentees();
+    loadLeavesData();
   }, []);
 
   useEffect(() => {
@@ -141,15 +144,13 @@ export default function MenteeAttendance() {
     }
   };
 
-  // Load attendance records from server
+  // Load full monthly attendance records (Tab 1 filters apply client-side so KPI & Tab 3 Matrix remain accurate)
   const loadAttendanceData = async () => {
     try {
       setLoading(true);
       const res = await attendanceService.getCoordinatorMenteeAttendance({
         month: selectedMonth,
-        year: selectedYear,
-        user_id: selectedMentee !== 'all' ? selectedMentee : undefined,
-        status: selectedStatus !== 'all' ? selectedStatus : undefined
+        year: selectedYear
       });
 
       if (res.success) {
@@ -854,15 +855,18 @@ export default function MenteeAttendance() {
                     </p>
 
                     {attachmentHref && (
-                      <a
-                        href={attachmentHref}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-[11px] font-bold text-[#10B981] hover:underline pt-0.5"
+                      <button
+                        type="button"
+                        onClick={() => setPreviewLeaveProof({
+                          url: attachmentHref,
+                          title: `Bukti ${leave.leave_type} — ${leave.participant_name}`,
+                          subtitle: `Periode ${formatDateIndo(leave.start_date)} s/d ${formatDateIndo(leave.end_date)}`
+                        })}
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-[#10B981] hover:underline pt-0.5 cursor-pointer"
                       >
                         <Eye className="w-3.5 h-3.5 shrink-0" />
                         <span>Lihat Lampiran Bukti Surat</span>
-                      </a>
+                      </button>
                     )}
                   </div>
 
@@ -1134,6 +1138,14 @@ export default function MenteeAttendance() {
         </div>,
         document.body
       )}
+
+      <ProofPreviewModal
+        isOpen={Boolean(previewLeaveProof)}
+        onClose={() => setPreviewLeaveProof(null)}
+        url={previewLeaveProof?.url || ''}
+        title={previewLeaveProof?.title || 'Pratinjau Bukti Izin'}
+        subtitle={previewLeaveProof?.subtitle || ''}
+      />
 
     </div>
   );

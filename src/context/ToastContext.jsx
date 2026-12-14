@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { CheckCircle2, XCircle, AlertTriangle, Info, X } from 'lucide-react';
 
@@ -27,13 +27,13 @@ export const ToastProvider = ({ children }) => {
     return id;
   }, [removeToast]);
 
-  const toastHelpers = {
+  const toastHelpers = useMemo(() => ({
     show: showToast,
     success: (msg, dur) => showToast(msg, 'success', dur),
     error: (msg, dur) => showToast(msg, 'error', dur),
     warning: (msg, dur) => showToast(msg, 'warning', dur),
     info: (msg, dur) => showToast(msg, 'info', dur),
-  };
+  }), [showToast]);
 
   const confirm = useCallback((options) => {
     const opts = typeof options === 'string' ? { message: options } : (options || {});
@@ -180,8 +180,13 @@ export const ToastProvider = ({ children }) => {
     </div>
   );
 
+  const contextValue = useMemo(
+    () => ({ showToast, removeToast, toast: toastHelpers, confirm }),
+    [showToast, removeToast, toastHelpers, confirm]
+  );
+
   return (
-    <ToastContext.Provider value={{ showToast, removeToast, toast: toastHelpers, confirm }}>
+    <ToastContext.Provider value={contextValue}>
       {children}
       {/* Toast Container - Portaled to document.body at top z-index with 100% opaque Neo-Dark surface */}
       {toasts.length > 0 && (typeof document !== 'undefined' ? createPortal(toastPortalNode, document.body) : toastPortalNode)}

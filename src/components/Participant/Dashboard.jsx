@@ -92,18 +92,28 @@ const ParticipantDashboard = () => {
         setCertificate(certRes.data.data);
       }
 
-      // Compute monthly leave quota
-      const nowWib = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
-      const ym = `${nowWib.getFullYear()}-${String(nowWib.getMonth() + 1).padStart(2, '0')}`;
-      const leavesList = Array.isArray(leaveRes.data?.data) ? leaveRes.data.data : [];
-      const usedThisMonth = leavesList.filter(
-        (l) => l.status !== 'Ditolak' && String(l.start_date || '').startsWith(ym)
-      ).length;
+      // Compute monthly leave quota directly from authoritative /leaves/settings (Cuti & Izin only, Sakit does not consume quota)
+      const leaveCfg = leaveCfgRes.data?.data || {};
       const maxLeaves = Number(
-        leaveCfgRes.data?.data?.max_monthly_leaves ??
-        leaveCfgRes.data?.data?.max_leave_days_per_batch ??
+        leaveCfg.max_monthly_quota ??
+        leaveCfg.max_leave_days ??
+        leaveCfg.max_leave_days_per_batch ??
         3
       );
+      let usedThisMonth;
+      if (leaveCfg.used_this_month !== undefined || leaveCfg.used_leave_days !== undefined) {
+        usedThisMonth = Number(leaveCfg.used_this_month ?? leaveCfg.used_leave_days ?? 0);
+      } else {
+        const nowWib = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
+        const ym = `${nowWib.getFullYear()}-${String(nowWib.getMonth() + 1).padStart(2, '0')}`;
+        const leavesList = Array.isArray(leaveRes.data?.data) ? leaveRes.data.data : [];
+        usedThisMonth = leavesList.filter(
+          (l) =>
+            ['cuti', 'izin'].includes(String(l.leave_type || '').toLowerCase()) &&
+            ['Pending', 'Disetujui'].includes(l.status) &&
+            String(l.start_date || '').startsWith(ym)
+        ).length;
+      }
       setLeaveQuota({ used: usedThisMonth, max: maxLeaves > 0 ? maxLeaves : 3 });
 
       const geos = Array.isArray(geoRes.data?.data) ? geoRes.data.data : [];
@@ -214,7 +224,7 @@ const ParticipantDashboard = () => {
     ];
   }, [stats, gradingCfg, akuisisiBPU, targetAkuisisi]);
 
-  // Build trend line series from recent scores or progressive BPU trajectory
+  // Build trend line series strictly from real database weekly BPU trajectory (no synthetic multipliers)
   const trendChart = useMemo(() => {
     const weekly = dashboardData?.weeklyTrend || dashboardData?.monthlyTrend;
     if (Array.isArray(weekly) && weekly.length > 0) {
@@ -223,17 +233,9 @@ const ParticipantDashboard = () => {
         data: weekly.map((w) => Number(w.value ?? w.count ?? 0))
       };
     }
-    const base = Math.max(1, akuisisiBPU);
     return {
-      labels: ['Mgg 1', 'Mgg 2', 'Mgg 3', 'Mgg 4', 'Mgg 5', 'Saat Ini'],
-      data: [
-        Math.round(base * 0.15),
-        Math.round(base * 0.32),
-        Math.round(base * 0.48),
-        Math.round(base * 0.68),
-        Math.round(base * 0.85),
-        akuisisiBPU
-      ]
+      labels: ['Mgg -5', 'Mgg -4', 'Mgg -3', 'Mgg -2', 'Mgg -1', 'Minggu Ini'],
+      data: [0, 0, 0, 0, 0, akuisisiBPU]
     };
   }, [dashboardData, akuisisiBPU]);
 

@@ -33,6 +33,7 @@ const Reminders = () => {
     auto_send: true
   });
   const [savingSettings, setSavingSettings] = useState(false);
+  const [runningAutoReminder, setRunningAutoReminder] = useState(false);
 
   const [newNotification, setNewNotification] = useState({
     title: '',
@@ -142,6 +143,23 @@ const Reminders = () => {
       toast.error(error.response?.data?.message || error.message || 'Gagal mengirim notifikasi.');
     } finally {
       setSending(false);
+    }
+  };
+
+  const handleRunAutoReminders = async () => {
+    setRunningAutoReminder(true);
+    try {
+      const res = await notificationService.runAutoReminders();
+      if (res.data?.success) {
+        toast.success(res.data.message || 'Pengingat presensi otomatis selesai dijalankan.');
+        await loadAll();
+      } else {
+        toast.error(res.data?.message || 'Gagal menjalankan pengingat otomatis.');
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Gagal menjalankan pengingat otomatis.');
+    } finally {
+      setRunningAutoReminder(false);
     }
   };
 
@@ -429,7 +447,16 @@ const Reminders = () => {
               </label>
             </div>
 
-            <div className="flex justify-end">
+            <div className="flex flex-wrap items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={handleRunAutoReminders}
+                disabled={runningAutoReminder}
+                className="px-4 py-2.5 rounded-full bg-[#8B5CF6]/20 hover:bg-[#8B5CF6]/35 border border-[#8B5CF6]/40 text-[#C4B5FD] text-xs font-bold cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"
+              >
+                <Send className="w-3.5 h-3.5 shrink-0" />
+                <span>{runningAutoReminder ? 'Mengirim Pengingat...' : 'Kirim Pengingat Presensi Sekarang'}</span>
+              </button>
               <button
                 type="submit"
                 disabled={savingSettings}

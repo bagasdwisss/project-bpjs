@@ -74,18 +74,29 @@ const AdminDashboard = () => {
       const jailList = Array.isArray(jailRes?.data?.data) ? jailRes.data.data : [];
       setSecurityCounts({ honeytokens: honeyList.length, jailedIps: jailList.length });
 
-      const compList = Array.isArray(compRes?.data?.data) ? compRes.data.data : [];
+      const compPayload = compRes?.data?.data;
+      const compList = Array.isArray(compPayload)
+        ? compPayload
+        : (Array.isArray(compPayload?.coordinatorComparison) && compPayload.coordinatorComparison.length > 0
+          ? compPayload.coordinatorComparison
+          : (Array.isArray(compPayload?.batchComparison) ? compPayload.batchComparison : []));
       setCoordComparison(compList.slice(0, 5));
 
-      const p95 = Number(telRes?.data?.data?.p95LatencyMs || telRes?.data?.data?.avgLatencyMs || 32);
-      if (Number.isFinite(p95) && p95 > 0) {
+      const perf = telRes?.data?.data?.performance || telRes?.data?.data || {};
+      const p50 = Number(perf.p50LatencyMs ?? perf.avgLatencyMs ?? 0);
+      const avg = Number(perf.avgLatencyMs ?? p50 ?? 0);
+      const p95 = Number(perf.p95LatencyMs ?? avg ?? 0);
+      const p99 = Number(perf.p99LatencyMs ?? p95 ?? 0);
+      const maxL = Number(perf.maxLatencyMs ?? p99 ?? 0);
+      const minL = Number(perf.minLatencyMs ?? Math.min(p50, avg) ?? 0);
+      if (p95 > 0 || avg > 0) {
         setTelemetrySeries([
-          Math.max(12, Math.round(p95 * 0.85)),
-          Math.max(14, Math.round(p95 * 1.08)),
-          Math.max(11, Math.round(p95 * 0.78)),
-          Math.max(15, Math.round(p95 * 1.15)),
-          Math.max(12, Math.round(p95 * 0.92)),
-          Math.max(10, Math.round(p95))
+          Math.max(1, Math.round(minL || avg)),
+          Math.max(1, Math.round(p50 || avg)),
+          Math.max(1, Math.round(avg || p50)),
+          Math.max(1, Math.round(p95 || avg)),
+          Math.max(1, Math.round(p99 || p95)),
+          Math.max(1, Math.round(p95 || maxL || avg))
         ]);
       }
     } catch (err) {
@@ -197,23 +208,28 @@ const AdminDashboard = () => {
 
   const activities = dashboardData?.recent_activities || [];
 
+  const isMerkleValid = merkleStatus ? Boolean(merkleStatus.isValid ?? merkleStatus.valid) : null;
+
   const systemHealthScore = useMemo(() => {
     let score = 100;
     if (healthInfo.circuitState !== 'CLOSED') score -= 35;
     if (maintenance.is_active) score -= 10;
-    if (merkleStatus && merkleStatus.valid === false) score -= 30;
+    if (isMerkleValid === false) score -= 30;
     if (securityCounts.jailedIps > 10) score -= 5;
     return Math.max(20, score);
-  }, [healthInfo, maintenance.is_active, merkleStatus, securityCounts.jailedIps]);
+  }, [healthInfo, maintenance.is_active, isMerkleValid, securityCounts.jailedIps]);
 
   const coordinatorBars = useMemo(() => {
     if (coordComparison.length > 0) {
-      return coordComparison.map((c) => ({
-        label: c.coordinator_name || c.full_name || 'Koordinator',
-        value: Math.round(Number(c.avg_score || c.average_score || c.avg_nilai || 0)),
-        target: 100,
-        displayValue: `${Math.round(Number(c.avg_score || c.average_score || c.avg_nilai || 0))}`
-      }));
+      return coordComparison.map((c) => {
+        const scoreVal = Math.round(Number(c.avg_score ?? c.avgScore ?? c.average_score ?? c.avg_nilai ?? 0));
+        return {
+          label: c.coordinator_name || c.batchName || c.full_name || 'Koordinator',
+          value: scoreVal,
+          target: 100,
+          displayValue: c.mentees_count !== undefined ? `${scoreVal} (${c.mentees_count} org)` : `${scoreVal}`
+        };
+      });
     }
     return [
       { label: 'Tingkat Kelulusan', value: Number(stats.passRate || 0), target: 100, displayValue: `${stats.passRate || 0}%` },
@@ -373,11 +389,11 @@ const AdminDashboard = () => {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[11px] text-[#A1A1AA] font-medium">Merkle Hash Chain</span>
                   <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
-                    merkleStatus?.valid === false
+                    isMerkleValid === false
                       ? 'bg-[#E85432]/15 text-[#E85432] border border-[#E85432]/35'
                       : 'bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/35'
                   }`}>
-                    {merkleStatus ? (merkleStatus.valid ? 'Verified Utuh' : 'Tamper Alert!') : 'Siap Audit'}
+                    {merkleStatus ? (isMerkleValid ? 'Verified Utuh' : 'Tamper Alert!') : 'Siap Audit'}
                   </span>
                 </div>
                 <button
@@ -485,9 +501,9 @@ const AdminDashboard = () => {
               </span>
             </div>
             <GlowingLineChart
-              labels={['T-5m', 'T-4m', 'T-3m', 'T-2m', 'T-1m', 'Live']}
+              labels={['Min', 'P50', 'Avg', 'P95', 'P99', 'Live']}
               data={telemetrySeries}
-              label="Latensi P95"
+              label="Latensi API"
               accent="violet"
               height={196}
               unit="ms"

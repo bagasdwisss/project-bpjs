@@ -79,10 +79,12 @@ const Header = ({ toggleSidebar }) => {
     const interval = setInterval(loadNotificationsData, 30000);
     const handleBroadcastSent = () => loadNotificationsData();
     window.addEventListener('broadcast-sent', handleBroadcastSent);
+    window.addEventListener('notifications-updated', handleBroadcastSent);
 
     return () => {
       clearInterval(interval);
       window.removeEventListener('broadcast-sent', handleBroadcastSent);
+      window.removeEventListener('notifications-updated', handleBroadcastSent);
     };
   }, [user, isAdmin]);
 
@@ -104,10 +106,18 @@ const Header = ({ toggleSidebar }) => {
     }
   };
 
-  const handleItemClick = (item) => {
+  const handleItemClick = async (item) => {
     setShowNotifDropdown(false);
-    if (item.type === 'chat') {
-      window.dispatchEvent(new CustomEvent('open-chat', { detail: { recipientId: item.sender_id } }));
+    if (item?.notification_id && !item.is_read) {
+      try {
+        await api.put(`/notifications/${item.notification_id}/read`);
+        loadNotificationsData();
+      } catch {
+        // non-fatal
+      }
+    }
+    if (item?.type === 'chat') {
+      window.dispatchEvent(new CustomEvent('open-chat', { detail: { recipientId: item.sender_id || null } }));
     } else {
       handleNavigateToNotifications();
     }

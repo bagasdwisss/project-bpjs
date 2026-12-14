@@ -44,7 +44,7 @@ const BpuAcquisitions = () => {
   const fetchAcquisitions = async () => {
     try {
       setLoading(true);
-      const res = await api.get('/coordinator/acquisitions');
+      const res = await api.get('/coordinator/acquisitions', { skipCache: true });
       if (res.data?.success) {
         const data = res.data.data || [];
         setAcquisitions(data);
@@ -574,9 +574,9 @@ const BpuAcquisitions = () => {
                 >
                   Tutup
                 </button>
-                {selectedItem.status_pendaftaran !== 'PEMBAYARAN BERHASIL' && (
+                {!['PEMBAYARAN BERHASIL', 'SUDAH DAFTAR', 'LENGKAP'].includes(String(selectedItem.status_pendaftaran || '').toUpperCase()) && (
                   <>
-                    {selectedItem.status_pendaftaran === 'MENUNGGU VERIFIKASI' && (
+                    {(['MENUNGGU VERIFIKASI', 'MENUNGGU_VERIFIKASI_KOORDINATOR'].includes(String(selectedItem.status_pendaftaran || '').toUpperCase()) || Boolean(selectedItem.bukti_pembayaran_link)) && (
                       <button
                         type="button"
                         onClick={() => handleRejectPayment(selectedItem)}

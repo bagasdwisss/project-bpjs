@@ -15,7 +15,10 @@ const router = Router();
 router.get('/participant', authenticateToken, requireRole('Peserta'), async (req, res) => {
   try {
     const userId = req.user.user_id;
-    const todayDateStr = getJakartaNow().dateStr;
+    const jakartaNow = getJakartaNow();
+    const todayDateStr = jakartaNow.dateStr;
+    const currentMonth = jakartaNow.month;
+    const currentYear = jakartaNow.year;
 
     // Trigger passive auto-absence check without blocking the dashboard response
     runAutoAbsenceCheck().catch(() => {});
@@ -31,7 +34,8 @@ router.get('/participant', authenticateToken, requireRole('Peserta'), async (req
       eventsRes,
       modulesRes,
       notifRes,
-      coordRes
+      coordRes,
+      weeklyTrendRes
     ] = await Promise.all([
       query(
         `SELECT 
@@ -39,11 +43,13 @@ router.get('/participant', authenticateToken, requireRole('Peserta'), async (req
            COUNT(CASE WHEN status = 'Hadir' THEN 1 END) as hadir,
            COUNT(CASE WHEN status = 'Izin' THEN 1 END) as izin,
            COUNT(CASE WHEN status = 'Sakit' THEN 1 END) as sakit,
-           COUNT(CASE WHEN status = 'Alfa' THEN 1 END) as alfa,
+           COUNT(CASE WHEN status IN ('Alfa', 'Alpa') THEN 1 END) as alfa,
            COUNT(CASE WHEN status = 'Terlambat' THEN 1 END) as terlambat
          FROM attendance_records
-         WHERE user_id = $1`,
-        [userId]
+         WHERE user_id = $1
+           AND EXTRACT(MONTH FROM attendance_date) = $2
+           AND EXTRACT(YEAR FROM attendance_date) = $3`,
+        [userId, currentMonth, currentYear]
       ),
       query(
         `SELECT a.attendance_id, a.attendance_date, a.check_in_time, a.status, a.notes,
@@ -105,13 +111,36 @@ router.get('/participant', authenticateToken, requireRole('Peserta'), async (req
          JOIN users c ON u.coordinator_id = c.user_id
          WHERE u.user_id = $1`,
         [userId]
-      )
+      ),
+      query(
+        `WITH weeks AS (
+           SELECT generate_series(0, 5) AS idx
+         ),
+         bounds AS (
+           SELECT idx,
+                  (DATE_TRUNC('week', $2::date) - ((5 - idx) * INTERVAL '7 days'))::date AS week_start,
+                  (DATE_TRUNC('week', $2::date) - ((5 - idx) * INTERVAL '7 days') + INTERVAL '6 days')::date AS week_end
+           FROM weeks
+         )
+         SELECT b.idx,
+                TO_CHAR(b.week_start, 'DD Mon') AS label,
+                COUNT(p.peserta_id)::int AS cumulative_bpu
+         FROM bounds b
+         LEFT JOIN peserta p
+           ON p.user_id = $1
+          AND UPPER(COALESCE(p.status_pendaftaran, '')) IN ('PEMBAYARAN BERHASIL', 'SUDAH DAFTAR', 'LENGKAP')
+          AND COALESCE(p.tanggal_pendaftaran::date, p.created_at::date) <= b.week_end
+         GROUP BY b.idx, b.week_start
+         ORDER BY b.idx ASC`,
+        [userId, todayDateStr]
+      ).catch(() => ({ rows: [] }))
     ]);
 
     const attRow = attendanceRes.rows[0];
     const totalAtt = parseInt(attRow.total, 10) || 0;
     const hadir = parseInt(attRow.hadir, 10) || 0;
-    const rate = totalAtt > 0 ? Math.round((hadir / totalAtt) * 100) : 0;
+    const terlambat = parseInt(attRow.terlambat, 10) || 0;
+    const rate = totalAtt > 0 ? Math.round(((hadir + terlambat) / totalAtt) * 100) : 0;
 
     const attendanceStats = {
       total: totalAtt,
@@ -197,6 +226,10 @@ router.get('/participant', authenticateToken, requireRole('Peserta'), async (req
         },
         gradingConfig: gSettings,
         recentScores: recentScoresRes.rows,
+        weeklyTrend: (weeklyTrendRes.rows || []).map((w, i, arr) => ({
+          label: i === arr.length - 1 ? 'Minggu Ini' : w.label,
+          value: parseInt(w.cumulative_bpu, 10) || 0
+        })),
         upcomingEvents: eventsRes.rows,
         modules: modulesRes.rows,
         unreadNotifications: parseInt(notifRes.rows[0].unread, 10) || 0
@@ -224,6 +257,9 @@ router.get('/coordinator', authenticateToken, requireRole('Koordinator', 'Admini
 
     const scopeFilter = isAdmin && !requestedCoordId ? `u.role_id = 1` : `u.coordinator_id = $1 AND u.role_id = 1`;
     const scopeParams = isAdmin && !requestedCoordId ? [] : [coordinatorId];
+    const todayDateStr = getJakartaNow().dateStr;
+    const dateParamIdx = scopeParams.length + 1;
+    const scopeWithDateParams = [...scopeParams, todayDateStr];
 
     const [
       gSetRes,
@@ -232,7 +268,10 @@ router.get('/coordinator', authenticateToken, requireRole('Koordinator', 'Admini
       pendingLeaveRes,
       activitiesRes,
       eventsRes,
-      notifRes
+      notifRes,
+      activeBatchRes,
+      weeklyBpuRes,
+      heatmapRes
     ] = await Promise.all([
       query(`SELECT target_akuisisi_bpu FROM grading_settings ORDER BY id ASC LIMIT 1`),
       query(
@@ -248,6 +287,7 @@ router.get('/coordinator', authenticateToken, requireRole('Koordinator', 'Admini
         `SELECT
            COUNT(*)::int as total,
            COUNT(CASE WHEN a.status = 'Hadir' THEN 1 END)::int as hadir,
+           COUNT(CASE WHEN a.status = 'Terlambat' THEN 1 END)::int as terlambat,
            COUNT(CASE WHEN a.status IN ('Alfa', 'Alpa') THEN 1 END)::int as alfa
          FROM attendance_records a
          JOIN users u ON a.user_id = u.user_id
@@ -280,7 +320,57 @@ router.get('/coordinator', authenticateToken, requireRole('Koordinator', 'Admini
       query(
         `SELECT COUNT(*) as unread FROM notifications WHERE user_id = $1 AND is_read = FALSE`,
         [coordinatorId]
-      )
+      ),
+      query(
+        `SELECT batch_name FROM batches WHERE LOWER(COALESCE(status, '')) = 'aktif' ORDER BY start_date DESC NULLS LAST, batch_id DESC LIMIT 1`
+      ).catch(() => ({ rows: [] })),
+      query(
+        `WITH weeks AS (
+           SELECT generate_series(0, 5) AS idx
+         ),
+         bounds AS (
+           SELECT idx,
+                  (DATE_TRUNC('week', $${dateParamIdx}::date) - ((5 - idx) * INTERVAL '7 days'))::date AS week_start,
+                  (DATE_TRUNC('week', $${dateParamIdx}::date) - ((5 - idx) * INTERVAL '7 days') + INTERVAL '6 days')::date AS week_end
+           FROM weeks
+         )
+         SELECT b.idx,
+                TO_CHAR(b.week_start, 'DD Mon') AS label,
+                COUNT(pes.peserta_id)::int AS cumulative_bpu
+         FROM bounds b
+         LEFT JOIN (
+           SELECT p.peserta_id, COALESCE(p.tanggal_pendaftaran::date, p.created_at::date) AS acq_date
+           FROM peserta p
+           JOIN users u ON p.user_id = u.user_id
+           WHERE ${scopeFilter}
+             AND UPPER(COALESCE(p.status_pendaftaran, '')) IN ('PEMBAYARAN BERHASIL', 'SUDAH DAFTAR', 'LENGKAP')
+         ) pes ON pes.acq_date <= b.week_end
+         GROUP BY b.idx, b.week_start
+         ORDER BY b.idx ASC`,
+        scopeWithDateParams
+      ).catch(() => ({ rows: [] })),
+      query(
+        `WITH start_mon AS (
+           SELECT (DATE_TRUNC('week', $${dateParamIdx}::date) - INTERVAL '21 days')::date AS mon_date
+         ),
+         grid AS (
+           SELECT w AS week_idx, d AS day_idx, (s.mon_date + (w * 7 + d) * INTERVAL '1 day')::date AS dt
+           FROM start_mon s, generate_series(0, 3) AS w, generate_series(0, 5) AS d
+         )
+         SELECT g.week_idx, g.day_idx, TO_CHAR(g.dt, 'YYYY-MM-DD') AS iso_date,
+                COUNT(a.attendance_id)::int AS total_rec,
+                COUNT(CASE WHEN a.status IN ('Hadir', 'Terlambat') THEN 1 END)::int AS present_rec
+         FROM grid g
+         LEFT JOIN (
+           SELECT ar.attendance_id, ar.attendance_date, ar.status
+           FROM attendance_records ar
+           JOIN users u ON ar.user_id = u.user_id
+           WHERE ${scopeFilter}
+         ) a ON a.attendance_date = g.dt
+         GROUP BY g.week_idx, g.day_idx, g.dt
+         ORDER BY g.week_idx ASC, g.day_idx ASC`,
+        scopeWithDateParams
+      ).catch(() => ({ rows: [] }))
     ]);
 
     const targetBpu = Math.max(1, parseInt(gSetRes.rows[0]?.target_akuisisi_bpu, 10) || 20);
@@ -297,9 +387,35 @@ router.get('/coordinator', authenticateToken, requireRole('Koordinator', 'Admini
       : 0;
 
     const totAtt = attRes.rows[0]?.total || 0;
-    const hadAtt = attRes.rows[0]?.hadir || 0;
+    const hadAtt = (attRes.rows[0]?.hadir || 0) + (attRes.rows[0]?.terlambat || 0);
     const attendanceRate = totAtt > 0 ? Math.round((hadAtt / totAtt) * 100) : 0;
     const pendingLeaves = pendingLeaveRes.rows[0]?.pending_leaves || 0;
+    const activeBatchName = activeBatchRes.rows[0]?.batch_name || 'Batch Aktif';
+
+    // Build 4x6 real attendance heatmap from DB
+    const heatmapWeeks = [0, 1, 2, 3].map((w) =>
+      [0, 1, 2, 3, 4, 5].map((d) => {
+        const cell = (heatmapRes.rows || []).find((r) => Number(r.week_idx) === w && Number(r.day_idx) === d);
+        if (d === 5) {
+          return { isHoliday: true, tooltip: `${cell?.iso_date || `Minggu ${w + 1}`} • Akhir Pekan / Libur` };
+        }
+        const totalRec = parseInt(cell?.total_rec, 10) || 0;
+        const presentRec = parseInt(cell?.present_rec, 10) || 0;
+        const denom = Math.max(totalRec, activeParticipants || 0);
+        const pct = totalRec > 0 && denom > 0 ? Math.min(100, Math.round((presentRec / denom) * 100)) : 0;
+        return {
+          value: pct,
+          tooltip: totalRec > 0
+            ? `${cell.iso_date}: ${presentRec}/${denom} hadir (${pct}%)`
+            : `${cell?.iso_date || `Minggu ${w + 1}`}: Belum ada catatan presensi`
+        };
+      })
+    );
+
+    const weeklyBpuTrend = (weeklyBpuRes.rows || []).map((w, i, arr) => ({
+      label: i === arr.length - 1 ? 'Minggu Ini' : w.label,
+      value: parseInt(w.cumulative_bpu, 10) || 0
+    }));
 
     return res.json({
       success: true,
@@ -312,8 +428,11 @@ router.get('/coordinator', authenticateToken, requireRole('Koordinator', 'Admini
           attendanceRate,
           pendingLeaves,
           alfaCount: attRes.rows[0]?.alfa || 0,
-          targetBpu
+          targetBpu,
+          activeBatchName
         },
+        weeklyBpuTrend,
+        attendanceHeatmap: heatmapWeeks,
         participants,
         recentActivities: activitiesRes.rows,
         upcomingEvents: eventsRes.rows,
@@ -337,9 +456,12 @@ router.get('/admin', authenticateToken, requireRole('Administrator'), async (req
   try {
     runAutoAbsenceCheck().catch(() => {});
 
+    const todayDateStr = getJakartaNow().dateStr;
+
     const [
       countsRes,
       attRes,
+      attTodayRes,
       gradeRes,
       placeRes,
       activitiesRes,
@@ -364,6 +486,15 @@ router.get('/admin', authenticateToken, requireRole('Administrator'), async (req
         FROM attendance_records
       `).catch(() => ({ rows: [] })),
       query(`
+        SELECT
+          COUNT(*) as total,
+          COUNT(*) FILTER (WHERE status = 'Hadir') as hadir,
+          COUNT(*) FILTER (WHERE status = 'Terlambat') as terlambat,
+          COUNT(*) FILTER (WHERE status IN ('Izin', 'Sakit')) as izin
+        FROM attendance_records
+        WHERE attendance_date = $1::date
+      `, [todayDateStr]).catch(() => ({ rows: [] })),
+      query(`
         WITH cutoffs AS (
           SELECT
             COALESCE((SELECT grade_a_cutoff FROM grading_settings ORDER BY id ASC LIMIT 1), 85)::numeric AS min_a,
@@ -373,6 +504,7 @@ router.get('/admin', authenticateToken, requireRole('Administrator'), async (req
           COUNT(*) FILTER (WHERE p.grade = 'A' OR p.nilai >= c.min_a) as a_count,
           COUNT(*) FILTER (WHERE p.grade = 'B' OR (p.nilai >= c.min_b AND p.nilai < c.min_a)) as b_count,
           COUNT(*) FILTER (WHERE p.grade IN ('C', 'D', 'E') OR (p.nilai < c.min_b AND p.nilai IS NOT NULL)) as c_count,
+          COALESCE(AVG(p.nilai), 0) as avg_score,
           COUNT(*) as total_graded
         FROM progress p CROSS JOIN cutoffs c
       `).catch(() => ({ rows: [] })),
@@ -383,7 +515,7 @@ router.get('/admin', authenticateToken, requireRole('Administrator'), async (req
         FROM users WHERE role_id = 1
       `).catch(() => ({ rows: [] })),
       query(
-        `SELECT a.log_id, a.activity_type, a.details, a.created_at, u.full_name, u.unique_id
+        `SELECT a.log_id, a.activity_type, a.details, a.is_anomaly, a.anomaly_reason, a.created_at, u.full_name, u.unique_id
          FROM activity_logs a
          LEFT JOIN users u ON a.user_id = u.user_id
          ORDER BY a.created_at DESC
@@ -402,20 +534,31 @@ router.get('/admin', authenticateToken, requireRole('Administrator'), async (req
     ]);
 
     const counts = countsRes.rows[0];
+    const activePartsCount = parseInt(counts.active_participants, 10) || 0;
 
-    let attStats = { rate: 0, hadir: 0, terlambat: 0, izin: 0 };
+    let attStats = { rate: 0, hadir: 0, terlambat: 0, izin: 0, totalHours: 0 };
     if (attRes.rows.length > 0) {
       const tot = parseInt(attRes.rows[0].total, 10) || 0;
       const had = parseInt(attRes.rows[0].hadir, 10) || 0;
+      const ter = parseInt(attRes.rows[0].terlambat, 10) || 0;
       attStats = {
-        rate: tot > 0 ? Math.round((had / tot) * 100) : 0,
+        rate: tot > 0 ? Math.round(((had + ter) / tot) * 100) : 0,
         hadir: had,
-        terlambat: parseInt(attRes.rows[0].terlambat, 10) || 0,
-        izin: parseInt(attRes.rows[0].izin, 10) || 0
+        terlambat: ter,
+        izin: parseInt(attRes.rows[0].izin, 10) || 0,
+        totalHours: (had + ter) * 8
       };
     }
 
-    let gradeDist = { gradeA: 0, gradeB: 0, gradeC: 0, passRate: 0 };
+    const todayRow = attTodayRes.rows[0] || {};
+    const todayHadir = parseInt(todayRow.hadir, 10) || 0;
+    const todayTerlambat = parseInt(todayRow.terlambat, 10) || 0;
+    const todayIzin = parseInt(todayRow.izin, 10) || 0;
+    const todayTotal = parseInt(todayRow.total, 10) || 0;
+    const todayDenom = Math.max(todayTotal, activePartsCount);
+    const todayRate = todayDenom > 0 ? Math.min(100, Math.round(((todayHadir + todayTerlambat) / todayDenom) * 100)) : 0;
+
+    let gradeDist = { gradeA: 0, gradeB: 0, gradeC: 0, passRate: 0, averageScore: 0 };
     if (gradeRes.rows.length > 0) {
       const aCount = parseInt(gradeRes.rows[0].a_count, 10) || 0;
       const bCount = parseInt(gradeRes.rows[0].b_count, 10) || 0;
@@ -425,7 +568,8 @@ router.get('/admin', authenticateToken, requireRole('Administrator'), async (req
         gradeA: aCount,
         gradeB: bCount,
         gradeC: cCount,
-        passRate: totGraded > 0 ? Math.round(((aCount + bCount) / totGraded) * 100) : 0
+        passRate: totGraded > 0 ? Math.round(((aCount + bCount) / totGraded) * 100) : 0,
+        averageScore: parseFloat(parseFloat(gradeRes.rows[0].avg_score || 0).toFixed(1))
       };
     }
 
@@ -442,15 +586,19 @@ router.get('/admin', authenticateToken, requireRole('Administrator'), async (req
       data: {
         stats: {
           totalUsers: parseInt(counts.total_users, 10) || 0,
-          activeParticipants: parseInt(counts.active_participants, 10) || 0,
+          activeParticipants: activePartsCount,
           totalCoordinators: parseInt(counts.total_coordinators, 10) || 0,
           totalAdmins: parseInt(counts.total_admins, 10) || 0,
           totalBatches: parseInt(counts.total_batches, 10) || 0,
           totalModules: parseInt(counts.total_modules, 10) || 0,
-          attendanceRate: attStats.rate,
-          hadirCount: attStats.hadir,
-          terlambatCount: attStats.terlambat,
-          izinSakitCount: attStats.izin,
+          attendanceRate: todayTotal > 0 ? todayRate : attStats.rate,
+          overallAttendanceRate: attStats.rate,
+          todayAttendanceRate: todayRate,
+          hadirCount: todayTotal > 0 ? todayHadir : attStats.hadir,
+          terlambatCount: todayTotal > 0 ? todayTerlambat : attStats.terlambat,
+          izinSakitCount: todayTotal > 0 ? todayIzin : attStats.izin,
+          totalHours: attStats.totalHours,
+          averageScore: gradeDist.averageScore,
           gradeA: gradeDist.gradeA,
           gradeB: gradeDist.gradeB,
           gradeC: gradeDist.gradeC,
