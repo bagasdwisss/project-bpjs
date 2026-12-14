@@ -1,4 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
+import { createPortal } from 'react-dom';
 import Layout from '../Layout/Layout';
 import userService from '../../services/userService';
 import progressService from '../../services/progressService';
@@ -6,9 +8,10 @@ import api from '../../services/api';
 import ParticipantDetails from './ParticipantDetails';
 import { TableSkeleton } from '../Common/Skeleton';
 import NeoSelect from '../Common/NeoSelect';
-import { Users, Search, RefreshCw, Eye, ArrowUpRight, CheckCircle2, FileDown } from 'lucide-react';
+import { Users, Search, RefreshCw, Eye, ArrowUpRight, CheckCircle2, FileDown, QrCode, ShieldCheck, XCircle, Camera, X } from 'lucide-react';
 
 const Participants = () => {
+  const location = useLocation();
   const [participants, setParticipants] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -16,11 +19,123 @@ const Participants = () => {
   const [showDetails, setShowDetails] = useState(false);
   const [progressData, setProgressData] = useState({});
 
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    return new URLSearchParams(window.location.search).get('q') || '';
+  });
   const [placementFilter, setPlacementFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [sortBy, setSortBy] = useState('name');
   const [targetAkuisisi, setTargetAkuisisi] = useState(20);
+
+  // Digital ID QR Verifier Modal State (#42)
+  const [showQrVerifier, setShowQrVerifier] = useState(false);
+  const [qrInput, setQrInput] = useState('');
+  const [qrVerifying, setQrVerifying] = useState(false);
+  const [qrResult, setQrResult] = useState(null);
+  const [cameraActive, setCameraActive] = useState(false);
+  const [cameraError, setCameraError] = useState('');
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
+  const scanTimerRef = useRef(null);
+
+  useEffect(() => {
+    const q = new URLSearchParams(location.search).get('q');
+    if (q !== null) setSearch(q);
+  }, [location.search]);
+
+  const stopQrCamera = () => {
+    if (scanTimerRef.current) {
+      clearInterval(scanTimerRef.current);
+      scanTimerRef.current = null;
+    }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    setCameraActive(false);
+  };
+
+  useEffect(() => {
+    if (!showQrVerifier) {
+      stopQrCamera();
+    }
+    return () => stopQrCamera();
+  }, [showQrVerifier]);
+
+  const handleVerifyQrPayload = async (payloadOverride) => {
+    const raw = String(payloadOverride !== undefined ? payloadOverride : qrInput).trim();
+    if (!raw) {
+      setQrResult({ valid: false, message: 'Masukkan atau pindai payload QR Kartu ID Digital peserta terlebih dahulu.' });
+      return;
+    }
+    try {
+      setQrVerifying(true);
+      setQrResult(null);
+      const res = await api.post('/coordinator/digital-id-card/verify', { qrPayload: raw });
+      const data = res.data || {};
+      const matched = participants.find(
+        (p) => Number(p.user_id) === Number(data.userId) || String(p.unique_id).toLowerCase() === String(data.uniqueId || '').toLowerCase()
+      );
+      setQrResult({
+        valid: Boolean(data.valid),
+        message: data.message || (data.valid ? 'ID Card Digital Magang Terverifikasi Otentik.' : 'QR tidak valid.'),
+        userId: data.userId,
+        uniqueId: data.uniqueId,
+        participantName: matched?.full_name || null,
+        penempatan: matched?.penempatan || null,
+        verifiedAt: data.verifiedAt
+      });
+    } catch (err) {
+      setQrResult({
+        valid: false,
+        message: err.response?.data?.message || 'Gagal memverifikasi QR Kartu ID Digital.'
+      });
+    } finally {
+      setQrVerifying(false);
+    }
+  };
+
+  const startQrCamera = async () => {
+    setCameraError('');
+    if (typeof window === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      setCameraError('Kamera tidak tersedia pada browser ini. Tempel payload JSON QR secara manual di bawah.');
+      return;
+    }
+    if (!('BarcodeDetector' in window)) {
+      setCameraError('Browser ini belum mendukung deteksi QR otomatis (BarcodeDetector). Silakan tempel payload JSON QR di kolom bawah.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      streamRef.current = stream;
+      setCameraActive(true);
+      setTimeout(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          videoRef.current.play().catch(() => {});
+        }
+      }, 60);
+      const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+      scanTimerRef.current = setInterval(async () => {
+        if (!videoRef.current || videoRef.current.readyState < 2) return;
+        try {
+          const codes = await detector.detect(videoRef.current);
+          if (codes && codes.length > 0 && codes[0].rawValue) {
+            const detected = codes[0].rawValue;
+            setQrInput(detected);
+            stopQrCamera();
+            handleVerifyQrPayload(detected);
+          }
+        } catch {
+          // ignore transient frame error
+        }
+      }, 400);
+    } catch (err) {
+      setCameraError('Izin kamera ditolak atau kamera sedang digunakan aplikasi lain.');
+      stopQrCamera();
+    }
+  };
 
   const loadParticipants = async () => {
     try {
@@ -144,6 +259,19 @@ const Participants = () => {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0 tabular-nums">
+            <button
+              type="button"
+              onClick={() => {
+                setQrInput('');
+                setQrResult(null);
+                setCameraError('');
+                setShowQrVerifier(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] rounded-full text-xs font-extrabold transition cursor-pointer"
+            >
+              <QrCode className="w-3.5 h-3.5 shrink-0" />
+              <span>Verifikasi Kartu ID</span>
+            </button>
             <span className="px-3.5 py-2 bg-[#F59E0B]/15 border border-[#F59E0B]/30 text-[#F59E0B] rounded-full text-xs font-bold">
               Rata-rata: {averageProgress}% Capaian
             </span>
@@ -370,6 +498,140 @@ const Participants = () => {
             participant={selectedParticipant}
             onClose={() => setShowDetails(false)}
           />
+        )}
+
+        {/* Modal Verifikasi QR Kartu ID Digital (#42) */}
+        {showQrVerifier && typeof document !== 'undefined' && createPortal(
+          <div
+            className="fixed inset-0 z-[120] bg-[#09090B]/78 backdrop-blur-[8px] flex items-center justify-center p-3 sm:p-4 overflow-hidden overscroll-contain"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Verifikasi Kartu ID Digital Peserta"
+            onClick={(e) => { if (e.target === e.currentTarget && !qrVerifying) setShowQrVerifier(false); }}
+          >
+            <div className="bg-[#121216] border border-white/[0.1] rounded-[22px] max-w-lg w-full max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl">
+              <div className="shrink-0 px-5 py-4 border-b border-white/[0.08] flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-[#10B981]/15 border border-[#10B981]/30 text-[#10B981] flex items-center justify-center shrink-0">
+                    <QrCode className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="text-sm sm:text-base font-extrabold text-white truncate">Verifikasi Kartu ID Digital</h3>
+                    <p className="text-[11px] text-[#A1A1AA] truncate">Validasi QR HMAC-SHA256 berotasi 60 detik di lapangan</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowQrVerifier(false)}
+                  className="w-9 h-9 rounded-full bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] hover:text-white flex items-center justify-center cursor-pointer shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#A1A1AA]">Pindai Kamera / Input Payload</span>
+                  {cameraActive ? (
+                    <button
+                      type="button"
+                      onClick={stopQrCamera}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#E85432]/15 border border-[#E85432]/30 text-[#FCA5A5] text-[11px] font-bold cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      <span>Hentikan Kamera</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={startQrCamera}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#18181D] hover:bg-[#1E1E24] border border-white/[0.1] text-white text-[11px] font-bold cursor-pointer"
+                    >
+                      <Camera className="w-3.5 h-3.5 text-[#10B981]" />
+                      <span>Pindai QR Kamera</span>
+                    </button>
+                  )}
+                </div>
+
+                {cameraActive && (
+                  <div className="relative rounded-2xl overflow-hidden border border-[#10B981]/40 bg-black aspect-video">
+                    <video ref={videoRef} playsInline muted className="w-full h-full object-cover" />
+                    <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
+                      <div className="w-44 h-44 border-2 border-[#10B981] rounded-2xl shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]" />
+                    </div>
+                  </div>
+                )}
+
+                {cameraError && (
+                  <div className="p-3 rounded-xl bg-[#F59E0B]/10 border border-[#F59E0B]/30 text-[#FDE68A] text-xs font-medium">
+                    {cameraError}
+                  </div>
+                )}
+
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-white block">
+                    Payload QR Kartu ID (JSON)
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={qrInput}
+                    onChange={(e) => setQrInput(e.target.value)}
+                    placeholder='Tempel hasil pindai QR, contoh: {"uid":1,"nim":"PES001","step":...,"sig":"..."}'
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#18181D] border border-white/[0.08] text-xs font-mono text-white placeholder-[#63636E] focus:outline-none focus:border-[#10B981]"
+                  />
+                </div>
+
+                {qrResult && (
+                  <div className={`p-4 rounded-2xl border space-y-2 ${
+                    qrResult.valid
+                      ? 'bg-[#10B981]/12 border-[#10B981]/35 text-[#6EE7B7]'
+                      : 'bg-[#E85432]/12 border-[#E85432]/35 text-[#FCA5A5]'
+                  }`}>
+                    <div className="flex items-center gap-2 font-black text-xs">
+                      {qrResult.valid ? (
+                        <ShieldCheck className="w-4 h-4 text-[#10B981] shrink-0" />
+                      ) : (
+                        <XCircle className="w-4 h-4 text-[#E85432] shrink-0" />
+                      )}
+                      <span>{qrResult.valid ? 'TERVERIFIKASI OTENTIK (HMAC-SHA256)' : 'VERIFIKASI GAGAL'}</span>
+                    </div>
+                    <p className="text-xs text-white font-semibold">{qrResult.message}</p>
+                    {qrResult.valid && (
+                      <div className="grid grid-cols-2 gap-2 pt-1 text-[11px]">
+                        <div className="p-2.5 rounded-xl bg-[#09090B]/50 border border-white/[0.08]">
+                          <span className="text-[#A1A1AA] block">ID / NIM</span>
+                          <span className="font-mono font-bold text-white">{qrResult.uniqueId}</span>
+                        </div>
+                        <div className="p-2.5 rounded-xl bg-[#09090B]/50 border border-white/[0.08]">
+                          <span className="text-[#A1A1AA] block">Peserta</span>
+                          <span className="font-bold text-white truncate block">{qrResult.participantName || `User #${qrResult.userId}`}</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="shrink-0 px-5 py-4 border-t border-white/[0.08] bg-[#121216] flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setShowQrVerifier(false)}
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-full bg-[#18181D] border border-white/[0.08] text-xs font-bold text-white hover:bg-[#1E1E24] cursor-pointer"
+                >
+                  Tutup
+                </button>
+                <button
+                  type="button"
+                  disabled={qrVerifying || !qrInput.trim()}
+                  onClick={() => handleVerifyQrPayload()}
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-black transition cursor-pointer disabled:opacity-50"
+                >
+                  {qrVerifying ? 'Memverifikasi...' : 'Verifikasi Sekarang'}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
         )}
       </div>
     </Layout>

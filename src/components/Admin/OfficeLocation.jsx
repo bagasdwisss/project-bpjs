@@ -1,9 +1,11 @@
 // src/components/Admin/OfficeLocation.jsx
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import Layout from '../Layout/Layout';
 import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import { FormPageSkeleton } from '../Common/Skeleton';
+import NeoSelect from '../Common/NeoSelect';
 import { 
   MapPin, 
   ShieldCheck, 
@@ -13,11 +15,25 @@ import {
   Info, 
   Compass, 
   ExternalLink,
-  Navigation
+  Navigation,
+  Plus,
+  Edit3,
+  Trash2,
+  Power,
+  X
 } from 'lucide-react';
 
+const GEOFENCE_CATEGORIES = [
+  { value: 'kantor', label: 'Kantor Cabang', description: 'Gedung kantor operasional BPJSTK' },
+  { value: 'cabang', label: 'Kantor Cabang Perintis / KCP', description: 'Unit cabang pembantu / layanan daerah' },
+  { value: 'lapangan', label: 'Titik Lapangan Binaan', description: 'Lokasi penugasan akuisisi & edukasi BPU' },
+  { value: 'pasar', label: 'Pasar / Sentra Ekonomi', description: 'Kawasan pedagang & pekerja mandiri' },
+  { value: 'umkm', label: 'Sentra UMKM', description: 'Klaster usaha mikro dan kecil binaan' },
+  { value: 'kawasan_industri', label: 'Kawasan Industri / PU', description: 'Lokasi perusahaan & penerima upah' }
+];
+
 const OfficeLocation = () => {
-  const { toast } = useToast();
+  const { toast, confirm } = useToast();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -29,18 +45,39 @@ const OfficeLocation = () => {
     radius_meters: 150
   });
 
+  // Multi-Geofence State (#40)
+  const [geofences, setGeofences] = useState([]);
+  const [geoModalOpen, setGeoModalOpen] = useState(false);
+  const [editingGeo, setEditingGeo] = useState(null);
+  const [savingGeo, setSavingGeo] = useState(false);
+  const [geoForm, setGeoForm] = useState({
+    name: '',
+    category: 'lapangan',
+    address: '',
+    latitude: '',
+    longitude: '',
+    radius_meters: 150,
+    is_active: true
+  });
+
   const fetchOfficeGeofence = async () => {
     try {
       setLoading(true);
-      const res = await api.get('/admin/geofence/office');
-      if (res.data?.success && res.data.data) {
+      const [officeRes, listRes] = await Promise.all([
+        api.get('/admin/geofence/office'),
+        api.get('/admin/geofences', { skipCache: true }).catch(() => ({ data: { success: false, data: [] } }))
+      ]);
+      if (officeRes.data?.success && officeRes.data.data) {
         setOfficeGeofence({
-          name: res.data.data.name || 'Kantor Cabang BPJSTK Medan Kota',
-          address: res.data.data.address || '',
-          latitude: Number(res.data.data.latitude) || 3.575556,
-          longitude: Number(res.data.data.longitude) || 98.665278,
-          radius_meters: Number(res.data.data.radius_meters) || 150
+          name: officeRes.data.data.name || 'Kantor Cabang BPJSTK Medan Kota',
+          address: officeRes.data.data.address || '',
+          latitude: Number(officeRes.data.data.latitude) || 3.575556,
+          longitude: Number(officeRes.data.data.longitude) || 98.665278,
+          radius_meters: Number(officeRes.data.data.radius_meters) || 150
         });
+      }
+      if (listRes.data?.success) {
+        setGeofences(listRes.data.data || []);
       }
     } catch (err) {
       console.warn('Gagal memuat data koordinat kantor:', err);
@@ -53,6 +90,100 @@ const OfficeLocation = () => {
   useEffect(() => {
     fetchOfficeGeofence();
   }, []);
+
+  const openCreateGeoModal = () => {
+    setEditingGeo(null);
+    setGeoForm({
+      name: '',
+      category: 'lapangan',
+      address: '',
+      latitude: officeGeofence.latitude || 3.575556,
+      longitude: officeGeofence.longitude || 98.665278,
+      radius_meters: 150,
+      is_active: true
+    });
+    setGeoModalOpen(true);
+  };
+
+  const openEditGeoModal = (g) => {
+    setEditingGeo(g);
+    setGeoForm({
+      name: g.name || '',
+      category: g.category || 'lapangan',
+      address: g.address || '',
+      latitude: g.latitude ?? '',
+      longitude: g.longitude ?? '',
+      radius_meters: Number(g.radius_meters) || 150,
+      is_active: g.is_active !== false
+    });
+    setGeoModalOpen(true);
+  };
+
+  const handleSaveGeoPoint = async (e) => {
+    e.preventDefault();
+    if (!geoForm.name.trim()) {
+      toast.warning('Nama titik lokasi geofence wajib diisi.');
+      return;
+    }
+    try {
+      setSavingGeo(true);
+      const payload = {
+        ...geoForm,
+        latitude: Number(geoForm.latitude),
+        longitude: Number(geoForm.longitude),
+        radius_meters: Number(geoForm.radius_meters) || 150
+      };
+      if (editingGeo) {
+        const res = await api.put(`/admin/geofences/${editingGeo.id}`, payload);
+        if (res.data?.success) {
+          toast.success(res.data.message || 'Titik lokasi berhasil diperbarui.');
+        }
+      } else {
+        const res = await api.post('/admin/geofences', payload);
+        if (res.data?.success) {
+          toast.success(res.data.message || 'Titik lokasi geofence baru berhasil ditambahkan.');
+        }
+      }
+      setGeoModalOpen(false);
+      await fetchOfficeGeofence();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Gagal menyimpan titik lokasi geofence.');
+    } finally {
+      setSavingGeo(false);
+    }
+  };
+
+  const handleToggleGeoActive = async (g) => {
+    try {
+      const res = await api.put(`/admin/geofences/${g.id}`, { is_active: !g.is_active });
+      if (res.data?.success) {
+        toast.success(`Status "${g.name}" diubah menjadi ${!g.is_active ? 'Aktif' : 'Nonaktif'}.`);
+        await fetchOfficeGeofence();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Gagal mengubah status titik geofence.');
+    }
+  };
+
+  const handleDeleteGeoPoint = async (g) => {
+    const ok = await confirm({
+      title: 'Hapus Titik Geofence',
+      message: `Hapus titik lokasi "${g.name}" dari daftar geofence presensi? Peserta tidak lagi dapat memilih lokasi ini saat presensi.`,
+      confirmText: 'Ya, Hapus',
+      cancelText: 'Batal',
+      type: 'danger'
+    });
+    if (!ok) return;
+    try {
+      const res = await api.delete(`/admin/geofences/${g.id}`);
+      if (res.data?.success) {
+        toast.success(res.data.message || 'Titik lokasi berhasil dihapus.');
+        await fetchOfficeGeofence();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Gagal menghapus titik lokasi.');
+    }
+  };
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -346,6 +477,261 @@ const OfficeLocation = () => {
 
           </div>
         </form>
+
+        {/* Multi-Geofence Checkpoints Manager (#40) */}
+        <div className="bg-[#121216] border border-white/[0.08] rounded-[20px] p-4 sm:p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <MapPin className="w-4 h-4 text-[#10B981] shrink-0" />
+                <h2 className="text-sm sm:text-base font-black text-white">
+                  Daftar Multi-Titik Geofence (Cabang &amp; Lapangan Binaan)
+                </h2>
+                <span className="px-2.5 py-0.5 rounded-full bg-[#18181D] border border-white/[0.08] text-[11px] font-bold text-[#A1A1AA] tabular-nums">
+                  {geofences.length} Lokasi
+                </span>
+              </div>
+              <p className="text-xs text-[#A1A1AA] mt-1">
+                Semua titik berstatus <strong className="text-[#10B981]">Aktif</strong> otomatis muncul di pilihan lokasi halaman Presensi Peserta.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={openCreateGeoModal}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-black transition cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-auto"
+            >
+              <Plus className="w-3.5 h-3.5 shrink-0" />
+              <span>Tambah Titik Geofence</span>
+            </button>
+          </div>
+
+          <div className="overflow-x-auto overscroll-x-contain rounded-xl border border-white/[0.08]">
+            <table className="w-full min-w-[720px] text-left text-xs divide-y divide-white/[0.06]">
+              <thead className="bg-[#18181D] text-[#A1A1AA] uppercase text-[10px] font-bold tracking-wider">
+                <tr>
+                  <th className="px-4 py-3 whitespace-nowrap">Nama Lokasi</th>
+                  <th className="px-4 py-3 whitespace-nowrap">Kategori</th>
+                  <th className="px-4 py-3 whitespace-nowrap">Koordinat GPS</th>
+                  <th className="px-4 py-3 whitespace-nowrap">Radius</th>
+                  <th className="px-4 py-3 whitespace-nowrap">Status</th>
+                  <th className="px-4 py-3 text-right whitespace-nowrap">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/[0.06] bg-[#121216]">
+                {geofences.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-6 py-8 text-center text-[#A1A1AA] font-medium">
+                      Belum ada titik geofence terdaftar.
+                    </td>
+                  </tr>
+                ) : (
+                  geofences.map((g) => {
+                    const isPrimary = Number(g.id) === 1;
+                    return (
+                      <tr key={g.id} className="hover:bg-[#1E1E24] transition-colors">
+                        <td className="px-4 py-3.5">
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-white">{g.name}</span>
+                            {isPrimary && (
+                              <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30">
+                                Utama
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-[#A1A1AA] truncate max-w-[260px]" title={g.address || ''}>
+                            {g.address || '-'}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#18181D] border border-white/[0.08] text-[10px] font-bold text-[#D4D4D8] capitalize">
+                            {(g.category || 'lapangan').replace(/_/g, ' ')}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3.5 whitespace-nowrap font-mono text-[11px] text-[#D4D4D8] tabular-nums">
+                          {Number(g.latitude).toFixed(5)}, {Number(g.longitude).toFixed(5)}
+                        </td>
+                        <td className="px-4 py-3.5 whitespace-nowrap font-bold text-white tabular-nums">
+                          {g.radius_meters} m
+                        </td>
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
+                            g.is_active !== false
+                              ? 'bg-[#10B981]/15 text-[#10B981] border-[#10B981]/30'
+                              : 'bg-[#E85432]/15 text-[#FCA5A5] border-[#E85432]/30'
+                          }`}>
+                            {g.is_active !== false ? 'Aktif' : 'Nonaktif'}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3.5 whitespace-nowrap text-right">
+                          <div className="inline-flex items-center gap-1.5">
+                            <a
+                              href={`https://www.google.com/maps?q=${g.latitude},${g.longitude}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="w-8 h-8 rounded-full bg-[#18181D] border border-white/[0.08] hover:bg-[#1E1E24] text-[#10B981] inline-flex items-center justify-center transition"
+                              title="Buka di Google Maps"
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </a>
+                            {!isPrimary && (
+                              <button
+                                type="button"
+                                onClick={() => handleToggleGeoActive(g)}
+                                className="w-8 h-8 rounded-full bg-[#18181D] border border-white/[0.08] hover:bg-[#F59E0B]/20 text-[#F59E0B] inline-flex items-center justify-center transition cursor-pointer"
+                                title={g.is_active !== false ? 'Nonaktifkan Lokasi' : 'Aktifkan Lokasi'}
+                              >
+                                <Power className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => openEditGeoModal(g)}
+                              className="w-8 h-8 rounded-full bg-[#18181D] border border-white/[0.08] hover:bg-[#1E1E24] text-white inline-flex items-center justify-center transition cursor-pointer"
+                              title="Edit Titik Lokasi"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                            </button>
+                            {!isPrimary && (
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteGeoPoint(g)}
+                                className="w-8 h-8 rounded-full bg-[#18181D] border border-white/[0.08] hover:bg-[#E85432]/20 text-[#E85432] inline-flex items-center justify-center transition cursor-pointer"
+                                title="Hapus Titik Lokasi"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Add/Edit Geofence Modal */}
+        {geoModalOpen && typeof document !== 'undefined' && createPortal(
+          <div
+            className="fixed inset-0 z-[120] bg-[#09090B]/78 backdrop-blur-[8px] flex items-center justify-center p-3 sm:p-4 overflow-hidden overscroll-contain"
+            role="dialog"
+            aria-modal="true"
+            aria-label={editingGeo ? 'Edit Titik Geofence' : 'Tambah Titik Geofence'}
+            onClick={(e) => { if (e.target === e.currentTarget && !savingGeo) setGeoModalOpen(false); }}
+          >
+            <div className="bg-[#121216] border border-white/[0.1] rounded-[22px] max-w-lg w-full max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl">
+              <div className="shrink-0 px-5 py-4 border-b border-white/[0.08] flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="text-base font-extrabold text-white truncate">
+                    {editingGeo ? 'Edit Titik Geofence' : 'Tambah Titik Geofence Baru'}
+                  </h3>
+                  <p className="text-xs text-[#A1A1AA] mt-0.5 truncate">
+                    Tambahkan kantor cabang pembantu, pasar binaan, atau lokasi lapangan
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setGeoModalOpen(false)}
+                  className="w-9 h-9 rounded-full bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] hover:text-white flex items-center justify-center cursor-pointer shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <form id="geo-point-form" onSubmit={handleSaveGeoPoint} className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-white block">Nama Titik Lokasi</label>
+                  <input
+                    type="text"
+                    required
+                    value={geoForm.name}
+                    onChange={(e) => setGeoForm({ ...geoForm, name: e.target.value })}
+                    placeholder="Contoh: Pasar Petisah Medan / KCP Binjai"
+                    className="w-full min-h-[42px] px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-semibold text-white focus:outline-none focus:border-[#10B981]"
+                  />
+                </div>
+
+                <NeoSelect
+                  label="Kategori Lokasi"
+                  value={geoForm.category}
+                  onChange={(e) => setGeoForm({ ...geoForm, category: e.target.value })}
+                  searchable={false}
+                  options={GEOFENCE_CATEGORIES}
+                />
+
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-white block">Alamat / Keterangan Wilayah</label>
+                  <textarea
+                    rows={2}
+                    value={geoForm.address}
+                    onChange={(e) => setGeoForm({ ...geoForm, address: e.target.value })}
+                    placeholder="Alamat lengkap atau patokan wilayah binaan..."
+                    className="w-full px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-medium text-white focus:outline-none focus:border-[#10B981]"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-white block">Latitude</label>
+                    <input
+                      type="number"
+                      step="any"
+                      required
+                      value={geoForm.latitude}
+                      onChange={(e) => setGeoForm({ ...geoForm, latitude: e.target.value })}
+                      className="w-full min-h-[42px] px-3 py-2 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-mono font-bold text-white focus:outline-none focus:border-[#10B981]"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-white block">Longitude</label>
+                    <input
+                      type="number"
+                      step="any"
+                      required
+                      value={geoForm.longitude}
+                      onChange={(e) => setGeoForm({ ...geoForm, longitude: e.target.value })}
+                      className="w-full min-h-[42px] px-3 py-2 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-mono font-bold text-white focus:outline-none focus:border-[#10B981]"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-white block">Radius (m)</label>
+                    <input
+                      type="number"
+                      min={20}
+                      max={10000}
+                      required
+                      value={geoForm.radius_meters}
+                      onChange={(e) => setGeoForm({ ...geoForm, radius_meters: e.target.value })}
+                      className="w-full min-h-[42px] px-3 py-2 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-mono font-bold text-white focus:outline-none focus:border-[#10B981]"
+                    />
+                  </div>
+                </div>
+              </form>
+
+              <div className="shrink-0 px-5 py-4 border-t border-white/[0.08] bg-[#121216] flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+                <button
+                  type="button"
+                  disabled={savingGeo}
+                  onClick={() => setGeoModalOpen(false)}
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-full bg-[#18181D] border border-white/[0.08] text-xs font-bold text-white hover:bg-[#1E1E24] cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  form="geo-point-form"
+                  disabled={savingGeo}
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-black transition cursor-pointer disabled:opacity-50"
+                >
+                  {savingGeo ? 'Menyimpan...' : (editingGeo ? 'Simpan Perubahan' : 'Tambahkan Lokasi')}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
       </div>
     </Layout>
   );

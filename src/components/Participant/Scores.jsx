@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useContext } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import Layout from '../Layout/Layout';
 import { AuthContext } from '../../context/AuthContext';
 import { 
   Award, TrendingUp, FileText, Calendar, 
   Filter, Download, BarChart3, Target, AlertCircle,
-  CheckCircle2, Sparkles, ExternalLink, ShieldCheck, QrCode, Eye
+  CheckCircle2, Sparkles, ExternalLink, ShieldCheck, QrCode, Eye, X
 } from 'lucide-react';
 import api from '../../services/api';
 import { StatRowSkeleton, TableSkeleton } from '../Common/Skeleton';
@@ -14,11 +14,21 @@ import NeoSelect from '../Common/NeoSelect';
 import { downloadCertificateDirectly } from '../../utils/certificateDownloader';
 
 const Scores = () => {
+  const location = useLocation();
   const { user, coordinator } = useContext(AuthContext);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedType, setSelectedType] = useState('all');
   const [selectedModule, setSelectedModule] = useState('all');
+  const [searchQuery, setSearchQuery] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    return new URLSearchParams(window.location.search).get('q') || '';
+  });
+
+  useEffect(() => {
+    const q = new URLSearchParams(location.search).get('q');
+    if (q !== null) setSearchQuery(q);
+  }, [location.search]);
   const [scores, setScores] = useState([]);
   const [modules, setModules] = useState([]);
   const [certificate, setCertificate] = useState(null);
@@ -173,7 +183,13 @@ const Scores = () => {
   const filteredScores = safeScores.filter(score => {
     const typeMatch = selectedType === 'all' || score.type === selectedType;
     const moduleMatch = selectedModule === 'all' || score.module === selectedModule;
-    return typeMatch && moduleMatch;
+    const q = searchQuery.trim().toLowerCase();
+    const queryMatch = !q ||
+      String(score.title || '').toLowerCase().includes(q) ||
+      String(score.module || '').toLowerCase().includes(q) ||
+      String(score.feedback || '').toLowerCase().includes(q) ||
+      String(score.gradedBy || '').toLowerCase().includes(q);
+    return typeMatch && moduleMatch && queryMatch;
   });
 
   const currentAverage = calculateAverage(filteredScores);
@@ -223,6 +239,19 @@ const Scores = () => {
             <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
               Nilai &amp; Hasil Evaluasi
             </h1>
+            {searchQuery.trim() && (
+              <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#10B981]/15 border border-[#10B981]/30 text-[#10B981] text-xs font-bold">
+                <span>Filter pencarian: "{searchQuery}"</span>
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="hover:text-white cursor-pointer"
+                  aria-label="Hapus filter pencarian"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
             <p className="text-xs sm:text-sm text-[#A1A1AA] mt-1 max-w-2xl leading-relaxed">
               Pantau perkembangan capaian kompetensi magang dan umpan balik langsung dari koordinator
             </p>

@@ -1,14 +1,16 @@
 import React, { useState, useRef, useEffect, lazy, Suspense } from 'react';
+import { useLocation } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import Layout from '../Layout/Layout';
 import userService from '../../services/userService';
+import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 
 const UserModal = lazy(() => import('./UserModal'));
 import { TableSkeleton } from '../Common/Skeleton';
 import { 
   Users, UserPlus, Upload, Search, Filter, 
-  Edit3, Trash2, CheckCircle2, AlertCircle, X, Shield, Sparkles
+  Edit3, Trash2, CheckCircle2, AlertCircle, X, Shield, Sparkles, KeyRound
 } from 'lucide-react';
 import { filterWithTypoTolerance } from '../../utils/fuzzySearch';
 
@@ -69,17 +71,30 @@ const ConfirmDeleteModal = ({ isOpen, onClose, onConfirm, userName }) => {
 };
 
 const UserManagement = () => {
+  const location = useLocation();
   const [users, setUsers] = useState([]);
   const [coordinators, setCoordinators] = useState([]);
   const [roleFilter, setRoleFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [showModal, setShowModal] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    return new URLSearchParams(window.location.search).get('q') || '';
+  });
   const [loading, setLoading] = useState(true);
   const [savingUser, setSavingUser] = useState(false);
-  const { showToast } = useToast();
+  const [resettingMfaId, setResettingMfaId] = useState(null);
+  const { showToast, confirm } = useToast();
   const [deleteModal, setDeleteModal] = useState({ isOpen: false, user: null });
   const fileInputRef = useRef(null);
+
+  useEffect(() => {
+    const q = new URLSearchParams(location.search).get('q');
+    if (q !== null) {
+      setSearchTerm(q);
+    }
+  }, [location.search]);
 
   useEffect(() => {
     loadUsers();
@@ -162,6 +177,30 @@ const UserManagement = () => {
     }
   };
 
+  const handleResetMfa = async (targetUser) => {
+    const ok = await confirm({
+      title: 'Reset TOTP MFA Pengguna',
+      message: `Reset autentikasi dua faktor (TOTP MFA) untuk ${targetUser.full_name} (${targetUser.unique_id})? Semua sesi aktif akun ini akan dicabut dan pengguna wajib menautkan ulang aplikasi Authenticator saat login berikutnya.`,
+      confirmText: 'Ya, Reset MFA',
+      cancelText: 'Batal',
+      type: 'warning'
+    });
+    if (!ok) return;
+
+    try {
+      setResettingMfaId(targetUser.user_id);
+      const res = await api.post(`/auth/mfa/reset/${targetUser.user_id}`);
+      if (res.data?.success) {
+        showToast(res.data.message || 'MFA berhasil direset!', 'success');
+        await loadUsers();
+      }
+    } catch (err) {
+      showToast(err.response?.data?.message || 'Gagal mereset MFA pengguna.', 'error');
+    } finally {
+      setResettingMfaId(null);
+    }
+  };
+
   const handleImportClick = () => fileInputRef.current.click();
 
   const handleFileImport = async (e) => {
@@ -194,7 +233,10 @@ const UserManagement = () => {
   };
 
   const roleFiltered = (Array.isArray(users) ? users : []).filter(u => {
-    return roleFilter === 'all' || u?.role_id?.toString() === roleFilter;
+    const matchesRole = roleFilter === 'all' || u?.role_id?.toString() === roleFilter;
+    const normalizedStatus = u?.status || 'Aktif';
+    const matchesStatus = statusFilter === 'all' || normalizedStatus.toLowerCase() === statusFilter.toLowerCase();
+    return matchesRole && matchesStatus;
   });
 
   const filteredUsers = searchTerm.trim()
@@ -300,6 +342,23 @@ const UserManagement = () => {
             >
               Admin
             </button>
+            <span className="w-px h-5 bg-white/[0.1] mx-1 shrink-0" aria-hidden="true" />
+            {['all', 'Aktif', 'Nonaktif'].map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStatusFilter(st)}
+                className={`px-3 py-2 rounded-full text-xs font-bold border transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                  statusFilter === st
+                    ? st === 'Nonaktif'
+                      ? 'bg-[#E85432]/20 border-[#E85432]/50 text-[#FCA5A5]'
+                      : 'bg-[#10B981]/20 border-[#10B981]/50 text-[#10B981]'
+                    : 'bg-[#18181D] border-white/[0.08] text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24]'
+                }`}
+              >
+                {st === 'all' ? 'Semua Status' : st}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -358,16 +417,42 @@ const UserManagement = () => {
                         {getCoordinatorName(u.coordinator_id)}
                       </td>
                       <td className="px-5 py-4 whitespace-nowrap">
-                        <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
-                          u.status === 'Aktif' || !u.status
-                            ? 'bg-[#10B981]/15 text-[#10B981] border-[#10B981]/30'
-                            : 'bg-[#E85432]/15 text-[#E85432] border-[#E85432]/30'
-                        }`}>
-                          {u.status || 'Aktif'}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
+                            u.status === 'Aktif' || !u.status
+                              ? 'bg-[#10B981]/15 text-[#10B981] border-[#10B981]/30'
+                              : 'bg-[#E85432]/15 text-[#E85432] border-[#E85432]/30'
+                          }`}>
+                            {u.status || 'Aktif'}
+                          </span>
+                          {(u.role_id === 2 || u.role_id === 3) && (
+                            <span
+                              title={u.totp_enabled ? 'TOTP MFA Aktif' : 'TOTP MFA Belum Ditautkan'}
+                              className={`text-[9px] font-extrabold px-2 py-0.5 rounded-full border ${
+                                u.totp_enabled
+                                  ? 'bg-[#8B5CF6]/15 text-[#A78BFA] border-[#8B5CF6]/30'
+                                  : 'bg-[#18181D] text-[#63636E] border-white/[0.08]'
+                              }`}
+                            >
+                              {u.totp_enabled ? 'MFA' : 'No MFA'}
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="px-5 py-4 whitespace-nowrap text-right text-xs">
                         <div className="flex items-center justify-end gap-1.5">
+                          {(u.role_id === 2 || u.role_id === 3) && u.totp_enabled && (
+                            <button
+                              type="button"
+                              disabled={resettingMfaId === u.user_id}
+                              onClick={() => handleResetMfa(u)}
+                              className="w-8 h-8 rounded-full bg-[#18181D] border border-white/[0.08] hover:bg-[#F59E0B]/20 text-[#F59E0B] inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50"
+                              title="Reset TOTP MFA"
+                              aria-label={`Reset MFA ${u.full_name}`}
+                            >
+                              <KeyRound className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => handleEditUser(u)}

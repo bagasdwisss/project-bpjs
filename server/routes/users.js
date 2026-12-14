@@ -19,6 +19,7 @@ router.get('/', authenticateToken, async (req, res) => {
 
     let sql = `
       SELECT u.user_id, u.unique_id, u.full_name, u.email, u.role_id, u.coordinator_id, u.status, u.penempatan,
+             COALESCE(u.totp_enabled, FALSE) AS totp_enabled,
              u.created_at, u.updated_at, r.role_name, c.full_name AS coordinator_name
       FROM users u
       LEFT JOIN roles r ON u.role_id = r.role_id
@@ -88,7 +89,7 @@ function normalizeUserStatus(raw, fallback = 'Aktif') {
  */
 router.post('/', authenticateToken, requireRole('Administrator'), async (req, res) => {
   try {
-    const { unique_id, full_name, password, role_id, coordinator_id, status, penempatan } = req.body;
+    const { unique_id, full_name, email, password, role_id, coordinator_id, status, penempatan } = req.body;
 
     if (!unique_id || !full_name || !role_id) {
       return res.status(400).json({
@@ -97,16 +98,21 @@ router.post('/', authenticateToken, requireRole('Administrator'), async (req, re
       });
     }
 
+    const cleanEmail = email && String(email).trim() ? String(email).trim().toLowerCase() : null;
+    if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return res.status(400).json({ success: false, message: 'Format alamat email tidak valid.' });
+    }
+
     const salt = await bcrypt.genSalt(10);
     const passwordHash = await bcrypt.hash(password || 'password123', salt);
     const normalizedPenempatan = normalizePenempatan(penempatan);
     const normalizedStatus = normalizeUserStatus(status, 'Aktif');
 
     const result = await query(
-      `INSERT INTO users (unique_id, full_name, password_hash, role_id, coordinator_id, status, penempatan, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, $5, COALESCE($6, 'Aktif'), $7, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-       RETURNING user_id, unique_id, full_name, role_id, coordinator_id, status, penempatan, created_at`,
-      [unique_id.trim(), full_name.trim(), passwordHash, role_id, coordinator_id || null, normalizedStatus, normalizedPenempatan]
+      `INSERT INTO users (unique_id, full_name, email, password_hash, role_id, coordinator_id, status, penempatan, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7, 'Aktif'), $8, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+       RETURNING user_id, unique_id, full_name, email, role_id, coordinator_id, status, penempatan, created_at`,
+      [unique_id.trim(), full_name.trim(), cleanEmail, passwordHash, role_id, coordinator_id || null, normalizedStatus, normalizedPenempatan]
     );
 
     // If role is Peserta, initialize empty progress entry
@@ -601,7 +607,8 @@ router.get('/:id', authenticateToken, async (req, res) => {
     }
 
     const result = await query(
-      `SELECT u.user_id, u.unique_id, u.full_name, u.role_id, u.coordinator_id, u.status, u.penempatan,
+      `SELECT u.user_id, u.unique_id, u.full_name, u.email, u.role_id, u.coordinator_id, u.status, u.penempatan,
+              COALESCE(u.totp_enabled, FALSE) AS totp_enabled,
               u.created_at, u.updated_at, r.role_name, c.full_name AS coordinator_name
        FROM users u
        LEFT JOIN roles r ON u.role_id = r.role_id
@@ -626,10 +633,10 @@ router.get('/:id', authenticateToken, async (req, res) => {
 router.put('/:id', authenticateToken, requireRole('Administrator'), async (req, res) => {
   try {
     const { id } = req.params;
-    const { unique_id, full_name, password, role_id, coordinator_id, status, penempatan } = req.body;
+    const { unique_id, full_name, email, password, role_id, coordinator_id, status, penempatan } = req.body;
 
     const prevUserRes = await query(
-      `SELECT u.user_id, u.unique_id, u.full_name, u.role_id, u.coordinator_id, u.status, u.penempatan, r.role_name
+      `SELECT u.user_id, u.unique_id, u.full_name, u.email, u.role_id, u.coordinator_id, u.status, u.penempatan, r.role_name
        FROM users u
        LEFT JOIN roles r ON u.role_id = r.role_id
        WHERE u.user_id = $1`,
@@ -652,6 +659,15 @@ router.put('/:id', authenticateToken, requireRole('Administrator'), async (req, 
     const normalizedStatus = normalizeUserStatus(status, null);
     let params = [full_name, normalizedStatus, normalizedPenempatan, role_id, coordinator_id ? parseInt(coordinator_id, 10) : null];
 
+    if (email !== undefined) {
+      const cleanEmail = email && String(email).trim() ? String(email).trim().toLowerCase() : null;
+      if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        return res.status(400).json({ success: false, message: 'Format alamat email tidak valid.' });
+      }
+      params.push(cleanEmail);
+      updateFields.push(`email = $${params.length}`);
+    }
+
     if (unique_id) {
       params.push(unique_id);
       updateFields.push(`unique_id = $${params.length}`);
@@ -671,7 +687,7 @@ router.put('/:id', authenticateToken, requireRole('Administrator'), async (req, 
       `UPDATE users 
        SET ${updateFields.join(', ')}
        WHERE user_id = $${params.length}
-       RETURNING user_id, unique_id, full_name, role_id, coordinator_id, status, penempatan, updated_at`,
+       RETURNING user_id, unique_id, full_name, email, role_id, coordinator_id, status, penempatan, updated_at`,
       params
     );
 
@@ -684,6 +700,7 @@ router.put('/:id', authenticateToken, requireRole('Administrator'), async (req, 
     const userChanges = buildFieldChanges(prevUser, afterUser, [
       { key: 'full_name', label: 'Nama Lengkap' },
       { key: 'unique_id', label: 'ID / NIP / NPP' },
+      { key: 'email', label: 'Email' },
       { key: 'role_name', label: 'Peran' },
       { key: 'status', label: 'Status Akun' },
       { key: 'penempatan', label: 'Penempatan' },

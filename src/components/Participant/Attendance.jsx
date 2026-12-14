@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useContext, useRef, useMemo } from 'react';
+import { useLocation } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import Layout from '../Layout/Layout';
 import { AuthContext } from '../../context/AuthContext';
@@ -63,8 +64,18 @@ const DEFAULT_OFFICE_LOCATION = {
 };
 
 const Attendance = () => {
+  const location = useLocation();
   const { user } = useContext(AuthContext);
   const { setRefreshNeeded } = useDashboard();
+  const [historySearch, setHistorySearch] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    return new URLSearchParams(window.location.search).get('q') || '';
+  });
+
+  useEffect(() => {
+    const q = new URLSearchParams(location.search).get('q');
+    if (q !== null) setHistorySearch(q);
+  }, [location.search]);
 
   // Navigation Tabs: 'presensi' or 'izin'
   const [activeTab, setActiveTab] = useState('presensi');
@@ -1263,16 +1274,48 @@ const Attendance = () => {
                       <p className="text-[10px] text-[#A1A1AA] font-medium truncate">Seluruh catatan kehadiran (gulir untuk melihat semua)</p>
                     </div>
                   </div>
-                  <span className="text-[10px] font-black bg-[#18181D] text-[#A1A1AA] px-2.5 py-1 rounded-full border border-white/[0.08] shrink-0 tabular-nums">
-                    {attendanceHistory.length} Total
-                  </span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {historySearch.trim() && (
+                      <button
+                        type="button"
+                        onClick={() => setHistorySearch('')}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#10B981]/15 border border-[#10B981]/30 text-[#10B981] text-[10px] font-bold cursor-pointer"
+                        title="Hapus filter pencarian"
+                      >
+                        <span>Filter: "{historySearch}"</span>
+                        <X className="w-3 h-3" />
+                      </button>
+                    )}
+                    <span className="text-[10px] font-black bg-[#18181D] text-[#A1A1AA] px-2.5 py-1 rounded-full border border-white/[0.08] shrink-0 tabular-nums">
+                      {attendanceHistory.length} Total
+                    </span>
+                  </div>
                 </div>
 
                 <div className="divide-y divide-white/[0.06] flex-1 max-h-[380px] overflow-y-auto overscroll-contain pr-1.5 pt-1">
-                  {attendanceHistory.length === 0 ? (
-                    <div className="py-10 text-center text-xs text-[#A1A1AA]">Belum ada riwayat kehadiran.</div>
-                  ) : (
-                    attendanceHistory.map((record) => (
+                  {(() => {
+                    const q = historySearch.trim().toLowerCase();
+                    const visibleHistory = !q
+                      ? attendanceHistory
+                      : attendanceHistory.filter((rec) => {
+                          const dateText = rec.attendance_date
+                            ? new Date(rec.attendance_date).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).toLowerCase()
+                            : '';
+                          return (
+                            String(rec.status || '').toLowerCase().includes(q) ||
+                            String(rec.geofence_name || '').toLowerCase().includes(q) ||
+                            String(rec.notes || '').toLowerCase().includes(q) ||
+                            dateText.includes(q)
+                          );
+                        });
+                    if (visibleHistory.length === 0) {
+                      return (
+                        <div className="py-10 text-center text-xs text-[#A1A1AA]">
+                          {q ? `Tidak ada riwayat kehadiran yang cocok dengan "${historySearch}".` : 'Belum ada riwayat kehadiran.'}
+                        </div>
+                      );
+                    }
+                    return visibleHistory.map((record) => (
                       <div key={record.attendance_id} className="py-3 flex items-center justify-between gap-3 text-xs">
                         <div className="min-w-0 flex-1">
                           <p className="font-bold text-white truncate">
@@ -1291,8 +1334,8 @@ const Attendance = () => {
                           {getStatusBadge(record.status)}
                         </div>
                       </div>
-                    ))
-                  )}
+                    ));
+                  })()}
                 </div>
               </div>
 

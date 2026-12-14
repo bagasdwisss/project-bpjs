@@ -1647,10 +1647,12 @@ router.get('/admin/certificates/monitoring-logs', authenticateToken, requireRole
     const result = await query(`
       SELECT c.*, 
              u.full_name as participant_name, u.unique_id as participant_nim, u.penempatan,
-             coord.full_name as coordinator_name, coord.unique_id as coordinator_npp
+             coord.full_name as coordinator_name, coord.unique_id as coordinator_npp,
+             crl.revoked_at as crl_revoked_at, crl.reason as crl_revocation_reason
       FROM certificates c
       JOIN users u ON c.user_id = u.user_id
       LEFT JOIN users coord ON COALESCE(c.issued_by, u.coordinator_id) = coord.user_id
+      LEFT JOIN certificate_revocation_list crl ON UPPER(crl.cert_number) = UPPER(c.certificate_number)
       ORDER BY c.created_at DESC
     `);
 
@@ -1667,9 +1669,14 @@ router.get('/admin/certificates/monitoring-logs', authenticateToken, requireRole
       const hour = parseInt(parts.hour, 10) % 24;
       const isWeekend = parts.weekday === 'Sat' || parts.weekday === 'Sun';
       const isOffHours = hour < 7 || hour >= 19 || isWeekend;
+      const statusNorm = String(row.status || '').toLowerCase();
+      const isRevoked = Boolean(row.crl_revoked_at) || statusNorm.includes('cabut') || statusNorm.includes('revok');
 
       return {
         ...row,
+        is_revoked: isRevoked,
+        revoked_at: row.crl_revoked_at || null,
+        revocation_reason: row.crl_revocation_reason || null,
         fraud_flags: {
           is_off_hours: isOffHours,
           is_weekend: isWeekend,
@@ -1680,6 +1687,7 @@ router.get('/admin/certificates/monitoring-logs', authenticateToken, requireRole
 
     const offHoursCount = enrichedLogs.filter(l => l.fraud_flags.is_off_hours).length;
     const pendingReissueCount = enrichedLogs.filter(l => l.reissue_requested).length;
+    const revokedCount = enrichedLogs.filter(l => l.is_revoked).length;
 
     return res.json({
       success: true,
@@ -1687,7 +1695,8 @@ router.get('/admin/certificates/monitoring-logs', authenticateToken, requireRole
       summary: {
         total_issued: enrichedLogs.length,
         off_hours_alerts: offHoursCount,
-        pending_reissues: pendingReissueCount
+        pending_reissues: pendingReissueCount,
+        revoked_count: revokedCount
       }
     });
   } catch (error) {
@@ -2307,18 +2316,66 @@ router.get('/certificates/verify/:certNumber', async (req, res) => {
     const cert = result.rows[0];
 
     // Cryptographic HMAC-SHA256 Signature Verification
-    const isCryptoValid = verifyCertificateSignature({
+    const storedSig = cert.digital_signature || cert.digital_signature_hash;
+    const isCryptoValid = storedSig ? verifyCertificateSignature({
       certNumber: cert.certificate_number,
       recipientName: cert.participant_name,
       userId: cert.user_id,
       grade: cert.score_average >= 85 ? 'A' : cert.score_average >= 75 ? 'B' : 'C',
       finalScore: cert.score_average,
       issueDate: cert.issue_date instanceof Date ? cert.issue_date.toISOString().split('T')[0] : String(cert.issue_date)
-    }, cert.digital_signature || cert.digital_signature_hash);
+    }, storedSig) : false;
+
+    // Live OCSP / CRL Revocation Check
+    const ocspStatus = await checkOcspStatus(cert.certificate_number).catch(() => ({ isRevoked: false, revocationDetails: null }));
+    const statusNorm = String(cert.status || '').toLowerCase();
+    const isRevoked = Boolean(ocspStatus?.isRevoked) || statusNorm.includes('cabut') || statusNorm.includes('revok') || statusNorm.includes('invalid');
+    const revocationDetails = ocspStatus?.revocationDetails || (isRevoked ? {
+      revokedAt: null,
+      reason: 'Sertifikat telah dicabut oleh Administrator.'
+    } : null);
+
+    if (isRevoked) {
+      return res.json({
+        success: true,
+        valid: false,
+        isRevoked: true,
+        isSignatureValid: isCryptoValid,
+        revocationDetails,
+        message: 'Sertifikat ini telah DICABUT (Revoked) dan tidak lagi berlaku dalam registri resmi BPJSTK.',
+        data: {
+          ...cert,
+          status: 'Dicabut',
+          institution: 'BPJSTK (Badan Penyelenggara Jaminan Sosial Ketenagakerjaan)',
+          verification_status: 'DICABUT (Revoked di OCSP / CRL Resmi)',
+          signature_algorithm: 'HMAC-SHA256',
+          revocation_details: revocationDetails,
+          verified_at: new Date().toISOString()
+        }
+      });
+    }
+
+    if (storedSig && !isCryptoValid) {
+      return res.json({
+        success: true,
+        valid: false,
+        isRevoked: false,
+        isSignatureValid: false,
+        message: 'Peringatan Integritas: Tanda tangan kriptografi sertifikat tidak cocok dengan registri server BPJSTK.',
+        data: {
+          ...cert,
+          institution: 'BPJSTK (Badan Penyelenggara Jaminan Sosial Ketenagakerjaan)',
+          verification_status: 'Tanda Tangan Kriptografi Tidak Valid',
+          signature_algorithm: 'HMAC-SHA256',
+          verified_at: new Date().toISOString()
+        }
+      });
+    }
 
     return res.json({
       success: true,
       valid: true,
+      isRevoked: false,
       isSignatureValid: isCryptoValid,
       message: 'Sertifikat ini ASLI dan terdaftar resmi di Pangkalan Data BPJSTK.',
       data: {
@@ -3139,6 +3196,83 @@ router.post('/admin/maintenance/vacuum', authenticateToken, requireRole('Adminis
 // =========================================================================
 
 /**
+ * GET /api/admin/security/pin-status
+ * Checks whether Master Security PIN is configured (DB or environment)
+ */
+router.get('/admin/security/pin-status', authenticateToken, requireRole('Administrator'), async (req, res) => {
+  try {
+    const pinRes = await query(
+      `SELECT setting_value, updated_at FROM system_settings WHERE setting_key = 'master_security_pin_hash' LIMIT 1`
+    );
+    const hasDbPin = Boolean(pinRes.rows[0]?.setting_value);
+    const hasEnvPin = Boolean(DEFAULT_MASTER_PIN_HASH);
+    return res.json({
+      success: true,
+      data: {
+        configured: hasDbPin || hasEnvPin,
+        source: hasDbPin ? 'database' : hasEnvPin ? 'environment' : 'none',
+        updatedAt: pinRes.rows[0]?.updated_at || null
+      }
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+/**
+ * PUT /api/admin/security/pin
+ * Configures or rotates the 6-digit Master Security PIN (requires Admin current password)
+ */
+router.put('/admin/security/pin', authenticateToken, requireRole('Administrator'), async (req, res) => {
+  try {
+    const { pin, currentPassword } = req.body || {};
+    const pinStr = String(pin || '').trim();
+    if (!/^\d{6}$/.test(pinStr)) {
+      return res.status(400).json({ success: false, message: 'PIN Keamanan Master harus tepat 6 digit angka.' });
+    }
+    if (!currentPassword || !String(currentPassword).trim()) {
+      return res.status(400).json({ success: false, message: 'Kata sandi akun Administrator wajib dimasukkan untuk mengubah PIN.' });
+    }
+
+    const adminRes = await query(`SELECT password_hash FROM users WHERE user_id = $1 LIMIT 1`, [req.user.user_id]);
+    if (adminRes.rows.length === 0 || !(await bcrypt.compare(String(currentPassword), adminRes.rows[0].password_hash))) {
+      await logActivity({
+        userId: req.user.user_id,
+        action: 'SECURITY_PIN_CONFIG_FAIL',
+        details: 'Gagal mengubah PIN Keamanan Master karena kata sandi Administrator tidak valid.',
+        req,
+        isAnomaly: true
+      });
+      return res.status(401).json({ success: false, message: 'Kata sandi akun Administrator salah.' });
+    }
+
+    const hashedPin = await bcrypt.hash(pinStr, 10);
+    await query(
+      `INSERT INTO system_settings (setting_key, setting_value, description, updated_at)
+       VALUES ('master_security_pin_hash', $1, 'Hash bcrypt PIN Keamanan Master 6-digit untuk operasi sensitif', CURRENT_TIMESTAMP)
+       ON CONFLICT (setting_key) DO UPDATE SET
+         setting_value = EXCLUDED.setting_value,
+         updated_at = CURRENT_TIMESTAMP`,
+      [hashedPin]
+    );
+
+    await logActivity({
+      userId: req.user.user_id,
+      action: 'SECURITY_PIN_UPDATED',
+      details: 'Administrator memperbarui PIN Keamanan Master 6-digit.',
+      req
+    });
+
+    return res.json({
+      success: true,
+      message: 'PIN Keamanan Master 6-digit berhasil disimpan dan dienkripsi.'
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+/**
  * POST /api/admin/security/verify-pin
  * Verifies secondary 6-digit master security PIN for dangerous operations
  */
@@ -3873,77 +4007,15 @@ router.put('/admin/whistleblowing/:id/status', authenticateToken, requireRole('A
 // =========================================================================
 
 /**
- * POST /api/auth/refresh-token
- * Rotates tokens within family; revokes entire family if token reuse is detected
+ * POST /api/auth/refresh-token (DEPRECATED LEGACY ENDPOINT — #45)
+ * Replaced by hardened HttpOnly-cookie POST /api/auth/refresh in server/routes/auth.js
  */
-router.post('/auth/refresh-token', async (req, res) => {
-  try {
-    const { refreshToken, familyId } = req.body;
-    if (!refreshToken || !familyId) {
-      return res.status(400).json({ success: false, message: 'Refresh token dan family ID wajib dikirim.' });
-    }
-
-    const familyRes = await query(
-      `SELECT * FROM refresh_token_families WHERE family_id = $1 LIMIT 1`,
-      [familyId]
-    );
-
-    if (familyRes.rows.length === 0) {
-      return res.status(401).json({ success: false, code: 'TOKEN_FAMILY_NOT_FOUND', message: 'Sesi token tidak ditemukan.' });
-    }
-
-    const family = familyRes.rows[0];
-
-    // Check if family was already revoked
-    if (family.is_revoked) {
-      return res.status(403).json({
-        success: false,
-        code: 'TOKEN_FAMILY_REVOKED',
-        message: 'Akses Ditolak: Rantai otorisasi ini telah dibatalkan karena terdeteksi potensi kompromi token.'
-      });
-    }
-
-    // Token Reuse Detection
-    if (family.current_jti !== refreshToken) {
-      // Theft detected! Mark family revoked
-      await query(
-        `UPDATE refresh_token_families SET is_revoked = TRUE, revocation_reason = 'TOKEN_REUSE_DETECTED' WHERE family_id = $1`,
-        [familyId]
-      );
-
-      await query(
-        `INSERT INTO refresh_token_reuse_logs (family_id, user_id, reused_jti, ip_address, user_agent)
-         VALUES ($1, $2, $3, $4, $5)`,
-        [familyId, family.user_id, refreshToken, req.ip, req.headers['user-agent'] || 'Unknown']
-      );
-
-      return res.status(403).json({
-        success: false,
-        code: 'TOKEN_REUSE_THEFT_DETECTED',
-        message: 'Pencegahan Pembajakan Sesi: Token lama digunakan kembali. Seluruh sesi terkait telah dicabut seketika.'
-      });
-    }
-
-    // Issue new token in the family
-    const nextJti = `jti-${crypto.randomBytes(16).toString('hex')}`;
-    await query(
-      `UPDATE refresh_token_families 
-       SET current_jti = $1, updated_at = CURRENT_TIMESTAMP
-       WHERE family_id = $2`,
-      [nextJti, familyId]
-    );
-
-    return res.json({
-      success: true,
-      data: {
-        familyId,
-        newRefreshToken: nextJti,
-        message: 'Token berhasil dirotasi secara aman.'
-      }
-    });
-  } catch (error) {
-    return res.status(500).json({ success: false, message: error.message });
-  }
+router.post('/auth/refresh-token', (req, res) => {
+  return res.status(410).json({
+    success: false,
+    code: 'LEGACY_AUTH_ENDPOINT_REMOVED',
+    message: 'Endpoint ini telah dinonaktifkan demi keamanan. Gunakan POST /api/auth/refresh berbasis cookie HttpOnly.'
+  });
 });
 
 // =========================================================================
@@ -4778,6 +4850,12 @@ router.post(['/admin/certificates/revoke', '/certificates/revoke'], authenticate
       reason,
       revokedBy: req.user.user_id
     });
+    await logActivity({
+      userId: req.user.user_id,
+      action: 'CERTIFICATE_REVOKED',
+      details: `Mencabut sertifikat ${String(certNumber).trim().toUpperCase()} ke CRL OCSP. Alasan: ${reason}`,
+      req
+    }).catch(() => {});
     return res.json(result);
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -4787,7 +4865,7 @@ router.post(['/admin/certificates/revoke', '/certificates/revoke'], authenticate
 router.get('/admin/certificates/crl', authenticateToken, requireRole('Administrator'), async (req, res) => {
   try {
     const crlData = await getCrlList();
-    return res.json(crlData);
+    return res.json({ success: true, ...crlData });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
@@ -4796,10 +4874,10 @@ router.get('/admin/certificates/crl', authenticateToken, requireRole('Administra
 router.get('/certificates/crl', async (req, res) => {
   try {
     const crlData = await getCrlList();
-    const safeList = (crlData.revokedCertificates || crlData.data || []).map((c) => ({
-      certificate_number: c.certificate_number,
+    const safeList = (crlData.revocations || crlData.revokedCertificates || crlData.data || []).map((c) => ({
+      certificate_number: c.cert_number || c.certificate_number,
       revoked_at: c.revoked_at,
-      revocation_reason: c.revocation_reason
+      revocation_reason: c.reason || c.revocation_reason
     }));
     return res.json({ success: true, count: safeList.length, revokedCertificates: safeList });
   } catch (err) {

@@ -37,6 +37,9 @@ const Certificates = () => {
   const { toast } = useToast();
   const [certificates, setCertificates] = useState([]);
   const [participants, setParticipants] = useState([]);
+  const [progressMap, setProgressMap] = useState({});
+  const [gradeCutoffs, setGradeCutoffs] = useState({ grade_a: 85, grade_b: 75, grade_c: 65 });
+  const [bulkReport, setBulkReport] = useState(null);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
@@ -65,9 +68,11 @@ const Certificates = () => {
   const loadData = async () => {
     try {
       setLoading(true);
-      const [certRes, userRes] = await Promise.all([
+      const [certRes, userRes, progRes, cfgRes] = await Promise.all([
         api.get('/certificates/list'),
-        userService.getMyParticipants()
+        userService.getMyParticipants(),
+        userService.getProgressSummary().catch(() => null),
+        api.get('/grading/configuration').catch(() => null)
       ]);
 
       if (certRes.data?.success) {
@@ -80,6 +85,18 @@ const Certificates = () => {
       if (userRes.data) {
         const userList = Array.isArray(userRes.data.data) ? userRes.data.data : (Array.isArray(userRes.data) ? userRes.data : []);
         setParticipants(userList);
+      }
+
+      if (progRes?.data?.data) {
+        setProgressMap(progRes.data.data);
+      }
+      if (cfgRes?.data?.data?.cutoffs) {
+        const c = cfgRes.data.data.cutoffs;
+        setGradeCutoffs({
+          grade_a: Number(c.grade_a) || 85,
+          grade_b: Number(c.grade_b) || 75,
+          grade_c: Number(c.grade_c) || 65
+        });
       }
     } catch (err) {
       console.error('Error loading certificates:', err);
@@ -113,6 +130,41 @@ const Certificates = () => {
 
   // Filter unissued mentees for bulk issuance
   const unissuedParticipants = participants.filter(p => !issuedUserIds.has(p.user_id));
+
+  // Eligibility helper based on live synced progress & grading cutoffs (#44)
+  const getParticipantEligibility = (userId, certType) => {
+    const prog = progressMap[userId] || {};
+    const hasScore = prog.nilai !== null && prog.nilai !== undefined && prog.nilai !== '';
+    const score = hasScore ? Number(prog.nilai) : 0;
+    const grade = prog.grade || '-';
+    if (certType === 'Prestasi') {
+      const eligible = hasScore && score >= gradeCutoffs.grade_a;
+      return {
+        score,
+        grade,
+        hasScore,
+        eligible,
+        reason: eligible ? 'Memenuhi syarat Prestasi' : `Nilai ${score} < batas Prestasi (${gradeCutoffs.grade_a})`
+      };
+    }
+    if (certType === 'Kelulusan') {
+      const eligible = hasScore && score >= gradeCutoffs.grade_c;
+      return {
+        score,
+        grade,
+        hasScore,
+        eligible,
+        reason: eligible ? 'Memenuhi syarat Kelulusan' : `Nilai ${score} < batas Kelulusan (${gradeCutoffs.grade_c})`
+      };
+    }
+    return {
+      score,
+      grade,
+      hasScore,
+      eligible: true,
+      reason: 'Layak Sertifikat Partisipasi'
+    };
+  };
 
   // Handle single certificate generation
   const handleGenerateCertificate = async (e) => {
@@ -174,7 +226,19 @@ const Certificates = () => {
       });
 
       if (res.data.success) {
-        toast.success(res.data.message || 'Penerbitan massal sertifikat berhasil diproses!');
+        const issuedItems = res.data?.data?.issued || res.data?.issued || [];
+        const skippedItems = res.data?.data?.skipped || res.data?.skipped || [];
+        if (skippedItems.length > 0) {
+          setBulkReport({
+            type: bulkType,
+            issuedCount: issuedItems.length,
+            skipped: skippedItems
+          });
+          toast.warning(`Selesai: ${issuedItems.length} sertifikat diterbitkan, ${skippedItems.length} peserta dilewati (lihat rincian di bawah).`);
+        } else {
+          setBulkReport(null);
+          toast.success(res.data.message || 'Penerbitan massal sertifikat berhasil diproses!');
+        }
         setShowBulkModal(false);
         setBulkSelectedIds([]);
         setBulkPassword('');
@@ -327,6 +391,36 @@ const Certificates = () => {
             <span className="font-extrabold">Ketentuan Anti-Fraud Sertifikat:</span> Setiap peserta magang hanya dapat diterbitkan sertifikat <span className="font-extrabold underline">tepat satu kali</span>. Jika terdapat kesalahan penulisan nama atau data diri, Koordinator wajib mengajukan permohonan ke Administrator untuk diverifikasi dan <span className="font-bold">dihapus bersih dari basis data</span> sebelum dapat diterbitkan kembali.
           </div>
         </div>
+
+        {/* Detailed Bulk Issuance Skipped Report Banner (#44) */}
+        {bulkReport && bulkReport.skipped?.length > 0 && (
+          <div className="bg-[#121216] border border-[#F59E0B]/40 rounded-2xl p-4 space-y-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2 text-[#F59E0B] font-extrabold text-xs">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>
+                  Ringkasan Penerbitan Massal ({bulkReport.type}): {bulkReport.issuedCount} Diterbitkan • {bulkReport.skipped.length} Dilewati
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBulkReport(null)}
+                className="text-[#A1A1AA] hover:text-white cursor-pointer"
+                aria-label="Tutup ringkasan"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="space-y-1.5 max-h-40 overflow-y-auto">
+              {bulkReport.skipped.map((item, idx) => (
+                <div key={idx} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#18181D] border border-white/[0.06] text-xs">
+                  <span className="font-bold text-white">{item.name || item.full_name || 'Peserta'}</span>
+                  <span className="text-[#FCA5A5] font-medium">{item.reason}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* 4 Bento Stat Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
@@ -616,15 +710,33 @@ const Certificates = () => {
                     emptyText="Tidak ada peserta bimbingan tersedia"
                     options={participants.map((p) => {
                       const alreadyIssued = issuedUserIds.has(p.user_id);
+                      const elig = getParticipantEligibility(p.user_id, formData.type);
                       return {
                         value: String(p.user_id),
                         label: p.full_name,
-                        badge: alreadyIssued ? 'SUDAH TERBIT' : undefined,
-                        description: p.penempatan ? `Penempatan ${p.penempatan}` : '',
+                        badge: alreadyIssued
+                          ? 'SUDAH TERBIT'
+                          : elig.eligible
+                          ? `LAYAK • ${elig.grade}`
+                          : `BELUM LAYAK • ${elig.grade}`,
+                        description: `Nilai ${elig.score} (Grade ${elig.grade})${p.penempatan ? ` • ${p.penempatan}` : ''}`,
                         disabled: alreadyIssued
                       };
                     })}
                   />
+
+                  {formData.participant_id && (() => {
+                    const elig = getParticipantEligibility(Number(formData.participant_id), formData.type);
+                    if (elig.eligible) return null;
+                    return (
+                      <div className="p-3 rounded-xl bg-[#E85432]/12 border border-[#E85432]/35 text-[#FCA5A5] text-xs flex items-start gap-2">
+                        <AlertTriangle className="w-4 h-4 text-[#E85432] shrink-0 mt-0.5" />
+                        <span>
+                          <strong>Peringatan Eligibilitas:</strong> {elig.reason}. Pertimbangkan memperbarui penilaian atau memilih jenis <strong>Sertifikat Partisipasi</strong>.
+                        </span>
+                      </div>
+                    );
+                  })()}
 
                   {/* Certificate Type Selection (Auto Determines Visual Design & Wording) */}
                   <div>
@@ -762,19 +874,33 @@ const Certificates = () => {
                       <label className="text-[11px] font-extrabold uppercase tracking-wider text-white">
                         Pilih Peserta yang Belum Bersertifikat ({bulkSelectedIds.length}/{unissuedParticipants.length})
                       </label>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (bulkSelectedIds.length === unissuedParticipants.length) {
-                            setBulkSelectedIds([]);
-                          } else {
-                            setBulkSelectedIds(unissuedParticipants.map(p => p.user_id));
-                          }
-                        }}
-                        className="text-xs font-bold text-[#10B981] hover:underline cursor-pointer shrink-0"
-                      >
-                        {bulkSelectedIds.length === unissuedParticipants.length ? 'Batal Pilih Semua' : 'Pilih Semua'}
-                      </button>
+                      <div className="flex items-center gap-3 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const eligibleIds = unissuedParticipants
+                              .filter((p) => getParticipantEligibility(p.user_id, bulkType).eligible)
+                              .map((p) => p.user_id);
+                            setBulkSelectedIds(eligibleIds);
+                          }}
+                          className="text-xs font-bold text-[#F59E0B] hover:underline cursor-pointer shrink-0"
+                        >
+                          Pilih Layak Saja
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (bulkSelectedIds.length === unissuedParticipants.length) {
+                              setBulkSelectedIds([]);
+                            } else {
+                              setBulkSelectedIds(unissuedParticipants.map(p => p.user_id));
+                            }
+                          }}
+                          className="text-xs font-bold text-[#10B981] hover:underline cursor-pointer shrink-0"
+                        >
+                          {bulkSelectedIds.length === unissuedParticipants.length ? 'Batal Pilih Semua' : 'Pilih Semua'}
+                        </button>
+                      </div>
                     </div>
 
                     {unissuedParticipants.length === 0 ? (
@@ -785,6 +911,7 @@ const Certificates = () => {
                       <div className="max-h-48 overflow-y-auto overscroll-contain space-y-1.5 p-2 bg-[#18181D] border border-white/[0.08] rounded-xl">
                         {unissuedParticipants.map(p => {
                           const isChecked = bulkSelectedIds.includes(p.user_id);
+                          const elig = getParticipantEligibility(p.user_id, bulkType);
                           return (
                             <label
                               key={p.user_id}
@@ -805,9 +932,23 @@ const Certificates = () => {
                                   }}
                                   className="w-4 h-4 rounded accent-[#10B981] cursor-pointer shrink-0"
                                 />
-                                <span className="truncate">{p.full_name}</span>
+                                <div className="min-w-0">
+                                  <span className="truncate block">{p.full_name}</span>
+                                  <span className="text-[10px] font-mono text-[#63636E] font-normal tabular-nums">
+                                    {p.unique_id} • Nilai {elig.score} (Grade {elig.grade})
+                                  </span>
+                                </div>
                               </div>
-                              <span className="text-[10px] font-mono text-[#63636E] font-normal shrink-0 tabular-nums">{p.unique_id}</span>
+                              <span
+                                title={elig.reason}
+                                className={`text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-full border shrink-0 ${
+                                  elig.eligible
+                                    ? 'bg-[#10B981]/15 text-[#10B981] border-[#10B981]/30'
+                                    : 'bg-[#E85432]/15 text-[#FCA5A5] border-[#E85432]/30'
+                                }`}
+                              >
+                                {elig.eligible ? 'Layak' : 'Belum Layak'}
+                              </span>
                             </label>
                           );
                         })}

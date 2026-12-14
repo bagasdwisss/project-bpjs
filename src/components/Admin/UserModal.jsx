@@ -8,6 +8,7 @@ const UserModal = ({ user, onClose, onSave, coordinators, loading = false }) => 
   const [formData, setFormData] = useState({
     unique_id: '',
     full_name: '',
+    email: '',
     role_id: '1',
     coordinator_id: '',
     penempatan: '',
@@ -42,6 +43,7 @@ const UserModal = ({ user, onClose, onSave, coordinators, loading = false }) => 
       setFormData({
         unique_id: user.unique_id || '',
         full_name: user.full_name || '',
+        email: user.email || '',
         role_id: user.role_id?.toString() || '1',
         coordinator_id: user.coordinator_id?.toString() || '',
         penempatan: user.penempatan || '',
@@ -52,6 +54,7 @@ const UserModal = ({ user, onClose, onSave, coordinators, loading = false }) => 
       setFormData({
         unique_id: '',
         full_name: '',
+        email: '',
         role_id: '1',
         coordinator_id: '',
         penempatan: '',
@@ -156,6 +159,20 @@ const UserModal = ({ user, onClose, onSave, coordinators, loading = false }) => 
               onChange={handleChange}
               required
               placeholder="Nama lengkap pengguna"
+              className="w-full min-h-[42px] px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white placeholder-[#63636E] focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-extrabold text-white uppercase tracking-wider mb-1.5">
+              Alamat Email (Opsional)
+            </label>
+            <input
+              type="email"
+              name="email"
+              value={formData.email}
+              onChange={handleChange}
+              placeholder="nama@bpjsketenagakerjaan.go.id"
               className="w-full min-h-[42px] px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white placeholder-[#63636E] focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition"
             />
           </div>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useContext, useMemo } from 'react';
+import { useLocation } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { 
   Users, Calendar, Clock, MapPin, CheckCircle2, AlertTriangle, 
@@ -21,6 +22,7 @@ const MONTH_NAMES = [
 ];
 
 export default function MenteeAttendance() {
+  const location = useLocation();
   const { user } = useContext(AuthContext);
 
   // Dynamic current date reference
@@ -65,7 +67,15 @@ export default function MenteeAttendance() {
   const [leaveRequests, setLeaveRequests] = useState([]);
 
   // Filter states
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    return new URLSearchParams(window.location.search).get('q') || '';
+  });
+
+  useEffect(() => {
+    const q = new URLSearchParams(location.search).get('q');
+    if (q !== null) setSearchQuery(q);
+  }, [location.search]);
   const [selectedMentee, setSelectedMentee] = useState('all');
   const [selectedStatus, setSelectedStatus] = useState('all');
 

@@ -1,6 +1,7 @@
 // server/utils/ocspManager.js - Online Certificate Status Protocol (OCSP) & CRL Manager
 import { query } from '../db.js';
 import crypto from 'crypto';
+import { JWT_SECRET } from '../config/secrets.js';
 
 const OCSP_RESPONDER_ID = 'BPJSTK-OCSP-PRIMARY-VAULT-2026';
 
@@ -26,7 +27,7 @@ export async function checkOcspStatus(certNumber) {
   const revocationInfo = isRevoked ? res.rows[0] : null;
 
   // Generate OCSP response digest signature
-  const ocspSignature = crypto.createHmac('sha256', 'bpjstk-ocsp-master-secret-key')
+  const ocspSignature = crypto.createHmac('sha256', process.env.OCSP_SECRET || JWT_SECRET)
     .update(`${cleanCert}:${isRevoked ? 'REVOKED' : 'GOOD'}:${OCSP_RESPONDER_ID}`)
     .digest('hex');
 
@@ -66,6 +67,12 @@ export async function revokeCertificate({ certNumber, reason, revokedBy }) {
       ocsp_digest = EXCLUDED.ocsp_digest
     RETURNING *
   `, [cleanCert, reason, revokedBy || null, digest]);
+
+  // Keep certificates table status synchronized with CRL
+  await query(
+    `UPDATE certificates SET status = 'Dicabut' WHERE UPPER(certificate_number) = $1`,
+    [cleanCert]
+  ).catch(() => {});
 
   return {
     success: true,

@@ -732,6 +732,188 @@ router.put('/geofence/office', authenticateToken, requireRole('Administrator'), 
 });
 
 /**
+ * GET /api/admin/geofences
+ * Lists all geofence locations (active and inactive) for multi-location Admin CRUD (#40)
+ */
+router.get('/geofences', authenticateToken, requireRole('Administrator'), async (req, res) => {
+  try {
+    const result = await query(
+      `SELECT id, name, category, address, latitude, longitude, radius_meters, is_active, created_at, updated_at
+       FROM geofence_locations
+       ORDER BY id ASC`
+    );
+    return res.json({ success: true, data: result.rows });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+/**
+ * POST /api/admin/geofences
+ * Creates a new branch / field geofence checkpoint (#40)
+ */
+router.post('/geofences', authenticateToken, requireRole('Administrator'), async (req, res) => {
+  try {
+    const { name, category, address, latitude, longitude, radius_meters, is_active } = req.body || {};
+    const cleanName = String(name || '').trim();
+    const lat = Number(latitude);
+    const lon = Number(longitude);
+    const radius = Number(radius_meters) || 150;
+    const allowedCategories = new Set(['kantor', 'cabang', 'lapangan', 'pasar', 'umkm', 'kawasan_industri']);
+    const cleanCategory = allowedCategories.has(String(category || '').toLowerCase())
+      ? String(category).toLowerCase()
+      : 'lapangan';
+
+    if (!cleanName) {
+      return res.status(400).json({ success: false, message: 'Nama titik lokasi geofence wajib diisi.' });
+    }
+    if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lon) || lon < -180 || lon > 180) {
+      return res.status(400).json({ success: false, message: 'Koordinat Latitude/Longitude tidak valid.' });
+    }
+    if (!Number.isFinite(radius) || radius < 20 || radius > 10000) {
+      return res.status(400).json({ success: false, message: 'Radius geofence harus antara 20 hingga 10.000 meter.' });
+    }
+
+    const result = await query(
+      `INSERT INTO geofence_locations (name, category, address, latitude, longitude, radius_meters, is_active, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+       RETURNING *`,
+      [cleanName, cleanCategory, String(address || '').trim(), lat, lon, Math.round(radius), is_active !== false]
+    );
+
+    cache.del('sys_geofence_locations');
+
+    await logActivity({
+      userId: req.user.user_id,
+      action: 'GEOFENCE_CREATED',
+      details: `Menambahkan titik geofence baru: ${cleanName} (${cleanCategory}, radius ${Math.round(radius)}m)`,
+      req
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: 'Titik lokasi geofence baru berhasil ditambahkan.',
+      data: result.rows[0]
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+/**
+ * PUT /api/admin/geofences/:id
+ * Updates a geofence location or toggles its active state (#40)
+ */
+router.put('/geofences/:id', authenticateToken, requireRole('Administrator'), async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ success: false, message: 'ID geofence tidak valid.' });
+    }
+
+    const { name, category, address, latitude, longitude, radius_meters, is_active } = req.body || {};
+    const lat = latitude !== undefined ? Number(latitude) : null;
+    const lon = longitude !== undefined ? Number(longitude) : null;
+    const radius = radius_meters !== undefined ? Number(radius_meters) : null;
+
+    if (lat !== null && (!Number.isFinite(lat) || lat < -90 || lat > 90)) {
+      return res.status(400).json({ success: false, message: 'Koordinat Latitude tidak valid.' });
+    }
+    if (lon !== null && (!Number.isFinite(lon) || lon < -180 || lon > 180)) {
+      return res.status(400).json({ success: false, message: 'Koordinat Longitude tidak valid.' });
+    }
+    if (radius !== null && (!Number.isFinite(radius) || radius < 20 || radius > 10000)) {
+      return res.status(400).json({ success: false, message: 'Radius geofence harus antara 20 hingga 10.000 meter.' });
+    }
+    if (id === 1 && is_active === false) {
+      return res.status(400).json({ success: false, message: 'Kantor Cabang Utama tidak dapat dinonaktifkan.' });
+    }
+
+    const result = await query(
+      `UPDATE geofence_locations
+       SET name = COALESCE($1, name),
+           category = COALESCE($2, category),
+           address = COALESCE($3, address),
+           latitude = COALESCE($4, latitude),
+           longitude = COALESCE($5, longitude),
+           radius_meters = COALESCE($6, radius_meters),
+           is_active = COALESCE($7, is_active),
+           updated_at = CURRENT_TIMESTAMP
+       WHERE id = $8
+       RETURNING *`,
+      [
+        name !== undefined ? String(name).trim() : null,
+        category !== undefined ? String(category).trim().toLowerCase() : null,
+        address !== undefined ? String(address).trim() : null,
+        lat,
+        lon,
+        radius !== null ? Math.round(radius) : null,
+        typeof is_active === 'boolean' ? is_active : null,
+        id
+      ]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Titik lokasi geofence tidak ditemukan.' });
+    }
+
+    cache.del('sys_geofence_locations');
+
+    await logActivity({
+      userId: req.user.user_id,
+      action: 'GEOFENCE_UPDATED',
+      details: `Memperbarui titik geofence #${id}: ${result.rows[0].name} (${result.rows[0].is_active ? 'Aktif' : 'Nonaktif'})`,
+      req
+    });
+
+    return res.json({
+      success: true,
+      message: 'Titik lokasi geofence berhasil diperbarui.',
+      data: result.rows[0]
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+/**
+ * DELETE /api/admin/geofences/:id
+ * Removes a secondary geofence checkpoint (protects id=1 primary office) (#40)
+ */
+router.delete('/geofences/:id', authenticateToken, requireRole('Administrator'), async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ success: false, message: 'ID geofence tidak valid.' });
+    }
+    if (id === 1) {
+      return res.status(400).json({ success: false, message: 'Titik Kantor Cabang Utama tidak dapat dihapus.' });
+    }
+
+    const delRes = await query(`DELETE FROM geofence_locations WHERE id = $1 RETURNING name`, [id]);
+    if (delRes.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Titik lokasi geofence tidak ditemukan.' });
+    }
+
+    cache.del('sys_geofence_locations');
+
+    await logActivity({
+      userId: req.user.user_id,
+      action: 'GEOFENCE_DELETED',
+      details: `Menghapus titik geofence #${id}: ${delRes.rows[0].name}`,
+      req
+    });
+
+    return res.json({
+      success: true,
+      message: `Titik lokasi "${delRes.rows[0].name}" berhasil dihapus.`
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+/**
  * GET /api/admin/holidays
  */
 router.get('/holidays', authenticateToken, async (req, res) => {

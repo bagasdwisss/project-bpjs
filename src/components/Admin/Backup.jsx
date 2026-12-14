@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import Layout from '../Layout/Layout';
 import reportService from '../../services/reportService';
+import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import { TableSkeleton } from '../Common/Skeleton';
 import { encryptZeroKnowledgeBackup, decryptZeroKnowledgeBackup } from '../../utils/cryptoBackup';
@@ -35,6 +36,60 @@ const Backup = () => {
   const [zkDecrypting, setZkDecrypting] = useState(false);
   const [zkVerifiedData, setZkVerifiedData] = useState(null);
 
+  // Master Security PIN State (#37)
+  const [pinStatus, setPinStatus] = useState({ configured: false, source: 'none', updatedAt: null });
+  const [showPinForm, setShowPinForm] = useState(false);
+  const [pinInput, setPinInput] = useState('');
+  const [pinConfirm, setPinConfirm] = useState('');
+  const [adminPasswordForPin, setAdminPasswordForPin] = useState('');
+  const [savingPin, setSavingPin] = useState(false);
+
+  const loadPinStatus = async () => {
+    try {
+      const res = await api.get('/admin/security/pin-status', { skipCache: true });
+      if (res.data?.success && res.data.data) {
+        setPinStatus(res.data.data);
+      }
+    } catch (err) {
+      console.warn('Gagal memuat status Master PIN:', err);
+    }
+  };
+
+  const handleSaveMasterPin = async (e) => {
+    e.preventDefault();
+    if (!/^\d{6}$/.test(pinInput)) {
+      toast.warning('PIN Keamanan Master harus tepat 6 digit angka.');
+      return;
+    }
+    if (pinInput !== pinConfirm) {
+      toast.warning('Konfirmasi PIN tidak cocok.');
+      return;
+    }
+    if (!adminPasswordForPin.trim()) {
+      toast.warning('Masukkan kata sandi login Administrator Anda untuk verifikasi.');
+      return;
+    }
+    try {
+      setSavingPin(true);
+      const res = await api.put('/admin/security/pin', {
+        pin: pinInput,
+        currentPassword: adminPasswordForPin
+      });
+      if (res.data?.success) {
+        toast.success(res.data.message || 'PIN Keamanan Master berhasil diperbarui!');
+        setPinInput('');
+        setPinConfirm('');
+        setAdminPasswordForPin('');
+        setShowPinForm(false);
+        loadPinStatus();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Gagal menyimpan PIN Keamanan Master.');
+    } finally {
+      setSavingPin(false);
+    }
+  };
+
   const loadBackups = async () => {
     try {
       setFetching(true);
@@ -51,6 +106,7 @@ const Backup = () => {
 
   useEffect(() => {
     loadBackups();
+    loadPinStatus();
   }, []);
 
   const handleCreateBackup = async () => {
@@ -388,6 +444,105 @@ const Backup = () => {
                 })()}
               </div>
             </div>
+          )}
+        </div>
+
+        {/* Master Security PIN Config Card (#37) */}
+        <div className="bg-[#121216] p-4 sm:p-6 rounded-[20px] border border-white/[0.08] space-y-4">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+              <div className="p-3 bg-[#E85432]/15 border border-[#E85432]/30 text-[#E85432] rounded-2xl shrink-0">
+                <Shield className="w-6 h-6" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="font-black text-white text-base sm:text-lg leading-snug">
+                    PIN Keamanan Master (6-Digit)
+                  </h3>
+                  <span className={`text-[10px] px-2.5 py-0.5 rounded-full uppercase tracking-wider font-extrabold border shrink-0 ${
+                    pinStatus.configured
+                      ? 'bg-[#10B981]/15 text-[#10B981] border-[#10B981]/30'
+                      : 'bg-[#E85432]/15 text-[#FCA5A5] border-[#E85432]/30'
+                  }`}>
+                    {pinStatus.configured
+                      ? (pinStatus.source === 'database' ? 'Aktif (Terenkripsi DB)' : 'Aktif (Env Default)')
+                      : 'Belum Dikonfigurasi'}
+                  </span>
+                </div>
+                <p className="text-xs text-[#A1A1AA] font-medium mt-1 leading-relaxed">
+                  Digunakan sebagai otorisasi kontrol ganda untuk operasi sensitif seperti VACUUM database dan pengarsipan Cold Storage.
+                  {pinStatus.updatedAt && (
+                    <span className="text-[#63636E] ml-1.5">
+                      (Terakhir diubah: {new Date(pinStatus.updatedAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })} WIB)
+                    </span>
+                  )}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowPinForm((v) => !v)}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#18181D] hover:bg-[#1E1E24] text-white rounded-full border border-white/[0.08] text-xs font-bold active:scale-95 transition cursor-pointer self-start lg:self-auto shrink-0 whitespace-nowrap"
+            >
+              <Key className="w-3.5 h-3.5 text-[#E85432] shrink-0" />
+              <span>{showPinForm ? 'Tutup Pengaturan PIN' : (pinStatus.configured ? 'Ubah Master PIN' : 'Atur Master PIN')}</span>
+            </button>
+          </div>
+
+          {showPinForm && (
+            <form onSubmit={handleSaveMasterPin} className="pt-4 border-t border-white/[0.08] grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-bold text-white uppercase block">PIN Baru (6 Digit Angka)</label>
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={6}
+                  required
+                  value={pinInput}
+                  onChange={(e) => setPinInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="Contoh: 482910"
+                  className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl border border-white/[0.08] bg-[#18181D] text-xs font-mono font-bold tracking-widest text-white placeholder-[#63636E] outline-none focus:border-[#E85432]"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-bold text-white uppercase block">Konfirmasi PIN Baru</label>
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={6}
+                  required
+                  value={pinConfirm}
+                  onChange={(e) => setPinConfirm(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="Ulangi 6 digit PIN"
+                  className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl border border-white/[0.08] bg-[#18181D] text-xs font-mono font-bold tracking-widest text-white placeholder-[#63636E] outline-none focus:border-[#E85432]"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-bold text-white uppercase block">Kata Sandi Admin (Otorisasi)</label>
+                <input
+                  type="password"
+                  required
+                  value={adminPasswordForPin}
+                  onChange={(e) => setAdminPasswordForPin(e.target.value)}
+                  placeholder="Masukkan kata sandi login Anda"
+                  className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl border border-white/[0.08] bg-[#18181D] text-xs font-semibold text-white placeholder-[#63636E] outline-none focus:border-[#E85432]"
+                />
+              </div>
+              <div className="md:col-span-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                <p className="text-[11px] text-[#A1A1AA]">
+                  PIN dienkripsi menggunakan <code className="text-white">bcrypt</code> sebelum disimpan dan langsung berlaku untuk operasi VACUUM &amp; Cold Storage Archive.
+                </p>
+                <button
+                  type="submit"
+                  disabled={savingPin || pinInput.length !== 6 || pinConfirm.length !== 6 || !adminPasswordForPin}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#E85432] hover:bg-[#d64524] text-white text-xs font-black disabled:opacity-45 transition cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Lock className="w-3.5 h-3.5 shrink-0" />
+                  <span>{savingPin ? 'Menyimpan...' : 'Simpan PIN Keamanan Master'}</span>
+                </button>
+              </div>
+            </form>
           )}
         </div>
 

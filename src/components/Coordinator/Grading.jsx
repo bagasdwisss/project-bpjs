@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useContext, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import Layout from '../Layout/Layout';
 import gradingService from '../../services/gradingService';
@@ -10,10 +11,25 @@ import Modal from '../Common/Modal';
 import NeoSelect from '../Common/NeoSelect';
 
 const Grading = () => {
+  const location = useLocation();
   const { user } = useContext(AuthContext);
   const [participants, setParticipants] = useState([]);
-  const [search, setSearch] = useState('');
-  const [searchDebounced, setSearchDebounced] = useState('');  // Debounced search value
+  const [search, setSearch] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    return new URLSearchParams(window.location.search).get('q') || '';
+  });
+  const [searchDebounced, setSearchDebounced] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    return new URLSearchParams(window.location.search).get('q') || '';
+  });  // Debounced search value
+
+  useEffect(() => {
+    const q = new URLSearchParams(location.search).get('q');
+    if (q !== null) {
+      setSearch(q);
+      setSearchDebounced(q);
+    }
+  }, [location.search]);
   const [coordinatorFilter, setCoordinatorFilter] = useState('');
   const cancelTokenRef = useRef(null); // Ref to store the axios cancel token
   const [coordinators, setCoordinators] = useState([]);

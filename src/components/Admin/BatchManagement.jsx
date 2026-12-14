@@ -1,19 +1,30 @@
 import React, { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import Layout from '../Layout/Layout';
 import batchService from '../../services/batchService';
 import userService from '../../services/userService';
 import { useToast } from '../../context/ToastContext';
-import { Calendar, Users, Plus, Edit2, Trash2, UserPlus, CheckCircle, Clock, X, RotateCcw, AlertTriangle } from 'lucide-react';
+import { Calendar, Users, Plus, Edit2, Trash2, UserPlus, CheckCircle, Clock, X, RotateCcw, AlertTriangle, Search } from 'lucide-react';
 import NeoDatePicker from '../Common/NeoDatePicker';
 import NeoSelect from '../Common/NeoSelect';
 import { TableSkeleton } from '../Common/Skeleton';
 
 function AdminBatchManagement() {
+  const location = useLocation();
   const { toast, confirm } = useToast();
   const [batches, setBatches] = useState([]);
   const [participants, setParticipants] = useState([]);
+  const [batchSearch, setBatchSearch] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    return new URLSearchParams(window.location.search).get('q') || '';
+  });
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const q = new URLSearchParams(location.search).get('q');
+    if (q !== null) setBatchSearch(q);
+  }, [location.search]);
   const [error, setError] = useState(null);
   const [successMsg, setSuccessMsg] = useState('');
 
@@ -186,6 +197,17 @@ function AdminBatchManagement() {
     );
   };
 
+  const filteredBatches = batches.filter((b) => {
+    const q = batchSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      String(b.batch_name || '').toLowerCase().includes(q) ||
+      String(b.status || '').toLowerCase().includes(q) ||
+      String(b.start_date || '').toLowerCase().includes(q) ||
+      String(b.end_date || '').toLowerCase().includes(q)
+    );
+  });
+
   return (
     <Layout>
       <div className="space-y-6 w-full min-w-0">
@@ -267,16 +289,41 @@ function AdminBatchManagement() {
           <div className="p-4 sm:p-5 border-b border-white/[0.08] flex items-center justify-between gap-2">
             <h2 className="text-sm font-black text-white uppercase tracking-wider truncate">Daftar Gelombang Pelatihan</h2>
             <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 shrink-0 tabular-nums">
-              {batches.length} Batch
+              {filteredBatches.length} Batch
             </span>
+          </div>
+
+          <div className="px-4 sm:px-5 py-3 border-b border-white/[0.06] bg-[#121216]">
+            <div className="relative max-w-sm">
+              <Search className="w-4 h-4 text-[#63636E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={batchSearch}
+                onChange={(e) => setBatchSearch(e.target.value)}
+                placeholder="Cari nama batch atau status..."
+                className="w-full min-h-[38px] pl-10 pr-8 py-2 bg-[#18181D] border border-white/[0.08] rounded-full text-xs font-semibold text-white placeholder-[#63636E] focus:outline-none focus:border-[#10B981]/50"
+              />
+              {batchSearch && (
+                <button
+                  type="button"
+                  onClick={() => setBatchSearch('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#A1A1AA] hover:text-white cursor-pointer"
+                  aria-label="Hapus pencarian"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
           </div>
 
           {loading ? (
             <div className="p-4 sm:p-6">
               <TableSkeleton rows={5} cols={5} title="Memuat data batch..." />
             </div>
-          ) : batches.length === 0 ? (
-            <div className="p-12 text-center text-xs text-[#A1A1AA]">Belum ada batch terdaftar. Silakan buat batch baru.</div>
+          ) : filteredBatches.length === 0 ? (
+            <div className="p-12 text-center text-xs text-[#A1A1AA]">
+              {batchSearch ? `Tidak ada batch yang cocok dengan "${batchSearch}".` : 'Belum ada batch terdaftar. Silakan buat batch baru.'}
+            </div>
           ) : (
             <div className="overflow-x-auto overscroll-x-contain focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Daftar Gelombang Pelatihan">
               <table className="w-full min-w-[680px] divide-y divide-white/[0.08] text-xs">
@@ -290,7 +337,7 @@ function AdminBatchManagement() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/[0.06] bg-[#121216]">
-                  {batches.map((batch) => (
+                  {filteredBatches.map((batch) => (
                     <tr key={batch.batch_id} className="hover:bg-[#1E1E24] transition-colors">
                       <td className="px-5 py-4 font-bold text-white whitespace-nowrap">{batch.batch_name}</td>
                       <td className="px-5 py-4 text-[#A1A1AA] font-medium whitespace-nowrap tabular-nums">

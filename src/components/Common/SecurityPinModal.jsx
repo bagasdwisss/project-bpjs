@@ -117,7 +117,7 @@ const SecurityPinModal = ({
               />
             </div>
             <p className="text-[11px] text-[#63636E]">
-              Masukkan PIN Keamanan Master yang telah ditetapkan Administrator.
+              Masukkan PIN Keamanan Master yang telah ditetapkan Administrator. Jika belum dikonfigurasi, atur PIN di halaman <strong className="text-[#A1A1AA]">Backup &amp; Restore → PIN Keamanan Master</strong>.
             </p>
           </div>
 

@@ -1,5 +1,6 @@
 // src/components/Admin/Monitoring.jsx
 import React, { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import Layout from '../Layout/Layout';
 import api from '../../services/api';
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react';
 
 const Monitoring = () => {
+  const location = useLocation();
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState('audit'); // 'audit', 'telemetry', 'honeytoken', 'whistleblowing', 'komparasi', 'certificates'
   const [anomalyOnly, setAnomalyOnly] = useState(false);
@@ -22,6 +24,11 @@ const Monitoring = () => {
     if (typeof window === 'undefined') return '';
     return new URLSearchParams(window.location.search).get('q') || '';
   });
+
+  useEffect(() => {
+    const q = new URLSearchParams(location.search).get('q');
+    if (q !== null) setAuditSearch(q);
+  }, [location.search]);
 
   const [systemStatus, setSystemStatus] = useState({
     cpu: 0,
@@ -49,8 +56,12 @@ const Monitoring = () => {
 
   // Certificate Monitoring & Anti-Fraud States
   const [certLogs, setCertLogs] = useState([]);
-  const [certSummary, setCertSummary] = useState({ total_issued: 0, off_hours_alerts: 0, pending_reissues: 0 });
+  const [certSummary, setCertSummary] = useState({ total_issued: 0, off_hours_alerts: 0, pending_reissues: 0, revoked_count: 0 });
   const [reissueRequests, setReissueRequests] = useState([]);
+  const [crlList, setCrlList] = useState([]);
+  const [revokeModalTarget, setRevokeModalTarget] = useState(null);
+  const [revokeReasonText, setRevokeReasonText] = useState('');
+  const [revokingCert, setRevokingCert] = useState(false);
   const [certSearch, setCertSearch] = useState('');
   const [certAnomalyOnly, setCertAnomalyOnly] = useState(false);
   const [showPurgeConfirmModal, setShowPurgeConfirmModal] = useState(null);
@@ -63,7 +74,7 @@ const Monitoring = () => {
   const fetchMonitoringData = async () => {
     try {
       setLoading(true);
-      const [statsRes, auditRes, compRes, teleRes, brinRes, jailRes, trapRes, wbRes, certRes, reissueRes, archiveRes] = await Promise.all([
+      const [statsRes, auditRes, compRes, teleRes, brinRes, jailRes, trapRes, wbRes, certRes, reissueRes, crlRes, archiveRes] = await Promise.all([
         api.get('/admin/monitoring/system-stats'),
         api.get(`/admin/forensic-audit?anomaly_only=${anomalyOnly}&category=${auditCategory}`),
         api.get('/admin/comparison'),
@@ -74,6 +85,7 @@ const Monitoring = () => {
         api.get('/admin/whistleblowing').catch(() => ({ data: { success: false } })),
         api.get('/admin/certificates/monitoring-logs').catch(() => ({ data: { success: false } })),
         api.get('/admin/certificates/reissue-requests').catch(() => ({ data: { success: false } })),
+        api.get('/admin/certificates/crl', { skipCache: true }).catch(() => ({ data: { success: false } })),
         api.get('/admin/maintenance/archive/records', { skipCache: true }).catch(() => ({ data: { success: false } }))
       ]);
 
@@ -93,6 +105,7 @@ const Monitoring = () => {
         if (certRes.data.summary) setCertSummary(certRes.data.summary);
       }
       if (reissueRes.data?.success) setReissueRequests(reissueRes.data.data || []);
+      if (crlRes.data?.revocations) setCrlList(crlRes.data.revocations || []);
       if (archiveRes.data?.success && archiveRes.data.data) setColdArchive(archiveRes.data.data);
     } catch (err) {
       console.error('Error fetching monitoring data:', err);
@@ -164,6 +177,30 @@ const Monitoring = () => {
       toast.error(err.response?.data?.message || 'Gagal menolak permohonan: ' + err.message);
     } finally {
       setRejectingId(null);
+    }
+  };
+
+  const handleRevokeCertificate = async () => {
+    if (!revokeModalTarget || !revokeReasonText.trim()) {
+      toast.warning('Alasan pencabutan sertifikat wajib diisi.');
+      return;
+    }
+    try {
+      setRevokingCert(true);
+      const res = await api.post('/admin/certificates/revoke', {
+        certNumber: revokeModalTarget.certificate_number,
+        reason: revokeReasonText.trim()
+      });
+      if (res.data?.success) {
+        toast.success(res.data.message || 'Sertifikat berhasil dicabut dan dimasukkan ke CRL OCSP.');
+        setRevokeModalTarget(null);
+        setRevokeReasonText('');
+        fetchMonitoringData();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Gagal mencabut sertifikat.');
+    } finally {
+      setRevokingCert(false);
     }
   };
 
@@ -1207,18 +1244,20 @@ const Monitoring = () => {
                       <th className="px-4 py-3 text-left whitespace-nowrap">Predikat & Nilai</th>
                       <th className="px-4 py-3 text-left whitespace-nowrap">Integritas Digital</th>
                       <th className="px-4 py-3 text-left whitespace-nowrap">Status</th>
+                      <th className="px-4 py-3 text-right whitespace-nowrap">Aksi CRL</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/[0.06] bg-[#121216]">
                     {filteredCertLogs.length === 0 ? (
                       <tr>
-                        <td colSpan={7} className="px-6 py-10 text-center text-xs text-[#A1A1AA] font-bold">
+                        <td colSpan={8} className="px-6 py-10 text-center text-xs text-[#A1A1AA] font-bold">
                           Tidak ada log penerbitan sertifikat yang cocok dengan filter.
                         </td>
                       </tr>
                     ) : filteredCertLogs.map((cert) => {
                         const isOffHours = cert.fraud_flags?.is_off_hours;
                         const isReissue = !!cert.reissue_requested;
+                        const isRevoked = !!cert.is_revoked;
 
                         return (
                           <tr key={cert.certificate_id} className="hover:bg-[#1E1E24] transition-colors">
@@ -1295,7 +1334,11 @@ const Monitoring = () => {
 
                             {/* Status */}
                             <td className="px-4 py-3 whitespace-nowrap">
-                              {isReissue ? (
+                              {isRevoked ? (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-[#E85432]/15 text-[#FCA5A5] border border-[#E85432]/40">
+                                  Dicabut (CRL)
+                                </span>
+                              ) : isReissue ? (
                                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30 animate-pulse">
                                   Revisi Diajukan
                                 </span>
@@ -1305,12 +1348,80 @@ const Monitoring = () => {
                                 </span>
                               )}
                             </td>
+
+                            {/* Aksi CRL */}
+                            <td className="px-4 py-3 whitespace-nowrap text-right">
+                              {isRevoked ? (
+                                <span className="text-[10px] font-bold text-[#63636E]">Tercatat di CRL</span>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setRevokeModalTarget(cert);
+                                    setRevokeReasonText('');
+                                  }}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#E85432]/15 hover:bg-[#E85432]/30 text-[#FCA5A5] border border-[#E85432]/35 text-[10px] font-black transition cursor-pointer"
+                                >
+                                  <XCircle className="w-3 h-3 shrink-0" />
+                                  <span>Cabut (CRL)</span>
+                                </button>
+                              )}
+                            </td>
                           </tr>
                         );
                       })}
                   </tbody>
                 </table>
               </div>
+            </div>
+
+            {/* DAFTAR PENCABUTAN SERTIFIKAT (OCSP / CRL RESMI) (#38) */}
+            <div className="bg-[#121216] rounded-[20px] border border-[#E85432]/25 p-4 sm:p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/[0.08]">
+                <div className="min-w-0">
+                  <h3 className="font-black text-base text-white flex items-center gap-2">
+                    <AlertOctagon className="w-5 h-5 text-[#E85432] shrink-0" />
+                    <span>Certificate Revocation List (OCSP / CRL Resmi)</span>
+                  </h3>
+                  <p className="text-xs text-[#A1A1AA] mt-0.5">
+                    Sertifikat yang dicabut otomatis ditolak oleh halaman Verifikasi Publik (<code className="text-white">/verify/:certNumber</code>)
+                  </p>
+                </div>
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-black bg-[#E85432]/15 text-[#FCA5A5] border border-[#E85432]/30 tabular-nums">
+                  {crlList.length} Dicabut
+                </span>
+              </div>
+
+              {crlList.length === 0 ? (
+                <p className="text-xs text-[#A1A1AA] font-medium py-4 text-center">
+                  Belum ada sertifikat yang dicabut dalam daftar CRL OCSP.
+                </p>
+              ) : (
+                <div className="overflow-x-auto rounded-xl border border-white/[0.08]">
+                  <table className="w-full min-w-[640px] divide-y divide-white/[0.06] text-xs">
+                    <thead className="bg-[#18181D] text-[#A1A1AA] uppercase text-[10px] font-bold">
+                      <tr>
+                        <th className="px-4 py-3 text-left">Nomor Sertifikat</th>
+                        <th className="px-4 py-3 text-left">Alasan Pencabutan</th>
+                        <th className="px-4 py-3 text-left">Dicabut Oleh</th>
+                        <th className="px-4 py-3 text-left">Waktu Pencabutan</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/[0.06] bg-[#121216]">
+                      {crlList.map((entry) => (
+                        <tr key={entry.crl_id || entry.cert_number} className="hover:bg-[#1E1E24]">
+                          <td className="px-4 py-3 font-mono font-bold text-[#FCA5A5] whitespace-nowrap">{entry.cert_number}</td>
+                          <td className="px-4 py-3 text-[#D4D4D8] max-w-md break-words">{entry.reason}</td>
+                          <td className="px-4 py-3 text-white font-semibold whitespace-nowrap">{entry.revoked_by_name || 'Administrator'}</td>
+                          <td className="px-4 py-3 font-mono text-[11px] text-[#A1A1AA] whitespace-nowrap">
+                            {entry.revoked_at ? new Date(entry.revoked_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) : '-'} WIB
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
 
           </div>
@@ -1559,6 +1670,70 @@ const Monitoring = () => {
                   className="w-full sm:w-auto px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-full text-xs font-bold transition cursor-pointer disabled:opacity-50"
                 >
                   {rejectingId ? 'Menolak...' : 'Tolak Permohonan'}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+
+        {/* =========================================================================
+            MODAL CABUT SERTIFIKAT (REVOKE TO OCSP / CRL) (#38)
+        ========================================================================== */}
+        {revokeModalTarget && typeof document !== 'undefined' && createPortal(
+          <div
+            className="fixed inset-0 z-[120] bg-[#09090B]/78 backdrop-blur-[8px] flex items-center justify-center p-3 sm:p-4 overflow-hidden overscroll-contain"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Cabut Sertifikat ke CRL OCSP"
+            onClick={(e) => { if (e.target === e.currentTarget && !revokingCert) setRevokeModalTarget(null); }}
+          >
+            <div className="bg-[#121216] border border-[#E85432]/60 rounded-[22px] max-w-md w-full max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl">
+              <div className="shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-[#E85432]/25">
+                <h4 className="font-black text-sm sm:text-base text-[#FCA5A5] truncate">Cabut Sertifikat (CRL OCSP)</h4>
+                <button
+                  type="button"
+                  disabled={revokingCert}
+                  onClick={() => setRevokeModalTarget(null)}
+                  className="w-9 h-9 rounded-full bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] hover:text-white flex items-center justify-center shrink-0 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 space-y-4">
+                <div className="text-xs space-y-1 p-3 bg-[#18181D] border border-white/[0.08] rounded-xl">
+                  <p className="text-[#D4D4D8]">Peserta: <strong className="text-white">{revokeModalTarget.participant_name}</strong></p>
+                  <p className="font-mono text-[#FCA5A5] break-all">No: {revokeModalTarget.certificate_number}</p>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-black uppercase text-[#A1A1AA] mb-1.5">
+                    Alasan Pencabutan Resmi
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={revokeReasonText}
+                    onChange={(e) => setRevokeReasonText(e.target.value)}
+                    placeholder="Contoh: Ditemukan ketidaksesuaian data kelulusan / pelanggaran integritas..."
+                    className="w-full text-xs font-medium text-white placeholder-[#63636E] bg-[#18181D] border border-white/[0.08] rounded-xl p-3 focus:outline-none focus:border-[#E85432]"
+                  />
+                </div>
+              </div>
+              <div className="shrink-0 px-5 py-4 border-t border-white/[0.08] bg-[#121216] flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+                <button
+                  type="button"
+                  disabled={revokingCert}
+                  onClick={() => setRevokeModalTarget(null)}
+                  className="w-full sm:w-auto px-5 py-2.5 bg-[#18181D] hover:bg-[#1E1E24] border border-white/[0.08] text-white rounded-full text-xs font-bold cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  disabled={revokingCert || !revokeReasonText.trim()}
+                  onClick={handleRevokeCertificate}
+                  className="w-full sm:w-auto px-5 py-2.5 bg-[#E85432] hover:bg-[#d64524] text-white rounded-full text-xs font-black transition cursor-pointer disabled:opacity-50"
+                >
+                  {revokingCert ? 'Mencabut...' : 'Cabut Sertifikat Sekarang'}
                 </button>
               </div>
             </div>

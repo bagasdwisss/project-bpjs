@@ -1,12 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
-import { ShieldCheck, AlertCircle, Award, CheckCircle2, Lock, ArrowLeft, Building2, Calendar, FileText } from 'lucide-react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { ShieldCheck, AlertCircle, Award, CheckCircle2, Lock, ArrowLeft, Building2, Calendar, FileText, XCircle, Search } from 'lucide-react';
 import api from '../../services/api';
 import { DetailCardSkeleton } from './Skeleton';
 
 const VerifyCertificate = () => {
   const { certNumber } = useParams();
+  const navigate = useNavigate();
   const [certData, setCertData] = useState(null);
+  const [verifyMeta, setVerifyMeta] = useState({ valid: false, isRevoked: false, isSignatureValid: false, revocationDetails: null, message: '' });
+  const [manualQuery, setManualQuery] = useState(certNumber || '');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -14,21 +17,30 @@ const VerifyCertificate = () => {
     const verifyCert = async () => {
       setLoading(true);
       setError(null);
+      setCertData(null);
       try {
         const queryId = certNumber || new URLSearchParams(window.location.search).get('id');
+        if (queryId) setManualQuery(queryId);
         if (!queryId) {
-          setError('Nomor seri sertifikat tidak disertakan.');
+          setError('Nomor seri sertifikat tidak disertakan. Masukkan nomor sertifikat di kolom pencarian di atas.');
           setLoading(false);
           return;
         }
-        const res = await api.get(`/certificates/verify/${encodeURIComponent(queryId)}`);
-        if (res.data?.success && res.data?.valid) {
+        const res = await api.get(`/certificates/verify/${encodeURIComponent(queryId)}`, { skipCache: true });
+        if (res.data?.success && res.data?.data) {
           setCertData(res.data.data);
+          setVerifyMeta({
+            valid: Boolean(res.data.valid),
+            isRevoked: Boolean(res.data.isRevoked),
+            isSignatureValid: res.data.isSignatureValid !== false,
+            revocationDetails: res.data.revocationDetails || res.data.data?.revocation_details || null,
+            message: res.data.message || ''
+          });
         } else {
-          setError(res.data?.message ||'Sertifikat tidak valid');
+          setError(res.data?.message || 'Sertifikat tidak valid atau tidak terdaftar.');
         }
       } catch (err) {
-        setError(err.response?.data?.message ||'Sertifikat tidak terdaftar atau telah dicabut.');
+        setError(err.response?.data?.message || 'Sertifikat tidak terdaftar dalam registri resmi BPJSTK.');
       } finally {
         setLoading(false);
       }
@@ -36,6 +48,13 @@ const VerifyCertificate = () => {
 
     verifyCert();
   }, [certNumber]);
+
+  const handleManualVerify = (e) => {
+    e.preventDefault();
+    const cleaned = manualQuery.trim();
+    if (!cleaned) return;
+    navigate(`/verify/${encodeURIComponent(cleaned)}`);
+  };
 
   return (
     <div className="min-h-screen supports-[min-height:100dvh]:min-h-dvh bg-[#09090B] text-white font-sans flex flex-col justify-between p-4 sm:p-8 overflow-x-clip">
@@ -60,7 +79,27 @@ const VerifyCertificate = () => {
       </div>
 
       {/* Main Verification Card */}
-      <div className="max-w-2xl mx-auto w-full my-6 sm:my-8">
+      <div className="max-w-2xl mx-auto w-full my-6 sm:my-8 space-y-4">
+        {/* Quick Verify Search Input */}
+        <form onSubmit={handleManualVerify} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-[#121216] p-2.5 rounded-2xl border border-white/[0.08]">
+          <div className="relative flex-1 min-w-0">
+            <Search className="w-4 h-4 text-[#63636E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={manualQuery}
+              onChange={(e) => setManualQuery(e.target.value)}
+              placeholder="Masukkan nomor sertifikat (contoh: BPJSTK/MAGANG/2026/001)..."
+              className="w-full min-h-[40px] pl-10 pr-3 py-2 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-mono font-semibold text-white placeholder-[#63636E] focus:outline-none focus:border-[#10B981]/50"
+            />
+          </div>
+          <button
+            type="submit"
+            className="px-5 py-2.5 rounded-xl bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-black transition cursor-pointer whitespace-nowrap shrink-0"
+          >
+            Verifikasi
+          </button>
+        </form>
+
         {loading ? (
           <DetailCardSkeleton className="max-w-2xl" />
         ) : error ? (
@@ -75,26 +114,74 @@ const VerifyCertificate = () => {
             </div>
           </div>
         ) : (
-          <div className="bg-[#121216] border border-white/[0.08] rounded-[20px] overflow-hidden shadow-2xl">
+          <div className={`bg-[#121216] border rounded-[20px] overflow-hidden shadow-2xl ${
+            verifyMeta.isRevoked || !verifyMeta.valid
+              ? 'border-[#E85432]/50'
+              : 'border-white/[0.08]'
+          }`}>
             
-            {/* Status Banner */}
-            <div className="p-4 sm:p-6 bg-[#008F4C]/15 border-b border-[#10B981]/25 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0 flex-1">
-                <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#008F4C]/20 border border-[#10B981]/40 flex items-center justify-center shrink-0">
-                  <CheckCircle2 className="w-6 h-6 sm:w-7 sm:h-7 text-[#10B981]" />
+            {/* Status Banner — Revoked vs Signature Mismatch vs Valid */}
+            {verifyMeta.isRevoked ? (
+              <div className="p-4 sm:p-6 bg-[#E85432]/15 border-b border-[#E85432]/35 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#E85432]/20 border border-[#E85432]/45 flex items-center justify-center shrink-0">
+                      <XCircle className="w-6 h-6 sm:w-7 sm:h-7 text-[#E85432]" />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="inline-block bg-[#E85432] text-white text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full">
+                        Dicabut (Revoked • OCSP/CRL)
+                      </span>
+                      <h2 className="font-extrabold text-base sm:text-lg text-[#FCA5A5] mt-1 leading-snug">
+                        Sertifikat Tidak Lagi Berlaku
+                      </h2>
+                    </div>
+                  </div>
                 </div>
-                <div className="min-w-0">
-                  <span className="inline-block bg-[#10B981] text-[#09090B] text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full">
-                    Sah &amp; Terverifikasi
-                  </span>
-                  <h2 className="font-extrabold text-base sm:text-lg text-white mt-1 leading-snug">Sertifikat Kelulusan Resmi</h2>
+                <div className="p-3 rounded-xl bg-[#09090B]/60 border border-[#E85432]/30 text-xs text-[#FCA5A5] space-y-1">
+                  <p className="font-bold">Alasan Pencabutan: {verifyMeta.revocationDetails?.reason || 'Dicabut oleh Administrator BPJSTK.'}</p>
+                  {verifyMeta.revocationDetails?.revokedAt && (
+                    <p className="text-[11px] text-[#A1A1AA] font-mono">
+                      Dicabut pada: {new Date(verifyMeta.revocationDetails.revokedAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })} WIB
+                    </p>
+                  )}
                 </div>
               </div>
-              <div className="hidden sm:block text-right shrink-0">
-                <span className="text-[10px] font-bold text-[#A1A1AA] uppercase">Standar Kriptografi</span>
-                <p className="text-xs font-bold text-[#10B981]">{certData?.signature_algorithm || 'HMAC-SHA256'} Guard</p>
+            ) : !verifyMeta.valid || !verifyMeta.isSignatureValid ? (
+              <div className="p-4 sm:p-6 bg-[#F59E0B]/15 border-b border-[#F59E0B]/35 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#F59E0B]/20 border border-[#F59E0B]/40 flex items-center justify-center shrink-0">
+                    <AlertCircle className="w-6 h-6 sm:w-7 sm:h-7 text-[#F59E0B]" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="inline-block bg-[#F59E0B] text-[#09090B] text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full">
+                      Peringatan Integritas Kriptografi
+                    </span>
+                    <h2 className="font-extrabold text-base sm:text-lg text-white mt-1 leading-snug">
+                      {verifyMeta.message || 'Tanda Tangan Digital Tidak Cocok'}
+                    </h2>
+                  </div>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="p-4 sm:p-6 bg-[#008F4C]/15 border-b border-[#10B981]/25 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#008F4C]/20 border border-[#10B981]/40 flex items-center justify-center shrink-0">
+                    <CheckCircle2 className="w-6 h-6 sm:w-7 sm:h-7 text-[#10B981]" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="inline-block bg-[#10B981] text-[#09090B] text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full">
+                      Sah &amp; Terverifikasi
+                    </span>
+                    <h2 className="font-extrabold text-base sm:text-lg text-white mt-1 leading-snug">Sertifikat Kelulusan Resmi</h2>
+                  </div>
+                </div>
+                <div className="hidden sm:block text-right shrink-0">
+                  <span className="text-[10px] font-bold text-[#A1A1AA] uppercase">Standar Kriptografi</span>
+                  <p className="text-xs font-bold text-[#10B981]">{certData?.signature_algorithm || 'HMAC-SHA256'} + OCSP</p>
+                </div>
+              </div>
+            )}
 
             {/* Details */}
             <div className="p-4 sm:p-6 space-y-5">
@@ -132,8 +219,18 @@ const VerifyCertificate = () => {
                     <Lock className="w-4 h-4 text-[#A78BFA] shrink-0" />
                     <span className="text-xs font-bold uppercase text-white">Tanda Tangan Digital ({certData.signature_algorithm || 'HMAC-SHA256'})</span>
                   </div>
-                  <span className="text-[10px] font-bold bg-[#10B981]/15 text-[#10B981] px-2.5 py-0.5 rounded-full border border-[#10B981]/30 shrink-0">
-                    Matematis Sah ✓
+                  <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border shrink-0 ${
+                    verifyMeta.isRevoked
+                      ? 'bg-[#E85432]/15 text-[#FCA5A5] border-[#E85432]/40'
+                      : verifyMeta.isSignatureValid
+                      ? 'bg-[#10B981]/15 text-[#10B981] border-[#10B981]/30'
+                      : 'bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/40'
+                  }`}>
+                    {verifyMeta.isRevoked
+                      ? 'Dicabut (CRL) ✕'
+                      : verifyMeta.isSignatureValid
+                      ? 'Matematis Sah ✓'
+                      : 'Signature Tidak Cocok ⚠'}
                   </span>
                 </div>
                 <p className="font-mono text-[10px] text-[#A1A1AA] break-all bg-[#09090B] p-2.5 rounded-lg border border-white/[0.08] select-all">
