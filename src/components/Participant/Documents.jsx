@@ -52,18 +52,23 @@ const Documents = () => {
   ];
 
   const getFileIcon = (type) => {
+    const normalized = String(type || '').toLowerCase().replace(/^\./, '');
     const icons = {
       pdf: <FileText className="w-6 h-6 text-[#E85432]" />,
       docx: <FileText className="w-6 h-6 text-blue-500" />,
+      doc: <FileText className="w-6 h-6 text-blue-500" />,
       xlsx: <FileText className="w-6 h-6 text-green-500" />,
+      xls: <FileText className="w-6 h-6 text-green-500" />,
       pptx: <FileText className="w-6 h-6 text-orange-500" />,
       png: <FileText className="w-6 h-6 text-purple-500" />,
-      jpg: <FileText className="w-6 h-6 text-pink-500" />
+      jpg: <FileText className="w-6 h-6 text-pink-500" />,
+      jpeg: <FileText className="w-6 h-6 text-pink-500" />
     };
-    return icons[type] || <FileText className="w-6 h-6 text-[#A1A1AA]" />;
+    return icons[normalized] || <FileText className="w-6 h-6 text-[#A1A1AA]" />;
   };
 
   const getStatusConfig = (status) => {
+    const s = String(status || '').toLowerCase();
     const configs = {
       approved: {
         color: 'text-[#10B981] bg-[#10B981]/10 border-[#10B981]/25',
@@ -81,7 +86,9 @@ const Documents = () => {
         text: 'Ditolak'
       }
     };
-    return configs[status] || configs.pending;
+    if (s === 'approved' || s === 'disetujui' || s === 'terverifikasi') return configs.approved;
+    if (s === 'rejected' || s === 'ditolak') return configs.rejected;
+    return configs.pending;
   };
 
   const getCategoryColor = (category) => {

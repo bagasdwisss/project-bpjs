@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import Layout from '../Layout/Layout';
 import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
+import NeoSelect from '../Common/NeoSelect';
 import { 
   Upload, 
   Download, 
@@ -237,18 +238,18 @@ const ImportExport = () => {
                 Unduh data akun peserta magang atau koordinator langsung dari basis data sistem BPJSTK.
               </p>
 
-              <div>
-                <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">Kategori Data Pengguna</label>
-                <select
-                  value={exportType}
-                  onChange={(e) => setExportType(e.target.value)}
-                  className="w-full min-h-[42px] px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition cursor-pointer"
-                >
-                  <option value="all">Semua Pengguna Terdaftar</option>
-                  <option value="participants">Hanya Peserta Magang (Role 1)</option>
-                  <option value="coordinators">Hanya Koordinator Binaan (Role 2)</option>
-                </select>
-              </div>
+              <NeoSelect
+                label="Kategori Data Pengguna"
+                value={exportType}
+                onChange={(e) => setExportType(e.target.value)}
+                placeholder=""
+                searchable={false}
+                options={[
+                  { value: 'all', label: 'Semua Pengguna Terdaftar' },
+                  { value: 'participants', label: 'Hanya Peserta Magang' },
+                  { value: 'coordinators', label: 'Hanya Koordinator Binaan' }
+                ]}
+              />
             </div>
 
             <button

@@ -12,6 +12,7 @@ import userService from '../../services/userService';
 import api from '../../services/api';
 import { buildAttendancePrintHtml, triggerIframeDocumentPrint } from '../../utils/attendancePrintBuilder';
 import { TableSkeleton } from '../Common/Skeleton';
+import NeoSelect from '../Common/NeoSelect';
 
 const MONTH_NAMES = [
   'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -508,35 +509,35 @@ export default function MenteeAttendance() {
             })}
 
             {/* Dropdown for All Months */}
-            <div className="relative inline-block max-w-full">
-              <select
-                value={selectedMonth}
+            <div className="w-40 shrink-0">
+              <NeoSelect
+                ariaLabel="Pilih Bulan Presensi"
+                size="sm"
+                placeholder=""
+                searchable={false}
+                value={String(selectedMonth)}
                 onChange={(e) => setSelectedMonth(parseInt(e.target.value, 10))}
-                className="appearance-none max-w-full bg-[#18181D] hover:bg-[#1E1E24] text-white text-xs font-bold px-3.5 py-1.5 pr-8 rounded-full border border-white/[0.08] focus:outline-none focus:ring-2 focus:ring-[#10B981]/40 cursor-pointer"
-              >
-                {MONTH_NAMES.map((name, idx) => (
-                  <option key={idx + 1} value={idx + 1}>
-                    Bulan: {name}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 text-[#A1A1AA] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                options={MONTH_NAMES.map((name, idx) => ({
+                  value: String(idx + 1),
+                  label: `Bulan: ${name}`
+                }))}
+              />
             </div>
 
             {/* Dynamic Year Selector */}
-            <div className="relative inline-block max-w-full">
-              <select
-                value={selectedYear}
+            <div className="w-32 shrink-0">
+              <NeoSelect
+                ariaLabel="Pilih Tahun Presensi"
+                size="sm"
+                placeholder=""
+                searchable={false}
+                value={String(selectedYear)}
                 onChange={(e) => setSelectedYear(parseInt(e.target.value, 10))}
-                className="appearance-none max-w-full bg-[#18181D] hover:bg-[#1E1E24] text-white text-xs font-bold px-3.5 py-1.5 pr-8 rounded-full border border-white/[0.08] focus:outline-none focus:ring-2 focus:ring-[#10B981]/40 cursor-pointer"
-              >
-                {availableYears.map((yr) => (
-                  <option key={yr} value={yr}>
-                    Tahun {yr}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 text-[#A1A1AA] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                options={availableYears.map((yr) => ({
+                  value: String(yr),
+                  label: `Tahun ${yr}`
+                }))}
+              />
             </div>
           </div>
 
@@ -656,32 +657,42 @@ export default function MenteeAttendance() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-center gap-2.5 w-full lg:w-auto min-w-0">
               {/* Mentee Filter Dropdown */}
-              <select
-                value={selectedMentee}
-                onChange={(e) => setSelectedMentee(e.target.value)}
-                className="w-full lg:w-auto min-w-0 max-w-full min-h-[42px] bg-[#18181D] hover:bg-[#1E1E24] border border-white/[0.1] rounded-xl text-xs font-semibold text-white px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#10B981]/40 cursor-pointer"
-              >
-                <option value="all">Semua Anak Didik ({menteesList.length})</option>
-                {menteesList.map(m => (
-                  <option key={m.user_id} value={m.user_id}>
-                    {m.full_name} ({m.unique_id})
-                  </option>
-                ))}
-              </select>
+              <div className="w-full lg:w-56 min-w-0">
+                <NeoSelect
+                  ariaLabel="Filter Anak Didik"
+                  value={String(selectedMentee)}
+                  onChange={(e) => setSelectedMentee(e.target.value)}
+                  placeholder=""
+                  searchPlaceholder="Cari anak didik..."
+                  options={[
+                    { value: 'all', label: `Semua Anak Didik (${menteesList.length})` },
+                    ...menteesList.map((m) => ({
+                      value: String(m.user_id),
+                      label: m.full_name,
+                      description: m.penempatan ? `Penempatan ${m.penempatan}` : ''
+                    }))
+                  ]}
+                />
+              </div>
 
               {/* Status Filter */}
-              <select
-                value={selectedStatus}
-                onChange={(e) => setSelectedStatus(e.target.value)}
-                className="w-full lg:w-auto min-w-0 max-w-full min-h-[42px] bg-[#18181D] hover:bg-[#1E1E24] border border-white/[0.1] rounded-xl text-xs font-semibold text-white px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#10B981]/40 cursor-pointer"
-              >
-                <option value="all">Semua Status</option>
-                <option value="Hadir">Hadir</option>
-                <option value="Terlambat">Terlambat</option>
-                <option value="Izin">Izin</option>
-                <option value="Sakit">Sakit</option>
-                <option value="Alfa">Alpa</option>
-              </select>
+              <div className="w-full lg:w-44 min-w-0">
+                <NeoSelect
+                  ariaLabel="Filter Status Kehadiran"
+                  value={selectedStatus}
+                  onChange={(e) => setSelectedStatus(e.target.value)}
+                  placeholder=""
+                  searchable={false}
+                  options={[
+                    { value: 'all', label: 'Semua Status' },
+                    { value: 'Hadir', label: 'Hadir' },
+                    { value: 'Terlambat', label: 'Terlambat' },
+                    { value: 'Izin', label: 'Izin' },
+                    { value: 'Sakit', label: 'Sakit' },
+                    { value: 'Alfa', label: 'Alpa' }
+                  ]}
+                />
+              </div>
             </div>
           </div>
 
@@ -1073,22 +1084,20 @@ export default function MenteeAttendance() {
                 <p className="text-[11px] text-[#63636E] font-mono mt-0.5">{formatDateIndo(verifyModalRecord.attendance_date)}</p>
               </div>
 
-              <div>
-                <label className="block text-[#D4D4D8] font-bold uppercase text-[11px] mb-1.5">
-                  Ubah / Konfirmasi Status
-                </label>
-                <select
-                  value={verifyStatus}
-                  onChange={(e) => setVerifyStatus(e.target.value)}
-                  className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#18181D] text-white border border-white/[0.1] font-semibold focus:ring-2 focus:ring-[#10B981]/40 focus:outline-none cursor-pointer"
-                >
-                  <option value="Hadir">Hadir (Sesuai & Tepat Waktu)</option>
-                  <option value="Terlambat">Terlambat</option>
-                  <option value="Izin">Izin Resmi (Dispensasi/Kegiatan)</option>
-                  <option value="Sakit">Sakit (Keterangan Dokter)</option>
-                  <option value="Alfa">Alpa (Tanpa Keterangan)</option>
-                </select>
-              </div>
+              <NeoSelect
+                label="Ubah / Konfirmasi Status"
+                value={verifyStatus}
+                onChange={(e) => setVerifyStatus(e.target.value)}
+                placeholder=""
+                searchable={false}
+                options={[
+                  { value: 'Hadir', label: 'Hadir (Sesuai & Tepat Waktu)' },
+                  { value: 'Terlambat', label: 'Terlambat' },
+                  { value: 'Izin', label: 'Izin Resmi (Dispensasi/Kegiatan)' },
+                  { value: 'Sakit', label: 'Sakit (Keterangan Dokter)' },
+                  { value: 'Alfa', label: 'Alpa (Tanpa Keterangan)' }
+                ]}
+              />
 
               <div>
                 <label className="block text-[#D4D4D8] font-bold uppercase text-[11px] mb-1.5">

@@ -10,6 +10,7 @@ import {
 import api from '../../services/api';
 import { StatRowSkeleton, TableSkeleton } from '../Common/Skeleton';
 import CompanyCertificateModal from '../Common/CompanyCertificateModal';
+import NeoSelect from '../Common/NeoSelect';
 import { downloadCertificateDirectly } from '../../utils/certificateDownloader';
 
 const Scores = () => {
@@ -403,38 +404,24 @@ const Scores = () => {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="min-w-0">
-              <label className="block text-[11px] font-extrabold text-white uppercase tracking-wider mb-1.5">
-                Tipe Penilaian
-              </label>
-              <select 
-                value={selectedType} 
-                onChange={(e) => setSelectedType(e.target.value)}
-                className="w-full px-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition cursor-pointer"
-              >
-                {scoreTypes.map((type) => (
-                  <option key={type.value} value={type.value}>
-                    {type.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="min-w-0">
-              <label className="block text-[11px] font-extrabold text-white uppercase tracking-wider mb-1.5">
-                Modul Pembelajaran
-              </label>
-              <select 
-                value={selectedModule} 
-                onChange={(e) => setSelectedModule(e.target.value)}
-                className="w-full px-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition cursor-pointer"
-              >
-                {modules.map((module) => (
-                  <option key={module} value={module}>
-                    {module === 'all' ? 'Semua Modul' : module}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <NeoSelect
+              label="Tipe Penilaian"
+              value={selectedType}
+              onChange={(e) => setSelectedType(e.target.value)}
+              placeholder=""
+              searchable={false}
+              options={scoreTypes.map((type) => ({ value: type.value, label: type.label }))}
+            />
+            <NeoSelect
+              label="Modul Pembelajaran"
+              value={selectedModule}
+              onChange={(e) => setSelectedModule(e.target.value)}
+              placeholder=""
+              options={modules.map((module) => ({
+                value: module,
+                label: module === 'all' ? 'Semua Modul' : module
+              }))}
+            />
           </div>
         </div>
 

@@ -18,6 +18,89 @@ import {
 
 const router = Router();
 
+const ALLOWED_PROOF_MIMES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'application/pdf'
+]);
+const MAX_PROOF_BYTES = 4.5 * 1024 * 1024; // 4.5 MB decoded binary max
+
+/**
+ * Validates and persists a BPU proof Data URI permanently inside `documents`
+ * (`bukti_pembayaran_bpu` or `bukti_sosialisasi_bpu`) and returns its authenticated API path.
+ * External https:// or existing /api/ links pass through unchanged.
+ */
+async function persistBpuProofValue(rawValue, { ownerId, fileName, fieldType, pesertaLabel }) {
+  if (!rawValue || typeof rawValue !== 'string') return { url: null };
+  const trimmed = rawValue.trim();
+  if (!trimmed) return { url: null };
+
+  if (trimmed.startsWith('/api/') || /^https?:\/\//i.test(trimmed)) {
+    return { url: trimmed };
+  }
+
+  if (!trimmed.startsWith('data:')) {
+    return {
+      error: 'Format data bukti tidak valid. Unggah file JPG, PNG, WEBP, atau PDF yang valid.',
+      status: 400
+    };
+  }
+
+  const commaIdx = trimmed.indexOf(',');
+  if (commaIdx === -1) {
+    return { error: 'Struktur berkas Base64 tidak valid.', status: 400 };
+  }
+
+  const headerMeta = trimmed.slice(5, commaIdx);
+  const mime = (headerMeta.split(';')[0] || '').toLowerCase().trim();
+  if (!ALLOWED_PROOF_MIMES.has(mime)) {
+    return {
+      error: `Format file "${mime || 'tidak dikenal'}" tidak didukung. Gunakan JPG, PNG, WEBP, atau PDF.`,
+      status: 400
+    };
+  }
+
+  const base64Body = trimmed.slice(commaIdx + 1);
+  const byteSize = Buffer.byteLength(base64Body, 'base64');
+  if (byteSize <= 0) {
+    return { error: 'File yang diunggah kosong atau rusak.', status: 400 };
+  }
+  if (byteSize > MAX_PROOF_BYTES) {
+    return {
+      error: `Ukuran berkas melebihi batas maksimal 4 MB (${(byteSize / (1024 * 1024)).toFixed(2)} MB).`,
+      status: 413
+    };
+  }
+
+  const ext = mime === 'application/pdf' ? 'pdf' : mime.split('/')[1].replace('jpeg', 'jpg');
+  const safeName = String(fileName || `bukti-${fieldType}-${Date.now()}.${ext}`)
+    .replace(/[^\w.\-\s()]/g, '_')
+    .slice(0, 220);
+  const category = fieldType === 'payment' ? 'bukti_pembayaran_bpu' : 'bukti_sosialisasi_bpu';
+  const sizeKb = Math.max(1, Math.round(byteSize / 1024));
+  const desc = `${fieldType === 'payment' ? 'Bukti Pembayaran' : 'Bukti Sosialisasi'} BPU — ${pesertaLabel || 'Calon Peserta'}`;
+
+  const ins = await query(
+    `INSERT INTO documents (
+       user_id, file_name, file_path, file_type, file_size_kb,
+       category, description, status, download_count, file_data, uploaded_at
+     ) VALUES ($1, $2, '/api/participant/proof-file', $3, $4, $5, $6, 'Terverifikasi', 0, $7, CURRENT_TIMESTAMP)
+     RETURNING document_id, file_name, file_type, file_size_kb`,
+    [ownerId, safeName, ext.toUpperCase(), sizeKb, category, desc, trimmed]
+  );
+
+  const doc = ins.rows[0];
+  const fileUrl = `/api/participant/proof-file/${doc.document_id}`;
+  await query(`UPDATE documents SET file_path = $1 WHERE document_id = $2`, [fileUrl, doc.document_id]).catch(() => {});
+
+  return {
+    url: fileUrl,
+    document: doc
+  };
+}
+
 /**
  * Helper to enforce Coordinator BPU Acquisition Freeze (423 Locked) for Participants.
  */
@@ -355,7 +438,30 @@ router.post('/peserta', authenticateToken, async (req, res) => {
     }
 
     const isPeserta = req.user.role === 'Peserta' || req.user.role_id === 1;
-    const hasPaymentProof = Boolean(bukti_pembayaran_link);
+    const rawPayProof = bukti_pembayaran_link || req.body?.bukti_pembayaran_data || null;
+    const rawSocProof = bukti_sosialisasi_link || req.body?.bukti_sosialisasi_data || null;
+
+    const payPersist = await persistBpuProofValue(rawPayProof, {
+      ownerId: userId,
+      fileName: req.body?.bukti_pembayaran_name,
+      fieldType: 'payment',
+      pesertaLabel: nama_peserta
+    });
+    if (payPersist.error) {
+      return res.status(payPersist.status || 400).json({ success: false, message: payPersist.error });
+    }
+
+    const socPersist = await persistBpuProofValue(rawSocProof, {
+      ownerId: userId,
+      fileName: req.body?.bukti_sosialisasi_name,
+      fieldType: 'socialization',
+      pesertaLabel: nama_peserta
+    });
+    if (socPersist.error) {
+      return res.status(socPersist.status || 400).json({ success: false, message: socPersist.error });
+    }
+
+    const hasPaymentProof = Boolean(payPersist.url);
     const initialStatus = normalizeIncomingBpuStatus(status_pendaftaran, hasPaymentProof, isPeserta);
 
     const result = await query(
@@ -378,8 +484,8 @@ router.post('/peserta', authenticateToken, async (req, res) => {
         periode_pelatihan || null,
         biaya ? parseFloat(biaya) : 0,
         program_terdaftar || null,
-        bukti_pembayaran_link || null,
-        bukti_sosialisasi_link || null,
+        payPersist.url || null,
+        socPersist.url || null,
         fraudFlag,
         clientIp
       ]
@@ -477,14 +583,43 @@ router.put('/peserta/:id', authenticateToken, async (req, res) => {
       bukti_sosialisasi_link
     } = req.body;
 
-    const nikBlindIndex = nik ? computeBlindIndex(nik) : undefined;
+    const cleanNik = nik && !String(nik).includes('*') ? nik : null;
+    const cleanPhone = no_telepon && !String(no_telepon).includes('*') ? no_telepon : null;
+    const cleanEmail = email && !String(email).includes('*') ? email : null;
+    const nikBlindIndex = cleanNik ? computeBlindIndex(cleanNik) : undefined;
     const isPeserta = req.user.role === 'Peserta' || req.user.role_id === 1;
-    const effectiveProof = bukti_pembayaran_link ?? prevPeserta.bukti_pembayaran_link;
+
+    const rawPayUpdate = bukti_pembayaran_link || req.body?.bukti_pembayaran_data || null;
+    const rawSocUpdate = bukti_sosialisasi_link || req.body?.bukti_sosialisasi_data || null;
+
+    const payPersist = await persistBpuProofValue(rawPayUpdate, {
+      ownerId,
+      fileName: req.body?.bukti_pembayaran_name,
+      fieldType: 'payment',
+      pesertaLabel: nama_peserta || prevPeserta.nama_peserta
+    });
+    if (payPersist.error) {
+      return res.status(payPersist.status || 400).json({ success: false, message: payPersist.error });
+    }
+
+    const socPersist = await persistBpuProofValue(rawSocUpdate, {
+      ownerId,
+      fileName: req.body?.bukti_sosialisasi_name,
+      fieldType: 'socialization',
+      pesertaLabel: nama_peserta || prevPeserta.nama_peserta
+    });
+    if (socPersist.error) {
+      return res.status(socPersist.status || 400).json({ success: false, message: socPersist.error });
+    }
+
+    const nextPayUrl = payPersist.url || null;
+    const nextSocUrl = socPersist.url || null;
+    const effectiveProof = nextPayUrl ?? prevPeserta.bukti_pembayaran_link;
     let safeStatus = status_pendaftaran;
     if (isPeserta) {
       if (isVerifiedBpuStatus(prevPeserta.status_pendaftaran)) {
         safeStatus = prevPeserta.status_pendaftaran; // Cannot downgrade or mutate approved payment status
-      } else if (bukti_pembayaran_link) {
+      } else if (nextPayUrl) {
         safeStatus = 'MENUNGGU VERIFIKASI';
       } else if (safeStatus) {
         safeStatus = normalizeIncomingBpuStatus(safeStatus, Boolean(effectiveProof), true);
@@ -512,9 +647,9 @@ router.put('/peserta/:id', authenticateToken, async (req, res) => {
        WHERE peserta_id = $14
        RETURNING *`,
       [
-        nama_peserta, nik, nikBlindIndex, tanggal_pendaftaran, no_telepon, pekerjaan, email,
+        nama_peserta, cleanNik, nikBlindIndex, tanggal_pendaftaran, cleanPhone, pekerjaan, cleanEmail,
         safeStatus, periode_pelatihan, biaya, program_terdaftar,
-        bukti_pembayaran_link, bukti_sosialisasi_link, id
+        nextPayUrl, nextSocUrl, id
       ]
     );
 
@@ -544,7 +679,7 @@ router.put('/peserta/:id', authenticateToken, async (req, res) => {
     return res.json({
       success: true,
       message: 'Data peserta berhasil diperbarui.',
-      data: result.rows[0]
+      data: applyPdpMasking(enrichBpuRow(result.rows[0]), req.user.role)
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -608,11 +743,12 @@ const handleProofUpload = (fieldType) => async (req, res) => {
       return res.status(400).json({ success: false, message: 'ID peserta tidak valid.' });
     }
 
-    const check = await query(`SELECT user_id FROM peserta WHERE peserta_id = $1`, [pesertaId]);
+    const check = await query(`SELECT user_id, nama_peserta FROM peserta WHERE peserta_id = $1`, [pesertaId]);
     if (check.rows.length === 0) {
       return res.status(404).json({ success: false, message: 'Data peserta tidak ditemukan.' });
     }
     const ownerId = check.rows[0].user_id;
+    const pesertaName = check.rows[0].nama_peserta;
     if ((req.user.role === 'Peserta' || req.user.role_id === 1) && ownerId !== req.user.user_id) {
       return res.status(403).json({ success: false, message: 'Akses dilarang.' });
     }
@@ -624,10 +760,38 @@ const handleProofUpload = (fieldType) => async (req, res) => {
       }
     }
 
-    const { fileDataUri, link, file_url } = req.body;
-    const proofVal = fileDataUri || link || file_url;
-    if (!proofVal) {
-      return res.status(400).json({ success: false, message: 'Berkas atau tautan bukti wajib disertakan dalam JSON.' });
+    const {
+      file_data,
+      fileDataUri,
+      file_name,
+      bukti_pembayaran_link,
+      bukti_sosialisasi_link,
+      link,
+      file_url
+    } = req.body || {};
+
+    const rawProof =
+      file_data ||
+      fileDataUri ||
+      (fieldType === 'payment' ? bukti_pembayaran_link : bukti_sosialisasi_link) ||
+      link ||
+      file_url;
+
+    if (!rawProof) {
+      return res.status(400).json({
+        success: false,
+        message: `Berkas ${fieldType === 'payment' ? 'bukti pembayaran' : 'bukti sosialisasi'} wajib disertakan.`
+      });
+    }
+
+    const persisted = await persistBpuProofValue(rawProof, {
+      ownerId,
+      fileName: file_name,
+      fieldType,
+      pesertaLabel: pesertaName
+    });
+    if (persisted.error) {
+      return res.status(persisted.status || 400).json({ success: false, message: persisted.error });
     }
 
     const col = fieldType === 'payment' ? 'bukti_pembayaran_link' : 'bukti_sosialisasi_link';
@@ -641,16 +805,23 @@ const handleProofUpload = (fieldType) => async (req, res) => {
            updated_at = CURRENT_TIMESTAMP
        WHERE peserta_id = $3
        RETURNING *`,
-      [proofVal, fieldType, pesertaId]
+      [persisted.url, fieldType, pesertaId]
     );
 
     await syncUserProgressFromDb(ownerId).catch(() => {});
+
+    await logActivity({
+      userId: req.user.user_id,
+      action: fieldType === 'payment' ? 'BPU_PAYMENT_PROOF_UPLOADED' : 'BPU_SOCIALIZATION_PROOF_UPLOADED',
+      details: `Mengunggah ${fieldType === 'payment' ? 'bukti pembayaran' : 'bukti sosialisasi'} untuk ${pesertaName || `Peserta #${pesertaId}`} (${persisted.document?.file_name || 'tautan'})`,
+      req
+    });
 
     return res.json({
       success: true,
       message: fieldType === 'payment'
         ? 'Bukti pembayaran berhasil diunggah & diajukan ke Koordinator (Menunggu Verifikasi).'
-        : 'Bukti sosialisasi berhasil disimpan.',
+        : 'Bukti sosialisasi berhasil diunggah dan tersimpan permanen.',
       data: applyPdpMasking(enrichBpuRow(result.rows[0]), req.user.role)
     });
   } catch (error) {
@@ -660,6 +831,62 @@ const handleProofUpload = (fieldType) => async (req, res) => {
 
 router.post('/acquisition-result/:id/upload-payment-proof', authenticateToken, handleProofUpload('payment'));
 router.post('/acquisition-result/:id/upload-socialization-proof', authenticateToken, handleProofUpload('socialization'));
+
+/**
+ * GET /api/participant/proof-file/:docId (and /api/coordinator/proof-file/:docId)
+ * Streams permanently stored BPU payment or socialization proof with strict role/ownership authorization.
+ */
+router.get('/proof-file/:docId', authenticateToken, async (req, res) => {
+  try {
+    const docId = parseInt(req.params.docId, 10);
+    if (!Number.isInteger(docId) || docId <= 0) {
+      return res.status(400).json({ success: false, message: 'ID berkas bukti tidak valid.' });
+    }
+
+    const docRes = await query(
+      `SELECT d.document_id, d.user_id, d.file_name, d.file_type, d.file_data, d.category, u.coordinator_id
+       FROM documents d
+       LEFT JOIN users u ON d.user_id = u.user_id
+       WHERE d.document_id = $1 AND d.category IN ('bukti_pembayaran_bpu', 'bukti_sosialisasi_bpu')
+       LIMIT 1`,
+      [docId]
+    );
+    if (docRes.rows.length === 0 || !docRes.rows[0].file_data) {
+      return res.status(404).json({ success: false, message: 'Berkas bukti tidak ditemukan.' });
+    }
+
+    const doc = docRes.rows[0];
+    const isAdmin = req.user.role === 'Administrator' || req.user.role_id === 3;
+    const isCoord = req.user.role === 'Koordinator' || req.user.role_id === 2;
+
+    if (!isAdmin) {
+      if (isCoord) {
+        if (Number(doc.coordinator_id) !== Number(req.user.user_id) && Number(doc.user_id) !== Number(req.user.user_id)) {
+          return res.status(403).json({ success: false, message: 'Akses dilarang. Berkas ini bukan milik anak didik Anda.' });
+        }
+      } else if (Number(doc.user_id) !== Number(req.user.user_id)) {
+        return res.status(403).json({ success: false, message: 'Akses dilarang. Anda hanya dapat membuka bukti milik Anda sendiri.' });
+      }
+    }
+
+    const raw = doc.file_data;
+    let mime = 'application/octet-stream';
+    let base64Str = raw;
+    if (raw.startsWith('data:')) {
+      const commaIdx = raw.indexOf(',');
+      mime = raw.slice(5, commaIdx).split(';')[0] || mime;
+      base64Str = raw.slice(commaIdx + 1);
+    }
+
+    const buffer = Buffer.from(base64Str, 'base64');
+    res.setHeader('Content-Type', mime);
+    res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(doc.file_name || 'bukti-bpu')}"`);
+    res.setHeader('Cache-Control', 'private, max-age=300');
+    return res.send(buffer);
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+});
 
 /**
  * PUT /api/participant/acquisition-result/:id/confirm-payment

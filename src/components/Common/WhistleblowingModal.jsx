@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Shield, EyeOff, Send, CheckCircle2, Copy, Search, AlertCircle, X, HelpCircle } from 'lucide-react';
 import api from '../../services/api';
+import NeoSelect from './NeoSelect';
 
 export const WhistleblowingModal = ({ isOpen, onClose }) => {
   const [activeTab, setActiveTab] = useState('submit'); // 'submit' | 'track'
@@ -211,20 +212,20 @@ export const WhistleblowingModal = ({ isOpen, onClose }) => {
                 )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[11px] font-medium uppercase tracking-wider text-[#A1A1AA] mb-1.5">Kategori Pengaduan</label>
-                    <select
-                      value={category}
-                      onChange={(e) => setCategory(e.target.value)}
-                      className="w-full text-xs font-medium bg-[#18181D] border border-white/[0.1] text-white rounded-xl p-2.5 focus:outline-none focus:border-[#10B981]"
-                    >
-                      <option value="Kendala Bimbingan Lapangan">Kendala Bimbingan Lapangan</option>
-                      <option value="Pelecehan / Etika Kerja">Pelecehan / Etika Kerja</option>
-                      <option value="Ketidakadilan Penilaian">Ketidakadilan Penilaian</option>
-                      <option value="Beban Kerja Tidak Sesuai SOP">Beban Kerja Tidak Sesuai SOP</option>
-                      <option value="Lainnya">Lainnya / Konseling Pribadi</option>
-                    </select>
-                  </div>
+                  <NeoSelect
+                    label="Kategori Pengaduan"
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    placeholder=""
+                    searchable={false}
+                    options={[
+                      { value: 'Kendala Bimbingan Lapangan', label: 'Kendala Bimbingan Lapangan' },
+                      { value: 'Pelecehan / Etika Kerja', label: 'Pelecehan / Etika Kerja' },
+                      { value: 'Ketidakadilan Penilaian', label: 'Ketidakadilan Penilaian' },
+                      { value: 'Beban Kerja Tidak Sesuai SOP', label: 'Beban Kerja Tidak Sesuai SOP' },
+                      { value: 'Lainnya', label: 'Lainnya / Konseling Pribadi' }
+                    ]}
+                  />
 
                   <div>
                     <label className="block text-[11px] font-medium uppercase tracking-wider text-[#A1A1AA] mb-1.5">Unit / Lokasi Kejadian</label>

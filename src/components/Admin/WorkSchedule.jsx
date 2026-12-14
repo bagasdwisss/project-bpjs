@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import Layout from '../Layout/Layout';
 import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
+import NeoSelect from '../Common/NeoSelect';
 import { 
   Clock, 
   Calendar, 
@@ -646,17 +647,22 @@ const WorkSchedule = () => {
                 </div>
 
                 {/* Year Filter */}
-                <select
-                  value={yearFilter}
-                  onChange={(e) => setYearFilter(e.target.value)}
-                  className="w-full sm:w-auto min-h-[42px] px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-semibold text-white focus:outline-none focus:border-[#10B981]/50 cursor-pointer"
-                >
-                  <option value="all">Semua Tahun</option>
-                  {[-2, -1, 0, 1, 2].map(offset => {
-                    const yr = new Date().getFullYear() + offset;
-                    return <option key={yr} value={String(yr)}>Tahun {yr}</option>;
-                  })}
-                </select>
+                <div className="w-full sm:w-44 shrink-0">
+                  <NeoSelect
+                    ariaLabel="Filter Tahun Hari Libur"
+                    value={yearFilter}
+                    onChange={(e) => setYearFilter(e.target.value)}
+                    placeholder=""
+                    searchable={false}
+                    options={[
+                      { value: 'all', label: 'Semua Tahun' },
+                      ...[-2, -1, 0, 1, 2].map((offset) => {
+                        const yr = new Date().getFullYear() + offset;
+                        return { value: String(yr), label: `Tahun ${yr}` };
+                      })
+                    ]}
+                  />
+                </div>
               </div>
 
               {/* Action Buttons: Sync Official SKB + Add Manual Holiday */}

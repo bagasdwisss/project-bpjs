@@ -5,6 +5,7 @@ import progressService from '../../services/progressService';
 import api from '../../services/api';
 import ParticipantDetails from './ParticipantDetails';
 import { TableSkeleton } from '../Common/Skeleton';
+import NeoSelect from '../Common/NeoSelect';
 import { Users, Search, RefreshCw, Eye, ArrowUpRight, CheckCircle2, FileDown } from 'lucide-react';
 
 const Participants = () => {
@@ -180,37 +181,51 @@ const Participants = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-center gap-2.5 shrink-0">
             {/* Penempatan Selector */}
-            <select
-              value={placementFilter}
-              onChange={(e) => setPlacementFilter(e.target.value)}
-              className="w-full lg:w-auto min-h-[42px] px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-semibold text-white focus:outline-none focus:bg-[#1E1E24] cursor-pointer transition-all"
-              title="Filter Penempatan Kerja"
-            >
-              <option value="all">Semua Penempatan</option>
-              <option value="kantor">Kantor (WFO)</option>
-              <option value="lapangan">Lapangan (Survey)</option>
-            </select>
+            <div className="w-full lg:w-44">
+              <NeoSelect
+                ariaLabel="Filter Penempatan Kerja"
+                value={placementFilter}
+                onChange={(e) => setPlacementFilter(e.target.value)}
+                placeholder=""
+                searchable={false}
+                options={[
+                  { value: 'all', label: 'Semua Penempatan' },
+                  { value: 'kantor', label: 'Kantor (WFO)' },
+                  { value: 'lapangan', label: 'Lapangan (Survey)' }
+                ]}
+              />
+            </div>
 
             {/* Status Selector */}
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full lg:w-auto min-h-[42px] px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-semibold text-white focus:outline-none focus:bg-[#1E1E24] cursor-pointer transition-all"
-            >
-              <option value="all">Semua Status</option>
-              <option value="aktif">Aktif</option>
-              <option value="nonaktif">Nonaktif</option>
-            </select>
+            <div className="w-full lg:w-36">
+              <NeoSelect
+                ariaLabel="Filter Status Peserta"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                placeholder=""
+                searchable={false}
+                options={[
+                  { value: 'all', label: 'Semua Status' },
+                  { value: 'aktif', label: 'Aktif' },
+                  { value: 'nonaktif', label: 'Nonaktif' }
+                ]}
+              />
+            </div>
 
             {/* Sort Selector */}
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              className="w-full lg:w-auto min-h-[42px] px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-semibold text-white focus:outline-none focus:bg-[#1E1E24] cursor-pointer transition-all"
-            >
-              <option value="name">Urut Nama (A-Z)</option>
-              <option value="progress">Capaian Tertinggi</option>
-            </select>
+            <div className="w-full lg:w-44">
+              <NeoSelect
+                ariaLabel="Urutkan Peserta"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                placeholder=""
+                searchable={false}
+                options={[
+                  { value: 'name', label: 'Urut Nama (A-Z)' },
+                  { value: 'progress', label: 'Capaian Tertinggi' }
+                ]}
+              />
+            </div>
 
             {/* Refresh */}
             <button

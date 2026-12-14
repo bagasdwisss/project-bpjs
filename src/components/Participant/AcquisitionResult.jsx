@@ -8,7 +8,9 @@ import { useToast } from '../../context/ToastContext';
 import { TableSkeleton } from '../Common/Skeleton';
 import NeoDatePicker from '../Common/NeoDatePicker';
 import NeoSelect from '../Common/NeoSelect';
-import { extractReceiptData } from '../../utils/clientOcrExtractor';
+import { extractReceiptData, prepareUploadFileDataUrl } from '../../utils/clientOcrExtractor';
+import { beginBusyOperation, endBusyOperation } from '../../utils/busyOperationTracker';
+import ProofPreviewModal from '../Common/ProofPreviewModal';
 
 // Komponen Toast Berwarna Sistem Intelly Soft Neo-Brutalism
 const Toast = ({ message, type = 'info', onClose, duration = 4000 }) => {
@@ -91,7 +93,9 @@ const AcquisitionResult = () => {
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [uploadType, setUploadType] = useState(null); // 'payment' or 'socialization'
   const [uploadFile, setUploadFile] = useState(null);
+  const [uploadError, setUploadError] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [previewProof, setPreviewProof] = useState({ open: false, url: '', title: '', subtitle: '' });
   const [showFormModal, setShowFormModal] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
   const [formData, setFormData] = useState({
@@ -184,19 +188,32 @@ const AcquisitionResult = () => {
   }, [user]);
 
   const handleFileChange = (e) => {
-    setUploadFile(e.target.files[0]);
-  };
-
-  const readFileAsDataUrl = (file) => new Promise((resolve, reject) => {
-    if (file.size > 4 * 1024 * 1024) {
-      reject(new Error('Ukuran file maksimal 4 MB.'));
+    const file = e.target.files?.[0] || null;
+    setUploadError('');
+    if (!file) {
+      setUploadFile(null);
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = () => reject(new Error('Gagal membaca berkas.'));
-    reader.readAsDataURL(file);
-  });
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'application/pdf'];
+    const ext = String(file.name || '').split('.').pop()?.toLowerCase() || '';
+    if (!allowedTypes.includes(file.type) && !['jpg', 'jpeg', 'png', 'webp', 'pdf'].includes(ext)) {
+      const msg = 'Format file tidak didukung. Gunakan file JPG, PNG, WEBP, atau PDF.';
+      setUploadError(msg);
+      setUploadFile(null);
+      showToast(msg, 'error');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      const msg = `Ukuran file ${(file.size / (1024 * 1024)).toFixed(2)} MB melebihi batas maksimal 4 MB.`;
+      setUploadError(msg);
+      setUploadFile(null);
+      showToast(msg, 'error');
+      e.target.value = '';
+      return;
+    }
+    setUploadFile(file);
+  };
 
   const handleUploadProof = async () => {
     if (!uploadFile || !selectedItem) {
@@ -205,51 +222,73 @@ const AcquisitionResult = () => {
     }
 
     setUploading(true);
+    setUploadError('');
+    const busyId = beginBusyOperation(uploadType === 'payment' ? 'Mengunggah bukti pembayaran BPU' : 'Mengunggah bukti sosialisasi BPU');
     try {
-      const dataUrl = await readFileAsDataUrl(uploadFile);
+      const dataUrl = await prepareUploadFileDataUrl(uploadFile, { maxSizeBytes: 4 * 1024 * 1024 });
       const endpoint = uploadType === 'payment' 
         ? `/participant/acquisition-result/${selectedItem.peserta_id}/upload-payment-proof`
         : `/participant/acquisition-result/${selectedItem.peserta_id}/upload-socialization-proof`;
 
       const payload = uploadType === 'payment'
-        ? { file_data: dataUrl, file_name: uploadFile.name, bukti_pembayaran_link: dataUrl }
-        : { file_data: dataUrl, file_name: uploadFile.name, bukti_sosialisasi_link: dataUrl };
+        ? {
+            fileDataUri: dataUrl,
+            file_data: dataUrl,
+            file_name: uploadFile.name,
+            bukti_pembayaran_link: dataUrl
+          }
+        : {
+            fileDataUri: dataUrl,
+            file_data: dataUrl,
+            file_name: uploadFile.name,
+            bukti_sosialisasi_link: dataUrl
+          };
 
-      const response = await api.post(endpoint, payload);
+      const response = await api.post(endpoint, payload, { timeout: 45000 });
 
       if (response.data?.success) {
+        const updatedRow = response.data.data || {};
         setAcquisitionData(prev => prev.map(item => 
           item.peserta_id === selectedItem.peserta_id 
             ? { 
                 ...item,
-                status_pendaftaran: response.data.data?.status_pendaftaran || (uploadType === 'payment' ? 'MENUNGGU VERIFIKASI' : item.status_pendaftaran),
+                ...updatedRow,
+                status_pendaftaran: updatedRow.status_pendaftaran || (uploadType === 'payment' ? 'MENUNGGU VERIFIKASI' : item.status_pendaftaran),
                 [uploadType === 'payment' ? 'bukti_pembayaran_link' : 'bukti_sosialisasi_link']: 
-                  response.data.data?.[uploadType === 'payment' ? 'bukti_pembayaran_link' : 'bukti_sosialisasi_link'] || dataUrl
+                  updatedRow[uploadType === 'payment' ? 'bukti_pembayaran_link' : 'bukti_sosialisasi_link'] || item[uploadType === 'payment' ? 'bukti_pembayaran_link' : 'bukti_sosialisasi_link']
               }
             : item
         ));
         
         showToast(
-          uploadType === 'payment'
-            ? 'Bukti pembayaran diunggah! Status otomatis diperbarui ke Menunggu Verifikasi Koordinator.'
-            : 'Bukti sosialisasi berhasil diunggah!',
+          response.data.message || (
+            uploadType === 'payment'
+              ? 'Bukti pembayaran diunggah! Status otomatis diperbarui ke Menunggu Verifikasi Koordinator.'
+              : 'Bukti sosialisasi berhasil diunggah dan tersimpan permanen!'
+          ),
           'success'
         );
         setShowUploadModal(false);
         setUploadFile(null);
+        setUploadError('');
       } else {
-        showToast(`Gagal mengunggah bukti: ${response.data?.message}`, 'error');
+        const errMsg = response.data?.message || 'Gagal mengunggah bukti.';
+        setUploadError(errMsg);
+        showToast(`Gagal mengunggah bukti: ${errMsg}`, 'error');
       }
     } catch (error) {
       console.error('Error uploading proof:', error);
+      const errMsg = error.response?.data?.message || error.message || 'Terjadi kesalahan saat mengunggah bukti';
       if (error.response?.status === 423) {
         setBpuLock({ locked: true, ...(error.response?.data?.bpuLock || {}) });
         setShowUploadModal(false);
-        showToast(error.response?.data?.message || 'Input Akuisisi BPU Anda dikunci oleh Koordinator.', 'warning');
+        showToast(errMsg || 'Input Akuisisi BPU Anda dikunci oleh Koordinator.', 'warning');
       } else {
-        showToast(error.response?.data?.message || error.message || 'Terjadi kesalahan saat mengunggah bukti', 'error');
+        setUploadError(errMsg);
+        showToast(errMsg, 'error');
       }
     } finally {
+      endBusyOperation(busyId);
       setUploading(false);
     }
   };
@@ -315,9 +354,10 @@ const AcquisitionResult = () => {
       errors.nama_peserta = 'Nama peserta harus diisi';
     }
 
+    const isMaskedNik = isEditMode && String(formData.nik || '').includes('*');
     if (!formData.nik.trim()) {
       errors.nik = 'NIK harus diisi';
-    } else if (formData.nik.length < 16) {
+    } else if (!isMaskedNik && formData.nik.length < 16) {
       errors.nik = 'NIK harus terdiri dari minimal 16 digit';
     }
 
@@ -325,11 +365,13 @@ const AcquisitionResult = () => {
       errors.tanggal_pendaftaran = 'Tanggal pendaftaran harus diisi';
     }
 
-    if (formData.email && !/^\S+@\S+\.\S+$/.test(formData.email)) {
+    const isMaskedEmail = isEditMode && String(formData.email || '').includes('*');
+    if (formData.email && !isMaskedEmail && !/^\S+@\S+\.\S+$/.test(formData.email)) {
       errors.email = 'Format email tidak valid';
     }
 
-    if (formData.no_telepon && !/^\d{10,15}$/.test(formData.no_telepon)) {
+    const isMaskedPhone = isEditMode && String(formData.no_telepon || '').includes('*');
+    if (formData.no_telepon && !isMaskedPhone && !/^\d{10,15}$/.test(formData.no_telepon)) {
       errors.no_telepon = 'Nomor telepon harus berupa angka 10-15 digit';
     }
 
@@ -347,27 +389,53 @@ const AcquisitionResult = () => {
   };
 
   const handlePaymentProofChange = async (e) => {
-    const file = e.target.files[0];
-    setPaymentProofFile(file);
+    const file = e.target.files?.[0] || null;
+    if (!file) {
+      setPaymentProofFile(null);
+      setOcrAnalysis(null);
+      return;
+    }
 
-    if (file && file.type.startsWith('image/')) {
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'application/pdf'];
+    const ext = String(file.name || '').split('.').pop()?.toLowerCase() || '';
+    if (!allowedTypes.includes(file.type) && !['jpg', 'jpeg', 'png', 'webp', 'pdf'].includes(ext)) {
+      showToast('Format bukti pembayaran harus JPG, PNG, WEBP, atau PDF.', 'error');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      showToast(`Ukuran bukti pembayaran ${(file.size / (1024 * 1024)).toFixed(2)} MB melebihi batas maksimal 4 MB.`, 'error');
+      e.target.value = '';
+      return;
+    }
+
+    setPaymentProofFile(file);
+    setOcrAnalysis(null);
+
+    if (file.type && file.type.startsWith('image/')) {
       setIsAnalyzingOcr(true);
       try {
         const ocr = await extractReceiptData(file);
         setOcrAnalysis(ocr);
 
-        // Auto-fill biaya if empty or zero
-        if (!formData.biaya || parseFloat(formData.biaya) === 0) {
-          setFormData(prev => ({
-            ...prev,
-            biaya: String(ocr.nominal)
-          }));
+        // Auto-fill biaya ONLY if a valid positive numeric amount was detected
+        if (typeof ocr?.nominal === 'number' && Number.isFinite(ocr.nominal) && ocr.nominal > 0) {
+          if (!formData.biaya || parseFloat(formData.biaya) === 0) {
+            setFormData(prev => ({
+              ...prev,
+              biaya: String(ocr.nominal)
+            }));
+          }
         }
 
-        if (ocr.isSuspectedFake) {
-          showToast(`Peringatan Anti-Nota Palsu: ${ocr.warnings.join(', ')}`, 'warning');
+        if (ocr?.isSuspectedFake && Array.isArray(ocr.warnings) && ocr.warnings.length > 0) {
+          showToast(`Peringatan Kualitas Gambar: ${ocr.warnings.join(', ')}`, 'warning');
+        } else if (ocr?.bank || typeof ocr?.nominal === 'number') {
+          const bankTxt = ocr.bank || 'Bukti Transfer';
+          const nomTxt = typeof ocr.nominal === 'number' ? ` - Rp ${ocr.nominal.toLocaleString('id-ID')}` : '';
+          showToast(`Prapemeriksaan Berhasil: ${bankTxt}${nomTxt}`, 'success');
         } else {
-          showToast(`OCR Berhasil: Terdeteksi ${ocr.bank} - Rp ${ocr.nominal.toLocaleString('id-ID')} (Ref: ${ocr.refNumber})`, 'success');
+          showToast('Bukti pembayaran siap diunggah untuk verifikasi Koordinator.', 'info');
         }
       } catch (err) {
         console.error('OCR Extraction error:', err);
@@ -378,7 +446,24 @@ const AcquisitionResult = () => {
   };
 
   const handleSocializationProofChange = (e) => {
-    setSocializationProofFile(e.target.files[0]);
+    const file = e.target.files?.[0] || null;
+    if (!file) {
+      setSocializationProofFile(null);
+      return;
+    }
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'application/pdf'];
+    const ext = String(file.name || '').split('.').pop()?.toLowerCase() || '';
+    if (!allowedTypes.includes(file.type) && !['jpg', 'jpeg', 'png', 'webp', 'pdf'].includes(ext)) {
+      showToast('Format bukti sosialisasi harus JPG, PNG, WEBP, atau PDF.', 'error');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      showToast(`Ukuran bukti sosialisasi ${(file.size / (1024 * 1024)).toFixed(2)} MB melebihi batas maksimal 4 MB.`, 'error');
+      e.target.value = '';
+      return;
+    }
+    setSocializationProofFile(file);
   };
 
   const handleProgramChange = (e) => {
@@ -442,6 +527,7 @@ const AcquisitionResult = () => {
     }
 
     setSubmitting(true);
+    const busyId = beginBusyOperation(isEditMode ? 'Menyimpan perubahan data BPU' : 'Menyimpan data akuisisi BPU');
 
     try {
       const url = isEditMode
@@ -453,19 +539,26 @@ const AcquisitionResult = () => {
         biaya: parseFloat(formData.biaya) || 0,
         user_id: user.user_id
       };
+      if (isEditMode) {
+        if (String(requestData.nik || '').includes('*')) delete requestData.nik;
+        if (String(requestData.no_telepon || '').includes('*')) delete requestData.no_telepon;
+        if (String(requestData.email || '').includes('*')) delete requestData.email;
+      }
 
       if (paymentProofFile) {
-        const payData = await readFileAsDataUrl(paymentProofFile);
+        const payData = await prepareUploadFileDataUrl(paymentProofFile, { maxSizeBytes: 4 * 1024 * 1024 });
         requestData.bukti_pembayaran_link = payData;
         requestData.bukti_pembayaran_data = payData;
+        requestData.bukti_pembayaran_name = paymentProofFile.name;
       }
       if (socializationProofFile) {
-        const socData = await readFileAsDataUrl(socializationProofFile);
+        const socData = await prepareUploadFileDataUrl(socializationProofFile, { maxSizeBytes: 4 * 1024 * 1024 });
         requestData.bukti_sosialisasi_link = socData;
         requestData.bukti_sosialisasi_data = socData;
+        requestData.bukti_sosialisasi_name = socializationProofFile.name;
       }
 
-      const response = await (isEditMode ? api.put(url, requestData) : api.post(url, requestData));
+      const response = await (isEditMode ? api.put(url, requestData, { timeout: 45000 }) : api.post(url, requestData, { timeout: 45000 }));
 
       if (response.data?.success) {
         if (isEditMode) {
@@ -497,6 +590,7 @@ const AcquisitionResult = () => {
         showToast(`Terjadi kesalahan saat ${isEditMode ? 'memperbarui' : 'menambahkan'} data: ${error.response?.data?.message || error.message}`, 'error');
       }
     } finally {
+      endBusyOperation(busyId);
       setSubmitting(false);
     }
   };
@@ -811,6 +905,40 @@ const AcquisitionResult = () => {
                       </td>
                       <td className="px-4 sm:px-5 py-3.5 whitespace-nowrap text-right">
                         <div className="flex items-center justify-end gap-1.5">
+                          {item.bukti_pembayaran_link && (
+                            <button
+                              type="button"
+                              className="w-8 h-8 rounded-xl flex items-center justify-center bg-[#10B981]/15 border border-[#10B981]/30 text-[#10B981] hover:bg-[#10B981] hover:text-[#09090B] transition cursor-pointer"
+                              onClick={() =>
+                                setPreviewProof({
+                                  open: true,
+                                  url: item.bukti_pembayaran_link,
+                                  title: 'Bukti Pembayaran BPU',
+                                  subtitle: `${item.nama_peserta || 'Peserta BPU'} • Status: ${item.status_display || item.status_pendaftaran}`
+                                })
+                              }
+                              title="Lihat Bukti Pembayaran Tersimpan"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                          {item.bukti_sosialisasi_link && (
+                            <button
+                              type="button"
+                              className="w-8 h-8 rounded-xl flex items-center justify-center bg-[#8B5CF6]/15 border border-[#8B5CF6]/30 text-[#A78BFA] hover:bg-[#8B5CF6] hover:text-white transition cursor-pointer"
+                              onClick={() =>
+                                setPreviewProof({
+                                  open: true,
+                                  url: item.bukti_sosialisasi_link,
+                                  title: 'Bukti Sosialisasi Lapangan',
+                                  subtitle: item.nama_peserta || 'Peserta BPU'
+                                })
+                              }
+                              title="Lihat Bukti Sosialisasi Tersimpan"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                           <button
                             type="button"
                             disabled={Boolean(bpuLock?.locked)}
@@ -818,22 +946,26 @@ const AcquisitionResult = () => {
                             onClick={() => {
                               setSelectedItem(item);
                               setUploadType('payment');
+                              setUploadFile(null);
+                              setUploadError('');
                               setShowUploadModal(true);
                             }}
-                            title="Upload Bukti Pembayaran"
+                            title={item.bukti_pembayaran_link ? 'Ganti Bukti Pembayaran' : 'Upload Bukti Pembayaran'}
                           >
                             <Upload className="w-3.5 h-3.5" />
                           </button>
                           <button
                             type="button"
                             disabled={Boolean(bpuLock?.locked)}
-                            className="w-8 h-8 rounded-xl flex items-center justify-center bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] hover:bg-[#10B981] hover:text-[#09090B] disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+                            className="w-8 h-8 rounded-xl flex items-center justify-center bg-[#18181D] border border-white/[0.08] text-[#A78BFA] hover:bg-[#8B5CF6] hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
                             onClick={() => {
                               setSelectedItem(item);
                               setUploadType('socialization');
+                              setUploadFile(null);
+                              setUploadError('');
                               setShowUploadModal(true);
                             }}
-                            title="Upload Bukti Sosialisasi"
+                            title={item.bukti_sosialisasi_link ? 'Ganti Bukti Sosialisasi' : 'Upload Bukti Sosialisasi'}
                           >
                             <Upload className="w-3.5 h-3.5" />
                           </button>
@@ -907,19 +1039,30 @@ const AcquisitionResult = () => {
               </button>
             </div>
 
-            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-3">
               <label className="block text-xs font-bold text-white mb-2">
                 Pilih file {uploadType === 'payment' ? 'bukti pembayaran' : 'bukti sosialisasi'}:
               </label>
               <input
                 type="file"
-                accept=".jpg,.jpeg,.png,.pdf"
+                accept=".jpg,.jpeg,.png,.webp,.pdf"
                 onChange={handleFileChange}
-                className="w-full text-xs text-[#A1A1AA] file:mr-4 file:py-2 file:px-4 file:rounded-full file:border file:border-white/[0.1] file:text-xs file:font-bold file:bg-[#18181D] file:text-white hover:file:bg-[#008F4C] file:transition"
+                className="w-full text-xs text-[#A1A1AA] file:mr-4 file:py-2 file:px-4 file:rounded-full file:border file:border-white/[0.1] file:text-xs file:font-bold file:bg-[#18181D] file:text-white hover:file:bg-[#008F4C] file:cursor-pointer file:transition"
               />
-              <p className="text-[11px] text-[#63636E] mt-1.5">
-                Format: JPG, PNG, PDF. Maksimal 5MB
+              <p className="text-[11px] text-[#A1A1AA]">
+                Format: JPG, PNG, WEBP, atau PDF. Maksimal 4 MB (foto besar otomatis dikompresi).
               </p>
+              {uploadFile && !uploadError && (
+                <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs text-emerald-300 flex items-center justify-between gap-2">
+                  <span className="truncate font-semibold">{uploadFile.name}</span>
+                  <span className="text-[11px] shrink-0 tabular-nums">{(uploadFile.size / 1024).toFixed(0)} KB</span>
+                </div>
+              )}
+              {uploadError && (
+                <div className="p-3 rounded-xl bg-[#E85432]/12 border border-[#E85432]/35 text-xs font-semibold text-[#FCA5A5]">
+                  {uploadError}
+                </div>
+              )}
             </div>
 
             <div className="shrink-0 px-4 py-3.5 sm:px-6 sm:py-4 bg-[#18181D] border-t border-white/[0.08] flex flex-col-reverse sm:flex-row justify-end items-stretch sm:items-center gap-2.5">
@@ -1213,17 +1356,26 @@ const AcquisitionResult = () => {
                         <div className="flex flex-wrap items-center justify-between gap-1.5 font-black">
                           <span className="flex items-center gap-1.5">
                             {ocrAnalysis.isSuspectedFake ? <AlertCircle className="w-4 h-4 text-[#E85432] shrink-0" /> : <CheckCircle className="w-4 h-4 text-[#9AE636] shrink-0" />}
-                            {ocrAnalysis.isSuspectedFake ? 'Deteksi Anomali Bukti Transfer' : 'OCR Bukti Transfer Terverifikasi'}
+                            {ocrAnalysis.isSuspectedFake ? 'Peringatan Kualitas Bukti' : 'Bukti Gambar Siap Diunggah'}
                           </span>
                           <span className="text-[10px] uppercase px-2 py-0.5 rounded-full border border-current font-bold shrink-0">
-                            {ocrAnalysis.bank}
+                            {ocrAnalysis.bank || 'Verifikasi Manual'}
                           </span>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px] font-medium tabular-nums">
-                          <div>Nominal: <strong>Rp {ocrAnalysis.nominal.toLocaleString('id-ID')}</strong></div>
-                          <div className="truncate">No. Ref: <strong>{ocrAnalysis.refNumber}</strong></div>
+                          <div>
+                            Nominal:{' '}
+                            <strong>
+                              {typeof ocrAnalysis.nominal === 'number' && Number.isFinite(ocrAnalysis.nominal)
+                                ? `Rp ${ocrAnalysis.nominal.toLocaleString('id-ID')}`
+                                : 'Verifikasi Koordinator'}
+                            </strong>
+                          </div>
+                          <div className="truncate">
+                            Resolusi: <strong>{ocrAnalysis.rawMetrics?.resolution || 'Terbaca'}</strong>
+                          </div>
                         </div>
-                        {ocrAnalysis.warnings.length > 0 && (
+                        {Array.isArray(ocrAnalysis.warnings) && ocrAnalysis.warnings.length > 0 && (
                           <p className="text-[10px] font-bold text-[#E85432]">
                             {ocrAnalysis.warnings.join(' ')}
                           </p>
@@ -1277,6 +1429,15 @@ const AcquisitionResult = () => {
         </div>,
         document.body
       )}
+
+      {/* Authenticated Proof Preview Modal */}
+      <ProofPreviewModal
+        isOpen={previewProof.open}
+        onClose={() => setPreviewProof((prev) => ({ ...prev, open: false }))}
+        url={previewProof.url}
+        title={previewProof.title}
+        subtitle={previewProof.subtitle}
+      />
 
       {/* Render semua toast dalam stack */}
       {toasts.length > 0 && typeof document !== 'undefined' && createPortal(

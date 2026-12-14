@@ -5,6 +5,7 @@ import Layout from '../Layout/Layout';
 import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import { ChartAnalyticsSkeleton } from '../Common/Skeleton';
+import NeoSelect from '../Common/NeoSelect';
 import { 
   Activity, Server, Users, RefreshCw, Clock, ShieldCheck, 
   Database, Cpu, AlertTriangle, Globe, BarChart3, Building,
@@ -784,19 +785,19 @@ const Monitoring = () => {
                       </p>
                     </div>
 
-                    <div>
-                      <label className="block text-[11px] font-black uppercase text-[#A1A1AA] mb-1.5">Status Penanganan</label>
-                      <select
-                        value={whistleStatus}
-                        onChange={(e) => setWhistleStatus(e.target.value)}
-                        className="w-full min-h-[42px] text-xs font-bold text-white bg-[#18181D] border border-white/[0.08] rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-[#10B981]/50 cursor-pointer"
-                      >
-                        <option value="DALAM_PENELAAHAN">DALAM PENELAAHAN</option>
-                        <option value="DITINDAKLANJUTI">DITINDAKLANJUTI</option>
-                        <option value="SELESAI">SELESAI</option>
-                        <option value="DITOLAK">DITOLAK</option>
-                      </select>
-                    </div>
+                    <NeoSelect
+                      label="Status Penanganan"
+                      value={whistleStatus}
+                      onChange={(e) => setWhistleStatus(e.target.value)}
+                      placeholder=""
+                      searchable={false}
+                      options={[
+                        { value: 'DALAM_PENELAAHAN', label: 'DALAM PENELAAHAN' },
+                        { value: 'DITINDAKLANJUTI', label: 'DITINDAKLANJUTI' },
+                        { value: 'SELESAI', label: 'SELESAI' },
+                        { value: 'DITOLAK', label: 'DITOLAK' }
+                      ]}
+                    />
 
                     <div>
                       <label className="block text-[11px] font-black uppercase text-[#A1A1AA] mb-1.5">Tanggapan Resmi Tim Kepatuhan</label>

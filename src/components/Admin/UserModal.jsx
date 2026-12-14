@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, User, Lock, Briefcase, Shield, Sparkles } from 'lucide-react';
 import api from '../../services/api';
+import NeoSelect from '../Common/NeoSelect';
 
 const UserModal = ({ user, onClose, onSave, coordinators, loading = false }) => {
   const [formData, setFormData] = useState({
@@ -218,25 +219,37 @@ const UserModal = ({ user, onClose, onSave, coordinators, loading = false }) => 
             </div>
           </div>
 
-          {formData.role_id === '1' && (
-            <div>
-              <label className="block text-[11px] font-extrabold text-white uppercase tracking-wider mb-1.5">
-                Koordinator Pembimbing
-              </label>
-              <select
+          {formData.role_id === '1' && (() => {
+            const nameCounts = (coordinators || []).reduce((acc, item) => {
+              const key = String(item.full_name || '').trim().toLowerCase();
+              acc[key] = (acc[key] || 0) + 1;
+              return acc;
+            }, {});
+            const coordinatorOptions = (coordinators || []).map((c) => {
+              const key = String(c.full_name || '').trim().toLowerCase();
+              const hasDuplicateName = (nameCounts[key] || 0) > 1;
+              const disambiguator = hasDuplicateName
+                ? (c.penempatan ? `Penempatan ${c.penempatan}` : c.email || 'Pembimbing Lapangan')
+                : (c.penempatan ? `Penempatan ${c.penempatan}` : '');
+              return {
+                value: String(c.user_id),
+                label: c.full_name || 'Koordinator Pembimbing',
+                description: disambiguator
+              };
+            });
+            return (
+              <NeoSelect
+                label="Koordinator Pembimbing"
+                name="coordinator_id"
                 value={formData.coordinator_id || ''}
-                onChange={(e) => setFormData({...formData, coordinator_id: e.target.value})}
-                className="w-full min-h-[42px] px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition cursor-pointer"
-              >
-                <option value="">-- Pilih Koordinator Pembimbing --</option>
-                {coordinators.map(c => (
-                  <option key={c.user_id} value={c.user_id}>
-                    {c.full_name} ({c.unique_id})
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
+                onChange={(e) => setFormData({ ...formData, coordinator_id: e.target.value })}
+                placeholder="-- Pilih Koordinator Pembimbing --"
+                searchPlaceholder="Cari nama koordinator..."
+                emptyText="Belum ada data koordinator aktif"
+                options={coordinatorOptions}
+              />
+            );
+          })()}
 
           <div>
             <label className="block text-[11px] font-extrabold text-white uppercase tracking-wider mb-1.5">

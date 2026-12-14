@@ -7,6 +7,7 @@ import axios from 'axios';
 import { FileText, Users, X, Lock, Unlock, Database, ShieldCheck, KeyRound, Eye, EyeOff, AlertTriangle } from 'lucide-react';
 import { TablePageSkeleton, ListSkeleton } from '../Common/Skeleton';
 import Modal from '../Common/Modal';
+import NeoSelect from '../Common/NeoSelect';
 
 const Grading = () => {
   const { user } = useContext(AuthContext);
@@ -585,18 +586,17 @@ const Grading = () => {
 
           {(user?.role === 'Administrator' || user?.role_id === 3) && (
             <div className="md:w-64 shrink-0">
-              <select 
-                value={coordinatorFilter} 
-                onChange={(e) => setCoordinatorFilter(e.target.value)} 
-                className="w-full px-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-bold text-white focus:outline-none focus:border-[#10B981] focus:bg-[#1E1E24] transition cursor-pointer"
-              >
-                <option value="">Semua Koordinator</option>
-                {(coordinators || []).map((coordinator) => (
-                  <option key={coordinator.user_id} value={coordinator.user_id}>
-                    {coordinator.full_name}
-                  </option>
-                ))}
-              </select>
+              <NeoSelect
+                ariaLabel="Filter Koordinator"
+                value={coordinatorFilter}
+                onChange={(e) => setCoordinatorFilter(e.target.value)}
+                placeholder="Semua Koordinator"
+                searchPlaceholder="Cari koordinator..."
+                options={(coordinators || []).map((coordinator) => ({
+                  value: String(coordinator.user_id),
+                  label: coordinator.full_name
+                }))}
+              />
             </div>
           )}
         </div>

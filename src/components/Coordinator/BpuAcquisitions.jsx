@@ -7,6 +7,7 @@ import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import { TableSkeleton } from '../Common/Skeleton';
 import NeoSelect from '../Common/NeoSelect';
+import ProofPreviewModal from '../Common/ProofPreviewModal';
 import { 
   Users, Search, RefreshCw, Eye, CheckCircle2, 
   Clock, ShieldAlert, FileText, ExternalLink, X, 
@@ -29,6 +30,7 @@ const BpuAcquisitions = () => {
   // Detail Modal State
   const [selectedItem, setSelectedItem] = useState(null);
   const [verifyingId, setVerifyingId] = useState(null);
+  const [previewProof, setPreviewProof] = useState({ open: false, url: '', title: '', subtitle: '' });
 
   useEffect(() => {
     if (!selectedItem) return;
@@ -516,15 +518,21 @@ const BpuAcquisitions = () => {
                         </p>
                       </div>
                       {selectedItem.bukti_pembayaran_link && (
-                        <a
-                          href={selectedItem.bukti_pembayaran_link}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="px-3 py-1.5 bg-[#121216] border border-white/[0.08] rounded-xl text-xs font-bold text-white hover:bg-[#1E1E24] inline-flex items-center gap-1 shrink-0"
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPreviewProof({
+                              open: true,
+                              url: selectedItem.bukti_pembayaran_link,
+                              title: 'Bukti Pembayaran Iuran BPU',
+                              subtitle: `${selectedItem.nama_peserta} • Diakuisisi oleh ${selectedItem.intern_name || 'Peserta'}`
+                            })
+                          }
+                          className="px-3 py-1.5 bg-[#008F4C]/20 border border-[#10B981]/35 rounded-xl text-xs font-bold text-[#10B981] hover:bg-[#008F4C]/35 inline-flex items-center gap-1 shrink-0 cursor-pointer"
                         >
-                          <ExternalLink className="w-3.5 h-3.5" />
-                          Buka
-                        </a>
+                          <Eye className="w-3.5 h-3.5" />
+                          Periksa
+                        </button>
                       )}
                     </div>
 
@@ -536,15 +544,21 @@ const BpuAcquisitions = () => {
                         </p>
                       </div>
                       {selectedItem.bukti_sosialisasi_link && (
-                        <a
-                          href={selectedItem.bukti_sosialisasi_link}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="px-3 py-1.5 bg-[#121216] border border-white/[0.08] rounded-xl text-xs font-bold text-white hover:bg-[#1E1E24] inline-flex items-center gap-1 shrink-0"
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPreviewProof({
+                              open: true,
+                              url: selectedItem.bukti_sosialisasi_link,
+                              title: 'Foto Bukti Sosialisasi Lapangan',
+                              subtitle: `${selectedItem.nama_peserta} • Diakuisisi oleh ${selectedItem.intern_name || 'Peserta'}`
+                            })
+                          }
+                          className="px-3 py-1.5 bg-[#8B5CF6]/20 border border-[#8B5CF6]/35 rounded-xl text-xs font-bold text-[#A78BFA] hover:bg-[#8B5CF6]/35 inline-flex items-center gap-1 shrink-0 cursor-pointer"
                         >
-                          <ExternalLink className="w-3.5 h-3.5" />
-                          Buka
-                        </a>
+                          <Eye className="w-3.5 h-3.5" />
+                          Periksa
+                        </button>
                       )}
                     </div>
                   </div>
@@ -589,6 +603,13 @@ const BpuAcquisitions = () => {
           </div>,
           document.body
         )}
+        <ProofPreviewModal
+          isOpen={previewProof.open}
+          onClose={() => setPreviewProof((prev) => ({ ...prev, open: false }))}
+          url={previewProof.url}
+          title={previewProof.title}
+          subtitle={previewProof.subtitle}
+        />
       </div>
     </Layout>
   );

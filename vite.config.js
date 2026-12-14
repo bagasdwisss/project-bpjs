@@ -1,12 +1,43 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import fs from 'fs'
+import path from 'path'
+
+const APP_BUILD_ID =
+  process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) ||
+  process.env.GITHUB_SHA?.slice(0, 12) ||
+  `local-${Date.now().toString(36)}`
+
+function emitBuildVersionManifest() {
+  return {
+    name: 'emit-build-version-manifest',
+    apply: 'build',
+    closeBundle() {
+      const outDir = path.resolve(process.cwd(), 'dist')
+      if (!fs.existsSync(outDir)) return
+      const payload = {
+        buildId: APP_BUILD_ID,
+        builtAt: new Date().toISOString()
+      }
+      fs.writeFileSync(
+        path.join(outDir, 'version.json'),
+        JSON.stringify(payload, null, 2),
+        'utf8'
+      )
+    }
+  }
+}
 
 // https://vite.dev/config/
 export default defineConfig({
+  define: {
+    __APP_BUILD_ID__: JSON.stringify(APP_BUILD_ID)
+  },
   plugins: [
     tailwindcss(),
-    react()
+    react(),
+    emitBuildVersionManifest()
   ],
   server: {
     host: '0.0.0.0',

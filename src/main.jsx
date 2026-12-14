@@ -3,19 +3,31 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
 import { initRuntimeIntegrityGuard } from './utils/runtimeIntegrityGuard.js'
+import { isAppBusy } from './utils/busyOperationTracker.js'
 
 // Initialize Client-Side Runtime Anti-Tamper & DOM Integrity Guard (Feature 2)
 initRuntimeIntegrityGuard();
 
-// Auto-recover from stale chunks after a new Vercel production deployment
-window.addEventListener('vite:preloadError', (event) => {
-  console.warn('[Vite] Stale chunk detected after deployment, auto-reloading page...', event);
-  const lastReload = parseInt(sessionStorage.getItem('last_vite_preload_reload') || '0', 10);
+function handleStaleBundleError(sourceLabel, storageKey) {
+  // Never disrupt an active upload, form submit, or transaction
+  if (isAppBusy()) {
+    console.warn(`[${sourceLabel}] Stale chunk detected while operation is in progress. Deferring update notice...`);
+    window.dispatchEvent(new CustomEvent('bpjstk:pwa-update-ready'));
+    return;
+  }
+
+  const lastReload = parseInt(sessionStorage.getItem(storageKey) || '0', 10);
   const now = Date.now();
-  if (now - lastReload > 15000) {
-    sessionStorage.setItem('last_vite_preload_reload', String(now));
+  if (now - lastReload > 20000) {
+    sessionStorage.setItem(storageKey, String(now));
+    console.warn(`[${sourceLabel}] Stale chunk detected after deployment, reloading to latest bundle...`);
     window.location.reload();
   }
+}
+
+// Auto-recover from stale chunks after a new Vercel production deployment (only when idle)
+window.addEventListener('vite:preloadError', () => {
+  handleStaleBundleError('Vite', 'last_vite_preload_reload');
 });
 
 window.addEventListener('error', (event) => {
@@ -25,13 +37,7 @@ window.addEventListener('error', (event) => {
     msg.includes('Expected a JavaScript-or-Wasm module script') ||
     msg.includes('Strict MIME type checking is enforced')
   ) {
-    const lastReload = parseInt(sessionStorage.getItem('last_error_chunk_reload') || '0', 10);
-    const now = Date.now();
-    if (now - lastReload > 15000) {
-      sessionStorage.setItem('last_error_chunk_reload', String(now));
-      console.warn('[ModuleLoader] MIME type / stale chunk error detected. Auto-reloading to latest bundle...');
-      window.location.reload();
-    }
+    handleStaleBundleError('ModuleLoader', 'last_error_chunk_reload');
   }
 });
 
@@ -40,4 +46,3 @@ createRoot(document.getElementById('root')).render(
     <App />
   </StrictMode>,
 )
-

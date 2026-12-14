@@ -7,6 +7,7 @@ import {
   setMemoryUser,
   clearMemoryAuth
 } from './tokenStore.js';
+import { beginBusyOperation, endBusyOperation } from '../utils/busyOperationTracker.js';
 
 // API Base URL - defaults to /api for relative same-origin on Vercel and local Vite proxy
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
@@ -202,9 +203,19 @@ api.request = async function (config) {
   const method = (config.method || 'get').toLowerCase();
 
   if (method !== 'get') {
-    const isPassiveAck = config.url?.includes('/dismiss') || config.url?.includes('/mark-read');
+    const isPassiveAck =
+      config.url?.includes('/dismiss') ||
+      config.url?.includes('/mark-read') ||
+      config.url?.includes('/stats') ||
+      config.url?.includes('/auth/refresh');
     if (!isPassiveAck) {
       requestCache.clear();
+      const busyId = beginBusyOperation('Menyimpan perubahan ke server');
+      try {
+        return await originalRequest(config);
+      } finally {
+        endBusyOperation(busyId);
+      }
     }
     return originalRequest(config);
   }

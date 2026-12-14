@@ -12,6 +12,7 @@ import {
   Info
 } from 'lucide-react';
 import HolidayDetailCard from './HolidayDetailCard';
+import NeoSelect from './NeoSelect';
 
 const DAYS_HEADER = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 const MONTHS_ID = [
@@ -199,6 +200,7 @@ const NeoDatePicker = ({
     };
     const onResizeOrScroll = () => setPopoverCoords(computePosition(hasSideDetail));
     const onMouseDown = (e) => {
+      if (e.target?.closest?.('[data-neoselect-panel="true"]')) return;
       if (
         popoverRef.current &&
         !popoverRef.current.contains(e.target) &&
@@ -466,30 +468,28 @@ const NeoDatePicker = ({
                 </button>
 
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <select
-                    aria-label="Pilih bulan"
-                    value={viewMonth}
-                    onChange={(e) => setViewMonth(Number(e.target.value))}
-                    className="bg-[#121216] border border-white/[0.08] hover:border-white/[0.16] rounded-lg px-2 py-1 text-xs font-bold text-white focus:outline-none focus:border-[#10B981] cursor-pointer"
-                  >
-                    {MONTHS_ID.map((mName, idx) => (
-                      <option key={mName} value={idx} className="bg-[#121216] text-white">
-                        {mName}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    aria-label="Pilih tahun"
-                    value={viewYear}
-                    onChange={(e) => setViewYear(Number(e.target.value))}
-                    className="bg-[#121216] border border-white/[0.08] hover:border-white/[0.16] rounded-lg px-2 py-1 text-xs font-bold text-white tabular-nums focus:outline-none focus:border-[#10B981] cursor-pointer"
-                  >
-                    {yearOptions.map((yr) => (
-                      <option key={yr} value={yr} className="bg-[#121216] text-white">
-                        {yr}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="w-[108px]">
+                    <NeoSelect
+                      ariaLabel="Pilih bulan"
+                      size="sm"
+                      placeholder=""
+                      searchable={false}
+                      value={String(viewMonth)}
+                      onChange={(e) => setViewMonth(Number(e.target.value))}
+                      options={MONTHS_ID.map((mName, idx) => ({ value: String(idx), label: mName }))}
+                    />
+                  </div>
+                  <div className="w-[82px]">
+                    <NeoSelect
+                      ariaLabel="Pilih tahun"
+                      size="sm"
+                      placeholder=""
+                      searchable={false}
+                      value={String(viewYear)}
+                      onChange={(e) => setViewYear(Number(e.target.value))}
+                      options={yearOptions.map((yr) => ({ value: String(yr), label: String(yr) }))}
+                    />
+                  </div>
                 </div>
 
                 <button
@@ -611,31 +611,29 @@ const NeoDatePicker = ({
                 <span>Waktu (WIB)</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <select
-                  aria-label="Jam"
-                  value={curHour}
-                  onChange={(e) => handleTimePartChange(Number(e.target.value), curMinute)}
-                  className="bg-[#121216] border border-white/[0.1] rounded-lg px-2 py-1 text-xs font-bold text-white tabular-nums focus:outline-none focus:border-[#10B981] cursor-pointer"
-                >
-                  {Array.from({ length: 24 }, (_, h) => (
-                    <option key={h} value={h} className="bg-[#121216] text-white">
-                      {pad2(h)}
-                    </option>
-                  ))}
-                </select>
+                <div className="w-[68px]">
+                  <NeoSelect
+                    ariaLabel="Jam"
+                    size="sm"
+                    placeholder=""
+                    searchable={false}
+                    value={String(curHour)}
+                    onChange={(e) => handleTimePartChange(Number(e.target.value), curMinute)}
+                    options={Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: pad2(h) }))}
+                  />
+                </div>
                 <span className="text-xs font-black text-[#A1A1AA]">:</span>
-                <select
-                  aria-label="Menit"
-                  value={curMinute}
-                  onChange={(e) => handleTimePartChange(curHour, Number(e.target.value))}
-                  className="bg-[#121216] border border-white/[0.1] rounded-lg px-2 py-1 text-xs font-bold text-white tabular-nums focus:outline-none focus:border-[#10B981] cursor-pointer"
-                >
-                  {Array.from({ length: 60 }, (_, m) => (
-                    <option key={m} value={m} className="bg-[#121216] text-white">
-                      {pad2(m)}
-                    </option>
-                  ))}
-                </select>
+                <div className="w-[68px]">
+                  <NeoSelect
+                    ariaLabel="Menit"
+                    size="sm"
+                    placeholder=""
+                    searchable={false}
+                    value={String(curMinute)}
+                    onChange={(e) => handleTimePartChange(curHour, Number(e.target.value))}
+                    options={Array.from({ length: 60 }, (_, m) => ({ value: String(m), label: pad2(m) }))}
+                  />
+                </div>
               </div>
             </div>
           )}

@@ -7,6 +7,7 @@ import userService from '../../services/userService';
 import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import CompanyCertificateModal from '../Common/CompanyCertificateModal';
+import NeoSelect from '../Common/NeoSelect';
 import { TableSkeleton } from '../Common/Skeleton';
 import { downloadCertificateDirectly } from '../../utils/certificateDownloader';
 import { 
@@ -387,18 +388,21 @@ const Certificates = () => {
             />
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <Filter className="w-4 h-4 text-[#A1A1AA] shrink-0" />
-            <select
+          <div className="flex items-center gap-2 shrink-0 w-full sm:w-48">
+            <NeoSelect
+              ariaLabel="Filter Status Sertifikat"
+              icon={Filter}
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
-              className="flex-1 sm:flex-none px-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-bold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] transition cursor-pointer"
-            >
-              <option value="all">Semua Status</option>
-              <option value="issued">Telah Terbit</option>
-              <option value="pending">Menunggu</option>
-              <option value="draft">Draft</option>
-            </select>
+              placeholder=""
+              searchable={false}
+              options={[
+                { value: 'all', label: 'Semua Status' },
+                { value: 'issued', label: 'Telah Terbit' },
+                { value: 'pending', label: 'Menunggu' },
+                { value: 'draft', label: 'Draft' }
+              ]}
+            />
           </div>
         </div>
 
@@ -602,46 +606,40 @@ const Certificates = () => {
               <form onSubmit={handleGenerateCertificate} className="flex-1 min-h-0 flex flex-col overflow-hidden">
                 <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
                   {/* Mentee Select */}
-                  <div>
-                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
-                      Pilih Peserta Magang (Anti-Fraud: 1 Peserta = 1 Sertifikat)
-                    </label>
-                    <select
-                      required
-                      value={formData.participant_id}
-                      onChange={(e) => setFormData({ ...formData, participant_id: e.target.value })}
-                      className="w-full px-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition cursor-pointer"
-                    >
-                      <option value="">-- Pilih Peserta Bimbingan --</option>
-                      {participants.map(p => {
-                        const alreadyIssued = issuedUserIds.has(p.user_id);
-                        return (
-                          <option 
-                            key={p.user_id} 
-                            value={p.user_id}
-                            disabled={alreadyIssued}
-                          >
-                            {p.full_name} ({p.unique_id}) {alreadyIssued ? '— [SUDAH TERBIT]' : ''}
-                          </option>
-                        );
-                      })}
-                    </select>
-                  </div>
+                  <NeoSelect
+                    label="Pilih Peserta Magang (Anti-Fraud: 1 Peserta = 1 Sertifikat)"
+                    required
+                    value={String(formData.participant_id || '')}
+                    onChange={(e) => setFormData({ ...formData, participant_id: e.target.value })}
+                    placeholder="-- Pilih Peserta Bimbingan --"
+                    searchPlaceholder="Cari nama peserta..."
+                    emptyText="Tidak ada peserta bimbingan tersedia"
+                    options={participants.map((p) => {
+                      const alreadyIssued = issuedUserIds.has(p.user_id);
+                      return {
+                        value: String(p.user_id),
+                        label: p.full_name,
+                        badge: alreadyIssued ? 'SUDAH TERBIT' : undefined,
+                        description: p.penempatan ? `Penempatan ${p.penempatan}` : '',
+                        disabled: alreadyIssued
+                      };
+                    })}
+                  />
 
                   {/* Certificate Type Selection (Auto Determines Visual Design & Wording) */}
                   <div>
-                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
-                      Pilih Jenis Sertifikat
-                    </label>
-                    <select
+                    <NeoSelect
+                      label="Pilih Jenis Sertifikat"
                       value={formData.type}
                       onChange={(e) => setFormData({ ...formData, type: e.target.value })}
-                      className="w-full px-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition cursor-pointer"
-                    >
-                      <option value="Kelulusan">🌿 Sertifikat Kelulusan (Completion)</option>
-                      <option value="Prestasi">👑 Sertifikat Prestasi (Achievement)</option>
-                      <option value="Partisipasi">💎 Sertifikat Partisipasi (Participation)</option>
-                    </select>
+                      placeholder=""
+                      searchable={false}
+                      options={[
+                        { value: 'Kelulusan', label: 'Sertifikat Kelulusan (Completion)', description: 'Desain Emerald Classic BPJSTK' },
+                        { value: 'Prestasi', label: 'Sertifikat Prestasi (Achievement)', description: 'Desain Royal Gold & Navy Elite' },
+                        { value: 'Partisipasi', label: 'Sertifikat Partisipasi (Participation)', description: 'Desain Modern Geometric Platinum' }
+                      ]}
+                    />
 
                     {/* Informative Preview Card for the Type (Neo-Dark Contrast Fixed) */}
                     <div className={`mt-3 p-3.5 rounded-xl border text-xs leading-relaxed transition ${
@@ -818,20 +816,18 @@ const Certificates = () => {
                   </div>
 
                   {/* Bulk Certificate Type Selection */}
-                  <div>
-                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-white mb-1.5">
-                      Jenis Sertifikat untuk Penerbitan Massal
-                    </label>
-                    <select
-                      value={bulkType}
-                      onChange={(e) => setBulkType(e.target.value)}
-                      className="w-full px-4 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs sm:text-sm font-semibold text-white focus:outline-none focus:bg-[#1E1E24] focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/30 transition cursor-pointer"
-                    >
-                      <option value="Kelulusan">🌿 Sertifikat Kelulusan (Desain Emerald Classic BPJSTK)</option>
-                      <option value="Prestasi">👑 Sertifikat Prestasi (Desain Royal Gold &amp; Navy Elite)</option>
-                      <option value="Partisipasi">💎 Sertifikat Partisipasi (Desain Modern Geometric Platinum)</option>
-                    </select>
-                  </div>
+                  <NeoSelect
+                    label="Jenis Sertifikat untuk Penerbitan Massal"
+                    value={bulkType}
+                    onChange={(e) => setBulkType(e.target.value)}
+                    placeholder=""
+                    searchable={false}
+                    options={[
+                      { value: 'Kelulusan', label: 'Sertifikat Kelulusan', description: 'Desain Emerald Classic BPJSTK' },
+                      { value: 'Prestasi', label: 'Sertifikat Prestasi', description: 'Desain Royal Gold & Navy Elite' },
+                      { value: 'Partisipasi', label: 'Sertifikat Partisipasi', description: 'Desain Modern Geometric Platinum' }
+                    ]}
+                  />
 
                   {/* Password Authorization */}
                   <div>
