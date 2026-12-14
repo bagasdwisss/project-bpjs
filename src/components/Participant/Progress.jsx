@@ -60,10 +60,15 @@ const Progress = () => {
     const nilai = parseInt(data.nilai || '0');
     const grade = data.grade || '-';
 
-    // Hitung progress akuisisi (dari target 20)
     const targetAkuisisi = parseInt(data.target_akuisisi_bpu || data.target_akuisisi || '20', 10);
+    const targetKunjunganBPU = parseInt(data.target_kunjungan_bpu || '30', 10);
+    const targetKunjunganPU = parseInt(data.target_kunjungan_pu || '7', 10);
+    const targetVideo = parseInt(data.target_video || '1', 10);
+    const targetSeminar = parseInt(data.target_seminar || '2', 10);
+    const targetSosialisasi = parseInt(data.target_sosialisasi || '1', 10);
+    const passingCutoff = parseInt(data.grade_b_cutoff || '75', 10);
     const progressAkuisisi = hasilAkuisisiBPU;
-    const progressPercentage = Math.min(100, Math.round((progressAkuisisi / targetAkuisisi) * 100));
+    const progressPercentage = Math.min(100, Math.round((progressAkuisisi / Math.max(1, targetAkuisisi)) * 100));
 
     // Set progress data
     setProgressData({
@@ -83,6 +88,15 @@ const Progress = () => {
         kehadiranSosialisasi: kehadiranSosialisasi,
         totalPoin: totalPoin,
         nilai: nilai
+      },
+      targets: {
+        akuisisiBPU: targetAkuisisi,
+        kunjunganBPU: targetKunjunganBPU,
+        kunjunganPU: targetKunjunganPU,
+        video: targetVideo,
+        seminar: targetSeminar,
+        sosialisasi: targetSosialisasi,
+        passingCutoff
       },
       progress: {
         progressAkuisisi: progressAkuisisi,
@@ -253,9 +267,9 @@ const Progress = () => {
               </div>
             </div>
 
-            <div className="relative z-10 pt-4 mt-3 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
-              <span>Batas Kelulusan: 75.0</span>
-              <span>{(progressData.metrics?.nilai ?? 0) >= 75 ? 'Status: Memenuhi Standar' : 'Status: Dalam Progress'}</span>
+            <div className="relative z-10 pt-4 mt-3 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-2 text-xs font-bold tabular-nums">
+              <span>Batas Kelulusan: {(progressData.targets?.passingCutoff ?? 75).toFixed(1)}</span>
+              <span>{(progressData.metrics?.nilai ?? 0) >= (progressData.targets?.passingCutoff ?? 75) ? 'Status: Memenuhi Standar' : 'Status: Dalam Progress'}</span>
             </div>
           </div>
 
@@ -290,7 +304,12 @@ const Progress = () => {
 
             <div className="relative z-10 pt-4 mt-3 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-2 text-xs font-bold tabular-nums">
               <span>Total Kunjungan: {(progressData.metrics?.kunjunganBPU || 0) + (progressData.metrics?.kunjunganPU || 0)} Lokasi</span>
-              <span>GPS Verified</span>
+              <span>
+                {((progressData.metrics?.kunjunganBPU || 0) >= (progressData.targets?.kunjunganBPU || 30) &&
+                  (progressData.metrics?.kunjunganPU || 0) >= (progressData.targets?.kunjunganPU || 7))
+                  ? 'Target Kunjungan Tercapai'
+                  : 'Terverifikasi Koordinator'}
+              </span>
             </div>
           </div>
 
@@ -335,8 +354,16 @@ const Progress = () => {
             </div>
 
             <div className="relative z-10 pt-4 mt-3 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
-              <span>Keikutsertaan Terpenuhi</span>
-              <span>Terakreditasi</span>
+              <span>
+                {((progressData.metrics?.videoVirialisasi || 0) >= (progressData.targets?.video || 1) &&
+                  (progressData.metrics?.kehadiranSeminar || 0) >= (progressData.targets?.seminar || 2) &&
+                  (progressData.metrics?.kehadiranSosialisasi || 0) >= (progressData.targets?.sosialisasi || 1))
+                  ? 'Keikutsertaan Terpenuhi'
+                  : 'Sebagian Belum Terpenuhi'}
+              </span>
+              <span className="tabular-nums text-[#A1A1AA]">
+                Target: {progressData.targets?.video || 1}V • {progressData.targets?.seminar || 2}Sem • {progressData.targets?.sosialisasi || 1}Sos
+              </span>
             </div>
           </div>
         </div>
@@ -351,7 +378,7 @@ const Progress = () => {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-[#A1A1AA] pt-1">
             <div className="p-3.5 bg-[#18181D] rounded-xl border border-white/[0.08] space-y-1.5">
-              <p><strong className="text-white">• Target Akuisisi BPU:</strong> Minimal 20 pekerja mandiri (Bukan Penerima Upah) terdaftar aktif.</p>
+              <p><strong className="text-white">• Target Akuisisi BPU:</strong> Minimal {progressData.targets?.akuisisiBPU || 20} pekerja mandiri (Bukan Penerima Upah) terverifikasi lunas.</p>
               <p><strong className="text-white">• Kunjungan Lapangan:</strong> Setiap kunjungan divalidasi melalui foto geotag &amp; laporan koordinator.</p>
             </div>
             <div className="p-3.5 bg-[#18181D] rounded-xl border border-white/[0.08] space-y-1.5">

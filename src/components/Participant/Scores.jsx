@@ -44,14 +44,11 @@ const Scores = () => {
   };
 
   const scoreTypes = [
-    { value: 'all', label: 'Semua Tipe' },
-    { value: 'assessment', label: 'Assessment' },
-    { value: 'project', label: 'Project' },
-    { value: 'exam', label: 'Ujian' },
-    { value: 'quiz', label: 'Kuis' },
-    { value: 'assignment', label: 'Tugas' },
-    { value: 'presentation', label: 'Presentasi' }
+    { value: 'all', label: 'Semua Komponen' },
+    { value: 'kpi', label: 'Komponen KPI Magang' },
+    { value: 'module', label: 'Evaluasi Modul' }
   ];
+  const [kpiSummary, setKpiSummary] = useState(null);
 
   // Fungsi untuk mengambil data nilai dari API
   const fetchScoreData = async () => {
@@ -68,8 +65,12 @@ const Scores = () => {
         setCutoffs({
           grade_a: Number(c.grade_a) || 85,
           grade_b: Number(c.grade_b) || 75,
-          grade_c: Number(c.grade_c) || 65
+          grade_c: Number(c.grade_c) || 65,
+          grade_d: Number(c.grade_d) || 50
         });
+      }
+      if (response.data?.kpiSummary) {
+        setKpiSummary(response.data.kpiSummary);
       }
       
       if (!response.data?.success) {
@@ -122,24 +123,25 @@ const Scores = () => {
   }, []); // Tidak ada dependency, hanya dipanggil sekali saat komponen dimount
 
   const getScoreColor = (score) => {
-    if (score >= 90) return 'text-[#10B981] bg-[#10B981]/12 border-[#10B981]/30';
-    if (score >= 80) return 'text-[#A78BFA] bg-[#8B5CF6]/15 border-[#8B5CF6]/30';
-    if (score >= 70) return 'text-[#F59E0B] bg-[#F59E0B]/15 border-[#F59E0B]/30';
+    if (score >= cutoffs.grade_a) return 'text-[#10B981] bg-[#10B981]/12 border-[#10B981]/30';
+    if (score >= cutoffs.grade_b) return 'text-[#A78BFA] bg-[#8B5CF6]/15 border-[#8B5CF6]/30';
+    if (score >= cutoffs.grade_c) return 'text-[#F59E0B] bg-[#F59E0B]/15 border-[#F59E0B]/30';
     return 'text-[#E85432] bg-[#E85432]/15 border-[#E85432]/30';
   };
 
   const getScoreIcon = (score) => {
-    if (score >= 90) return <Award className="w-5 h-5 text-white" />;
-    if (score >= 80) return <TrendingUp className="w-5 h-5 text-white" />;
-    if (score >= 70) return <BarChart3 className="w-5 h-5 text-white" />;
+    if (score >= cutoffs.grade_a) return <Award className="w-5 h-5 text-white" />;
+    if (score >= cutoffs.grade_b) return <TrendingUp className="w-5 h-5 text-white" />;
+    if (score >= cutoffs.grade_c) return <BarChart3 className="w-5 h-5 text-white" />;
     return <FileText className="w-5 h-5 text-white" />;
   };
 
   const getGradeText = (score) => {
-    if (score >= 90) return 'Excellent';
-    if (score >= 80) return 'Good';
-    if (score >= 70) return 'Average';
-    return 'Need Improvement';
+    if (score >= cutoffs.grade_a) return 'Sangat Memuaskan (Grade A)';
+    if (score >= cutoffs.grade_b) return 'Memuaskan (Grade B)';
+    if (score >= cutoffs.grade_c) return 'Cukup (Grade C)';
+    if (score >= (cutoffs.grade_d || 50)) return 'Kurang (Grade D)';
+    return 'Perlu Pembinaan (Grade E)';
   };
 
   const calculateAverage = (scoresList) => {
@@ -175,7 +177,9 @@ const Scores = () => {
   });
 
   const currentAverage = calculateAverage(filteredScores);
-  const overallAverage = calculateAverage(scores);
+  const overallAverage = kpiSummary && typeof kpiSummary.nilai === 'number'
+    ? Math.round(kpiSummary.nilai)
+    : calculateAverage(scores);
 
   if (loading) {
     return (

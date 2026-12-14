@@ -159,18 +159,24 @@ const ParticipantDashboard = () => {
   const finalScore = Number(
     stats.nilaiAkhir ?? stats.nilai ?? stats.averageScore ?? (progressPct > 0 ? progressPct : 0)
   );
+  const cutA = Number(gradingCfg.grade_a_cutoff) || 85;
+  const cutB = Number(gradingCfg.grade_b_cutoff) || 75;
+  const cutC = Number(gradingCfg.grade_c_cutoff) || 65;
+  const cutD = Number(gradingCfg.grade_d_cutoff) || 50;
   const dynamicGrade =
-    stats.grade && stats.grade !== 'E' && stats.grade !== '-'
-      ? `Grade ${String(stats.grade).replace(/^Grade\s*/i, '')}`
-      : finalScore >= 85
-        ? 'Grade A'
-        : finalScore >= 75
-          ? 'Grade B'
-          : finalScore >= 60
-            ? 'Grade C'
-            : finalScore > 0
-              ? 'Grade D'
-              : 'Belum Dinilai';
+    finalScore <= 0 && (!stats.grade || stats.grade === '-' || stats.grade === 'E')
+      ? 'Belum Dinilai'
+      : stats.grade && stats.grade !== '-'
+        ? `Grade ${String(stats.grade).replace(/^Grade\s*/i, '')}`
+        : finalScore >= cutA
+          ? 'Grade A'
+          : finalScore >= cutB
+            ? 'Grade B'
+            : finalScore >= cutC
+              ? 'Grade C'
+              : finalScore >= cutD
+                ? 'Grade D'
+                : 'Grade E';
 
   const kpiItems = useMemo(() => {
     const p = stats.progressDetail || stats;

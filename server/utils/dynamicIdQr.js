@@ -122,23 +122,24 @@ export async function generateDynamicIdCardPayload(userId) {
  */
 export function verifyDynamicIdQr(rawPayload) {
   try {
-    const data = typeof rawPayload === 'string' ? JSON.parse(rawPayload) : rawPayload;
-    const { uid, nim, step, sig } = data;
+    const data = typeof rawPayload === 'string' ? JSON.parse(rawPayload.trim()) : rawPayload;
+    const { uid, nim, step, sig } = data || {};
+    const parsedStep = Number(step);
 
-    if (!uid || !nim || step === undefined || !sig) {
+    if (!uid || !nim || !Number.isFinite(parsedStep) || !sig) {
       return { valid: false, message: 'Format data QR tidak valid.' };
     }
 
     const { step: currentStep } = getCurrentTimeStep();
 
     // Allow current step or previous step (1-minute skew tolerance)
-    const isStepValid = (step === currentStep || step === currentStep - 1);
+    const isStepValid = (parsedStep === currentStep || parsedStep === currentStep - 1);
     if (!isStepValid) {
       return { valid: false, message: 'QR Code telah kedaluwarsa. Mohon minta peserta memperbarui layar ID Card.' };
     }
 
     const expectedSig = crypto.createHmac('sha256', ID_CARD_SECRET)
-      .update(`${uid}:${nim}:${step}`)
+      .update(`${uid}:${nim}:${parsedStep}`)
       .digest('hex')
       .substring(0, 24);
 

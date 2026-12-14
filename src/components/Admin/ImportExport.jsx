@@ -110,14 +110,14 @@ const ImportExport = () => {
         full_name: 'Nama Peserta Contoh',
         role_id: 1,
         status: 'Aktif',
-        penempatan: 'Kantor Cabang BPJSTK'
+        penempatan: 'Kantor'
       },
       {
         unique_id: 'KO999',
         full_name: 'Nama Koordinator Contoh',
         role_id: 2,
         status: 'Aktif',
-        penempatan: 'Kantor Cabang BPJSTK'
+        penempatan: 'Lapangan'
       }
     ];
 

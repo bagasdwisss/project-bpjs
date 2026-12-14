@@ -143,9 +143,9 @@ const Backup = () => {
 
   const handleRestoreBackup = async (id, name) => {
     const ok = await confirm({
-      title: 'Verifikasi Restore Backup',
-      message: `Apakah Anda yakin ingin memverifikasi restore untuk "${name}"? Tindakan ini akan mengembalikan data sesuai cadangan.`,
-      confirmText: 'Ya, Lakukan Restore',
+      title: 'Verifikasi Integritas Snapshot',
+      message: `Verifikasi kesehatan basis data aktif terhadap riwayat snapshot "${name}"? Tindakan ini bersifat audit verifikasi non-destruktif (tidak menimpa data aktif).`,
+      confirmText: 'Ya, Verifikasi Sekarang',
       cancelText: 'Batal',
       type: 'warning'
     });
@@ -163,11 +163,11 @@ const Backup = () => {
     } catch (error) {
       setStatusMsg({
         type: 'error',
-        message: 'Gagal restore: ' + (error.response?.data?.message || error.message)
+        message: 'Gagal memverifikasi snapshot: ' + (error.response?.data?.message || error.message)
       });
     } finally {
       setLoading(false);
-      setTimeout(() => setStatusMsg(null), 5000);
+      setTimeout(() => setStatusMsg(null), 7000);
     }
   };
 
@@ -230,7 +230,7 @@ const Backup = () => {
                 </div>
               </div>
               <p className="text-xs sm:text-sm text-[#A1A1AA] leading-relaxed font-medium">
-                Pencadangan mencakup seluruh tabel pengguna, data kehadiran, penilaian magang, dan log aktivitas ke dalam file SQL terenkripsi secara aman.
+                Mencatat log snapshot metadata basis data (ukuran &amp; jumlah baris tabel utama) ke riwayat audit. Untuk mengunduh arsip penuh terenkripsi portabel, gunakan panel Ekspor Zero-Knowledge (<code className="text-white">.zkbak</code>) di bawah.
               </p>
             </div>
 
@@ -360,17 +360,32 @@ const Backup = () => {
                   />
                 </div>
 
-                {zkVerifiedData && (
-                  <div className="p-3 bg-[#10B981]/10 border border-[#10B981]/30 rounded-xl text-xs space-y-1">
-                    <p className="font-black text-[#10B981] flex items-center gap-1.5">
-                      <CheckCircle className="w-4 h-4 text-[#9AE636] shrink-0" />
-                      <span>Berkas Valid & Lolos Integritas!</span>
-                    </p>
-                    <p className="text-[11px] text-[#6EE7B7] break-words">
-                      Waktu Ekspor: {zkVerifiedData.exportedAt} | Tabel: {zkVerifiedData.tables?.join(', ')}
-                    </p>
-                  </div>
-                )}
+                {zkVerifiedData && (() => {
+                  const tableNames = Array.isArray(zkVerifiedData.tables)
+                    ? zkVerifiedData.tables
+                    : Object.keys(zkVerifiedData.tables || {});
+                  const totalRows = Array.isArray(zkVerifiedData.tables)
+                    ? null
+                    : Object.values(zkVerifiedData.tables || {}).reduce(
+                        (sum, rows) => sum + (Array.isArray(rows) ? rows.length : 0),
+                        0
+                      );
+                  return (
+                    <div className="p-3 bg-[#10B981]/10 border border-[#10B981]/30 rounded-xl text-xs space-y-1">
+                      <p className="font-black text-[#10B981] flex items-center gap-1.5">
+                        <CheckCircle className="w-4 h-4 text-[#9AE636] shrink-0" />
+                        <span>Berkas Valid &amp; Lolos Integritas!</span>
+                      </p>
+                      <p className="text-[11px] text-[#6EE7B7] break-words">
+                        Waktu Ekspor: {zkVerifiedData.exportedAt || '-'}
+                        {totalRows !== null ? ` • Total Baris: ${totalRows.toLocaleString('id-ID')}` : ''}
+                      </p>
+                      <p className="text-[11px] text-[#A7F3D0] break-words">
+                        Tabel ({tableNames.length}): {tableNames.join(', ') || '-'}
+                      </p>
+                    </div>
+                  );
+                })()}
               </div>
             </div>
           )}

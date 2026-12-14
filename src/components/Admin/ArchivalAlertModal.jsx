@@ -5,6 +5,7 @@ import { Archive, Clock, ShieldCheck, CheckCircle2, BellRing, Database, AlertTri
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import SecurityPinModal from '../Common/SecurityPinModal';
 
 const SNOOZE_KEY = 'archival_snooze_until';
 const SNOOZE_DURATION_MS = 3 * 24 * 60 * 60 * 1000; // Exactly 3 days
@@ -14,6 +15,7 @@ const ArchivalAlertModal = () => {
   const { toast } = useToast();
 
   const [isOpen, setIsOpen] = useState(false);
+  const [pinModalOpen, setPinModalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [archiveStats, setArchiveStats] = useState({
     expiredChats: 0,
@@ -59,13 +61,21 @@ const ArchivalAlertModal = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, [isOpen, loading]);
 
-  const handleAgree = async () => {
+  const handleAgree = () => {
+    setPinModalOpen(true);
+  };
+
+  const executeArchiveWithPin = async (pinToken) => {
     setLoading(true);
     try {
-      const res = await api.post('/admin/maintenance/archive', {
-        chatRetentionDays: archiveStats.chatDays || 90,
-        logRetentionDays: archiveStats.logDays || 180
-      });
+      const res = await api.post(
+        '/admin/maintenance/archive',
+        {
+          chatRetentionDays: archiveStats.chatDays || 90,
+          logRetentionDays: archiveStats.logDays || 180
+        },
+        { headers: { 'x-security-pin': pinToken } }
+      );
 
       if (res.data?.success) {
         toast.success(res.data.message || 'Berhasil mengarsipkan riwayat kadaluwarsa ke Cold Storage!');
@@ -177,7 +187,21 @@ const ArchivalAlertModal = () => {
     </div>
   );
 
-  return typeof document !== 'undefined' ? createPortal(modalNode, document.body) : modalNode;
+  const portalContent = (
+    <>
+      {modalNode}
+      <SecurityPinModal
+        isOpen={pinModalOpen}
+        onClose={() => setPinModalOpen(false)}
+        onSuccess={executeArchiveWithPin}
+        actionType="ARCHIVE"
+        title="Otorisasi Cold Storage Archival"
+        actionDescription="Masukkan PIN Keamanan Master untuk mengeksekusi pemindahan pesan chat & log audit kedaluwarsa ke Cold Storage."
+      />
+    </>
+  );
+
+  return typeof document !== 'undefined' ? createPortal(portalContent, document.body) : portalContent;
 };
 
 export default ArchivalAlertModal;

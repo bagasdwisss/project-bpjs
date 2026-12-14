@@ -505,6 +505,37 @@ router.post('/check-in', authenticateToken, async (req, res) => {
       finalDistance = Math.round(Number(distance_meters) * 100) / 100;
     }
 
+    // Enforce Admin-configured geofence radius_meters strictly for Kantor placement participants
+    const isLapanganPlacement = String(req.user.penempatan || '').trim().toLowerCase() === 'lapangan';
+    const allowedRadiusMeters = activeGeofence ? (parseInt(activeGeofence.radius_meters, 10) || 150) : null;
+    if (!isLapanganPlacement && activeGeofence && allowedRadiusMeters !== null) {
+      if (finalDistance === null) {
+        return res.status(400).json({
+          success: false,
+          code: 'GPS_COORDINATES_REQUIRED',
+          message: 'Koordinat GPS valid wajib disertakan untuk verifikasi radius geofence kantor.'
+        });
+      }
+      if (finalDistance > allowedRadiusMeters) {
+        await logActivity({
+          userId,
+          action: 'ATTENDANCE_OUT_OF_RADIUS_BLOCKED',
+          details: `Presensi ditolak di luar radius ${activeGeofence.name}: jarak ${finalDistance}m melebihi batas ${allowedRadiusMeters}m.`,
+          req,
+          isAnomaly: true,
+          anomalyReason: 'Check-In Di Luar Radius Geofence Kantor'
+        }).catch(() => {});
+
+        return res.status(403).json({
+          success: false,
+          code: 'OUT_OF_GEOFENCE_RADIUS',
+          distance_meters: finalDistance,
+          allowed_radius_meters: allowedRadiusMeters,
+          message: `Lokasi Anda (${finalDistance} meter) berada di luar radius sah ${activeGeofence.name} (maksimal ${allowedRadiusMeters} meter). Silakan mendekat ke area kantor untuk melakukan check-in.`
+        });
+      }
+    }
+
     const result = await query(
       `INSERT INTO attendance_records (
         user_id, attendance_date, check_in_time, status, notes, 

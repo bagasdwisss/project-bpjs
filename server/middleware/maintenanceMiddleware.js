@@ -35,7 +35,8 @@ export const getMaintenanceSettings = async () => {
 };
 
 export const maintenanceMiddleware = async (req, res, next) => {
-  // Always permit public health check, DB init, and auth login so admin can log in to turn it off
+  // Always permit public health check, auth lifecycle (login, TOTP MFA, HttpOnly refresh, logout)
+  // so Administrators are never locked out on page reload or mandatory MFA sign-in
   const publicBypass = [
     '/health',
     '/api/health',
@@ -43,6 +44,12 @@ export const maintenanceMiddleware = async (req, res, next) => {
     '/api/login',
     '/auth/login',
     '/api/auth/login',
+    '/auth/mfa/verify',
+    '/api/auth/mfa/verify',
+    '/auth/refresh',
+    '/api/auth/refresh',
+    '/auth/logout',
+    '/api/auth/logout',
     '/init-db',
     '/api/init-db',
     '/admin/system/maintenance',

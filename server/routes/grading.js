@@ -192,9 +192,19 @@ router.put('/configuration', authenticateToken, requireRole('Koordinator', 'Admi
       description: `Memperbarui bobot & target penilaian: target BPU ${target_akuisisi_bpu || 'tetap'}`
     });
 
+    // Propagate updated grading_settings immediately across all active participant progress rows
+    try {
+      const activeUsersRes = await query(`SELECT user_id FROM users WHERE role_id = 1`);
+      for (const u of activeUsersRes.rows) {
+        await syncUserProgressFromDb(u.user_id).catch(() => {});
+      }
+    } catch (syncErr) {
+      console.warn('[Grading] Bulk progress re-sync warning:', syncErr.message);
+    }
+
     return res.json({
       success: true,
-      message: 'Konfigurasi target dan bobot penilaian berhasil diperbarui!',
+      message: 'Konfigurasi target dan bobot penilaian berhasil diperbarui & seluruh nilai peserta disinkronkan!',
       data: result.rows[0]
     });
   } catch (error) {
@@ -498,16 +508,25 @@ router.get('/participants/:progressId', authenticateToken, async (req, res) => {
         c.full_name AS coordinator_name,
         u.status,
         u.penempatan,
-        p.*
-      FROM progress p
-      JOIN users u ON p.user_id = u.user_id
+        COALESCE(p.kunjungan_bpu, 0) AS kunjungan_bpu,
+        COALESCE(p.hasil_akuisisi_bpu, 0) AS hasil_akuisisi_bpu,
+        COALESCE(p.kunjungan_pu, 0) AS kunjungan_pu,
+        COALESCE(p.video_viralisasi, 0) AS video_viralisasi,
+        COALESCE(p.kehadiran_seminar, 0) AS kehadiran_seminar,
+        COALESCE(p.kehadiran_sosialisasi, 0) AS kehadiran_sosialisasi,
+        COALESCE(p.total_poin, 0) AS total_poin,
+        COALESCE(p.nilai, 0) AS nilai,
+        COALESCE(p.grade, 'E') AS grade,
+        p.updated_at
+      FROM users u
+      LEFT JOIN progress p ON p.user_id = u.user_id
       LEFT JOIN users c ON u.coordinator_id = c.user_id
     `;
 
-    // Match unambiguously by progress.id first, then fall back to user_id
-    let result = await query(`${selectCols} WHERE p.id = $1 LIMIT 1`, [rawId]);
+    // Resolve unambiguously by user_id FIRST (prevents progress.id colliding with another user's user_id)
+    let result = await query(`${selectCols} WHERE u.user_id = $1 AND u.role_id = 1 LIMIT 1`, [rawId]);
     if (result.rows.length === 0) {
-      result = await query(`${selectCols} WHERE u.user_id = $1 LIMIT 1`, [rawId]);
+      result = await query(`${selectCols} WHERE p.id = $1 LIMIT 1`, [rawId]);
     }
 
     if (result.rows.length === 0) {
@@ -560,19 +579,20 @@ router.put('/participants/:progressId/progress', authenticateToken, requireRole(
       return res.status(400).json({ success: false, message: 'ID progress tidak valid.' });
     }
 
-    // Resolve unambiguous target participant
+    // Resolve unambiguously by user_id FIRST (prevents progress.id colliding with another participant's user_id)
     let target = await query(
       `SELECT p.id AS progress_id, u.user_id, u.coordinator_id
-       FROM progress p
-       JOIN users u ON p.user_id = u.user_id
-       WHERE p.id = $1 LIMIT 1`,
+       FROM users u
+       LEFT JOIN progress p ON p.user_id = u.user_id
+       WHERE u.user_id = $1 AND u.role_id = 1 LIMIT 1`,
       [rawId]
     );
     if (target.rows.length === 0) {
       target = await query(
-        `SELECT NULL::int AS progress_id, user_id, coordinator_id
-         FROM users
-         WHERE user_id = $1 AND role_id = 1 LIMIT 1`,
+        `SELECT p.id AS progress_id, u.user_id, u.coordinator_id
+         FROM progress p
+         JOIN users u ON p.user_id = u.user_id
+         WHERE p.id = $1 LIMIT 1`,
         [rawId]
       );
     }

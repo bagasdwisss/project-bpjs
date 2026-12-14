@@ -477,6 +477,15 @@ const Attendance = () => {
       return;
     }
 
+    const isLapanganPlacement = String(user?.penempatan || '').trim().toLowerCase() === 'lapangan';
+    if (!isLapanganPlacement && !isWithinRadius) {
+      showToast(
+        `Lokasi Anda (${formatDistance(distanceToOffice)}) berada di luar radius sah ${officeLocation.name} (maksimal ${officeLocation.radius_meters || 150} meter).`,
+        'error'
+      );
+      return;
+    }
+
     setLoading(true);
 
     try {

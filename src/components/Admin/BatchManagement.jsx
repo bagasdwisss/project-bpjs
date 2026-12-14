@@ -153,7 +153,9 @@ function AdminBatchManagement() {
       const res = await batchService.getParticipants(batch.batch_id);
       if (res.data?.success) {
         const raw = res.data.data;
-        const participantsList = Array.isArray(raw) ? raw : (raw?.participants || []);
+        const participantsList = Array.isArray(raw)
+          ? raw
+          : (raw?.users || raw?.participants || []);
         const assignedIds = participantsList.map(p => p.user_id).filter(Boolean);
         setSelectedUsers(assignedIds);
       } else {

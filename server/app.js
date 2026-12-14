@@ -351,7 +351,7 @@ apiRouter.get('/coordinators', (req, res, next) => {
 });
 
 apiRouter.get('/coordinator', (req, res, next) => {
-  req.url = '/profile';
+  req.url = '/coordinator';
   authRoutes(req, res, next);
 });
 

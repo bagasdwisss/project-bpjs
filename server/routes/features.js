@@ -2,8 +2,9 @@
 import { Router } from 'express';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
 import { query, ensureCertificateSchema, runWithSystemRls } from '../db.js';
-import { UPLOAD_SIGNING_SECRET, DEFAULT_MASTER_PIN_HASH } from '../config/secrets.js';
+import { JWT_SECRET, UPLOAD_SIGNING_SECRET, DEFAULT_MASTER_PIN_HASH } from '../config/secrets.js';
 import { authenticateToken, requireRole } from '../middleware/auth.js';
 import { logActivity } from '../utils/logger.js';
 import { buildFieldChanges, formatAuditValue, logEntityChange } from '../utils/auditFormatter.js';
@@ -36,6 +37,8 @@ import { runBudgetedQuery, getQueryBudgetMetrics } from '../utils/queryCostGuard
 import { runTieredStorageMigration, getTieredStorageStatus } from '../utils/tieredStorage.js';
 import { generateDynamicIdCardPayload, verifyDynamicIdQr } from '../utils/dynamicIdQr.js';
 import { compileEvaluationDossier } from '../utils/pdfDossierGenerator.js';
+import { syncUserProgressFromDb, getGradingSettings, calculateGrade } from '../utils/progressSync.js';
+import { getJakartaNow } from '../utils/jakartaTime.js';
 import { getCachedFallback, setCachedFallback } from '../utils/cacheFallback.js';
 import { runBpjstkAgent } from '../utils/bpjstkAgent.js';
 import {
@@ -1064,56 +1067,77 @@ router.post('/certificates/generate', authenticateToken, requireRole('Koordinato
       });
     }
 
-    // Query real progress score & batch from DB
-    const progRes = await query(`SELECT nilai, grade FROM progress WHERE user_id = $1 LIMIT 1`, [user_id]);
-    const batchRes = await query(`
-      SELECT b.batch_name 
-      FROM user_batches ub 
-      JOIN batches b ON ub.batch_id = b.batch_id 
-      WHERE ub.user_id = $1 
-      ORDER BY ub.assigned_at DESC 
-      LIMIT 1
-    `, [user_id]);
+    // Sync authoritative live progress + grading_settings + batch from DB (NEVER fabricate 85.0 default!)
+    const [syncedProg, gSettings, batchRes] = await Promise.all([
+      syncUserProgressFromDb(user_id).catch(() => null),
+      getGradingSettings(),
+      query(`
+        SELECT b.batch_name 
+        FROM user_batches ub 
+        JOIN batches b ON ub.batch_id = b.batch_id 
+        WHERE ub.user_id = $1 
+        ORDER BY ub.assigned_at DESC 
+        LIMIT 1
+      `, [user_id])
+    ]);
 
-    const realScore = (progRes.rows.length > 0 && progRes.rows[0].nilai !== null)
-      ? parseFloat(progRes.rows[0].nilai)
-      : (score_average ? parseFloat(score_average) : 85.0);
-
-    const realGrade = (progRes.rows.length > 0 && progRes.rows[0].grade)
-      ? progRes.rows[0].grade
-      : (realScore >= 85 ? 'A' : realScore >= 75 ? 'B' : 'C');
-
-    // Auto-map type to distinct design theme, title, and predicate
     const rawType = (certificate_type || type || 'Kelulusan').toLowerCase();
     let certType = 'Kelulusan';
     let chosenTheme = 'emerald';
-    let determinedPredicate = predicate;
-
     if (rawType.includes('prestasi') || rawType.includes('achievement')) {
       certType = 'Prestasi';
       chosenTheme = 'royal_gold';
-      if (!determinedPredicate) determinedPredicate = 'Pencapaian Khusus / Prestasi Terbaik (Grade A+)';
     } else if (rawType.includes('partisipasi') || rawType.includes('participation')) {
       certType = 'Partisipasi';
       chosenTheme = 'platinum';
-      if (!determinedPredicate) determinedPredicate = 'Partisipasi Aktif & Berdedikasi';
-    } else {
-      certType = 'Kelulusan';
-      chosenTheme = 'emerald';
-      if (!determinedPredicate) {
-        determinedPredicate = realGrade === 'A' ? 'Sangat Memuaskan (Grade A)' :
-          realGrade === 'B' ? 'Memuaskan (Grade B)' : 'Cukup (Grade C)';
-      }
+    }
+
+    const hasRealScore = syncedProg && syncedProg.nilai !== null && syncedProg.nilai !== undefined;
+    const realScore = hasRealScore ? parseFloat(syncedProg.nilai) : 0;
+    const gradeCalc = calculateGrade(syncedProg || {}, gSettings);
+    const realGrade = syncedProg?.grade || gradeCalc.grade;
+    const passCutoffC = parseInt(gSettings.grade_c_cutoff, 10) || 65;
+    const passCutoffA = parseInt(gSettings.grade_a_cutoff, 10) || 85;
+
+    // Eligibility gate: require evaluated score for Kelulusan/Prestasi (Partisipasi allowed for any participant)
+    if (certType === 'Kelulusan' && (!hasRealScore || realScore < passCutoffC)) {
+      return res.status(400).json({
+        success: false,
+        message: `Peserta belum memenuhi syarat kelulusan untuk Sertifikat Kelulusan (Nilai saat ini: ${realScore}, batas minimal Grade C: ${passCutoffC}). Selesaikan penilaian KPI terlebih dahulu atau pilih Sertifikat Partisipasi.`
+      });
+    }
+    if (certType === 'Prestasi' && (!hasRealScore || realScore < passCutoffA)) {
+      return res.status(400).json({
+        success: false,
+        message: `Sertifikat Prestasi memerlukan nilai minimal Grade A (${passCutoffA}). Nilai peserta saat ini: ${realScore} (Grade ${realGrade}).`
+      });
+    }
+
+    const gradePredicateMap = {
+      A: 'Sangat Memuaskan (Grade A)',
+      B: 'Memuaskan (Grade B)',
+      C: 'Cukup (Grade C)',
+      D: 'Kurang (Grade D)',
+      E: 'Perlu Pembinaan (Grade E)'
+    };
+
+    let determinedPredicate = predicate;
+    if (!determinedPredicate) {
+      if (certType === 'Prestasi') determinedPredicate = 'Pencapaian Khusus / Prestasi Terbaik (Grade A+)';
+      else if (certType === 'Partisipasi') determinedPredicate = 'Partisipasi Aktif & Berdedikasi';
+      else determinedPredicate = gradePredicateMap[realGrade] || `Grade ${realGrade}`;
     }
 
     const realBatchName = (batchRes.rows.length > 0 && batchRes.rows[0].batch_name)
       ? batchRes.rows[0].batch_name
-      : (batch_name || 'Batch 1 - Gelombang Berjalan');
+      : (batch_name || 'Batch Berjalan');
 
-    const certSeqRes = await query(`
-      SELECT certificate_number FROM certificates 
-      WHERE certificate_number LIKE 'BPJSTK/MAGANG/2026/%'
-    `);
+    const jktNow = getJakartaNow();
+    const certYear = jktNow.year;
+    const certSeqRes = await query(
+      `SELECT certificate_number FROM certificates WHERE certificate_number LIKE $1`,
+      [`BPJSTK/MAGANG/${certYear}/%`]
+    );
     let maxSeq = 0;
     for (const row of certSeqRes.rows) {
       const match = (row.certificate_number || '').match(/(\d+)$/);
@@ -1123,8 +1147,8 @@ router.post('/certificates/generate', authenticateToken, requireRole('Koordinato
       }
     }
     const nextSeq = maxSeq + 1;
-    const certNumber = `BPJSTK/MAGANG/2026/${String(nextSeq).padStart(3, '0')}`;
-    const issueDate = new Date().toISOString().split('T')[0];
+    const certNumber = `BPJSTK/MAGANG/${certYear}/${String(nextSeq).padStart(3, '0')}`;
+    const issueDate = jktNow.dateStr;
 
     // Compute HMAC-SHA256 cryptographic digital signature (Feature 16)
     const certSig = signCertificate({
@@ -1232,6 +1256,34 @@ router.post('/certificates/bulk-generate', authenticateToken, requireRole('Koord
       chosenTheme = 'platinum';
     }
 
+    const gSettings = await getGradingSettings();
+    const passCutoffC = parseInt(gSettings.grade_c_cutoff, 10) || 65;
+    const passCutoffA = parseInt(gSettings.grade_a_cutoff, 10) || 85;
+    const jktNow = getJakartaNow();
+    const certYear = jktNow.year;
+    const issueDate = jktNow.dateStr;
+
+    const certSeqRes = await query(
+      `SELECT certificate_number FROM certificates WHERE certificate_number LIKE $1`,
+      [`BPJSTK/MAGANG/${certYear}/%`]
+    );
+    let maxSeq = 0;
+    for (const row of certSeqRes.rows) {
+      const match = (row.certificate_number || '').match(/(\d+)$/);
+      if (match) {
+        const num = parseInt(match[1], 10);
+        if (num > maxSeq) maxSeq = num;
+      }
+    }
+
+    const gradePredicateMap = {
+      A: 'Sangat Memuaskan (Grade A)',
+      B: 'Memuaskan (Grade B)',
+      C: 'Cukup (Grade C)',
+      D: 'Kurang (Grade D)',
+      E: 'Perlu Pembinaan (Grade E)'
+    };
+
     const issuedList = [];
     const skippedList = [];
 
@@ -1255,20 +1307,37 @@ router.post('/certificates/bulk-generate', authenticateToken, requireRole('Koord
         continue;
       }
 
-      // Progress data
-      const progRes = await query(`SELECT nilai, grade FROM progress WHERE user_id = $1 LIMIT 1`, [uId]);
-      const realScore = (progRes.rows.length > 0 && progRes.rows[0].nilai !== null) ? parseFloat(progRes.rows[0].nilai) : 88.0;
-      const realGrade = realScore >= 85 ? 'A' : realScore >= 75 ? 'B' : 'C';
+      // Live synced progress & real assigned batch (NEVER fabricate 88.0 default!)
+      const [syncedProg, batchRes] = await Promise.all([
+        syncUserProgressFromDb(uId).catch(() => null),
+        query(
+          `SELECT b.batch_name FROM user_batches ub JOIN batches b ON ub.batch_id = b.batch_id
+           WHERE ub.user_id = $1 ORDER BY ub.assigned_at DESC LIMIT 1`,
+          [uId]
+        )
+      ]);
+      const hasRealScore = syncedProg && syncedProg.nilai !== null && syncedProg.nilai !== undefined;
+      const realScore = hasRealScore ? parseFloat(syncedProg.nilai) : 0;
+      const realGrade = syncedProg?.grade || calculateGrade(syncedProg || {}, gSettings).grade;
+
+      if (certType === 'Kelulusan' && (!hasRealScore || realScore < passCutoffC)) {
+        skippedList.push({ name: user.full_name, reason: `Nilai (${realScore}) di bawah batas minimal kelulusan (${passCutoffC})` });
+        continue;
+      }
+      if (certType === 'Prestasi' && (!hasRealScore || realScore < passCutoffA)) {
+        skippedList.push({ name: user.full_name, reason: `Nilai (${realScore}) di bawah syarat Sertifikat Prestasi (${passCutoffA})` });
+        continue;
+      }
+
       const determinedPredicate = predicate || (
         certType === 'Prestasi' ? 'Pencapaian Khusus / Prestasi Terbaik (Grade A+)' :
         certType === 'Partisipasi' ? 'Partisipasi Aktif & Berdedikasi' :
-        (realGrade === 'A' ? 'Sangat Memuaskan (Grade A)' : 'Memuaskan (Grade B)')
+        (gradePredicateMap[realGrade] || `Grade ${realGrade}`)
       );
 
-      const certCountRes = await query(`SELECT COUNT(*) FROM certificates`);
-      const nextSeq = parseInt(certCountRes.rows[0].count, 10) + 1;
-      const certNumber = `BPJSTK/MAGANG/2026/${String(nextSeq).padStart(3, '0')}`;
-      const issueDate = new Date().toISOString().split('T')[0];
+      const realBatchName = batchRes.rows[0]?.batch_name || 'Batch Berjalan';
+      maxSeq += 1;
+      const certNumber = `BPJSTK/MAGANG/${certYear}/${String(maxSeq).padStart(3, '0')}`;
 
       const certSig = signCertificate({
         certNumber,
@@ -1279,18 +1348,18 @@ router.post('/certificates/bulk-generate', authenticateToken, requireRole('Koord
         issueDate
       });
 
-      const insRes = await query(
+      await query(
         `INSERT INTO certificates (
           user_id, certificate_number, issue_date, predicate, 
           score_average, digital_signature_hash, digital_signature, signature_algorithm, 
           batch_name, status, certificate_type, design_theme, issued_by, created_at
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'Batch 1 - Gelombang Berjalan', 'Terbit', $9, $10, $11, CURRENT_TIMESTAMP)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'Terbit', $10, $11, $12, CURRENT_TIMESTAMP)
         RETURNING *`,
         [
           uId, certNumber, issueDate, determinedPredicate, realScore,
           certSig.signature, certSig.signature, certSig.algorithm,
-          certType, chosenTheme, req.user.user_id
+          realBatchName, certType, chosenTheme, req.user.user_id
         ]
       );
 
@@ -1299,6 +1368,17 @@ router.post('/certificates/bulk-generate', authenticateToken, requireRole('Koord
         participant_name: user.full_name,
         certificate_number: certNumber
       });
+
+      // Notify participant on bulk certificate issuance
+      await query(
+        `INSERT INTO notifications (user_id, title, message, type, priority, is_read, created_at)
+         VALUES ($1, $2, $3, 'certificate', 'high', FALSE, CURRENT_TIMESTAMP)`,
+        [
+          uId,
+          `E-Sertifikat ${certType} Resmi Diterbitkan!`,
+          `Selamat! E-Sertifikat ${certType} BPJS Ketenagakerjaan (${certNumber}) Anda telah diterbitkan dengan predikat ${determinedPredicate}.`
+        ]
+      ).catch(() => {});
 
       // Audit Log
       await logActivity({
@@ -1336,9 +1416,22 @@ router.post('/certificates/request-reissue', authenticateToken, requireRole('Koo
       return res.status(400).json({ success: false, message: 'ID sertifikat dan alasan permohonan koreksi wajib diisi.' });
     }
 
-    const certRes = await query(`SELECT * FROM certificates WHERE certificate_id = $1`, [certificate_id]);
+    const certRes = await query(
+      `SELECT c.*, u.coordinator_id
+       FROM certificates c
+       JOIN users u ON c.user_id = u.user_id
+       WHERE c.certificate_id = $1`,
+      [certificate_id]
+    );
     if (certRes.rows.length === 0) {
       return res.status(404).json({ success: false, message: 'Sertifikat tidak ditemukan.' });
+    }
+    const isCoord = req.user.role === 'Koordinator' || req.user.role_id === 2;
+    if (isCoord && Number(certRes.rows[0].coordinator_id) !== Number(req.user.user_id)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Akses dilarang. Anda hanya dapat mengajukan koreksi sertifikat untuk peserta bimbingan Anda.'
+      });
     }
 
     await query(
@@ -2171,16 +2264,24 @@ router.get('/certificates/verify/:certNumber', async (req, res) => {
  */
 router.get('/coordinator/early-warning', authenticateToken, requireRole('Koordinator', 'Administrator'), async (req, res) => {
   try {
+    const gSettings = await getGradingSettings();
+    const cutC = parseInt(gSettings.grade_c_cutoff, 10) || 65;
+    const cutB = parseInt(gSettings.grade_b_cutoff, 10) || 75;
+    const targetBpu = parseInt(gSettings.target_akuisisi_bpu, 10) || 20;
+
     let sql = `
       SELECT u.user_id, u.full_name, u.unique_id, 
              COALESCE(u.email, u.unique_id || '@bpjsketenagakerjaan.go.id') as email,
              COUNT(DISTINCT a.attendance_id) as total_attendance,
              COUNT(DISTINCT CASE WHEN a.status = 'Terlambat' THEN a.attendance_id END) as late_count,
-             COUNT(DISTINCT CASE WHEN a.status = 'Alfa' THEN a.attendance_id END) as absent_count,
-             COALESCE(AVG(s.score_value), 0) as avg_score,
+             COUNT(DISTINCT CASE WHEN a.status IN ('Alfa', 'Alpa') THEN a.attendance_id END) as absent_count,
+             COALESCE(MAX(p.nilai), AVG(s.score_value), 0) as avg_score,
+             COALESCE(MAX(p.hasil_akuisisi_bpu), 0) as akuisisi_bpu,
+             COALESCE(MAX(p.kunjungan_bpu), 0) as kunjungan_bpu,
              COUNT(DISTINCT s.score_id) as modules_completed
       FROM users u
       LEFT JOIN attendance_records a ON u.user_id = a.user_id
+      LEFT JOIN progress p ON u.user_id = p.user_id
       LEFT JOIN scores s ON u.user_id = s.user_id
       WHERE u.role_id = 1 AND u.status = 'Aktif'
     `;
@@ -2199,34 +2300,37 @@ router.get('/coordinator/early-warning', authenticateToken, requireRole('Koordin
 
     const participants = await query(sql, params);
 
-    const analysis = participants.rows.map((p, idx) => {
+    const analysis = participants.rows.map((p) => {
       const late = parseInt(p.late_count, 10) || 0;
       const absent = parseInt(p.absent_count, 10) || 0;
       const score = parseFloat(p.avg_score) || 0;
+      const akuisisiBpu = parseInt(p.akuisisi_bpu, 10) || 0;
+      const bpuRatio = Math.round((akuisisiBpu / Math.max(1, targetBpu)) * 100);
       const modules = parseInt(p.modules_completed, 10) || 0;
 
       let riskLevel = 'Rendah';
-      let riskColor = '#B8C96E'; // pastel green
+      let riskColor = '#B8C96E';
       let reasons = [];
       let intervention = '';
 
-      if (absent >= 2 || late >= 3 || (score > 0 && score < 70)) {
+      if (absent >= 2 || late >= 3 || (score > 0 && score < cutC)) {
         riskLevel = 'Tinggi';
-        riskColor = '#F5C6EC'; // warning pastel
+        riskColor = '#F5C6EC';
         if (absent >= 2) reasons.push(`${absent} kali tidak hadir tanpa keterangan (Alfa)`);
-        if (late >= 3) reasons.push(`${late} kali terlambat berturut-turut`);
-        if (score < 70) reasons.push(`Nilai rata-rata tugas di bawah standar kelulusan (${score.toFixed(1)})`);
-        intervention = 'Jadwalkan konseling 1-on-1 segera via Live Chat dan konfirmasi hambatan tugas lapangan.';
-      } else if (late >= 1 || (score > 0 && score < 80) || modules < 2) {
+        if (late >= 3) reasons.push(`${late} kali terlambat`);
+        if (score > 0 && score < cutC) reasons.push(`Nilai KPI (${score.toFixed(1)}) di bawah standar minimal (${cutC})`);
+        intervention = 'Jadwalkan konseling 1-on-1 segera via Live Chat dan evaluasi target lapangan.';
+      } else if (late >= 1 || (score > 0 && score < cutB) || bpuRatio < 50) {
         riskLevel = 'Sedang';
-        riskColor = '#FCE373'; // pastel yellow
+        riskColor = '#FCE373';
         if (late >= 1) reasons.push(`Pernah terlambat (${late}x)`);
-        if (score < 80) reasons.push(`Perlu peningkatan penguasaan materi BPU`);
-        intervention = 'Berikan pengingat jadwal presensi dan materi referensi modul sosialisasi.';
+        if (score > 0 && score < cutB) reasons.push(`Nilai KPI (${score.toFixed(1)}) masih di bawah target Grade B (${cutB})`);
+        if (bpuRatio < 50) reasons.push(`Capaian Akuisisi BPU baru ${akuisisiBpu}/${targetBpu} (${bpuRatio}%)`);
+        intervention = 'Berikan pengingat jadwal presensi dan pendampingan target akuisisi BPU.';
       } else {
         riskLevel = 'Optimal';
-        riskColor = '#B8C96E'; // pastel green
-        reasons.push('Disiplin kehadiran konsisten dan performa modul sangat baik');
+        riskColor = '#B8C96E';
+        reasons.push(`Disiplin kehadiran konsisten & capaian KPI optimal (${score.toFixed(1)}/100)`);
         intervention = 'Pertahankan ritme kerja dan rekomendasikan sebagai Best Mentee of the Month.';
       }
 
@@ -2244,6 +2348,8 @@ router.get('/coordinator/early-warning', authenticateToken, requireRole('Koordin
           lateCount: late,
           absentCount: absent,
           averageScore: parseFloat(score.toFixed(1)),
+          akuisisiBpu,
+          targetBpu,
           completedModules: modules
         }
       };
@@ -2274,7 +2380,10 @@ router.get('/coordinator/early-warning', authenticateToken, requireRole('Koordin
  */
 router.get('/admin/comparison', authenticateToken, requireRole('Administrator'), async (req, res) => {
   try {
-    // 1. Real batch comparison data directly from database
+    const gSettings = await getGradingSettings();
+    const targetBpuPerParticipant = parseInt(gSettings.target_akuisisi_bpu, 10) || 20;
+
+    // 1. Real batch comparison data directly from database (counting verified BPU acquisitions)
     const batchRes = await query(`
       SELECT 
         b.batch_id,
@@ -2285,8 +2394,8 @@ router.get('/admin/comparison', authenticateToken, requireRole('Administrator'),
         COUNT(DISTINCT ub.user_id) as participants,
         COALESCE(AVG(p.nilai), 0) as avg_score,
         COUNT(DISTINCT a.attendance_id) as total_attendance,
-        COUNT(DISTINCT CASE WHEN a.status = 'Hadir' THEN a.attendance_id END) as total_hadir,
-        COUNT(DISTINCT pes.peserta_id) as realized_bpu
+        COUNT(DISTINCT CASE WHEN a.status IN ('Hadir', 'Terlambat') THEN a.attendance_id END) as total_hadir,
+        COUNT(DISTINCT CASE WHEN UPPER(COALESCE(pes.status_pendaftaran, '')) IN ('PEMBAYARAN BERHASIL', 'SUDAH DAFTAR', 'LENGKAP') THEN pes.peserta_id END) as realized_bpu
       FROM batches b
       LEFT JOIN user_batches ub ON b.batch_id = ub.batch_id
       LEFT JOIN progress p ON ub.user_id = p.user_id
@@ -2302,7 +2411,7 @@ router.get('/admin/comparison', authenticateToken, requireRole('Administrator'),
       const hadir = parseInt(b.total_hadir, 10) || 0;
       const attRate = att > 0 ? parseFloat(((hadir / att) * 100).toFixed(1)) : 0;
       const realBpu = parseInt(b.realized_bpu, 10) || 0;
-      const targetBpu = Math.max(50, partCount * 20);
+      const targetBpu = Math.max(targetBpuPerParticipant, partCount * targetBpuPerParticipant);
       const compRate = targetBpu > 0 ? parseFloat(Math.min(100, (realBpu / targetBpu) * 100).toFixed(1)) : 0;
       const yearStr = b.start_date ? new Date(b.start_date).getFullYear().toString() : String(new Date().getFullYear());
 
@@ -2764,10 +2873,60 @@ router.get('/admin/maintenance/archive/status', authenticateToken, requireRole('
 });
 
 /**
+ * Helper: Validates short-lived JWT Security PIN token for destructive maintenance endpoints.
+ * Ensures frontend SecurityPinModal cannot be bypassed by calling endpoints directly.
+ */
+function requireSecurityPinToken(expectedAction) {
+  return (req, res, next) => {
+    const rawToken = req.headers['x-security-pin'] || req.body?.pinToken || '';
+    const token = String(rawToken).trim();
+    if (!token) {
+      return res.status(403).json({
+        success: false,
+        code: 'SECURITY_PIN_REQUIRED',
+        message: 'Otorisasi PIN Keamanan Master wajib dilakukan sebelum menjalankan tindakan pemeliharaan ini.'
+      });
+    }
+
+    try {
+      const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
+      if (!decoded || decoded.type !== 'security_pin') {
+        return res.status(403).json({
+          success: false,
+          code: 'SECURITY_PIN_INVALID',
+          message: 'Token otorisasi PIN tidak valid.'
+        });
+      }
+      if (Number(decoded.user_id) !== Number(req.user?.user_id)) {
+        return res.status(403).json({
+          success: false,
+          code: 'SECURITY_PIN_OWNER_MISMATCH',
+          message: 'Token otorisasi PIN bukan milik akun Administrator yang sedang aktif.'
+        });
+      }
+      if (expectedAction && decoded.action && decoded.action !== 'ANY' && decoded.action !== expectedAction) {
+        return res.status(403).json({
+          success: false,
+          code: 'SECURITY_PIN_SCOPE_MISMATCH',
+          message: `Token otorisasi PIN tidak berlaku untuk tindakan ${expectedAction}.`
+        });
+      }
+      return next();
+    } catch {
+      return res.status(403).json({
+        success: false,
+        code: 'SECURITY_PIN_EXPIRED',
+        message: 'Token otorisasi PIN Keamanan sudah kedaluwarsa atau tidak sah. Silakan masukkan PIN ulang.'
+      });
+    }
+  };
+}
+
+/**
  * POST /api/admin/maintenance/archive
  * Executes cold storage archival for expired chats (> 90 days) & logs (> 180 days)
  */
-router.post('/admin/maintenance/archive', authenticateToken, requireRole('Administrator'), async (req, res) => {
+router.post('/admin/maintenance/archive', authenticateToken, requireRole('Administrator'), requireSecurityPinToken('ARCHIVE'), async (req, res) => {
   try {
     const chatDays = parseInt(req.body.chatRetentionDays, 10) || 90;
     const logDays = parseInt(req.body.logRetentionDays, 10) || 180;
@@ -2797,7 +2956,7 @@ router.post('/admin/maintenance/archive', authenticateToken, requireRole('Admini
  * POST /api/admin/maintenance/vacuum
  * Executes database optimization, cleanup, and ANALYZE statistics refresh
  */
-router.post('/admin/maintenance/vacuum', authenticateToken, requireRole('Administrator'), async (req, res) => {
+router.post('/admin/maintenance/vacuum', authenticateToken, requireRole('Administrator'), requireSecurityPinToken('VACUUM'), async (req, res) => {
   try {
     const result = await runDatabaseVacuumMaintenance();
 
@@ -2862,14 +3021,32 @@ router.post('/admin/security/verify-pin', authenticateToken, requireRole('Admini
       return res.status(401).json({ success: false, message: 'PIN Keamanan Master salah. Tindakan ditolak.' });
     }
 
+    const requestedAction = String(req.body?.action || 'ANY').trim().toUpperCase();
+    const allowedActions = new Set(['VACUUM', 'ARCHIVE', 'ANY']);
+    const scopedAction = allowedActions.has(requestedAction) ? requestedAction : 'ANY';
+    const pinToken = jwt.sign(
+      {
+        type: 'security_pin',
+        user_id: req.user.user_id,
+        action: scopedAction
+      },
+      JWT_SECRET,
+      { algorithm: 'HS256', expiresIn: '5m' }
+    );
+
     await logActivity({
       userId: req.user.user_id,
       action: 'SECURITY_PIN_SUCCESS',
-      details: 'PIN Keamanan Master berhasil diverifikasi untuk otorisasi ganda.',
+      details: `PIN Keamanan Master berhasil diverifikasi untuk otorisasi ganda (scope: ${scopedAction}).`,
       req
     });
 
-    return res.json({ success: true, message: 'Otorisasi PIN Keamanan Master Berhasil.' });
+    return res.json({
+      success: true,
+      message: 'Otorisasi PIN Keamanan Master Berhasil.',
+      pinToken,
+      expiresInSeconds: 300
+    });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }
@@ -4753,7 +4930,9 @@ router.post('/pu-assignments', authenticateToken, requireRole('Koordinator', 'Ad
       });
     }
 
-    const targets = Array.isArray(target_participant_ids) ? target_participant_ids : [];
+    const targets = Array.from(
+      new Set((Array.isArray(target_participant_ids) ? target_participant_ids : []).map(Number).filter((n) => Number.isInteger(n) && n > 0))
+    );
     if (targets.length === 0) {
       return res.status(400).json({
         success: false,
@@ -4765,8 +4944,8 @@ router.post('/pu-assignments', authenticateToken, requireRole('Koordinator', 'Ad
     const isCoord = (req.user.role === 'Koordinator' || req.user.role_id === 2);
     if (isCoord) {
       const check = await query(
-        `SELECT user_id FROM users WHERE user_id = ANY($1::int[]) AND coordinator_id = $2`,
-        [targets.map(Number), req.user.user_id]
+        `SELECT user_id FROM users WHERE user_id = ANY($1::int[]) AND coordinator_id = $2 AND role_id = 1`,
+        [targets, req.user.user_id]
       );
       if (check.rows.length !== targets.length) {
         return res.status(403).json({
@@ -4816,7 +4995,33 @@ router.put('/pu-assignments/:id', authenticateToken, requireRole('Koordinator', 
       return res.status(403).json({ success: false, message: 'Akses dilarang.' });
     }
 
-    const updated = await updatePuAssignment(req.params.id, req.body, req.user);
+    const payload = { ...req.body };
+    if (Array.isArray(payload.target_participant_ids)) {
+      const cleanedTargets = Array.from(
+        new Set(payload.target_participant_ids.map(Number).filter((n) => Number.isInteger(n) && n > 0))
+      );
+      if (cleanedTargets.length === 0) {
+        return res.status(400).json({
+          success: false,
+          message: 'Pilih minimal satu peserta binaan yang ditargetkan untuk kunjungan PU ini.'
+        });
+      }
+      if (!isAdmin) {
+        const check = await query(
+          `SELECT user_id FROM users WHERE user_id = ANY($1::int[]) AND coordinator_id = $2 AND role_id = 1`,
+          [cleanedTargets, req.user.user_id]
+        );
+        if (check.rows.length !== cleanedTargets.length) {
+          return res.status(403).json({
+            success: false,
+            message: 'Akses dilarang. Anda hanya dapat menugaskan anak didik di bawah bimbingan Anda.'
+          });
+        }
+      }
+      payload.target_participant_ids = cleanedTargets;
+    }
+
+    const updated = await updatePuAssignment(req.params.id, payload, req.user);
     return res.json({ success: true, message: 'Penugasan PU berhasil diperbarui.', data: updated });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -4882,6 +5087,35 @@ router.put('/pu-assignments/:id/verify', authenticateToken, requireRole('Koordin
     const participantId = parseInt(req.body?.participant_id, 10);
     if (!Number.isInteger(participantId) || participantId <= 0) {
       return res.status(400).json({ success: false, message: 'participant_id wajib diisi.' });
+    }
+
+    const isTarget = (existing.target_participant_ids || []).map(Number).includes(participantId);
+    if (!isTarget) {
+      return res.status(403).json({
+        success: false,
+        message: 'Peserta tersebut bukan target dari penugasan PU ini.'
+      });
+    }
+
+    if (!isAdmin) {
+      const menteeCheck = await query(
+        `SELECT user_id FROM users WHERE user_id = $1 AND coordinator_id = $2 AND role_id = 1`,
+        [participantId, req.user.user_id]
+      );
+      if (menteeCheck.rows.length === 0) {
+        return res.status(403).json({
+          success: false,
+          message: 'Akses dilarang. Peserta bukan anak didik di bawah bimbingan Anda.'
+        });
+      }
+    }
+
+    const existingSubmission = existing.submissions?.[String(participantId)];
+    if (!existingSubmission || (!existingSubmission.submitted_at && !existingSubmission.notes && !existingSubmission.proof_document_id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Peserta belum mengirimkan laporan kunjungan PU untuk penugasan ini.'
+      });
     }
 
     const approved = req.body?.approved !== false;

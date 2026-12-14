@@ -11,10 +11,25 @@ const router = Router();
 router.get('/', authenticateToken, async (req, res) => {
   try {
     const isPeserta = req.user.role === 'Peserta' || req.user.role_id === 1;
-    const params = isPeserta ? [req.user.user_id] : [];
-    const whereClause = isPeserta
-      ? `WHERE d.category NOT IN ('penugasan_pu', 'penugasan_pu_bukti', 'katalog_brosur_bpu', 'bukti_pembayaran_bpu', 'bukti_sosialisasi_bpu') AND (d.user_id = $1 OR r.role_name IN ('Administrator', 'Koordinator') OR d.category IN ('guidelines', 'material', 'Panduan', 'Materi'))`
-      : `WHERE d.category NOT IN ('penugasan_pu', 'penugasan_pu_bukti', 'katalog_brosur_bpu', 'bukti_pembayaran_bpu', 'bukti_sosialisasi_bpu')`;
+    const scope = String(req.query.scope || '').toLowerCase();
+    const templateCategories = ['forms', 'certificates', 'reports', 'letters', 'templates'];
+    const params = [];
+    const conditions = [
+      `d.category NOT IN ('penugasan_pu', 'penugasan_pu_bukti', 'katalog_brosur_bpu', 'bukti_pembayaran_bpu', 'bukti_sosialisasi_bpu')`
+    ];
+
+    if (scope === 'templates') {
+      conditions.push(`d.category = ANY($${params.length + 1}::text[])`);
+      params.push(templateCategories);
+      if (isPeserta) {
+        conditions.push(`r.role_name IN ('Administrator', 'Koordinator')`);
+      }
+    } else if (isPeserta) {
+      params.push(req.user.user_id);
+      conditions.push(`(d.user_id = $${params.length} OR r.role_name IN ('Administrator', 'Koordinator') OR d.category IN ('guidelines', 'material', 'Panduan', 'Materi', 'templates', 'forms', 'certificates', 'reports', 'letters'))`);
+    }
+
+    const whereClause = `WHERE ${conditions.join(' AND ')}`;
 
     const result = await query(
       `SELECT d.document_id, d.user_id, d.file_name, d.file_path, d.file_type, d.file_size_kb,
@@ -73,6 +88,12 @@ const handleDocumentUpload = async (req, res) => {
 
     const docName = (file_name || name || title || 'Dokumen_BPJSTK.pdf').trim();
     const rawData = file_data || fileDataUri || null;
+    if (rawData && typeof rawData === 'string' && rawData.length > 4.2 * 1024 * 1024) {
+      return res.status(413).json({
+        success: false,
+        message: 'Ukuran berkas terlalu besar untuk unggahan langsung (maksimal ~3 MB).'
+      });
+    }
 
     let inferredType = file_type || '';
     if (!inferredType) {
@@ -156,7 +177,7 @@ router.get('/:id/download', authenticateToken, async (req, res) => {
 
     const existingDoc = docLookup.rows[0];
     const isPeserta = req.user.role === 'Peserta' || req.user.role_id === 1;
-    const isPublicCategory = ['guidelines', 'material', 'Panduan', 'Materi'].includes(existingDoc.category);
+    const isPublicCategory = ['guidelines', 'material', 'Panduan', 'Materi', 'templates', 'forms', 'certificates', 'reports', 'letters'].includes(existingDoc.category);
     const isStaffDoc = ['Administrator', 'Koordinator'].includes(existingDoc.uploader_role);
     if (isPeserta && existingDoc.user_id !== req.user.user_id && !isPublicCategory && !isStaffDoc) {
       return res.status(403).json({ success: false, message: 'Akses dilarang. Anda tidak memiliki izin mengunduh dokumen ini.' });

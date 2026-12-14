@@ -2,6 +2,7 @@ import React, { useState, useEffect, useContext, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import Layout from '../Layout/Layout';
 import { AuthContext } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import dashboardService from '../../services/DashboardService';
 import api from '../../services/api';
 import SecurityPinModal from '../Common/SecurityPinModal';
@@ -22,6 +23,7 @@ import {
 
 const AdminDashboard = () => {
   const { user } = useContext(AuthContext);
+  const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [dashboardData, setDashboardData] = useState(null);
 
@@ -144,26 +146,39 @@ const AdminDashboard = () => {
     }
   };
 
-  const executeDangerousAction = async (actionType) => {
+  const executeDangerousAction = async (actionType, pinToken) => {
+    const authHeaders = pinToken ? { headers: { 'x-security-pin': pinToken } } : {};
     if (actionType === 'VACUUM') {
       try {
-        const res = await api.post('/admin/maintenance/vacuum');
+        const res = await api.post('/admin/maintenance/vacuum', {}, authHeaders);
         if (res.data?.success) {
           setActionSuccessMsg(res.data.message);
+          toast.success(res.data.message || 'VACUUM & optimasi database selesai.');
           setTimeout(() => setActionSuccessMsg(null), 5000);
+        } else {
+          toast.error(res.data?.message || 'Gagal menjalankan VACUUM database.');
         }
       } catch (e) {
         console.error('Vacuum error:', e);
+        toast.error(e.response?.data?.message || 'Gagal menjalankan VACUUM database.');
       }
     } else if (actionType === 'ARCHIVE') {
       try {
-        const res = await api.post('/admin/maintenance/archive', { chatRetentionDays: 90, logRetentionDays: 180 });
+        const res = await api.post(
+          '/admin/maintenance/archive',
+          { chatRetentionDays: 90, logRetentionDays: 180 },
+          authHeaders
+        );
         if (res.data?.success) {
           setActionSuccessMsg(res.data.message);
+          toast.success(res.data.message || 'Cold Storage Archival berhasil dijalankan.');
           setTimeout(() => setActionSuccessMsg(null), 5000);
+        } else {
+          toast.error(res.data?.message || 'Gagal menjalankan Cold Storage Archival.');
         }
       } catch (e) {
         console.error('Archive error:', e);
+        toast.error(e.response?.data?.message || 'Gagal menjalankan Cold Storage Archival.');
       }
     }
   };
@@ -601,12 +616,13 @@ const AdminDashboard = () => {
         {/* High-Risk Two-Person Rule Security PIN Modal */}
         <SecurityPinModal
           isOpen={securityPinOpen}
+          actionType={pendingDangerousAction || 'ANY'}
           onClose={() => {
             setSecurityPinOpen(false);
             setPendingDangerousAction(null);
           }}
-          onSuccess={() => {
-            if (pendingDangerousAction) executeDangerousAction(pendingDangerousAction);
+          onSuccess={(pinToken) => {
+            if (pendingDangerousAction) executeDangerousAction(pendingDangerousAction, pinToken);
           }}
           title={pendingDangerousAction === 'VACUUM' ? 'Otorisasi VACUUM Database Neon' : 'Otorisasi Cold Storage Archival'}
           actionDescription={

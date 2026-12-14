@@ -73,7 +73,7 @@ export default function DigitalIdCard() {
 
   const fetchCardData = async () => {
     try {
-      const res = await api.get('/participant/digital-id-card');
+      const res = await api.get('/participant/digital-id-card', { skipCache: true });
       if (res.data?.success) {
         setCardData(res.data);
         setSecondsRemaining(res.data.qr?.secondsRemaining || 60);
@@ -90,14 +90,15 @@ export default function DigitalIdCard() {
   }, []);
 
   useEffect(() => {
-    const payloadStr = cardData?.qr?.scanText || cardData?.qr?.payload;
+    // Encode the cryptographically signed JSON payload (qr.payload) so POST /api/verify-id-card verifies it authentically
+    const payloadStr = cardData?.qr?.payload || cardData?.qr?.scanText;
     if (!payloadStr) return;
     let active = true;
     generateQrDataUrl(payloadStr, { width: 260, colorDark: '#121214', colorLight: '#FFFFFF' })
       .then((url) => { if (active) setLocalQrDataUrl(url); })
       .catch(() => {});
     return () => { active = false; };
-  }, [cardData?.qr?.scanText, cardData?.qr?.payload]);
+  }, [cardData?.qr?.payload, cardData?.qr?.scanText]);
 
   // 1-second countdown timer for dynamic rolling HMAC TOTP
   useEffect(() => {

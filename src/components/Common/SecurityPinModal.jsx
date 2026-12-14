@@ -4,13 +4,24 @@ import { createPortal } from 'react-dom';
 import { ShieldAlert, X, Lock, AlertTriangle } from 'lucide-react';
 import api from '../../services/api';
 
-const SecurityPinModal = ({ isOpen, onClose, onSuccess, title = 'Otorisasi Tindakan Berisiko Tinggi', actionDescription }) => {
+const SecurityPinModal = ({
+  isOpen,
+  onClose,
+  onSuccess,
+  actionType = 'ANY',
+  title = 'Otorisasi Tindakan Berisiko Tinggi',
+  actionDescription
+}) => {
   const [pin, setPin] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      setPin('');
+      setErrorMsg(null);
+      return;
+    }
     const onKey = (e) => {
       if (e.key === 'Escape' && !loading) onClose();
     };
@@ -33,9 +44,11 @@ const SecurityPinModal = ({ isOpen, onClose, onSuccess, title = 'Otorisasi Tinda
     setErrorMsg(null);
 
     try {
-      const res = await api.post('/admin/security/verify-pin', { pin });
-      if (res.data?.success) {
-        onSuccess();
+      const res = await api.post('/admin/security/verify-pin', { pin, action: actionType });
+      if (res.data?.success && res.data?.pinToken) {
+        const pinToken = res.data.pinToken;
+        setPin('');
+        onSuccess(pinToken);
         onClose();
       } else {
         setErrorMsg(res.data?.message || 'PIN Keamanan Master salah.');

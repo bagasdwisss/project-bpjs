@@ -4,6 +4,7 @@ import { query } from '../db.js';
 import { authenticateToken, requireRole } from '../middleware/auth.js';
 import { recordScoreCdcDiff } from '../utils/cdcDiff.js';
 import { buildFieldChanges, logEntityChange } from '../utils/auditFormatter.js';
+import { syncUserProgressFromDb, getGradingSettings } from '../utils/progressSync.js';
 
 const router = Router();
 
@@ -14,20 +15,123 @@ router.get('/', authenticateToken, async (req, res) => {
   try {
     const userId = req.user.user_id;
 
-    const result = await query(
-      `SELECT s.score_id, s.user_id, s.module_id, s.coordinator_id, s.score_value, s.comments, s.graded_at, s.created_at,
-              m.module_name, m.max_score, u.full_name AS coordinator_name
-       FROM scores s
-       LEFT JOIN modules m ON s.module_id = m.module_id
-       LEFT JOIN users u ON s.coordinator_id = u.user_id
-       WHERE s.user_id = $1
-       ORDER BY s.graded_at DESC, s.created_at DESC`,
-      [userId]
-    );
+    const [result, progSynced, settings, coordRes] = await Promise.all([
+      query(
+        `SELECT s.score_id, s.user_id, s.module_id, s.coordinator_id, s.score_value, s.comments, s.graded_at, s.created_at,
+                m.module_name, m.max_score, u.full_name AS coordinator_name
+         FROM scores s
+         LEFT JOIN modules m ON s.module_id = m.module_id
+         LEFT JOIN users u ON s.coordinator_id = u.user_id
+         WHERE s.user_id = $1
+         ORDER BY s.graded_at DESC, s.created_at DESC`,
+        [userId]
+      ),
+      syncUserProgressFromDb(userId).catch(() => null),
+      getGradingSettings(),
+      query(
+        `SELECT c.full_name AS coordinator_name
+         FROM users u
+         LEFT JOIN users c ON u.coordinator_id = c.user_id
+         WHERE u.user_id = $1 LIMIT 1`,
+        [userId]
+      )
+    ]);
+
+    const coordName = coordRes.rows[0]?.coordinator_name || 'Koordinator Pembimbing';
+
+    // Always build the 6 authoritative KPI evaluation items from `progress` + `grading_settings`
+    // so Coordinator grading in Grading.jsx is immediately visible in Participant Scores.jsx
+    const p = progSynced || {};
+    const tAbpu = parseInt(settings.target_akuisisi_bpu, 10) || 20;
+    const tKbpu = parseInt(settings.target_kunjungan_bpu, 10) || 30;
+    const tKpu = parseInt(settings.target_kunjungan_pu, 10) || 7;
+    const tVid = parseInt(settings.target_video, 10) || 1;
+    const tSem = parseInt(settings.target_seminar, 10) || 2;
+    const tSos = parseInt(settings.target_sosialisasi, 10) || 1;
+
+    const kpiBreakdown = [
+      {
+        score_id: 'kpi-akuisisi-bpu',
+        module_name: 'Akuisisi BPU Terverifikasi',
+        score_value: Math.round(Math.min(100, ((Number(p.hasil_akuisisi_bpu) || 0) / tAbpu) * 100)),
+        max_score: 100,
+        score_type: 'kpi',
+        weight: Math.round((parseFloat(settings.weight_akuisisi_bpu) || 0.30) * 100),
+        comments: `Capaian ${Number(p.hasil_akuisisi_bpu) || 0} / ${tAbpu} peserta BPU terverifikasi lunas (otomatis dari database).`,
+        graded_at: p.updated_at || new Date().toISOString(),
+        coordinator_name: coordName
+      },
+      {
+        score_id: 'kpi-kunjungan-bpu',
+        module_name: 'Kunjungan BPU Lapangan',
+        score_value: Math.round(Math.min(100, ((Number(p.kunjungan_bpu) || 0) / tKbpu) * 100)),
+        max_score: 100,
+        score_type: 'kpi',
+        weight: Math.round((parseFloat(settings.weight_kunjungan_bpu) || 0.20) * 100),
+        comments: `Capaian ${Number(p.kunjungan_bpu) || 0} / ${tKbpu} kunjungan prospek BPU tercatat.`,
+        graded_at: p.updated_at || new Date().toISOString(),
+        coordinator_name: coordName
+      },
+      {
+        score_id: 'kpi-kunjungan-pu',
+        module_name: 'Kunjungan Perusahaan (PU)',
+        score_value: Math.round(Math.min(100, ((Number(p.kunjungan_pu) || 0) / tKpu) * 100)),
+        max_score: 100,
+        score_type: 'kpi',
+        weight: Math.round((parseFloat(settings.weight_kunjungan_pu) || 0.15) * 100),
+        comments: `Capaian ${Number(p.kunjungan_pu) || 0} / ${tKpu} kunjungan perusahaan Pemberi Upah.`,
+        graded_at: p.updated_at || new Date().toISOString(),
+        coordinator_name: coordName
+      },
+      {
+        score_id: 'kpi-video',
+        module_name: 'Video Viralisasi Edukasi',
+        score_value: Math.round(Math.min(100, ((Number(p.video_viralisasi) || 0) / tVid) * 100)),
+        max_score: 100,
+        score_type: 'kpi',
+        weight: Math.round((parseFloat(settings.weight_video) || 0.15) * 100),
+        comments: `Capaian ${Number(p.video_viralisasi) || 0} / ${tVid} konten video viralisasi diverifikasi Koordinator.`,
+        graded_at: p.updated_at || new Date().toISOString(),
+        coordinator_name: coordName
+      },
+      {
+        score_id: 'kpi-seminar',
+        module_name: 'Kehadiran Seminar',
+        score_value: Math.round(Math.min(100, ((Number(p.kehadiran_seminar) || 0) / tSem) * 100)),
+        max_score: 100,
+        score_type: 'kpi',
+        weight: Math.round((parseFloat(settings.weight_seminar) || 0.10) * 100),
+        comments: `Capaian ${Number(p.kehadiran_seminar) || 0} / ${tSem} sesi seminar.`,
+        graded_at: p.updated_at || new Date().toISOString(),
+        coordinator_name: coordName
+      },
+      {
+        score_id: 'kpi-sosialisasi',
+        module_name: 'Kegiatan Sosialisasi',
+        score_value: Math.round(Math.min(100, ((Number(p.kehadiran_sosialisasi) || 0) / tSos) * 100)),
+        max_score: 100,
+        score_type: 'kpi',
+        weight: Math.round((parseFloat(settings.weight_sosialisasi) || 0.10) * 100),
+        comments: `Capaian ${Number(p.kehadiran_sosialisasi) || 0} / ${tSos} sesi sosialisasi lapangan.`,
+        graded_at: p.updated_at || new Date().toISOString(),
+        coordinator_name: coordName
+      }
+    ];
+
+    const moduleRows = result.rows.map((r) => ({ ...r, score_type: 'module' }));
+    const unifiedRows = [...kpiBreakdown, ...moduleRows];
 
     return res.json({
       success: true,
-      data: result.rows
+      data: unifiedRows,
+      kpiSummary: progSynced
+        ? {
+            nilai: Number(progSynced.nilai) || 0,
+            grade: progSynced.grade || 'E',
+            total_poin: Number(progSynced.total_poin) || 0,
+            updated_at: progSynced.updated_at || null
+          }
+        : null
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -339,8 +443,9 @@ router.get(['/analysis/performance', '/performance'], authenticateToken, require
     const statsResult = await query(`
       SELECT 
         m.module_name,
-        COALESCE(AVG(s.score_value), 0) as avg_score,
-        COUNT(s.score_id) as total_submissions
+        ${isCoordinator
+          ? 'COALESCE(AVG(CASE WHEN u.user_id IS NOT NULL THEN s.score_value END), 0) as avg_score,\n        COUNT(CASE WHEN u.user_id IS NOT NULL THEN s.score_id END) as total_submissions'
+          : 'COALESCE(AVG(s.score_value), 0) as avg_score,\n        COUNT(s.score_id) as total_submissions'}
       FROM modules m
       LEFT JOIN scores s ON m.module_id = s.module_id
       ${isCoordinator ? 'LEFT JOIN users u ON s.user_id = u.user_id AND u.coordinator_id = $1' : ''}

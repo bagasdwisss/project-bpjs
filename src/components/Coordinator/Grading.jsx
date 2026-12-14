@@ -44,13 +44,13 @@ const Grading = () => {
   const [lockAuthError, setLockAuthError] = useState('');
 
   const computeAutoGrade = (data, cfg) => {
-    const s = cfg || {};
-    const t_kbpu = parseInt(s.target_kunjungan_bpu, 10) || 30;
-    const t_abpu = parseInt(s.target_akuisisi_bpu, 10) || 20;
-    const t_kpu = parseInt(s.target_kunjungan_pu, 10) || 7;
-    const t_vid = parseInt(s.target_video, 10) || 1;
-    const t_sem = parseInt(s.target_seminar, 10) || 2;
-    const t_sos = parseInt(s.target_sosialisasi, 10) || 1;
+    const s = cfg?.raw || cfg || {};
+    const t_kbpu = parseInt(s.target_kunjungan_bpu ?? cfg?.targets?.target_kunjungan_bpu, 10) || 30;
+    const t_abpu = parseInt(s.target_akuisisi_bpu ?? cfg?.targets?.target_akuisisi_bpu, 10) || 20;
+    const t_kpu = parseInt(s.target_kunjungan_pu ?? cfg?.targets?.target_kunjungan_pu, 10) || 7;
+    const t_vid = parseInt(s.target_video ?? cfg?.targets?.target_video, 10) || 1;
+    const t_sem = parseInt(s.target_seminar ?? cfg?.targets?.target_seminar, 10) || 2;
+    const t_sos = parseInt(s.target_sosialisasi ?? cfg?.targets?.target_sosialisasi, 10) || 1;
 
     const k_bpu = Math.min(100, ((Number(data.kunjungan_bpu) || 0) / t_kbpu) * 100);
     const a_bpu = Math.min(100, ((Number(data.hasil_akuisisi_bpu) || 0) / t_abpu) * 100);
@@ -59,12 +59,12 @@ const Grading = () => {
     const seminar = Math.min(100, ((Number(data.kehadiran_seminar) || 0) / t_sem) * 100);
     const sosialisasi = Math.min(100, ((Number(data.kehadiran_sosialisasi) || 0) / t_sos) * 100);
 
-    const w_abpu = parseFloat(s.weight_akuisisi_bpu) || 0.30;
-    const w_kbpu = parseFloat(s.weight_kunjungan_bpu) || 0.20;
-    const w_kpu = parseFloat(s.weight_kunjungan_pu) || 0.15;
-    const w_vid = parseFloat(s.weight_video) || 0.15;
-    const w_sem = parseFloat(s.weight_seminar) || 0.10;
-    const w_sos = parseFloat(s.weight_sosialisasi) || 0.10;
+    const w_abpu = parseFloat(s.weight_akuisisi_bpu ?? cfg?.weights?.akuisisi_bpu) || 0.30;
+    const w_kbpu = parseFloat(s.weight_kunjungan_bpu ?? cfg?.weights?.kunjungan_bpu) || 0.20;
+    const w_kpu = parseFloat(s.weight_kunjungan_pu ?? cfg?.weights?.kunjungan_pu) || 0.15;
+    const w_vid = parseFloat(s.weight_video ?? cfg?.weights?.video) || 0.15;
+    const w_sem = parseFloat(s.weight_seminar ?? cfg?.weights?.seminar) || 0.10;
+    const w_sos = parseFloat(s.weight_sosialisasi ?? cfg?.weights?.sosialisasi) || 0.10;
 
     const finalScore = Math.round(
       a_bpu * w_abpu +
@@ -75,10 +75,10 @@ const Grading = () => {
       sosialisasi * w_sos
     );
 
-    const c_a = parseInt(s.grade_a_cutoff, 10) || 85;
-    const c_b = parseInt(s.grade_b_cutoff, 10) || 75;
-    const c_c = parseInt(s.grade_c_cutoff, 10) || 65;
-    const c_d = parseInt(s.grade_d_cutoff, 10) || 50;
+    const c_a = parseInt(s.grade_a_cutoff ?? cfg?.cutoffs?.grade_a, 10) || 85;
+    const c_b = parseInt(s.grade_b_cutoff ?? cfg?.cutoffs?.grade_b, 10) || 75;
+    const c_c = parseInt(s.grade_c_cutoff ?? cfg?.cutoffs?.grade_c, 10) || 65;
+    const c_d = parseInt(s.grade_d_cutoff ?? cfg?.cutoffs?.grade_d, 10) || 50;
 
     let grade = 'E';
     if (finalScore >= c_a) grade = 'A';
@@ -319,7 +319,8 @@ const Grading = () => {
   const saveAllData = async () => {
     try {
       setError(null);
-      const targetId = selectedAssignment.progress_id || selectedAssignment.user_id || selectedAssignment.id;
+      // Always pass unambiguous user_id to prevent progress.id vs user_id collisions
+      const targetId = selectedAssignment.user_id || selectedAssignment.id;
 
       const response = await gradingService.updateProgress(targetId, {
         kunjungan_pu: editData.kunjungan_pu || 0,
@@ -625,7 +626,7 @@ const Grading = () => {
                   <tbody className="divide-y divide-white/[0.06] bg-[#121216]">
                     {(participants || []).map((participant) => {
                       const canEdit = canEditParticipant(participant);
-                      const targetRowId = participant.progress_id || participant.user_id || participant.id;
+                      const targetRowId = participant.user_id || participant.id;
                       const displayName = participant.full_name || participant.participant_name || 'Peserta';
                       const status = participant.nilai !== null && participant.nilai !== undefined && Number(participant.nilai) > 0 ? 'graded' : 'pending';
                       const assignmentName = `${displayName} - Penilaian Magang`;

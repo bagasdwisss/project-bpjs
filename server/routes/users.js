@@ -66,9 +66,13 @@ router.get('/', authenticateToken, async (req, res) => {
 function normalizePenempatan(raw) {
   if (raw === undefined || raw === null || String(raw).trim() === '') return null;
   const lower = String(raw).trim().toLowerCase();
-  if (lower === 'kantor') return 'Kantor';
-  if (lower === 'lapangan') return 'Lapangan';
-  return String(raw).trim();
+  if (lower === 'kantor' || lower.includes('kantor') || lower.includes('cabang') || lower.includes('office')) {
+    return 'Kantor';
+  }
+  if (lower === 'lapangan' || lower.includes('lapangan') || lower.includes('field')) {
+    return 'Lapangan';
+  }
+  return null;
 }
 
 function normalizeUserStatus(raw, fallback = 'Aktif') {

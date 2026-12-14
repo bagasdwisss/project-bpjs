@@ -135,14 +135,17 @@ router.post('/reports/generate', authenticateToken, requireRole('Administrator')
     const dateFilter = start_date && end_date ? `AND attendance_date BETWEEN $1::date AND $2::date` : '';
     const dateParams = start_date && end_date ? [start_date, end_date] : [];
 
+    const gSetRes = await query(`SELECT grade_b_cutoff FROM grading_settings ORDER BY id ASC LIMIT 1`).catch(() => ({ rows: [] }));
+    const passingCutoff = parseInt(gSetRes.rows[0]?.grade_b_cutoff, 10) || 75;
+
     const [coreStats, attStats] = await Promise.all([
       query(`
         SELECT 
           (SELECT COUNT(*)::int FROM users WHERE role_id = 1) as total_participants,
           (SELECT COALESCE(AVG(nilai), 0) FROM progress) as avg_score,
-          (SELECT COALESCE(COUNT(CASE WHEN nilai >= 75 THEN 1 END)::float / NULLIF(COUNT(*), 0) * 100, 0) FROM progress) as completion_rate,
-          (SELECT COUNT(*)::int FROM peserta) as total_bpu_acquired
-      `),
+          (SELECT COALESCE(COUNT(CASE WHEN nilai >= $1 THEN 1 END)::float / NULLIF(COUNT(*), 0) * 100, 0) FROM progress) as completion_rate,
+          (SELECT COUNT(*)::int FROM peserta WHERE UPPER(COALESCE(status_pendaftaran, '')) IN ('PEMBAYARAN BERHASIL', 'SUDAH DAFTAR', 'LENGKAP')) as total_bpu_acquired
+      `, [passingCutoff]),
       query(`
         SELECT
           COUNT(*)::int as total_records,
@@ -218,23 +221,31 @@ router.get('/reports/history', authenticateToken, requireRole('Administrator'), 
  */
 router.get('/backup/export-data', authenticateToken, requireRole('Administrator'), async (req, res) => {
   try {
+    const safeQuery = (sql) => query(sql).catch(() => ({ rows: [] }));
     const [
-      usersRes, batchesRes, modulesRes, progressRes, attendanceRes,
-      scoresRes, pesertaRes, holidaysRes, settingsRes, gradingRes,
-      bpuRatesRes, geofencesRes
+      usersRes, batchesRes, userBatchesRes, modulesRes, progressRes, attendanceRes,
+      scoresRes, pesertaRes, certificatesRes, leaveRes, eventsRes, broadcastRes,
+      holidaysRes, settingsRes, gradingRes, bpuRatesRes, geofencesRes, sysSettingsRes, docsMetaRes
     ] = await Promise.all([
-      query(`SELECT user_id, unique_id, full_name, email, role_id, coordinator_id, status, penempatan, created_at FROM users ORDER BY user_id ASC`),
-      query(`SELECT * FROM batches ORDER BY batch_id ASC`),
-      query(`SELECT * FROM modules ORDER BY module_id ASC`),
-      query(`SELECT * FROM progress ORDER BY id ASC`),
-      query(`SELECT attendance_id, user_id, attendance_date, check_in_time, status, notes, location_coordinates, location_address, geofence_id, distance_meters, is_mock_location, created_at FROM attendance_records ORDER BY attendance_date DESC LIMIT 5000`),
-      query(`SELECT * FROM scores ORDER BY score_id ASC`),
-      query(`SELECT peserta_id, user_id, nama_peserta, pekerjaan, status_pendaftaran, biaya, program_terdaftar, tanggal_pendaftaran, created_at FROM peserta ORDER BY peserta_id ASC`),
-      query(`SELECT * FROM holidays ORDER BY holiday_date ASC`),
-      query(`SELECT * FROM attendance_settings ORDER BY id ASC`),
-      query(`SELECT * FROM grading_settings ORDER BY id ASC`),
-      query(`SELECT * FROM bpu_rates ORDER BY id ASC`),
-      query(`SELECT * FROM geofence_locations ORDER BY id ASC`)
+      safeQuery(`SELECT user_id, unique_id, full_name, email, role_id, coordinator_id, status, penempatan, created_at FROM users ORDER BY user_id ASC`),
+      safeQuery(`SELECT * FROM batches ORDER BY batch_id ASC`),
+      safeQuery(`SELECT * FROM user_batches ORDER BY assigned_at DESC`),
+      safeQuery(`SELECT * FROM modules ORDER BY module_id ASC`),
+      safeQuery(`SELECT * FROM progress ORDER BY id ASC`),
+      safeQuery(`SELECT attendance_id, user_id, attendance_date, check_in_time, status, notes, location_coordinates, location_address, geofence_id, distance_meters, is_mock_location, created_at FROM attendance_records ORDER BY attendance_date DESC LIMIT 5000`),
+      safeQuery(`SELECT * FROM scores ORDER BY score_id ASC`),
+      safeQuery(`SELECT peserta_id, user_id, nama_peserta, pekerjaan, status_pendaftaran, biaya, program_terdaftar, tanggal_pendaftaran, created_at FROM peserta ORDER BY peserta_id ASC`),
+      safeQuery(`SELECT certificate_id, user_id, certificate_number, issue_date, predicate, score_average, batch_name, status, certificate_type, design_theme, issued_by, created_at FROM certificates ORDER BY certificate_id ASC`),
+      safeQuery(`SELECT leave_id, user_id, start_date, end_date, leave_type, reason, status, reviewed_by, created_at FROM leave_requests ORDER BY created_at DESC LIMIT 2000`),
+      safeQuery(`SELECT * FROM events ORDER BY event_date DESC LIMIT 1000`),
+      safeQuery(`SELECT * FROM broadcast_messages ORDER BY created_at DESC LIMIT 500`),
+      safeQuery(`SELECT * FROM holidays ORDER BY holiday_date ASC`),
+      safeQuery(`SELECT * FROM attendance_settings ORDER BY id ASC`),
+      safeQuery(`SELECT * FROM grading_settings ORDER BY id ASC`),
+      safeQuery(`SELECT * FROM bpu_rates ORDER BY id ASC`),
+      safeQuery(`SELECT * FROM geofence_locations ORDER BY id ASC`),
+      safeQuery(`SELECT setting_key, setting_value, updated_at FROM system_settings WHERE setting_key NOT ILIKE '%secret%' AND setting_key NOT ILIKE '%pin_hash%' AND setting_key NOT ILIKE '%password%' ORDER BY setting_key ASC`),
+      safeQuery(`SELECT document_id, user_id, file_name, file_type, file_size_kb, category, description, status, download_count, uploaded_at FROM documents ORDER BY uploaded_at DESC LIMIT 1000`)
     ]);
 
     const snapshot = {
@@ -244,16 +255,23 @@ router.get('/backup/export-data', authenticateToken, requireRole('Administrator'
       tables: {
         users: usersRes.rows,
         batches: batchesRes.rows,
+        user_batches: userBatchesRes.rows,
         modules: modulesRes.rows,
         progress: progressRes.rows,
         attendance_records: attendanceRes.rows,
         scores: scoresRes.rows,
         peserta: pesertaRes.rows,
+        certificates: certificatesRes.rows,
+        leave_requests: leaveRes.rows,
+        events: eventsRes.rows,
+        broadcast_messages: broadcastRes.rows,
         holidays: holidaysRes.rows,
         attendance_settings: settingsRes.rows,
         grading_settings: gradingRes.rows,
         bpu_rates: bpuRatesRes.rows,
-        geofence_locations: geofencesRes.rows
+        geofence_locations: geofencesRes.rows,
+        system_settings: sysSettingsRes.rows,
+        documents_metadata: docsMetaRes.rows
       }
     };
 
@@ -271,14 +289,17 @@ router.post('/backup/create', authenticateToken, requireRole('Administrator'), a
     const countsRes = await query(`
       SELECT
         (SELECT COUNT(*)::int FROM users) as users_count,
+        (SELECT COUNT(*)::int FROM batches) as batches_count,
         (SELECT COUNT(*)::int FROM attendance_records) as attendance_count,
         (SELECT COUNT(*)::int FROM progress) as progress_count,
         (SELECT COUNT(*)::int FROM scores) as scores_count,
         (SELECT COUNT(*)::int FROM peserta) as peserta_count,
+        (SELECT COUNT(*)::int FROM certificates) as certificates_count,
+        (SELECT COUNT(*)::int FROM documents) as documents_count,
         (SELECT GREATEST(1, pg_database_size(current_database()) / 1024)::int) as size_kb
     `);
     const c = countsRes.rows[0] || {};
-    const backupName = `backup_bpjstk_${new Date().toISOString().slice(0, 10)}_${Date.now()}.json`;
+    const backupName = `snapshot_bpjstk_${new Date().toISOString().slice(0, 10)}_${Date.now()}.json`;
 
     const result = await query(
       `INSERT INTO backup_logs (backup_name, file_path, file_size_kb, created_by, created_at)
@@ -291,12 +312,12 @@ router.post('/backup/create', authenticateToken, requireRole('Administrator'), a
       req,
       userId: req.user.user_id,
       action: 'BACKUP_CREATED',
-      description: `Snapshot backup ${backupName} dibuat (${c.users_count || 0} users, ${c.attendance_count || 0} presensi, ${c.size_kb || 64} KB)`
+      description: `Metadata snapshot ${backupName} tercatat (${c.users_count || 0} akun, ${c.attendance_count || 0} presensi, ${c.peserta_count || 0} BPU, ${c.certificates_count || 0} sertifikat, ${c.size_kb || 64} KB)`
     });
 
     return res.json({
       success: true,
-      message: `Backup database tercatat (${c.size_kb || 64} KB, ${c.attendance_count || 0} presensi).`,
+      message: `Metadata snapshot database tercatat (${c.size_kb || 64} KB: ${c.users_count || 0} akun, ${c.attendance_count || 0} presensi, ${c.peserta_count || 0} akuisisi BPU). Gunakan Ekspor Zero-Knowledge (.zkbak) untuk mengunduh arsip penuh terenkripsi.`,
       data: result.rows[0],
       snapshotSummary: c
     });
@@ -340,23 +361,30 @@ router.post('/backup/:id/restore', authenticateToken, requireRole('Administrator
     const healthCheck = await query(`
       SELECT
         (SELECT COUNT(*)::int FROM users) as users,
+        (SELECT COUNT(*)::int FROM batches) as batches,
         (SELECT COUNT(*)::int FROM attendance_records) as attendance_records,
-        (SELECT COUNT(*)::int FROM progress) as progress
+        (SELECT COUNT(*)::int FROM progress) as progress,
+        (SELECT COUNT(*)::int FROM scores) as scores,
+        (SELECT COUNT(*)::int FROM peserta) as peserta,
+        (SELECT COUNT(*)::int FROM certificates) as certificates,
+        (SELECT COUNT(*)::int FROM documents) as documents
     `);
+    const hc = healthCheck.rows[0] || {};
 
     await logActivity({
       req,
       userId: req.user.user_id,
       action: 'BACKUP_RESTORE_VERIFIED',
-      description: `Admin memverifikasi integritas restore snapshot #${backupId} (${exists.rows[0].backup_name})`
+      description: `Admin memverifikasi kesehatan basis data untuk snapshot #${backupId} (${exists.rows[0].backup_name}): ${hc.users || 0} akun, ${hc.attendance_records || 0} presensi, ${hc.peserta || 0} BPU`
     });
 
     return res.json({
       success: true,
-      message: `Verifikasi snapshot ${exists.rows[0].backup_name} berhasil.`,
+      message: `Verifikasi integritas snapshot ${exists.rows[0].backup_name} selesai — DB aktif sehat (${hc.users || 0} akun, ${hc.attendance_records || 0} presensi, ${hc.peserta || 0} BPU, ${hc.certificates || 0} sertifikat). Catatan: pemulihan penuh point-in-time dilakukan melalui Neon Console atau arsip .zkbak.`,
       data: {
         backup: exists.rows[0],
-        currentCounts: healthCheck.rows[0]
+        currentCounts: hc,
+        verificationOnly: true
       }
     });
   } catch (error) {

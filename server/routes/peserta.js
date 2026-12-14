@@ -145,6 +145,19 @@ router.get('/progress', authenticateToken, async (req, res) => {
     const gSetRes = await query(`SELECT * FROM grading_settings ORDER BY id ASC LIMIT 1`);
     const gSettings = gSetRes.rows[0] || { target_akuisisi_bpu: 20, target_kunjungan_bpu: 30 };
 
+    const gradingMeta = {
+      target_akuisisi_bpu: parseInt(gSettings.target_akuisisi_bpu, 10) || 20,
+      target_kunjungan_bpu: parseInt(gSettings.target_kunjungan_bpu, 10) || 30,
+      target_kunjungan_pu: parseInt(gSettings.target_kunjungan_pu, 10) || 7,
+      target_video: parseInt(gSettings.target_video, 10) || 1,
+      target_seminar: parseInt(gSettings.target_seminar, 10) || 2,
+      target_sosialisasi: parseInt(gSettings.target_sosialisasi, 10) || 1,
+      grade_a_cutoff: parseInt(gSettings.grade_a_cutoff, 10) || 85,
+      grade_b_cutoff: parseInt(gSettings.grade_b_cutoff, 10) || 75,
+      grade_c_cutoff: parseInt(gSettings.grade_c_cutoff, 10) || 65,
+      grade_d_cutoff: parseInt(gSettings.grade_d_cutoff, 10) || 50
+    };
+
     if (result.rows.length === 0) {
       // Auto-initialize progress row if not yet created
       let progRow;
@@ -176,8 +189,7 @@ router.get('/progress', authenticateToken, async (req, res) => {
         data: {
           ...(progRow || {}),
           ...(userRes.rows[0] || {}),
-          target_akuisisi_bpu: parseInt(gSettings.target_akuisisi_bpu, 10) || 20,
-          target_kunjungan_bpu: parseInt(gSettings.target_kunjungan_bpu, 10) || 30
+          ...gradingMeta
         }
       });
     }
@@ -186,8 +198,7 @@ router.get('/progress', authenticateToken, async (req, res) => {
       success: true, 
       data: {
         ...result.rows[0],
-        target_akuisisi_bpu: parseInt(gSettings.target_akuisisi_bpu, 10) || 20,
-        target_kunjungan_bpu: parseInt(gSettings.target_kunjungan_bpu, 10) || 30
+        ...gradingMeta
       } 
     });
   } catch (error) {

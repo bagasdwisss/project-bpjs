@@ -4,6 +4,7 @@ import { query } from '../db.js';
 import { authenticateToken, requireRole } from '../middleware/auth.js';
 import { runAutoAbsenceCheck } from '../utils/autoAbsenceManager.js';
 import { getJakartaNow } from '../utils/jakartaTime.js';
+import { syncUserProgressFromDb } from '../utils/progressSync.js';
 
 const router = Router();
 
@@ -65,12 +66,11 @@ router.get('/participant', authenticateToken, requireRole('Peserta'), async (req
         [userId]
       ),
       query(
-        `SELECT user_id, COALESCE(AVG(score_value), 0) as avg_s
-         FROM scores
-         GROUP BY user_id
+        `SELECT user_id, COALESCE(nilai, 0) as avg_s
+         FROM progress
          ORDER BY avg_s DESC`
       ),
-      query(`SELECT * FROM progress WHERE user_id = $1 LIMIT 1`, [userId]),
+      syncUserProgressFromDb(userId).then((row) => ({ rows: row ? [row] : [] })).catch(() => query(`SELECT * FROM progress WHERE user_id = $1 LIMIT 1`, [userId])),
       query(`SELECT * FROM grading_settings ORDER BY id ASC LIMIT 1`),
       query(
         `SELECT s.score_id, s.score_value, s.graded_at, s.comments, m.module_name
