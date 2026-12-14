@@ -393,7 +393,7 @@ const Analysis = () => {
                 <div className="flex items-center gap-2 mb-4">
                   <span className="w-2 h-2 rounded-full bg-[#10B981]"></span>
                   <h3 className="text-sm sm:text-base font-bold text-white">
-                    Radar Profil Performa Terbaik ({analysisData.highestPerformer?.participant_name ||'-'})
+                    Radar Profil Performa Terbaik ({analysisData.highestPerformer?.full_name || analysisData.highestPerformer?.participant_name || '-'})
                   </h3>
                 </div>
                 {analysisData.highestPerformerRadarData && (

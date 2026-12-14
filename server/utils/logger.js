@@ -9,7 +9,7 @@ import { insertChainedLog } from './merkleAudit.js';
 export const logActivity = async (options = {}) => {
   try {
     const req = options.req;
-    const userId = options.userId || req?.user?.user_id || null;
+    const userId = options.userId || options.user_id || req?.user?.user_id || null;
     const type = options.action || options.type || 'SYSTEM_EVENT';
     const rawDetails = options.description || options.details || '';
     const details = typeof rawDetails === 'object'

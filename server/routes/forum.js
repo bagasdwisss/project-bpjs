@@ -66,7 +66,8 @@ router.post('/topics', authenticateToken, async (req, res) => {
     }
 
     await logActivity({
-      user_id: req.user.user_id,
+      req,
+      userId: req.user.user_id,
       action: 'FORUM_TOPIC_CREATED',
       description: `Membuat topik forum baru: ${tName}`
     });

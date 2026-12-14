@@ -611,7 +611,7 @@ router.put('/attendance-settings', authenticateToken, requireRole('Administrator
          COALESCE($7, 'Hari ini adalah hari libur akhir pekan (Sabtu/Minggu). Presensi dinonaktifkan.'),
          COALESCE($8, 'Presensi belum dibuka. Jam masuk dimulai pukul {start_time}.'),
          COALESCE($9, 'Presensi hari ini telah ditutup pada pukul {end_time}.'),
-         COALESCE($10, 5),
+         COALESCE($10, 15),
          CURRENT_TIMESTAMP,
          $11
        )
@@ -647,7 +647,7 @@ router.put('/attendance-settings', authenticateToken, requireRole('Administrator
     await logActivity({
       userId: req.user.user_id,
       type: 'ATTENDANCE_SETTINGS_UPDATED',
-      details: `Admin memperbarui jam kerja dan aturan presensi: Masuk ${work_start_time || '07:00'}, Tepat Waktu s.d. ${work_ontime_limit || '08:00'}, Pulang ${work_end_time || '17:00'}, Timeout Inaktivitas ${inactivity_timeout_minutes || 5}m`,
+      details: `Admin memperbarui jam kerja dan aturan presensi: Masuk ${work_start_time || '07:00'}, Tepat Waktu s.d. ${work_ontime_limit || '08:00'}, Pulang ${work_end_time || '17:00'}, Timeout Inaktivitas ${inactivity_timeout_minutes || 15}m`,
       ip: req.ip,
       userAgent: req.headers['user-agent']
     });

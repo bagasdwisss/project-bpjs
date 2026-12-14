@@ -149,7 +149,7 @@ const Header = ({ toggleSidebar }) => {
     } else {
       if (activeFilter === 'Status') navigate(`/participant/attendance${q}`);
       else if (activeFilter === 'Batch') navigate(`/participant/scores${q}`);
-      else navigate(`/participant/progress${q}`);
+      else navigate(`/participant/acquisition-result${q}`);
     }
   };
 

@@ -73,7 +73,7 @@ export const WhistleblowingModal = ({ isOpen, onClose }) => {
 
     setTracking(true);
     try {
-      const res = await api.get(`/whistleblowing/status/${encodeURIComponent(trackCode.trim())}`);
+      const res = await api.get(`/whistleblowing/status/${encodeURIComponent(trackCode.trim())}`, { skipCache: true });
       if (res.data?.success) {
         setTrackedReport(res.data.data);
       } else {
@@ -339,9 +339,14 @@ export const WhistleblowingModal = ({ isOpen, onClose }) => {
                   </p>
                 </div>
 
-                <p className="text-[10px] text-[#63636E] text-right tabular-nums">
-                  Dikirim pada: {new Date(trackedReport.created_at).toLocaleString('id-ID')}
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#63636E] tabular-nums">
+                  <span>Dikirim pada: {new Date(trackedReport.created_at).toLocaleString('id-ID')}</span>
+                  {trackedReport.responded_at && (
+                    <span className="text-[#10B981]">
+                      Ditanggapi pada: {new Date(trackedReport.responded_at).toLocaleString('id-ID')}
+                    </span>
+                  )}
+                </div>
               </div>
             )}
           </div>

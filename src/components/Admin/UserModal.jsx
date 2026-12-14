@@ -11,6 +11,7 @@ const UserModal = ({ user, onClose, onSave, coordinators, loading = false }) => 
     role_id: '1',
     coordinator_id: '',
     penempatan: '',
+    status: 'Aktif',
     password: ''
   });
 
@@ -44,6 +45,7 @@ const UserModal = ({ user, onClose, onSave, coordinators, loading = false }) => 
         role_id: user.role_id?.toString() || '1',
         coordinator_id: user.coordinator_id?.toString() || '',
         penempatan: user.penempatan || '',
+        status: user.status || 'Aktif',
         password: ''
       });
     } else {
@@ -53,6 +55,7 @@ const UserModal = ({ user, onClose, onSave, coordinators, loading = false }) => 
         role_id: '1',
         coordinator_id: '',
         penempatan: '',
+        status: 'Aktif',
         password: ''
       });
     }
@@ -250,6 +253,33 @@ const UserModal = ({ user, onClose, onSave, coordinators, loading = false }) => 
               />
             );
           })()}
+
+          <div>
+            <label className="block text-[11px] font-extrabold text-white uppercase tracking-wider mb-1.5">
+              Status Akun
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              {['Aktif', 'Nonaktif'].map((st) => {
+                const isSelected = (formData.status || 'Aktif') === st;
+                return (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setFormData((prev) => ({ ...prev, status: st }))}
+                    className={`py-2.5 px-3 rounded-xl border text-xs font-bold transition cursor-pointer ${
+                      isSelected
+                        ? st === 'Aktif'
+                          ? 'bg-[#10B981]/15 border-[#10B981]/50 text-[#10B981]'
+                          : 'bg-[#E85432]/15 border-[#E85432]/50 text-[#FCA5A5]'
+                        : 'bg-[#18181D] border-white/[0.08] text-[#A1A1AA] hover:text-white'
+                    }`}
+                  >
+                    {st}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
           <div>
             <label className="block text-[11px] font-extrabold text-white uppercase tracking-wider mb-1.5">

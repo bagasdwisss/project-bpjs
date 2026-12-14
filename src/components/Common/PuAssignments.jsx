@@ -240,9 +240,11 @@ const PuAssignments = () => {
   };
 
   const handleDeleteAssignment = async (item) => {
-    const ok = await confirm(`Hapus penugasan kunjungan ke "${item.company_name}"?`, {
+    const ok = await confirm({
       title: 'Hapus Penugasan PU',
+      message: `Hapus penugasan kunjungan ke "${item.company_name}"?`,
       confirmText: 'Hapus',
+      cancelText: 'Batal',
       type: 'danger'
     });
     if (!ok) return;

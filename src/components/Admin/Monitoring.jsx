@@ -18,7 +18,10 @@ const Monitoring = () => {
   const [activeTab, setActiveTab] = useState('audit'); // 'audit', 'telemetry', 'honeytoken', 'whistleblowing', 'komparasi', 'certificates'
   const [anomalyOnly, setAnomalyOnly] = useState(false);
   const [auditCategory, setAuditCategory] = useState('all'); // 'all' | 'mutations'
-  const [auditSearch, setAuditSearch] = useState('');
+  const [auditSearch, setAuditSearch] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    return new URLSearchParams(window.location.search).get('q') || '';
+  });
 
   const [systemStatus, setSystemStatus] = useState({
     cpu: 0,
@@ -680,6 +683,34 @@ const Monitoring = () => {
                   </tbody>
                 </table>
               </div>
+            </div>
+
+            {/* Active Honeytoken Trap Routes Table */}
+            <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 space-y-4">
+              <div className="flex items-center justify-between border-b border-white/[0.08] pb-3.5">
+                <h3 className="font-black text-base text-white flex items-center gap-2">
+                  <ShieldCheck className="w-5 h-5 text-[#F59E0B] shrink-0" />
+                  <span>Daftar Rute Jebakan Honeytoken Aktif ({honeytokenTraps.length})</span>
+                </h3>
+              </div>
+              {honeytokenTraps.length === 0 ? (
+                <p className="text-xs text-[#A1A1AA] py-4 text-center">Belum ada rute jebakan honeytoken yang dilaporkan server.</p>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  {honeytokenTraps.map((trap, idx) => {
+                    const trapPath = typeof trap === 'string' ? trap : (trap.path || trap.route || trap.trap || JSON.stringify(trap));
+                    const hits = typeof trap === 'object' && trap !== null ? (trap.hits ?? trap.triggers ?? null) : null;
+                    return (
+                      <div key={idx} className="p-3 rounded-xl bg-[#18181D] border border-white/[0.08] flex items-center justify-between gap-2">
+                        <code className="text-xs font-mono font-bold text-[#F59E0B] truncate">{trapPath}</code>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30 shrink-0">
+                          {hits !== null ? `${hits} hit` : 'Aktif'}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
         )}

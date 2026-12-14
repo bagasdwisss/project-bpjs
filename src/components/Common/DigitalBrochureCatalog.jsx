@@ -127,6 +127,11 @@ const DigitalBrochureCatalog = () => {
           b.brochure_id === brochure.brochure_id ? { ...b, download_count: (b.download_count || 0) + 1 } : b
         )
       );
+      setReaderItem((prev) =>
+        prev && prev.brochure_id === brochure.brochure_id
+          ? { ...prev, download_count: (prev.download_count || 0) + 1 }
+          : prev
+      );
 
       const url = String(brochure.file_url || '');
       const isExternal = /^https?:\/\//i.test(url);
@@ -166,18 +171,25 @@ const DigitalBrochureCatalog = () => {
           b.brochure_id === brochure.brochure_id ? { ...b, share_count: (b.share_count || 0) + 1 } : b
         )
       );
+      setReaderItem((prev) =>
+        prev && prev.brochure_id === brochure.brochure_id
+          ? { ...prev, share_count: (prev.share_count || 0) + 1 }
+          : prev
+      );
 
-      const keyPointsText = (brochure.key_points || []).slice(0, 3).map((p) => `• ${p}`).join('\n');
+      const keyPointsText = (brochure.key_points || []).slice(0, 4).map((p) => `• ${p}`).join('\n');
       const isExternal = /^https?:\/\//i.test(String(brochure.file_url || ''));
-      const shareUrl = isExternal ? brochure.file_url : `${window.location.origin}/participant/brochures`;
+      const publicUrl = isExternal
+        ? brochure.file_url
+        : 'https://www.bpjsketenagakerjaan.go.id/bukan-penerima-upah.html';
 
       const text = encodeURIComponent(
         `*Materi Resmi Program BPJS Ketenagakerjaan (BPU)*\n\n` +
         `📋 *${brochure.title}*\n` +
         `${brochure.summary || ''}\n` +
         (keyPointsText ? `\n*Poin Penting:*\n${keyPointsText}\n` : '') +
-        `\n🔗 Akses Katalog Materi:\n${shareUrl}\n\n` +
-        `_Diterbitkan melalui Sistem Intelly BPJSTK_`
+        `\n🔗 Informasi Resmi BPJSTK BPU:\n${publicUrl}\n\n` +
+        `_Dibagikan oleh Peserta Binaan BPJS Ketenagakerjaan_`
       );
       window.open(`https://api.whatsapp.com/send?text=${text}`, '_blank', 'noopener,noreferrer');
     } catch {

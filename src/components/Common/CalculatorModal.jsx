@@ -50,18 +50,19 @@ const CalculatorModal = ({ isOpen, onClose }) => {
   const rawJhtPct = Number(bpuRates.jht_percentage) || 0.02;
   const normalizedJhtFraction = rawJhtPct > 0.25 ? rawJhtPct / 100 : rawJhtPct;
 
-  // Dynamic calculations based on wage tier for BPJSTK BPU from Database
-  const jkkRate = Math.max(Number(bpuRates.jkk_min_amount) || 10000, Math.round(wageTier * normalizedJkkFraction));
+  // Dynamic calculations based on wage tier for BPJSTK BPU (minimum dasar upah resmi Rp 1.000.000)
+  const effectiveWage = Math.max(1000000, Number(wageTier) || 1000000);
+  const jkkRate = Math.max(Number(bpuRates.jkk_min_amount) || 10000, Math.round(effectiveWage * normalizedJkkFraction));
   const jkmRate = Number(bpuRates.jkm_flat_amount) || 6800;
-  const jhtRate = Math.max(Number(bpuRates.jht_min_amount) || 20000, Math.round(wageTier * normalizedJhtFraction));
+  const jhtRate = Math.max(Number(bpuRates.jht_min_amount) || 20000, Math.round(effectiveWage * normalizedJhtFraction));
 
   const totalMonthlyFee = jkkRate + jkmRate + (includeJHT ? jhtRate : 0);
 
   // Santunan Calculations from Database
   const santunanKematianJKM = Number(bpuRates.death_benefit_amount) || 42000000;
   const beasiswaMaksimal = Number(bpuRates.max_scholarship_amount) || 174000000;
-  const stmbBulan1sd6 = wageTier; // 100% upah
-  const cacatTotalTetap = 56 * wageTier + 12000000; // 56x upah + santunan berkala 24 bln x Rp 500rb
+  const stmbBulan1sd6 = effectiveWage; // 100% upah (12 bulan pertama), 50% bulan ke-13 dst.
+  const cacatTotalTetap = 56 * effectiveWage + 12000000; // 56x upah + santunan berkala 24 bln x Rp 500rb
 
   const formatIDR = (num) => {
     return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(num);
@@ -71,7 +72,7 @@ const CalculatorModal = ({ isOpen, onClose }) => {
     const rawVal = e.target.value.replace(/\D/g, '');
     setWageInput(rawVal);
     const parsed = parseInt(rawVal, 10);
-    if (!isNaN(parsed) && parsed > 0) {
+    if (!isNaN(parsed) && parsed >= 1000000) {
       setWageTier(parsed);
     } else {
       setWageTier(1000000);
@@ -90,7 +91,7 @@ const CalculatorModal = ({ isOpen, onClose }) => {
 1. Santunan Kematian (JKM): ${formatIDR(santunanKematianJKM)} Tunai ke Ahli Waris
 2. Beasiswa 2 Anak: s.d. ${formatIDR(beasiswaMaksimal)} (Jenjang TK s.d. Sarjana S1)
 3. Biaya Perawatan Kecelakaan Kerja (JKK): TANPA BATAS (Unlimited sesuai medis)
-4. Pengganti Upah Sakit/STMB: 100% upah (${formatIDR(stmbBulan1sd6)}/bulan)
+4. Pengganti Upah Sakit/STMB: 100% upah (${formatIDR(stmbBulan1sd6)}/bulan) untuk 12 bulan pertama, dan 50% upah (${formatIDR(Math.round(stmbBulan1sd6 * 0.5))}/bulan) untuk bulan ke-13 dst. hingga sembuh
 ${includeJHT ? `5. Tabungan Hari Tua (JHT): Terakumulasi dan dapat dicairkan saat pensiun` : ''}
 
 Daftar mudah sekarang melalui petugas binaan BPJSTK!`;

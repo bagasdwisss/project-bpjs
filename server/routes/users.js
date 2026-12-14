@@ -18,7 +18,7 @@ router.get('/', authenticateToken, async (req, res) => {
     const { role_id, search } = req.query;
 
     let sql = `
-      SELECT u.user_id, u.unique_id, u.full_name, u.role_id, u.coordinator_id, u.status, u.penempatan,
+      SELECT u.user_id, u.unique_id, u.full_name, u.email, u.role_id, u.coordinator_id, u.status, u.penempatan,
              u.created_at, u.updated_at, r.role_name, c.full_name AS coordinator_name
       FROM users u
       LEFT JOIN roles r ON u.role_id = r.role_id

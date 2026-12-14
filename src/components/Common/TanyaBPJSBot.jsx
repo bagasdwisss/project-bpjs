@@ -139,6 +139,8 @@ const TanyaBPJSBot = () => {
     }
   }, [messages, isOpen]);
 
+  const handleSendRef = useRef(null);
+
   // Allow AI Spotlight Cards anywhere in the app to launch Tanya BPJSTK AI
   useEffect(() => {
     const handleOpenAi = (e) => {
@@ -146,13 +148,13 @@ const TanyaBPJSBot = () => {
       const prefill = e?.detail?.prompt;
       if (prefill && typeof prefill === 'string') {
         setTimeout(() => {
-          handleSend(prefill);
+          handleSendRef.current?.(prefill);
         }, 120);
       }
     };
     window.addEventListener('open-bpjstk-ai', handleOpenAi);
     return () => window.removeEventListener('open-bpjstk-ai', handleOpenAi);
-  });
+  }, []);
 
   // Auto-hide launcher when any dialog or modal is open in the application
   useEffect(() => {
@@ -231,6 +233,7 @@ const TanyaBPJSBot = () => {
       setIsLoading(false);
     }
   };
+  handleSendRef.current = handleSend;
 
   const handleResetChat = () => {
     setMessages([initialGreeting]);

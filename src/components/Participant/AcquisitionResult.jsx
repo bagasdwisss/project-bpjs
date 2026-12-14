@@ -62,7 +62,11 @@ const AcquisitionResult = () => {
   const [acquisitionData, setAcquisitionData] = useState([]);
   const [bpuLock, setBpuLock] = useState({ locked: false });
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    return new URLSearchParams(window.location.search).get('q') || '';
+  });
+  const [blindIndexMatches, setBlindIndexMatches] = useState(null);
   const [selectedItem, setSelectedItem] = useState(null);
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [uploadType, setUploadType] = useState(null); // 'payment' or 'socialization'
@@ -613,18 +617,41 @@ const AcquisitionResult = () => {
     setShowFormModal(true);
   };
 
-  // Filter data berdasarkan pencarian
+  // UU PDP Blind-Index Exact NIK Lookup when user enters a full 16-digit NIK (since displayed NIK is masked)
+  useEffect(() => {
+    const cleanDigits = String(searchTerm || '').replace(/\D/g, '');
+    if (cleanDigits.length !== 16) {
+      setBlindIndexMatches(null);
+      return;
+    }
+    let cancelled = false;
+    api
+      .get(`/participant/search-blind-index?nik=${encodeURIComponent(cleanDigits)}`, { skipCache: true })
+      .then((res) => {
+        if (!cancelled && res.data?.success && Array.isArray(res.data.data)) {
+          setBlindIndexMatches(res.data.data);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setBlindIndexMatches(null);
+      });
+    return () => { cancelled = true; };
+  }, [searchTerm]);
+
+  // Filter data berdasarkan pencarian (menggunakan hasil Blind-Index PDP jika input 16 digit NIK)
   const safeData = Array.isArray(acquisitionData) ? acquisitionData : [];
-  const filteredData = safeData.filter(item => {
-    const searchString = (searchTerm || '').toLowerCase();
-    return (
-      (item?.nama_peserta && item.nama_peserta.toLowerCase().includes(searchString)) ||
-      (item?.nik && item.nik.toLowerCase().includes(searchString)) ||
-      (item?.email && item.email.toLowerCase().includes(searchString)) ||
-      (item?.pekerjaan && item.pekerjaan.toLowerCase().includes(searchString)) ||
-      (item?.no_telepon && item.no_telepon.includes(searchString))
-    );
-  });
+  const filteredData = Array.isArray(blindIndexMatches)
+    ? blindIndexMatches
+    : safeData.filter(item => {
+        const searchString = (searchTerm || '').toLowerCase();
+        return (
+          (item?.nama_peserta && item.nama_peserta.toLowerCase().includes(searchString)) ||
+          (item?.nik && item.nik.toLowerCase().includes(searchString)) ||
+          (item?.email && item.email.toLowerCase().includes(searchString)) ||
+          (item?.pekerjaan && item.pekerjaan.toLowerCase().includes(searchString)) ||
+          (item?.no_telepon && item.no_telepon.includes(searchString))
+        );
+      });
 
   // Format program terdaftar untuk display
   const formatProgramTerdaftar = (programs) => {

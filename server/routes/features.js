@@ -2622,8 +2622,11 @@ router.get('/admin/forensic-audit', authenticateToken, requireRole('Administrato
         'SCORE_CREATED', 'SCORE_UPDATED', 'SCORE_DELETED',
         'GRADING_SAVED', 'GRADING_PROGRESS_UPDATED', 'GRADING_SCORES_UPDATED',
         'VISITS_UPDATED', 'PROGRESS_UPDATED', 'USER_UPDATED', 'USER_DELETED',
-        'OVERTIME_RECORDED', 'CERTIFICATE_ISSUED', 'CERTIFICATE_PURGED',
-        'CERTIFICATE_REISSUE_APPROVED', 'CERTIFICATE_REISSUE_REJECTED'
+        'OVERTIME_RECORDED', 'CERTIFICATE_ISSUED', 'CERTIFICATE_BULK_ISSUED', 'CERTIFICATE_PURGED',
+        'CERTIFICATE_PURGED_AND_REISSUED', 'CERTIFICATE_REISSUE_REQUESTED',
+        'CERTIFICATE_REISSUE_APPROVED', 'CERTIFICATE_REISSUE_REJECTED',
+        'BPU_INPUT_LOCKED', 'BPU_INPUT_UNLOCKED', 'BPU_INPUT_BULK_LOCKED', 'BPU_INPUT_BULK_UNLOCKED',
+        'PU_ASSIGNMENT_CREATED'
       )`);
     }
 
@@ -3974,14 +3977,23 @@ router.get('/admin/database/brin-status', authenticateToken, requireRole('Admini
       rows = [];
     }
 
+    const brinCount = rows.filter((r) => String(r.index_type || '').toLowerCase() === 'brin').length;
+    const compressionEstimatedSavings = brinCount > 0
+      ? `~95% (${brinCount} BRIN aktif)`
+      : (rows.length > 0 ? `B-Tree Aktif (${rows.length} indeks)` : 'Belum terindeks');
+
     return res.json({
       success: true,
       data: {
         brinSupported: true,
+        brinCount,
+        compressionEstimatedSavings,
         activeIndexes: rows,
-        message: rows.length > 0
-          ? 'Indeks PostgreSQL time-series aktif dan terdeteksi.'
-          : 'Belum ada indeks BRIN/time-series khusus pada tabel aktivitas/kehadiran.'
+        message: brinCount > 0
+          ? `${brinCount} indeks BRIN time-series aktif di PostgreSQL.`
+          : (rows.length > 0
+            ? `${rows.length} indeks B-Tree aktif pada tabel presensi/aktivitas.`
+            : 'Belum ada indeks BRIN/time-series khusus pada tabel aktivitas/kehadiran.')
       }
     });
   } catch (error) {
