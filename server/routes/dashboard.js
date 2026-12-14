@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { query } from '../db.js';
 import { authenticateToken, requireRole } from '../middleware/auth.js';
 import { runAutoAbsenceCheck } from '../utils/autoAbsenceManager.js';
+import { getJakartaNow } from '../utils/jakartaTime.js';
 
 const router = Router();
 
@@ -13,12 +14,14 @@ const router = Router();
 router.get('/participant', authenticateToken, requireRole('Peserta'), async (req, res) => {
   try {
     const userId = req.user.user_id;
+    const todayDateStr = getJakartaNow().dateStr;
 
     // Trigger passive auto-absence check without blocking the dashboard response
     runAutoAbsenceCheck().catch(() => {});
 
     const [
       attendanceRes,
+      todayAttRes,
       scoreRes,
       rankRes,
       progRes,
@@ -40,6 +43,16 @@ router.get('/participant', authenticateToken, requireRole('Peserta'), async (req
          FROM attendance_records
          WHERE user_id = $1`,
         [userId]
+      ),
+      query(
+        `SELECT a.attendance_id, a.attendance_date, a.check_in_time, a.status, a.notes,
+                a.location_address, a.distance_meters, a.geofence_id, g.name AS geofence_name
+         FROM attendance_records a
+         LEFT JOIN geofence_locations g ON a.geofence_id = g.id
+         WHERE a.user_id = $1 AND a.attendance_date = $2::date
+         ORDER BY a.created_at DESC
+         LIMIT 1`,
+        [userId, todayDateStr]
       ),
       query(
         `SELECT 
@@ -151,11 +164,14 @@ router.get('/participant', authenticateToken, requireRole('Peserta'), async (req
     };
 
     const coordinator = coordRes.rows[0] || null;
+    const todayAttendance = todayAttRes.rows[0] || null;
 
     return res.json({
       success: true,
       data: {
         coordinator,
+        todayDate: todayDateStr,
+        todayAttendance,
         stats: {
           attendance: attendanceStats,
           averageScore: scoreStats.average,

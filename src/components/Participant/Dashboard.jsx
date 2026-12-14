@@ -41,6 +41,7 @@ const ParticipantDashboard = () => {
   const [leaveQuota, setLeaveQuota] = useState({ used: 0, max: 3 });
   const [primaryGeofence, setPrimaryGeofence] = useState(null);
   const [workEndTime, setWorkEndTime] = useState('17:00');
+  const [attendanceSchedule, setAttendanceSchedule] = useState(null);
   const [wibTime, setWibTime] = useState('');
 
   // Enterprise Feature Modals
@@ -106,9 +107,15 @@ const ParticipantDashboard = () => {
       setLeaveQuota({ used: usedThisMonth, max: maxLeaves > 0 ? maxLeaves : 3 });
 
       const geos = Array.isArray(geoRes.data?.data) ? geoRes.data.data : [];
-      if (geos.length > 0) setPrimaryGeofence(geos[0]);
+      const activeOffice = geos.find((g) => g.is_active !== false && String(g.category || '').toLowerCase() === 'kantor')
+        || geos.find((g) => g.is_active !== false)
+        || geos[0]
+        || null;
+      if (activeOffice) setPrimaryGeofence(activeOffice);
 
-      const endStr = attCfgRes.data?.data?.settings?.work_end_time || '17:00:00';
+      const attSchedulePayload = attCfgRes.data?.data || null;
+      setAttendanceSchedule(attSchedulePayload);
+      const endStr = attSchedulePayload?.settings?.work_end_time || '17:00:00';
       setWorkEndTime(String(endStr).slice(0, 5));
     } catch (err) {
       setError('Terjadi kesalahan tak terduga.');
@@ -225,6 +232,117 @@ const ParticipantDashboard = () => {
   }, [dashboardData, akuisisiBPU]);
 
   const remainingLeaves = Math.max(0, leaveQuota.max - leaveQuota.used);
+  const todayAttendance = dashboardData?.todayAttendance || null;
+
+  const todayPresenceState = useMemo(() => {
+    const rawStatus = String(todayAttendance?.status || '').trim();
+    const statusLower = rawStatus.toLowerCase();
+    const checkInFormatted = todayAttendance?.check_in_time
+      ? String(todayAttendance.check_in_time).slice(0, 5)
+      : null;
+
+    if (todayAttendance) {
+      if (statusLower === 'hadir') {
+        return {
+          kind: 'checked_in',
+          badgeLabel: 'Sudah Presensi',
+          badgeClass: 'text-[#10B981] bg-[#10B981]/15 border-[#10B981]/35',
+          statusTitle: 'Hadir Tepat Waktu',
+          checkInTime: checkInFormatted,
+          noteTitle: `Kehadiran Tercatat • ${checkInFormatted ? `${checkInFormatted} WIB` : 'Hari Ini'}`,
+          noteBody: 'Presensi hari ini telah diverifikasi dan tersimpan. Status Anda aman dari penerbitan Alfa otomatis hari ini.',
+          noteBoxClass: 'bg-[#10B981]/10 border-[#10B981]/30',
+          noteTitleClass: 'text-[#10B981]',
+          ctaLabel: 'Sudah Presensi • Lihat Riwayat',
+          ctaClass: 'bg-[#18181D] hover:bg-[#10B981] border border-[#10B981]/40 text-[#10B981] hover:text-[#09090B]'
+        };
+      }
+      if (statusLower === 'terlambat') {
+        return {
+          kind: 'late',
+          badgeLabel: 'Hadir (Terlambat)',
+          badgeClass: 'text-[#F59E0B] bg-[#F59E0B]/15 border-[#F59E0B]/35',
+          statusTitle: 'Hadir Terlambat',
+          checkInTime: checkInFormatted,
+          noteTitle: `Presensi Tercatat • ${checkInFormatted ? `${checkInFormatted} WIB` : 'Hari Ini'}`,
+          noteBody: 'Check-in Anda hari ini telah tercatat dengan status Terlambat. Status Anda tidak akan diubah menjadi Alfa otomatis.',
+          noteBoxClass: 'bg-[#F59E0B]/10 border-[#F59E0B]/30',
+          noteTitleClass: 'text-[#FBBF24]',
+          ctaLabel: 'Sudah Presensi • Lihat Riwayat',
+          ctaClass: 'bg-[#18181D] hover:bg-[#F59E0B] border border-[#F59E0B]/40 text-[#FBBF24] hover:text-[#09090B]'
+        };
+      }
+      if (statusLower === 'izin' || statusLower === 'sakit') {
+        return {
+          kind: 'excused',
+          badgeLabel: rawStatus,
+          badgeClass: 'text-[#A78BFA] bg-[#8B5CF6]/15 border-[#8B5CF6]/35',
+          statusTitle: `Status ${rawStatus} Disetujui`,
+          checkInTime: checkInFormatted,
+          noteTitle: `Catatan AI • ${rawStatus} Hari Ini`,
+          noteBody: `Permohonan ${rawStatus.toLowerCase()} Anda untuk hari ini telah tercatat di sistem. Anda tidak perlu melakukan check-in ulang.`,
+          noteBoxClass: 'bg-[#8B5CF6]/10 border-[#8B5CF6]/30',
+          noteTitleClass: 'text-[#A78BFA]',
+          ctaLabel: 'Lihat Detail Presensi & Izin',
+          ctaClass: 'bg-[#18181D] hover:bg-[#8B5CF6] border border-[#8B5CF6]/40 text-[#C4B5FD] hover:text-white'
+        };
+      }
+      if (statusLower === 'alfa' || statusLower === 'alpa') {
+        return {
+          kind: 'absent',
+          badgeLabel: 'Alfa Hari Ini',
+          badgeClass: 'text-[#FCA5A5] bg-[#E85432]/15 border-[#E85432]/40',
+          statusTitle: 'Alfa (Melewati Batas Jam Kerja)',
+          checkInTime: checkInFormatted,
+          noteTitle: `Catatan AI • Auto-Alfa ${workEndTime} WIB`,
+          noteBody: `Batas jam kerja hari ini (${workEndTime} WIB) telah terlewati tanpa presensi masuk sehingga sistem menerbitkan status Alfa.`,
+          noteBoxClass: 'bg-[#E85432]/10 border-[#E85432]/35',
+          noteTitleClass: 'text-[#FCA5A5]',
+          ctaLabel: 'Lihat Riwayat Presensi',
+          ctaClass: 'bg-[#18181D] hover:bg-[#1E1E24] border border-white/[0.12] text-white'
+        };
+      }
+    }
+
+    if (attendanceSchedule && attendanceSchedule.isAllowedToday === false) {
+      const reason = attendanceSchedule.blockReason;
+      const isHoliday = reason === 'holiday';
+      const isWeekend = reason === 'weekend' || reason === 'non_work_day';
+      return {
+        kind: 'closed',
+        badgeLabel: isHoliday ? 'Hari Libur' : isWeekend ? 'Akhir Pekan' : reason === 'before_start' ? 'Belum Dibuka' : 'Ditutup',
+        badgeClass: 'text-[#FDE68A] bg-[#F59E0B]/15 border-[#F59E0B]/35',
+        statusTitle: isHoliday
+          ? (attendanceSchedule.holiday?.holiday_name || 'Hari Libur Nasional')
+          : isWeekend
+            ? 'Hari Libur Akhir Pekan'
+            : reason === 'before_start'
+              ? 'Presensi Belum Dibuka'
+              : 'Jam Presensi Berakhir',
+        checkInTime: null,
+        noteTitle: isHoliday ? 'Hari Libur Resmi (SKB 3 Menteri)' : isWeekend ? 'Di Luar Hari Kerja' : 'Status Jadwal Presensi',
+        noteBody: attendanceSchedule.blockMessage || 'Presensi sedang tidak aktif di luar jadwal kerja resmi.',
+        noteBoxClass: 'bg-[#F59E0B]/10 border-[#F59E0B]/30',
+        noteTitleClass: 'text-[#FDE68A]',
+        ctaLabel: 'Lihat Jadwal & Riwayat Presensi',
+        ctaClass: 'bg-[#18181D] hover:bg-[#1E1E24] border border-white/[0.12] text-white'
+      };
+    }
+
+    return {
+      kind: 'pending',
+      badgeLabel: 'Belum Presensi',
+      badgeClass: 'text-[#FBBF24] bg-[#F59E0B]/15 border-[#F59E0B]/35',
+      statusTitle: 'Menunggu Check-In Hari Ini',
+      checkInTime: null,
+      noteTitle: `Catatan AI • Auto-Alfa ${workEndTime} WIB`,
+      noteBody: `Pastikan check-in di dalam radius sah sebelum pukul ${workEndTime} WIB agar sistem tidak menerbitkan status Alfa otomatis.`,
+      noteBoxClass: 'bg-[#8B5CF6]/10 border-[#8B5CF6]/30',
+      noteTitleClass: 'text-[#A78BFA]',
+      ctaLabel: 'Isi Presensi Sekarang',
+      ctaClass: 'bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] text-white shadow-[0_0_20px_rgba(16,185,129,0.28)]'
+    };
+  }, [todayAttendance, attendanceSchedule, workEndTime]);
 
   if (loading) {
     return (
@@ -501,16 +619,20 @@ const ParticipantDashboard = () => {
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-medium text-white truncate">Presensi &amp; Geofence</h3>
-                <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-[#10B981] bg-[#10B981]/10 border border-[#10B981]/30 px-2 py-0.5 rounded-full shrink-0">
-                  <Radio className="w-3 h-3 animate-pulse" />
-                  NTP Live
+                <span className={`inline-flex items-center gap-1.5 text-[10px] font-semibold border px-2 py-0.5 rounded-full shrink-0 ${todayPresenceState.badgeClass}`}>
+                  {todayPresenceState.kind === 'checked_in' || todayPresenceState.kind === 'late' ? (
+                    <CheckCircle className="w-3 h-3 shrink-0" />
+                  ) : (
+                    <Radio className="w-3 h-3 animate-pulse shrink-0" />
+                  )}
+                  {todayPresenceState.badgeLabel}
                 </span>
               </div>
 
               {/* TrueTime WIB Clock Box */}
               <div className="bento-nested p-4 text-center space-y-1">
                 <p className="text-[10px] uppercase tracking-widest text-[#63636E] font-semibold">
-                  Waktu Server Otoritatif (WIB)
+                  Waktu Server Otoritatif (WIB) • NTP Live
                 </p>
                 <div className="text-3xl font-medium text-white tracking-tight tabular-nums">
                   {wibTime || '--:--:--'}
@@ -520,40 +642,66 @@ const ParticipantDashboard = () => {
                 </p>
               </div>
 
-              {/* Active Geofence Status */}
+              {/* Active Geofence & Today's Status */}
               <div className="bento-nested p-3.5 space-y-2">
                 <div className="flex items-center gap-2 text-xs font-medium text-white">
                   <MapPin className="w-4 h-4 text-[#10B981] shrink-0" />
-                  <span className="truncate">{primaryGeofence?.name || 'Kantor Cabang BPJSTK'}</span>
+                  <span className="truncate">
+                    {todayAttendance?.geofence_name || primaryGeofence?.name || 'Kantor Cabang BPJSTK'}
+                  </span>
                 </div>
-                <div className="flex items-center justify-between text-[11px] text-[#A1A1AA] tabular-nums">
-                  <span>Radius Validasi</span>
-                  <span className="text-white font-semibold">{primaryGeofence?.radius_meters || 150} Meter</span>
+                <div className="flex items-center justify-between text-[11px] text-[#A1A1AA] gap-2">
+                  <span>Status Hari Ini</span>
+                  <span className={`font-semibold truncate ${
+                    todayPresenceState.kind === 'checked_in'
+                      ? 'text-[#10B981]'
+                      : todayPresenceState.kind === 'late'
+                        ? 'text-[#FBBF24]'
+                        : todayPresenceState.kind === 'absent'
+                          ? 'text-[#FCA5A5]'
+                          : 'text-white'
+                  }`}>
+                    {todayPresenceState.statusTitle}
+                  </span>
                 </div>
+                {todayPresenceState.checkInTime ? (
+                  <div className="flex items-center justify-between text-[11px] text-[#A1A1AA] tabular-nums">
+                    <span>Jam Check-In</span>
+                    <span className="text-[#10B981] font-semibold">
+                      {todayPresenceState.checkInTime} WIB
+                      {Number.isFinite(Number(todayAttendance?.distance_meters)) ? ` (${Math.round(Number(todayAttendance.distance_meters))}m)` : ''}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between text-[11px] text-[#A1A1AA] tabular-nums">
+                    <span>Radius Validasi</span>
+                    <span className="text-white font-semibold">{primaryGeofence?.radius_meters || 150} Meter</span>
+                  </div>
+                )}
                 <div className="flex items-center justify-between text-[11px] text-[#A1A1AA]">
                   <span>Mode Verifikasi</span>
                   <span className="text-[#10B981] font-medium">GPS + Liveness</span>
                 </div>
               </div>
 
-              {/* AI Note Reminder Auto-Alfa */}
-              <div className="p-3.5 rounded-xl bg-[#8B5CF6]/10 border border-[#8B5CF6]/30 space-y-1">
-                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#A78BFA]">
+              {/* Dynamic AI Note based on Today's Real Attendance & Schedule */}
+              <div className={`p-3.5 rounded-xl border space-y-1 ${todayPresenceState.noteBoxClass}`}>
+                <div className={`flex items-center gap-1.5 text-[11px] font-semibold ${todayPresenceState.noteTitleClass}`}>
                   <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                  <span>Catatan AI • Auto-Alfa {workEndTime} WIB</span>
+                  <span>{todayPresenceState.noteTitle}</span>
                 </div>
                 <p className="text-[11px] text-[#A1A1AA] leading-relaxed">
-                  Pastikan check-in di dalam radius sah sebelum batas jam kerja selesai agar sistem tidak menerbitkan status Alfa otomatis.
+                  {todayPresenceState.noteBody}
                 </p>
               </div>
             </div>
 
             <Link
               to="/participant/attendance"
-              className="w-full py-3 px-4 rounded-xl bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] text-white font-semibold text-xs transition-all shadow-[0_0_20px_rgba(16,185,129,0.28)] flex items-center justify-center gap-2 "
+              className={`w-full py-3 px-4 rounded-xl font-semibold text-xs transition-all flex items-center justify-center gap-2 ${todayPresenceState.ctaClass}`}
             >
               <CheckCircle className="w-4 h-4 shrink-0" />
-              <span>Isi Presensi Sekarang</span>
+              <span>{todayPresenceState.ctaLabel}</span>
             </Link>
           </div>
 
