@@ -16,7 +16,8 @@ import {
   mapAuthErrorToReason,
   terminateSessionAndRedirect,
   LOGOUT_SIGNAL_KEY,
-  SESSION_HINT_KEY
+  SESSION_HINT_KEY,
+  TAB_INSTANCE_ID
 } from '../services/tokenStore.js';
 import { getDeviceFingerprint } from '../utils/deviceFingerprint.js';
 import PageLoader from '../components/Common/PageLoader';
@@ -438,6 +439,8 @@ export const AuthProvider = ({ children }) => {
     try {
       channel = new BroadcastChannel('bpjs_session_channel');
       channel.onmessage = (event) => {
+        // Ignore messages originating from this same tab instance
+        if (event.data?.senderId && event.data.senderId === TAB_INSTANCE_ID) return;
         if (event.data?.type === 'CONCURRENT_LOGIN') {
           performKickout('concurrent_session', { notifyBackend: false });
         } else if (event.data?.type === 'LOGOUT') {
@@ -467,7 +470,7 @@ export const AuthProvider = ({ children }) => {
     markSessionActive();
     try {
       const channel = new BroadcastChannel('bpjs_session_channel');
-      channel.postMessage({ type: 'CONCURRENT_LOGIN', timestamp: Date.now() });
+      channel.postMessage({ type: 'CONCURRENT_LOGIN', senderId: TAB_INSTANCE_ID, timestamp: Date.now() });
       setTimeout(() => channel.close(), 200);
     } catch {}
 
@@ -554,14 +557,15 @@ export const AuthProvider = ({ children }) => {
 
   const logout = async (reason = null) => {
     closeActiveEventSource();
-    setUser(null);
-    setCoordinator(null);
     setError(null);
     try {
+      // Complete backend cookie revocation BEFORE triggering route transition so /api/auth/logout never aborts
       await authService.logout(reason || 'manual_logout', { broadcastLogout: true });
     } catch (err) {
       if (import.meta.env.DEV) console.error('Logout error:', err);
     } finally {
+      setUser(null);
+      setCoordinator(null);
       if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
         const target = reason && reason !== 'manual_logout'
           ? `/login?reason=${encodeURIComponent(reason)}`

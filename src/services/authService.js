@@ -127,16 +127,30 @@ const authService = {
     this.clearAuth({ broadcastLogout, reason });
     clearApiCache();
 
-    // 2. Notify backend to revoke refresh family & clear HttpOnly cookie (capped at 2.5s so logout never hangs)
+    // 2. Notify backend with keepalive fetch so server ALWAYS revokes refresh family & clears HttpOnly cookie
+    //    even if navigation to /login starts immediately (prevents net::ERR_ABORTED).
+    const apiBase = import.meta.env.VITE_API_URL || '/api';
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 2500) : null;
     try {
-      await api.post('/auth/logout', { reason }, {
-        timeout: 2500,
-        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      await fetch(`${apiBase}/auth/logout`, {
+        method: 'POST',
+        credentials: 'include',
+        keepalive: true,
+        headers,
+        body: JSON.stringify({ reason }),
+        ...(controller ? { signal: controller.signal } : {})
       });
     } catch (error) {
       if (import.meta.env.DEV) {
         console.warn('Backend logout notification error:', error.message);
       }
+    } finally {
+      if (timer) clearTimeout(timer);
     }
   },
 

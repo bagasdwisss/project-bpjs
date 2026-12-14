@@ -15,6 +15,12 @@ export const LAST_ACTIVE_KEY = 'last_active_time';
 export const INACTIVITY_MINUTES_KEY = 'sys_inactivity_minutes';
 export const LOGOUT_SIGNAL_KEY = 'bpjstk_logout_signal';
 
+// Unique per-tab identifier so same-tab BroadcastChannel messages never self-trigger
+export const TAB_INSTANCE_ID =
+  typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `tab-${Math.random().toString(36).slice(2)}-${Date.now()}`;
+
 // Actively scrub any legacy tokens left in localStorage from older app versions
 if (typeof window !== 'undefined') {
   try {
@@ -226,7 +232,7 @@ export function broadcastCrossTabLogout(reason = 'manual_logout') {
   try {
     if (typeof window.BroadcastChannel === 'function') {
       const channel = new window.BroadcastChannel('bpjs_session_channel');
-      channel.postMessage({ type: 'LOGOUT', reason, timestamp });
+      channel.postMessage({ type: 'LOGOUT', reason, senderId: TAB_INSTANCE_ID, timestamp });
       setTimeout(() => {
         try {
           channel.close();
