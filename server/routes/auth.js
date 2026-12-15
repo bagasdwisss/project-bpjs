@@ -1146,7 +1146,7 @@ router.get('/session-stream', async (req, res) => {
       ip: getClientIp(req)
     });
 
-    res.write(`data: ${JSON.stringify({ type: 'CONNECTED', streamId, timestamp: new Date().toISOString() })}\n\n`);
+    res.write(`retry: 15000\ndata: ${JSON.stringify({ type: 'CONNECTED', streamId, timestamp: new Date().toISOString() })}\n\n`);
 
     const keepAlive = setInterval(() => {
       try {
@@ -1156,12 +1156,26 @@ router.get('/session-stream', async (req, res) => {
       }
     }, 20000);
 
+    // On Vercel Serverless, close cleanly before the platform function timeout to avoid HTTP 500
+    const serverlessCloseTimer = process.env.VERCEL
+      ? setTimeout(() => {
+          clearInterval(keepAlive);
+          removeSessionStream(userId, streamId);
+          try { res.end(); } catch {}
+        }, 8000)
+      : null;
+
     req.on('close', () => {
       clearInterval(keepAlive);
+      if (serverlessCloseTimer) clearTimeout(serverlessCloseTimer);
       removeSessionStream(userId, streamId);
     });
   } catch {
-    res.status(500).end();
+    if (!res.headersSent) {
+      res.status(500).end();
+    } else {
+      try { res.end(); } catch {}
+    }
   }
 });
 

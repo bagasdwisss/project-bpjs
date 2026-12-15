@@ -25,6 +25,13 @@ const HtmlDocumentPreviewModal = ({
 
   if (!isOpen || !htmlContent) return null;
 
+  // Strip inline <style> blocks and style="..." attributes ONLY for in-app iframe preview
+  // so strict CSP (style-src 'self') emits zero violations while /assets/print-document.css styles the document.
+  // The full raw htmlContent (with embedded styles) is preserved for offline HTML downloads.
+  const cspSafePreviewHtml = String(htmlContent)
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
+    .replace(/\sstyle\s*=\s*(?:"[^"]*"|'[^']*')/gi, '');
+
   const handlePrint = () => {
     try {
       const win = iframeRef.current?.contentWindow;
@@ -107,7 +114,7 @@ const HtmlDocumentPreviewModal = ({
           <iframe
             ref={iframeRef}
             title={title}
-            srcDoc={htmlContent}
+            srcDoc={cspSafePreviewHtml}
             className="w-full h-full bg-white rounded-xl border border-white/[0.12] shadow-lg"
           />
         </div>
