@@ -54,7 +54,7 @@ const VerifyCertificate = () => {
     e.preventDefault();
     const cleaned = manualQuery.trim();
     if (!cleaned) return;
-    navigate(`/verify/${encodeURIComponent(cleaned)}`);
+    navigate(`/verify-certificate/${encodeURIComponent(cleaned)}`);
   };
 
   return (

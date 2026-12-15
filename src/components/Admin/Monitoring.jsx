@@ -1513,7 +1513,7 @@ const Monitoring = () => {
                     <span>Certificate Revocation List (OCSP / CRL Resmi)</span>
                   </h3>
                   <p className="text-xs text-[#A1A1AA] mt-0.5">
-                    Sertifikat yang dicabut otomatis ditolak oleh halaman Verifikasi Publik (<code className="text-white">/verify/:certNumber</code>)
+                    Sertifikat yang dicabut otomatis ditolak oleh halaman Verifikasi Publik (<code className="text-white">/verify-certificate/:certNumber</code>)
                   </p>
                 </div>
                 <span className="px-2.5 py-1 rounded-full text-[11px] font-black bg-[#E85432]/15 text-[#FCA5A5] border border-[#E85432]/30 tabular-nums">
