@@ -54,7 +54,7 @@ import { checkOcspStatus, revokeCertificate, getCrlList } from '../utils/ocspMan
 import { startImpersonationSession, terminateImpersonationSession, getActiveImpersonationSessions } from '../utils/ephemeralImpersonation.js';
 import { getEmailComplianceProfile, generateVerifiedEmailHeaders } from '../utils/emailBimiManager.js';
 import { verifyWhatsAppWebhookChallenge, dispatchWhatsAppTemplate, handleWhatsAppIncomingWebhook, getWhatsAppDispatches } from '../utils/whatsappNotifier.js';
-import { getDuplicateIdentityCases, resolveDuplicateCase } from '../utils/identityResolver.js';
+import { getDuplicateIdentityCases, resolveDuplicateCase, scanDuplicateIdentities } from '../utils/identityResolver.js';
 import { searchKnowledgeBase, indexDocument } from '../utils/indonesianFts.js';
 import { deduplicateAndRegisterFile, getDeduplicationMetrics } from '../utils/fileDeduplicator.js';
 import { createStagingSandbox, listStagingSandboxes, deleteStagingSandbox } from '../utils/sandboxManager.js';
@@ -4820,6 +4820,10 @@ router.get(['/coordinator/mbkm-export/:userId', '/mbkm-export/:userId'], authent
 router.get(['/participant/my-mbkm-logbook', '/my-mbkm-logbook'], authenticateToken, async (req, res) => {
   try {
     const dossier = await generateMbkmDossier(req.user.user_id);
+    if (req.query.format === 'html') {
+      res.setHeader('Content-Type', 'text/html');
+      return res.send(dossier.htmlTemplate);
+    }
     return res.json({ success: true, ...dossier });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -4896,16 +4900,33 @@ router.post(['/admin/impersonate/start', '/impersonate/start'], authenticateToke
       targetUserId: parseInt(targetUserId, 10),
       reason
     });
+    await logActivity({
+      userId: req.user.user_id,
+      action: 'IMPERSONATION_STARTED',
+      details: `Memulai sesi impersonasi (${session.sessionId}) sebagai ${session.targetUser.full_name} (${session.targetUser.unique_id}). Alasan: ${reason}`,
+      req
+    }).catch(() => {});
     return res.json(session);
   } catch (err) {
     return res.status(400).json({ success: false, message: err.message });
   }
 });
 
-router.post(['/admin/impersonate/terminate', '/impersonate/terminate'], authenticateToken, requireRole('Administrator'), async (req, res) => {
+router.post(['/admin/impersonate/terminate', '/impersonate/terminate'], authenticateToken, async (req, res) => {
   try {
     const { sessionId } = req.body;
+    const isAdmin = req.user.role === 'Administrator' || req.user.role_id === 3;
+    const isSelfImpersonated = req.user.impersonation?.sessionId && req.user.impersonation.sessionId === sessionId;
+    if (!isAdmin && !isSelfImpersonated) {
+      return res.status(403).json({ success: false, message: 'Akses dilarang untuk mengakhiri sesi impersonasi ini.' });
+    }
     const result = await terminateImpersonationSession(sessionId);
+    await logActivity({
+      userId: req.user.impersonation?.adminUserId || req.user.user_id,
+      action: 'IMPERSONATION_TERMINATED',
+      details: `Mengakhiri sesi impersonasi (${sessionId}).`,
+      req
+    }).catch(() => {});
     return res.json(result);
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -4997,6 +5018,23 @@ router.get(['/admin/identity-duplicates', '/identity-duplicates'], authenticateT
   try {
     const cases = await getDuplicateIdentityCases();
     return res.json({ success: true, count: cases.length, data: cases });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.post(['/admin/identity-duplicates/scan', '/identity-duplicates/scan'], authenticateToken, requireRole('Administrator'), async (req, res) => {
+  try {
+    const summary = await scanDuplicateIdentities();
+    const cases = await getDuplicateIdentityCases();
+    return res.json({
+      success: true,
+      message: summary.newlyRecorded > 0
+        ? `Pemindaian selesai: ditemukan ${summary.newlyRecorded} potensi duplikat baru.`
+        : 'Pemindaian selesai: tidak ada potensi duplikat identitas baru.',
+      ...summary,
+      data: cases
+    });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }

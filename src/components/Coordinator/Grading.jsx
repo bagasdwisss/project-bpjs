@@ -3,9 +3,10 @@ import { useLocation } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import Layout from '../Layout/Layout';
 import gradingService from '../../services/gradingService';
+import api from '../../services/api';
 import { AuthContext } from '../../context/AuthContext';
 import axios from 'axios';
-import { FileText, Users, X, Lock, Unlock, Database, ShieldCheck, KeyRound, Eye, EyeOff, AlertTriangle } from 'lucide-react';
+import { FileText, Users, X, Lock, Unlock, Database, ShieldCheck, KeyRound, Eye, EyeOff, AlertTriangle, History } from 'lucide-react';
 import { TablePageSkeleton, ListSkeleton } from '../Common/Skeleton';
 import Modal from '../Common/Modal';
 import NeoSelect from '../Common/NeoSelect';
@@ -40,6 +41,48 @@ const Grading = () => {
   const [editData, setEditData] = useState({});
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [selectedParticipant, setSelectedParticipant] = useState(null);
+  const [detailModuleScores, setDetailModuleScores] = useState([]);
+  const [cdcHistoryByScore, setCdcHistoryByScore] = useState({});
+  const [loadingCdcScoreId, setLoadingCdcScoreId] = useState(null);
+
+  useEffect(() => {
+    if (!showDetailModal || !selectedParticipant?.participant?.user_id) {
+      setDetailModuleScores([]);
+      setCdcHistoryByScore({});
+      return;
+    }
+    let cancelled = false;
+    api.get(`/coordinator/scores/participant/${selectedParticipant.participant.user_id}`, { skipCache: true })
+      .then((res) => {
+        if (!cancelled && res.data?.success) {
+          setDetailModuleScores(res.data.data || []);
+        }
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [showDetailModal, selectedParticipant]);
+
+  const handleLoadCdcHistory = async (scoreId) => {
+    if (cdcHistoryByScore[scoreId]) {
+      setCdcHistoryByScore((prev) => {
+        const next = { ...prev };
+        delete next[scoreId];
+        return next;
+      });
+      return;
+    }
+    try {
+      setLoadingCdcScoreId(scoreId);
+      const res = await api.get(`/coordinator/scores/${scoreId}/cdc-history`, { skipCache: true });
+      if (res.data?.success) {
+        setCdcHistoryByScore((prev) => ({ ...prev, [scoreId]: res.data.data || [] }));
+      }
+    } catch {
+      setCdcHistoryByScore((prev) => ({ ...prev, [scoreId]: [] }));
+    } finally {
+      setLoadingCdcScoreId(null);
+    }
+  };
   const [showGradeModal, setShowGradeModal] = useState(false);
   const [selectedAssignment, setSelectedAssignment] = useState(null);
   const [showAddParticipantModal, setShowAddParticipantModal] = useState(false);
@@ -1173,6 +1216,69 @@ const Grading = () => {
                       </div>
                     ))}
                   </div>
+                </div>
+
+                {/* Score CDC Diff Audit History (#54) */}
+                <div className="mt-6 pt-5 border-t border-white/[0.08] space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="font-bold text-xs uppercase tracking-wider text-[#A1A1AA] flex items-center gap-1.5">
+                      <History className="w-3.5 h-3.5 text-[#A78BFA] shrink-0" />
+                      <span>Riwayat Nilai Modul &amp; Jejak Revisi (CDC Diff)</span>
+                    </h4>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] tabular-nums">
+                      {detailModuleScores.length} Modul
+                    </span>
+                  </div>
+
+                  {detailModuleScores.length === 0 ? (
+                    <p className="text-xs text-[#63636E] bg-[#18181D] border border-white/[0.06] rounded-xl p-3.5">
+                      Belum ada catatan nilai modul individual untuk peserta ini.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {detailModuleScores.map((sc) => {
+                        const history = cdcHistoryByScore[sc.score_id];
+                        const isOpen = history !== undefined;
+                        return (
+                          <div key={sc.score_id} className="p-3.5 rounded-xl bg-[#18181D] border border-white/[0.08] space-y-2.5 text-xs">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="font-bold text-white truncate">{sc.module_name || `Modul #${sc.module_id}`}</p>
+                                <p className="text-[11px] text-[#A1A1AA]">
+                                  Nilai: <strong className="text-[#10B981] tabular-nums">{sc.score_value}</strong> • {sc.comments || 'Tanpa catatan'}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                disabled={loadingCdcScoreId === sc.score_id}
+                                onClick={() => handleLoadCdcHistory(sc.score_id)}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/30 text-[#A78BFA] text-[11px] font-bold transition cursor-pointer shrink-0"
+                              >
+                                <History className="w-3 h-3 shrink-0" />
+                                <span>{loadingCdcScoreId === sc.score_id ? 'Memuat...' : isOpen ? 'Tutup Diff' : 'Lihat Riwayat CDC'}</span>
+                              </button>
+                            </div>
+                            {isOpen && (
+                              <div className="pt-2 border-t border-white/[0.06] space-y-1.5">
+                                {history.length === 0 ? (
+                                  <p className="text-[11px] text-[#63636E]">Belum ada riwayat perubahan (nilai belum pernah direvisi sejak input awal).</p>
+                                ) : (
+                                  history.map((diff) => (
+                                    <div key={diff.diff_id || diff.id || diff.created_at} className="p-2.5 rounded-lg bg-[#121216] border border-white/[0.06] text-[11px] space-y-0.5">
+                                      <p className="font-bold text-white">{diff.diff_summary || 'Perubahan nilai tercatat'}</p>
+                                      <p className="text-[#A1A1AA]">
+                                        Oleh {diff.coordinator_name || 'Koordinator'} • {diff.created_at ? new Date(diff.created_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) : '-'} WIB
+                                      </p>
+                                    </div>
+                                  ))
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               </div>
 

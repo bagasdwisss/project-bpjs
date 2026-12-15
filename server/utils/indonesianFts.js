@@ -6,12 +6,23 @@ import { query } from '../db.js';
  * falling back to OR-keyword matching / ILIKE when strict AND returns no hits.
  */
 export async function searchKnowledgeBase(searchTerm, category = 'all', limit = 10) {
+  const safeLimit = Math.min(50, Math.max(1, parseInt(limit, 10) || 10));
+
+  // If no searchTerm provided, return latest indexed documents (useful for Admin Knowledge Base Manager)
   if (!searchTerm || !searchTerm.trim()) {
-    return { count: 0, results: [] };
+    const params = [];
+    let listSql = `SELECT doc_id, title, category, content, created_at, 1.0 AS relevance_score, LEFT(content, 240) AS snippet FROM knowledge_base_documents`;
+    if (category && category !== 'all') {
+      params.push(category);
+      listSql += ` WHERE category = $${params.length}`;
+    }
+    params.push(safeLimit);
+    listSql += ` ORDER BY created_at DESC, doc_id DESC LIMIT $${params.length}`;
+    const listRes = await query(listSql, params);
+    return { query: '', category, count: listRes.rows.length, results: listRes.rows };
   }
 
   const cleanTerm = searchTerm.trim();
-  const safeLimit = parseInt(limit, 10) || 10;
 
   // Build OR tsquery from significant words (>=3 chars) so natural questions match reliably
   const tokens = cleanTerm

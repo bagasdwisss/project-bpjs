@@ -4,8 +4,9 @@ import { createPortal } from 'react-dom';
 import Layout from '../Layout/Layout';
 import batchService from '../../services/batchService';
 import userService from '../../services/userService';
+import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
-import { Calendar, Users, Plus, Edit2, Trash2, UserPlus, CheckCircle, Clock, X, RotateCcw, AlertTriangle, Search } from 'lucide-react';
+import { Calendar, Users, Plus, Edit2, Trash2, UserPlus, CheckCircle, Clock, X, RotateCcw, AlertTriangle, Search, QrCode, Printer } from 'lucide-react';
 import NeoDatePicker from '../Common/NeoDatePicker';
 import NeoSelect from '../Common/NeoSelect';
 import { TableSkeleton } from '../Common/Skeleton';
@@ -33,6 +34,27 @@ function AdminBatchManagement() {
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [selectedBatch, setSelectedBatch] = useState(null);
   const [selectedUsers, setSelectedUsers] = useState([]);
+  const [printingBatchId, setPrintingBatchId] = useState(null);
+  const [qrPaperSize, setQrPaperSize] = useState('A4');
+
+  const handlePrintBatchQrSheet = async (batch = null) => {
+    const key = batch ? batch.batch_id : 'all';
+    try {
+      setPrintingBatchId(key);
+      const params = new URLSearchParams({ format: 'html', paper: qrPaperSize });
+      if (batch?.batch_id) params.set('batchId', String(batch.batch_id));
+      const res = await api.get(`/admin/print/batch-qr-sheet?${params.toString()}`, { responseType: 'text', skipCache: true });
+      const html = typeof res.data === 'string' ? res.data : String(res.data || '');
+      const blobUrl = window.URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+      window.open(blobUrl, '_blank', 'noopener,noreferrer');
+      setTimeout(() => window.URL.revokeObjectURL(blobUrl), 60000);
+      toast.success(`Lembar cetak QR ${batch ? batch.batch_name : 'semua peserta'} (${qrPaperSize}) siap dicetak.`);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Gagal membuat lembar cetak QR Batch.');
+    } finally {
+      setPrintingBatchId(null);
+    }
+  };
 
   // Form state
   const [formData, setFormData] = useState({
@@ -221,14 +243,39 @@ function AdminBatchManagement() {
               Atur periode pelaksanaan program magang dan penugasan peserta per gelombang.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={handleOpenCreate}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#008F4C] text-white rounded-full text-xs font-bold hover:bg-[#10B981] shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer hover:text-[#09090B]"
-          >
-            <Plus className="w-3.5 h-3.5 shrink-0" />
-            <span>Tambah Batch Baru</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="inline-flex items-center rounded-full bg-[#121216] border border-white/[0.08] p-0.5 text-[11px] font-bold">
+              {['A4', 'A3'].map((sz) => (
+                <button
+                  key={sz}
+                  type="button"
+                  onClick={() => setQrPaperSize(sz)}
+                  className={`px-2.5 py-1 rounded-full transition cursor-pointer ${
+                    qrPaperSize === sz ? 'bg-[#8B5CF6] text-white' : 'text-[#A1A1AA] hover:text-white'
+                  }`}
+                >
+                  {sz}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              disabled={printingBatchId === 'all'}
+              onClick={() => handlePrintBatchQrSheet(null)}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#121216] border border-white/[0.08] text-white rounded-full text-xs font-bold hover:bg-[#1E1E24] transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+            >
+              <Printer className="w-3.5 h-3.5 text-[#A78BFA] shrink-0" />
+              <span>{printingBatchId === 'all' ? 'Menyiapkan...' : `Cetak QR (${qrPaperSize})`}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleOpenCreate}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#008F4C] text-white rounded-full text-xs font-bold hover:bg-[#10B981] shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer hover:text-[#09090B]"
+            >
+              <Plus className="w-3.5 h-3.5 shrink-0" />
+              <span>Tambah Batch Baru</span>
+            </button>
+          </div>
         </div>
 
         {/* Notifications */}
@@ -361,6 +408,16 @@ function AdminBatchManagement() {
                       </td>
                       <td className="px-5 py-4 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            disabled={printingBatchId === batch.batch_id}
+                            onClick={() => handlePrintBatchQrSheet(batch)}
+                            title={`Cetak Lembar QR Batch (${qrPaperSize})`}
+                            aria-label={`Cetak Lembar QR ${batch.batch_name}`}
+                            className="w-8 h-8 rounded-full bg-[#18181D] hover:bg-[#8B5CF6]/20 text-[#A78BFA] border border-white/[0.08] transition-colors inline-flex items-center justify-center cursor-pointer disabled:opacity-50"
+                          >
+                            <QrCode className="w-3.5 h-3.5" />
+                          </button>
                           <button
                             type="button"
                             onClick={() => handleStartFreshBatch(batch)}

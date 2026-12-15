@@ -9,6 +9,8 @@ let memoryAccessToken = null;
 let memoryAccessTokenExpMs = null;
 let memoryUser = null;
 let redirectInProgress = false;
+let savedAdminSnapshot = null;
+let activeImpersonationMeta = null;
 
 export const SESSION_HINT_KEY = 'bpjstk_session_active';
 export const LAST_ACTIVE_KEY = 'last_active_time';
@@ -78,6 +80,34 @@ export function setAccessToken(token) {
     memoryAccessToken = null;
     memoryAccessTokenExpMs = null;
   }
+}
+
+export function enterImpersonationInMemory(impersonationToken, targetUser, meta) {
+  if (!savedAdminSnapshot && memoryAccessToken && memoryUser) {
+    savedAdminSnapshot = {
+      token: memoryAccessToken,
+      user: memoryUser
+    };
+  }
+  setAccessToken(impersonationToken);
+  memoryUser = targetUser || null;
+  activeImpersonationMeta = meta || null;
+}
+
+export function getImpersonationMeta() {
+  return activeImpersonationMeta;
+}
+
+export function restoreAdminFromImpersonation() {
+  const snapshot = savedAdminSnapshot;
+  savedAdminSnapshot = null;
+  activeImpersonationMeta = null;
+  if (snapshot?.token && snapshot?.user) {
+    setAccessToken(snapshot.token);
+    memoryUser = snapshot.user;
+    return snapshot.user;
+  }
+  return null;
 }
 
 export function isAccessTokenExpired(skewMs = 0) {

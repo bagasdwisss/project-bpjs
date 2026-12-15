@@ -11,7 +11,7 @@ import {
   Activity, Server, Users, RefreshCw, Clock, ShieldCheck, 
   Database, Cpu, AlertTriangle, Globe, BarChart3, Building,
   ShieldAlert, Smartphone, Laptop, CheckCircle, Sparkles,
-  Award, Trash2, XCircle, FileEdit, Check, AlertOctagon, Search, X
+  Award, Trash2, XCircle, FileEdit, Check, AlertOctagon, Search, X, BookOpen, Plus, Shield
 } from 'lucide-react';
 
 const Monitoring = () => {
@@ -71,10 +71,110 @@ const Monitoring = () => {
   const [rejectingId, setRejectingId] = useState(null);
   const [coldArchive, setColdArchive] = useState({ logs: [], messages: [], summary: { total_archived_logs: 0, total_archived_messages: 0 } });
 
+  // Two-Person Approval Queue State (#46)
+  const [approvals, setApprovals] = useState([]);
+  const [approvalForm, setApprovalForm] = useState({ action_type: 'POLICY_OVERRIDE', action_title: '', reason: '' });
+  const [submittingApproval, setSubmittingApproval] = useState(false);
+  const [reviewingApprovalId, setReviewingApprovalId] = useState(null);
+
+  // Knowledge Base Search & Indexer State (#55)
+  const [kbQuery, setKbQuery] = useState('');
+  const [kbCategory, setKbCategory] = useState('all');
+  const [kbDocs, setKbDocs] = useState([]);
+  const [kbLoading, setKbLoading] = useState(false);
+  const [kbForm, setKbForm] = useState({ title: '', category: 'Regulasi BPU', content: '' });
+  const [indexingKb, setIndexingKb] = useState(false);
+
+  const loadKnowledgeBase = async (queryText = kbQuery, cat = kbCategory) => {
+    try {
+      setKbLoading(true);
+      const params = new URLSearchParams({ limit: '25' });
+      if (queryText.trim()) params.set('q', queryText.trim());
+      if (cat && cat !== 'all') params.set('category', cat);
+      const res = await api.get(`/search/knowledge-base?${params.toString()}`, { skipCache: true });
+      if (res.data?.success) {
+        setKbDocs(res.data.results || []);
+      }
+    } catch (err) {
+      console.warn('Gagal memuat basis pengetahuan:', err);
+    } finally {
+      setKbLoading(false);
+    }
+  };
+
+  const handleIndexKbDocument = async (e) => {
+    e.preventDefault();
+    if (!kbForm.title.trim() || !kbForm.content.trim()) {
+      toast.warning('Judul dan isi materi regulasi wajib diisi.');
+      return;
+    }
+    try {
+      setIndexingKb(true);
+      const res = await api.post('/admin/knowledge-base/index', {
+        title: kbForm.title.trim(),
+        category: kbForm.category.trim() || 'Umum',
+        content: kbForm.content.trim()
+      });
+      if (res.data?.success) {
+        toast.success(`Dokumen "${kbForm.title}" berhasil diindeks ke Basis Pengetahuan AI!`);
+        setKbForm({ title: '', category: kbForm.category, content: '' });
+        loadKnowledgeBase(kbQuery, kbCategory);
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Gagal mengindeks dokumen basis pengetahuan.');
+    } finally {
+      setIndexingKb(false);
+    }
+  };
+
+  const handleCreateApprovalTicket = async (e) => {
+    e.preventDefault();
+    if (!approvalForm.action_title.trim()) {
+      toast.warning('Judul tindakan berisiko tinggi wajib diisi.');
+      return;
+    }
+    try {
+      setSubmittingApproval(true);
+      const res = await api.post('/admin/approvals/request', {
+        action_type: approvalForm.action_type,
+        action_title: approvalForm.action_title.trim(),
+        reason: approvalForm.reason.trim(),
+        payload: { requestedVia: 'AdminMonitoringUI', timestamp: new Date().toISOString() }
+      });
+      if (res.data?.success) {
+        toast.success(res.data.message || 'Tiket persetujuan ganda berhasil dibuat.');
+        setApprovalForm({ action_type: 'POLICY_OVERRIDE', action_title: '', reason: '' });
+        fetchMonitoringData();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Gagal membuat tiket persetujuan.');
+    } finally {
+      setSubmittingApproval(false);
+    }
+  };
+
+  const handleReviewApproval = async (approvalId, decision) => {
+    try {
+      setReviewingApprovalId(approvalId);
+      const res = await api.post(`/admin/approvals/${approvalId}/review`, {
+        decision,
+        rejection_reason: decision === 'REJECT' ? 'Ditolak oleh Administrator peninjau' : undefined
+      });
+      if (res.data?.success) {
+        toast.success(res.data.message || 'Keputusan tiket persetujuan tersimpan.');
+        fetchMonitoringData();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Gagal memproses persetujuan tiket.');
+    } finally {
+      setReviewingApprovalId(null);
+    }
+  };
+
   const fetchMonitoringData = async () => {
     try {
       setLoading(true);
-      const [statsRes, auditRes, compRes, teleRes, brinRes, jailRes, trapRes, wbRes, certRes, reissueRes, crlRes, archiveRes] = await Promise.all([
+      const [statsRes, auditRes, compRes, teleRes, brinRes, jailRes, trapRes, wbRes, certRes, reissueRes, crlRes, archiveRes, approvalsRes] = await Promise.all([
         api.get('/admin/monitoring/system-stats'),
         api.get(`/admin/forensic-audit?anomaly_only=${anomalyOnly}&category=${auditCategory}`),
         api.get('/admin/comparison'),
@@ -86,7 +186,8 @@ const Monitoring = () => {
         api.get('/admin/certificates/monitoring-logs').catch(() => ({ data: { success: false } })),
         api.get('/admin/certificates/reissue-requests').catch(() => ({ data: { success: false } })),
         api.get('/admin/certificates/crl', { skipCache: true }).catch(() => ({ data: { success: false } })),
-        api.get('/admin/maintenance/archive/records', { skipCache: true }).catch(() => ({ data: { success: false } }))
+        api.get('/admin/maintenance/archive/records', { skipCache: true }).catch(() => ({ data: { success: false } })),
+        api.get('/admin/approvals', { skipCache: true }).catch(() => ({ data: { success: false } }))
       ]);
 
       if (statsRes.data?.success) setSystemStatus(statsRes.data.data);
@@ -107,6 +208,7 @@ const Monitoring = () => {
       if (reissueRes.data?.success) setReissueRequests(reissueRes.data.data || []);
       if (crlRes.data?.revocations) setCrlList(crlRes.data.revocations || []);
       if (archiveRes.data?.success && archiveRes.data.data) setColdArchive(archiveRes.data.data);
+      if (approvalsRes.data?.success) setApprovals(approvalsRes.data.data || []);
     } catch (err) {
       console.error('Error fetching monitoring data:', err);
     } finally {
@@ -396,6 +498,33 @@ const Monitoring = () => {
           >
             <Database className="w-3.5 h-3.5 text-current shrink-0" />
             <span>Arsip Cold Storage ({(coldArchive.summary?.total_archived_logs || 0) + (coldArchive.summary?.total_archived_messages || 0)})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('approvals')}
+            className={`px-4 py-2 rounded-xl border font-bold text-xs transition-all whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer ${
+              activeTab === 'approvals'
+                ? 'bg-[#008F4C] border-[#10B981]/50 text-white'
+                : 'bg-[#121216] border-white/[0.08] text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24]'
+            }`}
+          >
+            <Shield className="w-3.5 h-3.5 text-current shrink-0" />
+            <span>Persetujuan Ganda ({approvals.filter((a) => a.status === 'PENDING').length})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('knowledge-base');
+              loadKnowledgeBase();
+            }}
+            className={`px-4 py-2 rounded-xl border font-bold text-xs transition-all whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer ${
+              activeTab === 'knowledge-base'
+                ? 'bg-[#008F4C] border-[#10B981]/50 text-white'
+                : 'bg-[#121216] border-white/[0.08] text-[#A1A1AA] hover:text-white hover:bg-[#1E1E24]'
+            }`}
+          >
+            <BookOpen className="w-3.5 h-3.5 text-current shrink-0" />
+            <span>Basis Pengetahuan AI</span>
           </button>
         </div>
 
@@ -1530,6 +1659,243 @@ const Monitoring = () => {
                   </tbody>
                 </table>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 8: ANTREAN PERSETUJUAN DUA-ORANG (TWO-PERSON APPROVAL QUEUE) (#46) */}
+        {activeTab === 'approvals' && (
+          <div className="space-y-6">
+            <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 space-y-4">
+              <div>
+                <h3 className="text-sm sm:text-base font-black text-white flex items-center gap-2">
+                  <Shield className="w-4 h-4 text-[#F59E0B] shrink-0" />
+                  <span>Ajukan Tiket Tindakan Berisiko Tinggi (Two-Person Control)</span>
+                </h3>
+                <p className="text-xs text-[#A1A1AA] mt-0.5">
+                  Tindakan yang diajukan hanya dapat disetujui oleh Administrator lain yang berbeda dari pemohon.
+                </p>
+              </div>
+              <form onSubmit={handleCreateApprovalTicket} className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
+                <NeoSelect
+                  label="Jenis Tindakan"
+                  value={approvalForm.action_type}
+                  onChange={(e) => setApprovalForm({ ...approvalForm, action_type: e.target.value })}
+                  searchable={false}
+                  options={[
+                    { value: 'POLICY_OVERRIDE', label: 'Perubahan Kebijakan Sistem' },
+                    { value: 'MASS_DATA_PURGE', label: 'Pembersihan Data Massal' },
+                    { value: 'CERTIFICATE_BULK_REVOKE', label: 'Pencabutan Sertifikat Massal' },
+                    { value: 'ROLE_PRIVILEGE_CHANGE', label: 'Eskalasi Hak Akses Admin' }
+                  ]}
+                />
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-bold uppercase text-white block">Judul Tindakan</label>
+                  <input
+                    type="text"
+                    required
+                    value={approvalForm.action_title}
+                    onChange={(e) => setApprovalForm({ ...approvalForm, action_title: e.target.value })}
+                    placeholder="Contoh: Reset arsip batch 2025..."
+                    className="w-full min-h-[42px] px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-semibold text-white placeholder-[#63636E] focus:outline-none focus:border-[#10B981]"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-bold uppercase text-white block">Alasan / Justifikasi</label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={approvalForm.reason}
+                      onChange={(e) => setApprovalForm({ ...approvalForm, reason: e.target.value })}
+                      placeholder="Justifikasi operasional..."
+                      className="flex-1 min-w-0 min-h-[42px] px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-semibold text-white placeholder-[#63636E] focus:outline-none focus:border-[#10B981]"
+                    />
+                    <button
+                      type="submit"
+                      disabled={submittingApproval}
+                      className="px-4 py-2.5 rounded-xl bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-black transition cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+                    >
+                      {submittingApproval ? '...' : 'Ajukan'}
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+
+            <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 space-y-4">
+              <h3 className="text-sm sm:text-base font-black text-white">Daftar Tiket Antrean Persetujuan ({approvals.length})</h3>
+              {approvals.length === 0 ? (
+                <p className="text-xs text-[#A1A1AA] text-center py-6 font-medium">
+                  Belum ada tiket persetujuan dua-orang yang tercatat.
+                </p>
+              ) : (
+                <div className="space-y-2.5">
+                  {approvals.map((ticket) => (
+                    <div key={ticket.approval_id} className="p-4 rounded-2xl bg-[#18181D] border border-white/[0.08] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                      <div className="space-y-1 min-w-0 text-xs">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-[#121216] border border-white/[0.08] text-[#A78BFA] font-bold">
+                            {ticket.action_type}
+                          </span>
+                          <span className="font-bold text-white">{ticket.action_title}</span>
+                          <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${
+                            ticket.status === 'APPROVED'
+                              ? 'bg-[#10B981]/15 text-[#10B981] border-[#10B981]/30'
+                              : ticket.status === 'REJECTED'
+                              ? 'bg-[#E85432]/15 text-[#FCA5A5] border-[#E85432]/30'
+                              : 'bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/30'
+                          }`}>
+                            {ticket.status}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[#A1A1AA]">
+                          Pemohon: <strong className="text-white">{ticket.requester_name}</strong>
+                          {ticket.approver_name ? ` • Peninjau: ${ticket.approver_name}` : ''}
+                          {ticket.reason ? ` • Alasan: ${ticket.reason}` : ''}
+                        </p>
+                      </div>
+                      {ticket.status === 'PENDING' && (
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            disabled={reviewingApprovalId === ticket.approval_id}
+                            onClick={() => handleReviewApproval(ticket.approval_id, 'APPROVE')}
+                            className="px-3.5 py-1.5 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-black transition cursor-pointer disabled:opacity-50"
+                          >
+                            Setujui
+                          </button>
+                          <button
+                            type="button"
+                            disabled={reviewingApprovalId === ticket.approval_id}
+                            onClick={() => handleReviewApproval(ticket.approval_id, 'REJECT')}
+                            className="px-3.5 py-1.5 rounded-full bg-[#E85432]/20 hover:bg-[#E85432]/35 text-[#FCA5A5] border border-[#E85432]/35 text-xs font-bold transition cursor-pointer disabled:opacity-50"
+                          >
+                            Tolak
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 9: BASIS PENGETAHUAN AI (KNOWLEDGE BASE FTS & INDEXER) (#55) */}
+        {activeTab === 'knowledge-base' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div className="lg:col-span-5 bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 space-y-4">
+              <div>
+                <h3 className="text-sm sm:text-base font-black text-white flex items-center gap-2">
+                  <Plus className="w-4 h-4 text-[#10B981] shrink-0" />
+                  <span>Indeks Dokumen Regulasi Baru</span>
+                </h3>
+                <p className="text-xs text-[#A1A1AA] mt-0.5">
+                  Dokumen yang diindeks ke <code className="text-white">tsvector</code> otomatis dapat dicari oleh Asisten AI BPJSTK.
+                </p>
+              </div>
+              <form onSubmit={handleIndexKbDocument} className="space-y-3">
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-bold uppercase text-white block">Judul Materi / Regulasi</label>
+                  <input
+                    type="text"
+                    required
+                    value={kbForm.title}
+                    onChange={(e) => setKbForm({ ...kbForm, title: e.target.value })}
+                    placeholder="Contoh: Permenaker No. 5 Tahun 2021 tentang JKK & JKM BPU"
+                    className="w-full min-h-[40px] px-3.5 py-2 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-semibold text-white placeholder-[#63636E] focus:outline-none focus:border-[#10B981]"
+                  />
+                </div>
+                <NeoSelect
+                  label="Kategori"
+                  value={kbForm.category}
+                  onChange={(e) => setKbForm({ ...kbForm, category: e.target.value })}
+                  searchable={false}
+                  options={[
+                    { value: 'Regulasi BPU', label: 'Regulasi BPU' },
+                    { value: 'Manfaat & Klaim', label: 'Manfaat & Klaim' },
+                    { value: 'Prosedur Magang', label: 'Prosedur Magang' },
+                    { value: 'Umum', label: 'Umum' }
+                  ]}
+                />
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-bold uppercase text-white block">Isi Ringkasan / Pasal Regulasi</label>
+                  <textarea
+                    rows={5}
+                    required
+                    value={kbForm.content}
+                    onChange={(e) => setKbForm({ ...kbForm, content: e.target.value })}
+                    placeholder="Tuliskan pokok-pokok peraturan, besaran iuran, atau SOP yang perlu diketahui asisten AI..."
+                    className="w-full p-3 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-medium text-white placeholder-[#63636E] focus:outline-none focus:border-[#10B981]"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={indexingKb}
+                  className="w-full py-2.5 px-4 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-black transition cursor-pointer disabled:opacity-50"
+                >
+                  {indexingKb ? 'Mengindeks...' : 'Indeks ke Basis Pengetahuan AI'}
+                </button>
+              </form>
+            </div>
+
+            <div className="lg:col-span-7 bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/[0.08] pb-3.5">
+                <div>
+                  <h3 className="text-sm sm:text-base font-black text-white flex items-center gap-2">
+                    <BookOpen className="w-4 h-4 text-[#A78BFA] shrink-0" />
+                    <span>Pencarian Semantik Basis Pengetahuan ({kbDocs.length})</span>
+                  </h3>
+                  <p className="text-xs text-[#A1A1AA]">Uji pencarian Full-Text Search PostgreSQL secara langsung</p>
+                </div>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    loadKnowledgeBase(kbQuery, kbCategory);
+                  }}
+                  className="flex items-center gap-2 w-full sm:w-auto"
+                >
+                  <input
+                    type="text"
+                    value={kbQuery}
+                    onChange={(e) => setKbQuery(e.target.value)}
+                    placeholder="Cari kata kunci regulasi..."
+                    className="flex-1 sm:w-52 min-h-[38px] px-3.5 py-2 rounded-full bg-[#18181D] border border-white/[0.08] text-xs text-white placeholder-[#63636E] focus:outline-none focus:border-[#10B981]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={kbLoading}
+                    className="px-4 py-2 rounded-full bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    Cari
+                  </button>
+                </form>
+              </div>
+
+              {kbLoading ? (
+                <p className="text-xs text-[#A1A1AA] text-center py-8">Mencari dokumen basis pengetahuan...</p>
+              ) : kbDocs.length === 0 ? (
+                <p className="text-xs text-[#A1A1AA] text-center py-8">
+                  Tidak ada dokumen yang cocok. Tambahkan dokumen baru di panel sebelah kiri.
+                </p>
+              ) : (
+                <div className="space-y-3 max-h-[460px] overflow-y-auto pr-1">
+                  {kbDocs.map((doc) => (
+                    <div key={doc.doc_id} className="p-3.5 rounded-2xl bg-[#18181D] border border-white/[0.08] space-y-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h4 className="text-xs font-extrabold text-white">{doc.title}</h4>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30">
+                          {doc.category || 'Umum'}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[#D4D4D8] leading-relaxed whitespace-pre-wrap break-words">
+                        {String(doc.content || doc.snippet || '').replace(/<\/?b>/g, '')}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         )}

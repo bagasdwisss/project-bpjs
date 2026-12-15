@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { ShieldAlert, LogOut } from 'lucide-react';
 import { prefetchRoleTopRoutes } from '../../utils/routePrefetch';
 import Sidebar from './Sidebar';
 import Header from './Header';
@@ -15,7 +16,9 @@ const WhistleblowingModal = lazy(() => import('../Common/WhistleblowingModal'));
 
 const Layout = ({ children }) => {
   const location = useLocation();
-  const { user } = useAuth();
+  const navigate = useNavigate();
+  const { user, impersonation, stopImpersonation } = useAuth();
+  const [exitingImpersonation, setExitingImpersonation] = useState(false);
   const mainScrollRef = useRef(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
@@ -158,6 +161,35 @@ const Layout = ({ children }) => {
       
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative z-10">
+        {/* Active Ephemeral Impersonation Banner (#52) */}
+        {impersonation && (
+          <div className="shrink-0 bg-[#E85432]/20 border-b border-[#E85432]/45 px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs z-30">
+            <div className="flex items-center gap-2 min-w-0 text-[#FCA5A5]">
+              <ShieldAlert className="w-4 h-4 text-[#E85432] shrink-0" />
+              <span className="font-bold truncate">
+                Mode Impersonasi Audit Aktif: melihat sebagai <strong className="text-white">{user?.full_name}</strong> ({user?.unique_id})
+              </span>
+            </div>
+            <button
+              type="button"
+              disabled={exitingImpersonation}
+              onClick={async () => {
+                try {
+                  setExitingImpersonation(true);
+                  await stopImpersonation();
+                  navigate('/admin/users', { replace: true });
+                } finally {
+                  setExitingImpersonation(false);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E85432] hover:bg-[#d64524] text-white font-black text-[11px] transition cursor-pointer disabled:opacity-50 shrink-0"
+            >
+              <LogOut className="w-3 h-3 shrink-0" />
+              <span>{exitingImpersonation ? 'Mengakhiri...' : 'Keluar & Kembali ke Admin'}</span>
+            </button>
+          </div>
+        )}
+
         {/* Header */}
         <Header toggleSidebar={toggleSidebar} />
         

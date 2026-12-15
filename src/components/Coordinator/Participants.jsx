@@ -8,7 +8,7 @@ import api from '../../services/api';
 import ParticipantDetails from './ParticipantDetails';
 import { TableSkeleton } from '../Common/Skeleton';
 import NeoSelect from '../Common/NeoSelect';
-import { Users, Search, RefreshCw, Eye, ArrowUpRight, CheckCircle2, FileDown, QrCode, ShieldCheck, XCircle, Camera, X } from 'lucide-react';
+import { Users, Search, RefreshCw, Eye, ArrowUpRight, CheckCircle2, FileDown, QrCode, ShieldCheck, XCircle, Camera, X, BookOpen } from 'lucide-react';
 
 const Participants = () => {
   const location = useLocation();
@@ -472,6 +472,25 @@ const Participants = () => {
                             >
                               <FileDown className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
                               <span>Dossier</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  const res = await api.get(`/coordinator/mbkm-export/${p.user_id}?format=html`, { responseType: 'text' });
+                                  const htmlContent = typeof res.data === 'string' ? res.data : String(res.data || '');
+                                  const blobUrl = window.URL.createObjectURL(new Blob([htmlContent], { type: 'text/html;charset=utf-8' }));
+                                  window.open(blobUrl, '_blank', 'noopener,noreferrer');
+                                  setTimeout(() => window.URL.revokeObjectURL(blobUrl), 60000);
+                                } catch (err) {
+                                  setError(err.response?.data?.message || 'Gagal membuka Logbook MBKM peserta.');
+                                }
+                              }}
+                              className="h-8 px-3 bg-[#18181D] border border-[#8B5CF6]/30 text-[#A78BFA] rounded-full text-[11px] font-bold hover:bg-[#8B5CF6]/15 transition-colors inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                              title="Ekspor Logbook & Konversi SKS Resmi MBKM (Kemendikbudristek)"
+                            >
+                              <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                              <span>MBKM</span>
                             </button>
                             <button
                               type="button"

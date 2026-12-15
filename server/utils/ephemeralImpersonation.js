@@ -1,22 +1,29 @@
 // server/utils/ephemeralImpersonation.js - Zero-Trust Ephemeral Impersonation Mode
 import { query } from '../db.js';
 import crypto from 'crypto';
+import jwt from 'jsonwebtoken';
+import { JWT_SECRET } from '../config/secrets.js';
 
 const SESSION_TTL_MINUTES = 15;
 
 /**
- * Creates a time-boxed ephemeral impersonation session
+ * Creates a time-boxed ephemeral impersonation session with a real 15m scoped JWT
  */
 export async function startImpersonationSession({ adminUserId, targetUserId, reason }) {
   if (!reason || reason.trim().length < 5) {
     throw new Error('Alasan impersonasi yang jelas dan terdokumentasi diperlukan (minimal 5 karakter).');
   }
 
-  // 1. Fetch target user
+  if (Number(adminUserId) === Number(targetUserId)) {
+    throw new Error('Anda tidak dapat melakukan impersonasi terhadap akun Anda sendiri.');
+  }
+
+  // 1. Fetch target user with role
   const targetRes = await query(`
-    SELECT user_id, unique_id, full_name, role_id
-    FROM users
-    WHERE user_id = $1
+    SELECT u.user_id, u.unique_id, u.full_name, u.email, u.role_id, u.coordinator_id, u.status, u.penempatan, r.role_name
+    FROM users u
+    JOIN roles r ON u.role_id = r.role_id
+    WHERE u.user_id = $1
   `, [targetUserId]);
 
   if (targetRes.rows.length === 0) {
@@ -24,6 +31,12 @@ export async function startImpersonationSession({ adminUserId, targetUserId, rea
   }
 
   const target = targetRes.rows[0];
+  if (target.role_id === 3 || target.role_name === 'Administrator') {
+    throw new Error('Impersonasi terhadap sesama akun Administrator tidak diizinkan demi prinsip zero-trust.');
+  }
+  if (target.status && target.status.toLowerCase() !== 'aktif') {
+    throw new Error('Akun target sedang berstatus Nonaktif.');
+  }
 
   // 2. Generate secure ephemeral token
   const sessionId = 'imp_' + crypto.randomBytes(24).toString('hex');
@@ -34,7 +47,7 @@ export async function startImpersonationSession({ adminUserId, targetUserId, rea
     action: 'SESSION_INITIALIZED',
     adminId: adminUserId,
     targetId: targetUserId,
-    reason,
+    reason: reason.trim(),
     timestamp: new Date().toISOString()
   }];
 
@@ -42,17 +55,43 @@ export async function startImpersonationSession({ adminUserId, targetUserId, rea
     INSERT INTO ephemeral_impersonation_sessions (
       session_id, admin_user_id, target_user_id, reason, consent_granted, expires_at, is_active, session_audit_log
     ) VALUES ($1, $2, $3, $4, TRUE, $5, TRUE, $6)
-  `, [sessionId, adminUserId, targetUserId, reason, expiresAt, JSON.stringify(initialAudit)]);
+  `, [sessionId, adminUserId, targetUserId, reason.trim(), expiresAt, JSON.stringify(initialAudit)]);
+
+  const impersonationToken = jwt.sign(
+    {
+      user_id: target.user_id,
+      unique_id: target.unique_id,
+      role_id: target.role_id,
+      role: target.role_name,
+      type: 'access',
+      mfa_verified: true,
+      impersonation_session_id: sessionId,
+      impersonated_by: adminUserId
+    },
+    JWT_SECRET,
+    { algorithm: 'HS256', expiresIn: `${SESSION_TTL_MINUTES}m` }
+  );
 
   return {
     success: true,
     sessionId,
+    impersonationToken,
     expiresAt,
     ttlMinutes: SESSION_TTL_MINUTES,
     targetUser: {
+      user_id: target.user_id,
       userId: target.user_id,
+      unique_id: target.unique_id,
       uniqueId: target.unique_id,
-      fullName: target.full_name
+      full_name: target.full_name,
+      fullName: target.full_name,
+      email: target.email,
+      role_id: target.role_id,
+      role: target.role_name,
+      role_name: target.role_name,
+      coordinator_id: target.coordinator_id,
+      penempatan: target.penempatan,
+      status: target.status
     },
     message: `Sesi impersonasi aktif selama ${SESSION_TTL_MINUTES} menit. Seluruh aksi diawasi audit trail.`
   };

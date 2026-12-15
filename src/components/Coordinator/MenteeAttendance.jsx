@@ -11,6 +11,7 @@ import { AuthContext } from '../../context/AuthContext';
 import attendanceService from '../../services/attendanceService';
 import userService from '../../services/userService';
 import api from '../../services/api';
+import { getAccessToken } from '../../services/tokenStore';
 import { buildAttendancePrintHtml, triggerIframeDocumentPrint } from '../../utils/attendancePrintBuilder';
 import { TableSkeleton } from '../Common/Skeleton';
 import NeoSelect from '../Common/NeoSelect';
@@ -57,8 +58,20 @@ export default function MenteeAttendance() {
     return [currentYearNum, currentYearNum - 1, currentYearNum - 2];
   }, [currentYearNum]);
   
-  // Navigation Tabs: 'riwayat', 'izin', 'matriks'
+  // Navigation Tabs: 'riwayat', 'izin', 'matriks', 'timebank'
   const [activeTab, setActiveTab] = useState('riwayat');
+
+  // SSE Live Presence Radar State (#51)
+  const [sseStatus, setSseStatus] = useState('standby'); // 'connecting' | 'live' | 'standby'
+  const [livePresenceEvents, setLivePresenceEvents] = useState([]);
+
+  // Time-Bank Overtime State (#48)
+  const [tbSelectedMentee, setTbSelectedMentee] = useState('');
+  const [tbLedger, setTbLedger] = useState(null);
+  const [tbLoading, setTbLoading] = useState(false);
+  const [tbHours, setTbHours] = useState('2');
+  const [tbDesc, setTbDesc] = useState('');
+  const [tbSaving, setTbSaving] = useState(false);
 
   // Data states
   const [loading, setLoading] = useState(true);
@@ -99,6 +112,108 @@ export default function MenteeAttendance() {
     loadMentees();
     loadLeavesData();
   }, []);
+
+  // SSE Live Presence Stream (#51) with graceful serverless disconnect fallback
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof EventSource === 'undefined') return;
+    const token = getAccessToken();
+    if (!token) return;
+
+    let es = null;
+    let closed = false;
+    try {
+      setSseStatus('connecting');
+      const base = api.defaults.baseURL || '/api';
+      const url = `${base}/coordinator/presence-stream?token=${encodeURIComponent(token)}`;
+      es = new EventSource(url);
+
+      es.onopen = () => {
+        if (!closed) setSseStatus('live');
+      };
+
+      es.onmessage = (evt) => {
+        if (closed) return;
+        try {
+          const data = JSON.parse(evt.data);
+          if (data.type === 'CONNECTED' || data.type === 'HEARTBEAT') {
+            setSseStatus('live');
+          } else if (data.type === 'PRESENCE_EVENT') {
+            setLivePresenceEvents((prev) => [
+              { ...data, receivedAt: new Date().toISOString() },
+              ...prev.slice(0, 9)
+            ]);
+            showToast(`Presensi live: ${data.fullName || data.userName || 'Anak didik'} (${data.status || 'Hadir'})`);
+            loadAttendanceData();
+          }
+        } catch {
+          // ignore malformed event
+        }
+      };
+
+      es.onerror = () => {
+        // Serverless runtimes close long-lived SSE after timeout — gracefully switch to standby instead of hammering
+        if (!closed) {
+          setSseStatus('standby');
+          es.close();
+        }
+      };
+    } catch {
+      setSseStatus('standby');
+    }
+
+    return () => {
+      closed = true;
+      if (es) es.close();
+    };
+  }, []);
+
+  const loadTimeBankLedger = async (menteeId) => {
+    if (!menteeId) return;
+    try {
+      setTbLoading(true);
+      const res = await api.get(`/time-bank/ledger/${menteeId}`, { skipCache: true });
+      if (res.data?.success) {
+        setTbLedger(res.data);
+      }
+    } catch (err) {
+      showToast(err.response?.data?.message || 'Gagal memuat buku kas Time-Bank.', 'error');
+    } finally {
+      setTbLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === 'timebank' && !tbSelectedMentee && menteesList.length > 0) {
+      const firstId = String(menteesList[0].user_id);
+      setTbSelectedMentee(firstId);
+      loadTimeBankLedger(firstId);
+    }
+  }, [activeTab, menteesList, tbSelectedMentee]);
+
+  const handleRecordOvertime = async (e) => {
+    e.preventDefault();
+    if (!tbSelectedMentee || !tbHours || !tbDesc.trim()) {
+      showToast('Pilih anak didik, jumlah jam lembur, dan keterangan kegiatan.', 'warning');
+      return;
+    }
+    try {
+      setTbSaving(true);
+      const res = await api.post('/time-bank/record-overtime', {
+        userId: Number(tbSelectedMentee),
+        hours: parseFloat(tbHours),
+        eventDesc: tbDesc.trim()
+      });
+      if (res.data?.success) {
+        showToast(`Berhasil menambahkan +${tbHours} jam lembur! Saldo baru: ${res.data.newBalance} jam.`);
+        setTbDesc('');
+        loadTimeBankLedger(tbSelectedMentee);
+      }
+    } catch (err) {
+      showToast(err.response?.data?.message || 'Gagal mencatat jam lembur.', 'error');
+    } finally {
+      setTbSaving(false);
+    }
+  };
 
   useEffect(() => {
     const onKey = (e) => {
@@ -451,6 +566,17 @@ export default function MenteeAttendance() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <span
+              title="Status koneksi Server-Sent Events (SSE) Radar Kehadiran Real-Time"
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl border text-[11px] font-bold whitespace-nowrap shrink-0 ${
+                sseStatus === 'live'
+                  ? 'bg-[#10B981]/15 border-[#10B981]/35 text-[#10B981]'
+                  : 'bg-[#18181D] border-white/[0.08] text-[#A1A1AA]'
+              }`}
+            >
+              <Radio className={`w-3.5 h-3.5 shrink-0 ${sseStatus === 'live' ? 'animate-pulse text-[#10B981]' : 'text-[#63636E]'}`} />
+              <span>{sseStatus === 'live' ? 'Radar Live SSE' : 'Radar Standby'}</span>
+            </span>
             <button
               type="button"
               onClick={handleTriggerAutoAbsence}
@@ -647,7 +773,34 @@ export default function MenteeAttendance() {
           <TrendingUp className="w-4 h-4" />
           <span>Matriks Kalender Bulanan</span>
         </button>
+
+        <button
+          onClick={() => setActiveTab('timebank')}
+          className={`pb-3 text-xs sm:text-sm font-extrabold font-heading tracking-wide border-b transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
+            activeTab === 'timebank'
+              ? 'border-[#10B981]/40 text-[#10B981]'
+              : 'border-transparent text-[#A1A1AA] hover:text-white'
+          }`}
+        >
+          <Clock className="w-4 h-4" />
+          <span>Time-Bank Lembur</span>
+        </button>
       </div>
+
+      {/* Live SSE Presence Event Strip (#51) */}
+      {livePresenceEvents.length > 0 && (
+        <div className="bg-[#10B981]/10 border border-[#10B981]/30 rounded-2xl p-3 flex flex-wrap items-center gap-2 text-xs">
+          <span className="inline-flex items-center gap-1.5 font-black text-[#10B981] shrink-0">
+            <Radio className="w-3.5 h-3.5 animate-pulse" />
+            <span>Aktivitas Live:</span>
+          </span>
+          {livePresenceEvents.slice(0, 3).map((ev, i) => (
+            <span key={i} className="px-2.5 py-1 rounded-full bg-[#121216] border border-[#10B981]/25 text-white font-semibold text-[11px]">
+              {ev.fullName || ev.userName || 'Peserta'} • {ev.status || 'Hadir'}
+            </span>
+          ))}
+        </div>
+      )}
 
       {/* TAB 1: RIWAYAT LENGKAP PRESENSI */}
       {activeTab === 'riwayat' && (
@@ -1147,6 +1300,122 @@ export default function MenteeAttendance() {
           </div>
         </div>,
         document.body
+      )}
+
+      {/* TAB 4: TIME-BANK LEMBUR & KOMPENSASI (#48) */}
+      {activeTab === 'timebank' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div className="lg:col-span-5 bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 space-y-4">
+            <div>
+              <h3 className="text-sm sm:text-base font-black text-white flex items-center gap-2">
+                <Clock className="w-4 h-4 text-[#10B981] shrink-0" />
+                <span>Catat Kredit Jam Lembur (Time-Bank)</span>
+              </h3>
+              <p className="text-xs text-[#A1A1AA] mt-0.5">
+                Tambahkan jam kerja lembur lapangan/kegiatan resmi yang dapat diklaim anak didik sebagai cuti kompensasi.
+              </p>
+            </div>
+            <form onSubmit={handleRecordOvertime} className="space-y-3.5">
+              <NeoSelect
+                label="Pilih Anak Didik"
+                value={tbSelectedMentee}
+                onChange={(e) => {
+                  setTbSelectedMentee(e.target.value);
+                  loadTimeBankLedger(e.target.value);
+                }}
+                placeholder="-- Pilih Anak Didik --"
+                options={menteesList.map((m) => ({
+                  value: String(m.user_id),
+                  label: m.full_name,
+                  description: m.unique_id
+                }))}
+              />
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-bold uppercase text-white block">Jumlah Jam Lembur (0.5 - 24 jam)</label>
+                <input
+                  type="number"
+                  step="0.5"
+                  min="0.5"
+                  max="24"
+                  required
+                  value={tbHours}
+                  onChange={(e) => setTbHours(e.target.value)}
+                  className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl bg-[#18181D] border border-white/[0.08] text-xs font-mono font-bold text-white focus:outline-none focus:border-[#10B981]"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-bold uppercase text-white block">Keterangan Kegiatan Lembur</label>
+                <textarea
+                  rows={3}
+                  required
+                  value={tbDesc}
+                  onChange={(e) => setTbDesc(e.target.value)}
+                  placeholder="Contoh: Sosialisasi BPU akhir pekan di Car Free Day / Pasar Petisah..."
+                  className="w-full p-3 rounded-xl bg-[#18181D] border border-white/[0.08] text-xs font-medium text-white placeholder-[#63636E] focus:outline-none focus:border-[#10B981]"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={tbSaving || !tbSelectedMentee}
+                className="w-full py-2.5 px-4 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-black transition cursor-pointer disabled:opacity-50"
+              >
+                {tbSaving ? 'Menyimpan...' : 'Catat Jam Lembur'}
+              </button>
+            </form>
+          </div>
+
+          <div className="lg:col-span-7 bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3.5">
+              <div>
+                <h3 className="text-sm sm:text-base font-black text-white">Buku Kas Time-Bank Peserta</h3>
+                <p className="text-xs text-[#A1A1AA]">Riwayat perolehan lembur &amp; klaim cuti pengganti</p>
+              </div>
+              <div className="px-3.5 py-1.5 rounded-full bg-[#10B981]/15 border border-[#10B981]/30 text-[#10B981] text-xs font-black tabular-nums">
+                Saldo: {tbLedger?.currentBalanceHours ?? 0} Jam
+              </div>
+            </div>
+
+            {tbLoading ? (
+              <p className="text-xs text-[#A1A1AA] text-center py-8">Memuat ledger Time-Bank...</p>
+            ) : !tbLedger || (tbLedger.transactions || []).length === 0 ? (
+              <p className="text-xs text-[#A1A1AA] text-center py-8">
+                Belum ada riwayat transaksi Time-Bank untuk anak didik ini.
+              </p>
+            ) : (
+              <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
+                {tbLedger.transactions.map((tx) => {
+                  const isEarned = tx.transaction_type === 'EARNED_OVERTIME';
+                  return (
+                    <div key={tx.ledger_id} className="p-3.5 rounded-2xl bg-[#18181D] border border-white/[0.08] flex flex-wrap items-center justify-between gap-3 text-xs">
+                      <div className="space-y-0.5 min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${
+                            isEarned
+                              ? 'bg-[#10B981]/15 text-[#10B981] border-[#10B981]/30'
+                              : 'bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/30'
+                          }`}>
+                            {isEarned ? 'LEMBUR (+)' : 'KLAIM CUTI (-)'}
+                          </span>
+                          <span className="font-bold text-white truncate">{tx.event_description}</span>
+                        </div>
+                        <p className="text-[11px] text-[#A1A1AA]">
+                          {tx.created_at ? new Date(tx.created_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) : '-'} WIB
+                          {tx.approved_by_name ? ` • Oleh ${tx.approved_by_name}` : ''}
+                        </p>
+                      </div>
+                      <div className="text-right shrink-0 tabular-nums">
+                        <p className={`font-black text-sm ${isEarned ? 'text-[#10B981]' : 'text-[#F59E0B]'}`}>
+                          {isEarned ? '+' : '-'}{tx.hours_amount} jam
+                        </p>
+                        <p className="text-[10px] text-[#63636E]">Saldo: {tx.balance_after} jam</p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
       )}
 
       <ProofPreviewModal

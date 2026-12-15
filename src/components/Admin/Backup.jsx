@@ -20,7 +20,9 @@ import {
   Layers,
   Lock,
   Key,
-  FileCheck
+  FileCheck,
+  Trash2,
+  Plus
 } from 'lucide-react';
 
 const Backup = () => {
@@ -43,6 +45,67 @@ const Backup = () => {
   const [pinConfirm, setPinConfirm] = useState('');
   const [adminPasswordForPin, setAdminPasswordForPin] = useState('');
   const [savingPin, setSavingPin] = useState(false);
+
+  // Database Staging Sandbox Manager State (#53)
+  const [sandboxes, setSandboxes] = useState([]);
+  const [sandboxName, setSandboxName] = useState('');
+  const [creatingSandbox, setCreatingSandbox] = useState(false);
+  const [deletingSandboxId, setDeletingSandboxId] = useState(null);
+
+  const loadSandboxes = async () => {
+    try {
+      const res = await api.get('/admin/database/sandbox/list', { skipCache: true });
+      if (res.data?.success) {
+        setSandboxes(res.data.data || []);
+      }
+    } catch (err) {
+      console.warn('Gagal memuat daftar sandbox:', err);
+    }
+  };
+
+  const handleCreateSandbox = async (e) => {
+    e.preventDefault();
+    const clean = sandboxName.trim() || `staging_${new Date().toISOString().slice(0, 10).replace(/-/g, '')}`;
+    try {
+      setCreatingSandbox(true);
+      const res = await api.post('/admin/database/sandbox/create', {
+        snapshotName: clean,
+        metadata: { isolationMode: 'copy_on_write', purpose: 'Simulasi & Pengujian Admin' }
+      });
+      if (res.data?.success) {
+        toast.success(res.data.message || `Sandbox "${clean}" berhasil dibuat!`);
+        setSandboxName('');
+        loadSandboxes();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Gagal membuat snapshot sandbox.');
+    } finally {
+      setCreatingSandbox(false);
+    }
+  };
+
+  const handleDeleteSandbox = async (sb) => {
+    const ok = await confirm({
+      title: 'Hapus Snapshot Sandbox',
+      message: `Hapus sandbox staging "${sb.snapshot_name}" secara permanen? Database produksi utama tidak akan terpengaruh.`,
+      confirmText: 'Ya, Hapus Sandbox',
+      cancelText: 'Batal',
+      type: 'danger'
+    });
+    if (!ok) return;
+    try {
+      setDeletingSandboxId(sb.snapshot_id);
+      const res = await api.delete(`/admin/database/sandbox/${sb.snapshot_id}`);
+      if (res.data?.success) {
+        toast.success(`Sandbox "${sb.snapshot_name}" berhasil dihapus.`);
+        loadSandboxes();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Gagal menghapus sandbox.');
+    } finally {
+      setDeletingSandboxId(null);
+    }
+  };
 
   const loadPinStatus = async () => {
     try {
@@ -107,6 +170,7 @@ const Backup = () => {
   useEffect(() => {
     loadBackups();
     loadPinStatus();
+    loadSandboxes();
   }, []);
 
   const handleCreateBackup = async () => {
@@ -543,6 +607,88 @@ const Backup = () => {
                 </button>
               </div>
             </form>
+          )}
+        </div>
+
+        {/* Database Staging Sandbox Manager (#53) */}
+        <div className="bg-[#121216] p-4 sm:p-6 rounded-[20px] border border-white/[0.08] space-y-4">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-white/[0.08] pb-4">
+            <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+              <div className="p-3 bg-[#10B981]/15 border border-[#10B981]/30 text-[#10B981] rounded-2xl shrink-0">
+                <Layers className="w-6 h-6" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="font-black text-white text-base sm:text-lg leading-snug">
+                    Manajer Snapshot Database Sandbox
+                  </h3>
+                  <span className="text-[10px] bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30 px-2.5 py-0.5 rounded-full uppercase tracking-wider font-extrabold shrink-0">
+                    Zero-Copy Staging • {sandboxes.length} Aktif
+                  </span>
+                </div>
+                <p className="text-xs text-[#A1A1AA] font-medium mt-1 leading-relaxed">
+                  Buat ruang isolasi staging snapshot untuk simulasi perubahan konfigurasi atau pengujian tanpa menyentuh database produksi.
+                </p>
+              </div>
+            </div>
+
+            <form onSubmit={handleCreateSandbox} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0 w-full lg:w-auto">
+              <input
+                type="text"
+                value={sandboxName}
+                onChange={(e) => setSandboxName(e.target.value)}
+                placeholder="Nama sandbox (opsional)..."
+                className="min-h-[40px] px-3.5 py-2 rounded-full bg-[#18181D] border border-white/[0.08] text-xs font-semibold text-white placeholder-[#63636E] focus:outline-none focus:border-[#10B981]"
+              />
+              <button
+                type="submit"
+                disabled={creatingSandbox}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-black transition cursor-pointer disabled:opacity-50 whitespace-nowrap"
+              >
+                <Plus className="w-3.5 h-3.5 shrink-0" />
+                <span>{creatingSandbox ? 'Mengalokasikan...' : 'Buat Sandbox Baru'}</span>
+              </button>
+            </form>
+          </div>
+
+          {sandboxes.length === 0 ? (
+            <p className="text-xs text-[#A1A1AA] text-center py-6 font-medium">
+              Belum ada snapshot sandbox staging aktif. Klik "Buat Sandbox Baru" untuk mengalokasikan namespace staging.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+              {sandboxes.map((sb) => (
+                <div key={sb.snapshot_id} className="p-4 rounded-2xl bg-[#18181D] border border-white/[0.08] flex flex-col justify-between gap-3">
+                  <div className="space-y-1.5 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono font-bold text-xs text-white truncate" title={sb.snapshot_name}>
+                        {sb.snapshot_name}
+                      </span>
+                      <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30 shrink-0">
+                        {sb.status || 'READY'}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#A1A1AA] tabular-nums">
+                      Sumber: <span className="text-white font-semibold">{sb.source_database || 'db_absen_nilai'}</span> • {sb.table_count || 53} tabel
+                    </p>
+                    <p className="text-[10px] text-[#63636E]">
+                      Oleh {sb.created_by_name || 'Administrator'} • {sb.created_at ? new Date(sb.created_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) : '-'} WIB
+                    </p>
+                  </div>
+                  <div className="flex justify-end pt-1 border-t border-white/[0.06]">
+                    <button
+                      type="button"
+                      disabled={deletingSandboxId === sb.snapshot_id}
+                      onClick={() => handleDeleteSandbox(sb)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#E85432]/15 hover:bg-[#E85432]/30 text-[#FCA5A5] border border-[#E85432]/30 text-[11px] font-bold transition cursor-pointer disabled:opacity-50"
+                    >
+                      <Trash2 className="w-3 h-3 shrink-0" />
+                      <span>{deletingSandboxId === sb.snapshot_id ? 'Menghapus...' : 'Hapus'}</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
           )}
         </div>
 

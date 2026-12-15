@@ -94,6 +94,66 @@ const Attendance = () => {
   const { showToast } = useToast();
   const [attendanceHistory, setAttendanceHistory] = useState([]);
 
+  // Time-Bank Overtime & Comp-Time Leave State (#48)
+  const [timeBankBalance, setTimeBankBalance] = useState(0);
+  const [timeBankTransactions, setTimeBankTransactions] = useState([]);
+  const [claimHours, setClaimHours] = useState('');
+  const [claimReason, setClaimReason] = useState('');
+  const [claimingTimeBank, setClaimingTimeBank] = useState(false);
+
+  const loadMyTimeBank = async () => {
+    if (!user?.user_id) return;
+    try {
+      const [balRes, ledRes] = await Promise.all([
+        api.get('/time-bank/my-balance', { skipCache: true }).catch(() => null),
+        api.get(`/time-bank/ledger/${user.user_id}`, { skipCache: true }).catch(() => null)
+      ]);
+      if (balRes?.data?.success) {
+        setTimeBankBalance(Number(balRes.data.balanceHours || 0));
+      }
+      if (ledRes?.data?.success) {
+        setTimeBankTransactions(ledRes.data.transactions || []);
+        if (ledRes.data.currentBalanceHours !== undefined) {
+          setTimeBankBalance(Number(ledRes.data.currentBalanceHours || 0));
+        }
+      }
+    } catch {
+      // non-fatal
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === 'izin' && user?.user_id) {
+      loadMyTimeBank();
+    }
+  }, [activeTab, user?.user_id]);
+
+  const handleClaimTimeBankLeave = async (e) => {
+    e.preventDefault();
+    const parsed = parseFloat(claimHours);
+    if (!Number.isFinite(parsed) || parsed <= 0 || !claimReason.trim()) {
+      showToast('Masukkan jumlah jam klaim dan alasan cuti kompensasi.', 'warning');
+      return;
+    }
+    try {
+      setClaimingTimeBank(true);
+      const res = await api.post('/time-bank/claim-leave', {
+        hours: parsed,
+        reason: claimReason.trim()
+      });
+      if (res.data?.success) {
+        showToast(`Klaim cuti kompensasi ${parsed} jam berhasil! Sisa saldo: ${res.data.newBalance} jam.`, 'success');
+        setClaimHours('');
+        setClaimReason('');
+        loadMyTimeBank();
+      }
+    } catch (err) {
+      showToast(err.response?.data?.message || 'Gagal mengajukan klaim Time-Bank.', 'error');
+    } finally {
+      setClaimingTimeBank(false);
+    }
+  };
+
   // Dynamic Attendance Settings & Schedule State from Server
   const [dynamicSettings, setDynamicSettings] = useState(null);
   const [scheduleStatus, setScheduleStatus] = useState(null);
@@ -1587,6 +1647,90 @@ const Attendance = () => {
                     );
                   })
                 )}
+              </div>
+            </div>
+
+            {/* Time-Bank Overtime Balance & Comp-Time Leave Claim Panel (#48) */}
+            <div className="lg:col-span-2 bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-3.5">
+                <div className="min-w-0">
+                  <h3 className="font-black text-sm uppercase tracking-wider text-white flex items-center gap-2">
+                    <Clock className="w-4 h-4 text-[#10B981] shrink-0" />
+                    <span>Time-Bank Lembur &amp; Klaim Cuti Pengganti</span>
+                  </h3>
+                  <p className="text-xs text-[#A1A1AA] mt-0.5">
+                    Kredit jam lembur yang dicatat Koordinator dapat diklaim sebagai jam cuti kompensasi resmi.
+                  </p>
+                </div>
+                <span className="px-3.5 py-1.5 rounded-full bg-[#10B981]/15 border border-[#10B981]/30 text-[#10B981] text-xs font-black tabular-nums">
+                  Saldo Tersedia: {timeBankBalance} Jam
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                <form onSubmit={handleClaimTimeBankLeave} className="lg:col-span-5 p-4 rounded-2xl bg-[#18181D] border border-white/[0.08] space-y-3">
+                  <p className="text-xs font-extrabold text-white">Klaim Saldo Time-Bank</p>
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-bold uppercase text-[#A1A1AA] block">Jumlah Jam Klaim</label>
+                    <input
+                      type="number"
+                      step="0.5"
+                      min="0.5"
+                      max={Math.max(0.5, timeBankBalance)}
+                      disabled={timeBankBalance <= 0}
+                      value={claimHours}
+                      onChange={(e) => setClaimHours(e.target.value)}
+                      placeholder={timeBankBalance > 0 ? `Maks. ${timeBankBalance} jam` : 'Saldo belum tersedia'}
+                      className="w-full min-h-[40px] px-3 py-2 rounded-xl bg-[#121216] border border-white/[0.08] text-xs font-mono font-bold text-white placeholder-[#63636E] focus:outline-none focus:border-[#10B981] disabled:opacity-50"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-bold uppercase text-[#A1A1AA] block">Alasan / Jadwal Cuti Pengganti</label>
+                    <input
+                      type="text"
+                      disabled={timeBankBalance <= 0}
+                      value={claimReason}
+                      onChange={(e) => setClaimReason(e.target.value)}
+                      placeholder="Contoh: Kompensasi lembur sosialisasi Sabtu..."
+                      className="w-full min-h-[40px] px-3 py-2 rounded-xl bg-[#121216] border border-white/[0.08] text-xs font-medium text-white placeholder-[#63636E] focus:outline-none focus:border-[#10B981] disabled:opacity-50"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={claimingTimeBank || timeBankBalance <= 0 || !claimHours || !claimReason.trim()}
+                    className="w-full py-2.5 px-4 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-black transition cursor-pointer disabled:opacity-45"
+                  >
+                    {claimingTimeBank ? 'Memproses Klaim...' : timeBankBalance <= 0 ? 'Saldo Time-Bank 0 Jam' : 'Ajukan Klaim Cuti Pengganti'}
+                  </button>
+                </form>
+
+                <div className="lg:col-span-7 space-y-2 max-h-56 overflow-y-auto pr-1">
+                  {timeBankTransactions.length === 0 ? (
+                    <div className="p-6 rounded-2xl bg-[#18181D] border border-white/[0.08] text-center text-xs text-[#A1A1AA]">
+                      Belum ada catatan jam lembur atau klaim Time-Bank.
+                    </div>
+                  ) : (
+                    timeBankTransactions.map((tx) => {
+                      const isEarned = tx.transaction_type === 'EARNED_OVERTIME';
+                      return (
+                        <div key={tx.ledger_id} className="p-3 rounded-xl bg-[#18181D] border border-white/[0.08] flex items-center justify-between gap-3 text-xs">
+                          <div className="min-w-0 flex-1">
+                            <p className="font-bold text-white truncate">{tx.event_description}</p>
+                            <p className="text-[10px] text-[#A1A1AA]">
+                              {tx.created_at ? new Date(tx.created_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) : '-'} WIB
+                            </p>
+                          </div>
+                          <div className="text-right shrink-0 tabular-nums">
+                            <span className={`font-black ${isEarned ? 'text-[#10B981]' : 'text-[#F59E0B]'}`}>
+                              {isEarned ? '+' : '-'}{tx.hours_amount} jam
+                            </span>
+                            <p className="text-[10px] text-[#63636E]">Saldo: {tx.balance_after} jam</p>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
               </div>
             </div>
 

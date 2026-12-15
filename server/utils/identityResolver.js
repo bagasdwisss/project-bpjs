@@ -19,6 +19,55 @@ export async function getDuplicateIdentityCases() {
 }
 
 /**
+ * Scans users table for potential duplicate identities (normalized full_name or email)
+ * and inserts new PENDING cases without duplicating existing pairs.
+ */
+export async function scanDuplicateIdentities() {
+  const dupRes = await query(`
+    SELECT u1.user_id AS existing_user_id,
+           u2.user_id AS conflicting_user_id,
+           CASE
+             WHEN u1.email IS NOT NULL AND LOWER(TRIM(u1.email)) = LOWER(TRIM(u2.email)) THEN 'EMAIL_MATCH'
+             ELSE 'NAME_MATCH'
+           END AS match_type
+    FROM users u1
+    JOIN users u2 ON u1.user_id < u2.user_id
+    WHERE (
+      LOWER(TRIM(u1.full_name)) = LOWER(TRIM(u2.full_name))
+      OR (u1.email IS NOT NULL AND u2.email IS NOT NULL AND TRIM(u1.email) <> '' AND LOWER(TRIM(u1.email)) = LOWER(TRIM(u2.email)))
+    )
+    LIMIT 50
+  `);
+
+  let createdCount = 0;
+  for (const row of dupRes.rows) {
+    const exists = await query(
+      `SELECT case_id FROM identity_duplicate_cases
+       WHERE (existing_user_id = $1 AND conflicting_user_id = $2)
+          OR (existing_user_id = $2 AND conflicting_user_id = $1)
+       LIMIT 1`,
+      [row.existing_user_id, row.conflicting_user_id]
+    );
+    if (exists.rows.length === 0) {
+      await query(
+        `INSERT INTO identity_duplicate_cases (
+           existing_user_id, conflicting_user_id, similarity_score, resolution_status, resolution_notes
+         ) VALUES ($1, $2, $3, 'PENDING', $4)`,
+        [
+          row.existing_user_id,
+          row.conflicting_user_id,
+          row.match_type === 'EMAIL_MATCH' ? 1.0 : 0.92,
+          row.match_type === 'EMAIL_MATCH' ? 'Deteksi otomatis: alamat email identik.' : 'Deteksi otomatis: nama lengkap identik.'
+        ]
+      );
+      createdCount++;
+    }
+  }
+
+  return { scannedPairs: dupRes.rows.length, newlyRecorded: createdCount };
+}
+
+/**
  * Resolves an identity conflict case (MERGED, SPLIT_CONFIRMED, REJECTED)
  */
 export async function resolveDuplicateCase({ caseId, action, notes, resolvedBy }) {

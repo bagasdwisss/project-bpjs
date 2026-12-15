@@ -6,7 +6,7 @@ import {
   Award, Calendar, Target, BarChart3,
   Users, Star, Rocket, Building, Briefcase,
   Video, Users as UsersIcon, RefreshCw, User,
-  AlertCircle
+  AlertCircle, BookOpen
 } from 'lucide-react';
 
 import api from '../../services/api';
@@ -18,6 +18,22 @@ const Progress = () => {
   const [progressData, setProgressData] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(null);
   const [dataFound, setDataFound] = useState(true);
+  const [exportingMbkm, setExportingMbkm] = useState(false);
+
+  const handleExportMbkmLogbook = async () => {
+    try {
+      setExportingMbkm(true);
+      const res = await api.get('/participant/my-mbkm-logbook?format=html', { responseType: 'text', skipCache: true });
+      const htmlContent = typeof res.data === 'string' ? res.data : String(res.data || '');
+      const blobUrl = window.URL.createObjectURL(new Blob([htmlContent], { type: 'text/html;charset=utf-8' }));
+      window.open(blobUrl, '_blank', 'noopener,noreferrer');
+      setTimeout(() => window.URL.revokeObjectURL(blobUrl), 60000);
+    } catch (err) {
+      console.error('Gagal mengekspor logbook MBKM:', err);
+    } finally {
+      setExportingMbkm(false);
+    }
+  };
 
   // Fungsi untuk mengambil data dari database melalui API
   const fetchDataFromAPI = async () => {
@@ -187,6 +203,16 @@ const Progress = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              disabled={exportingMbkm}
+              onClick={handleExportMbkmLogbook}
+              className="inline-flex items-center gap-2 px-4 py-2 bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/35 rounded-full text-xs font-bold text-[#A78BFA] shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+              title="Cetak & Unduh Lembar Pengesahan Logbook & Konversi SKS MBKM Kemendikbudristek"
+            >
+              <BookOpen className="w-3.5 h-3.5 shrink-0" />
+              <span>{exportingMbkm ? 'Menyiapkan MBKM...' : 'Ekspor Logbook MBKM'}</span>
+            </button>
             <button
               type="button"
               onClick={fetchDataFromAPI}
