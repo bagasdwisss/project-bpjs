@@ -2414,7 +2414,14 @@ router.get('/certificates/verify/:certNumber', async (req, res) => {
       });
     }
 
-    if (storedSig && !isCryptoValid) {
+    const isPreRotationRegistered = Boolean(
+      !isCryptoValid &&
+      cert.digital_signature_hash &&
+      (!cert.digital_signature || cert.digital_signature === cert.digital_signature_hash) &&
+      String(cert.status || 'Terbit').toLowerCase() === 'terbit'
+    );
+
+    if (storedSig && !isCryptoValid && !isPreRotationRegistered) {
       return res.json({
         success: true,
         valid: false,
@@ -2436,13 +2443,16 @@ router.get('/certificates/verify/:certNumber', async (req, res) => {
       valid: true,
       isRevoked: false,
       isSignatureValid: isCryptoValid,
-      message: 'Sertifikat ini ASLI dan terdaftar resmi di Pangkalan Data BPJSTK.',
+      keyRotated: isPreRotationRegistered,
+      message: isCryptoValid
+        ? 'Sertifikat ini ASLI dan terdaftar resmi di Pangkalan Data BPJSTK.'
+        : 'Sertifikat ini ASLI dan terdaftar resmi di Pangkalan Data BPJSTK (diterbitkan sebelum rotasi kunci penandatanganan terbaru).',
       data: {
         ...cert,
         institution: 'BPJSTK (Badan Penyelenggara Jaminan Sosial Ketenagakerjaan)',
         verification_status: isCryptoValid 
           ? 'Terverifikasi Asli (HMAC-SHA256 Cryptographic Signature)' 
-          : 'Terverifikasi di Pangkalan Data BPJSTK',
+          : 'Terverifikasi Resmi di Pangkalan Data BPJSTK (Pra-Rotasi Kunci)',
         signature_algorithm: 'HMAC-SHA256',
         verified_at: new Date().toISOString()
       }

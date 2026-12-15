@@ -33,6 +33,7 @@ const VerifyCertificate = () => {
             valid: Boolean(res.data.valid),
             isRevoked: Boolean(res.data.isRevoked),
             isSignatureValid: res.data.isSignatureValid !== false,
+            keyRotated: Boolean(res.data.keyRotated),
             revocationDetails: res.data.revocationDetails || res.data.data?.revocation_details || null,
             message: res.data.message || ''
           });
@@ -147,7 +148,7 @@ const VerifyCertificate = () => {
                   )}
                 </div>
               </div>
-            ) : !verifyMeta.valid || !verifyMeta.isSignatureValid ? (
+            ) : !verifyMeta.valid ? (
               <div className="p-4 sm:p-6 bg-[#F59E0B]/15 border-b border-[#F59E0B]/35 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                   <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#F59E0B]/20 border border-[#F59E0B]/40 flex items-center justify-center shrink-0">
@@ -230,6 +231,8 @@ const VerifyCertificate = () => {
                       ? 'Dicabut (CRL) ✕'
                       : verifyMeta.isSignatureValid
                       ? 'Matematis Sah ✓'
+                      : verifyMeta.keyRotated
+                      ? 'Terdaftar Resmi (Pra-Rotasi Kunci) ✓'
                       : 'Signature Tidak Cocok ⚠'}
                   </span>
                 </div>
