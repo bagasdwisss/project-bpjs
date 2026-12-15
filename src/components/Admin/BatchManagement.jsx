@@ -10,6 +10,7 @@ import { Calendar, Users, Plus, Edit2, Trash2, UserPlus, CheckCircle, Clock, X, 
 import NeoDatePicker from '../Common/NeoDatePicker';
 import NeoSelect from '../Common/NeoSelect';
 import { TableSkeleton } from '../Common/Skeleton';
+import HtmlDocumentPreviewModal from '../Common/HtmlDocumentPreviewModal';
 
 function AdminBatchManagement() {
   const location = useLocation();
@@ -36,19 +37,32 @@ function AdminBatchManagement() {
   const [selectedUsers, setSelectedUsers] = useState([]);
   const [printingBatchId, setPrintingBatchId] = useState(null);
   const [qrPaperSize, setQrPaperSize] = useState('A4');
+  const [qrPreview, setQrPreview] = useState({ open: false, title: '', subtitle: '', html: '', filename: '' });
 
   const handlePrintBatchQrSheet = async (batch = null) => {
     const key = batch ? batch.batch_id : 'all';
     try {
       setPrintingBatchId(key);
-      const params = new URLSearchParams({ format: 'html', paper: qrPaperSize });
+      const params = new URLSearchParams({ paper: qrPaperSize });
       if (batch?.batch_id) params.set('batchId', String(batch.batch_id));
-      const res = await api.get(`/admin/print/batch-qr-sheet?${params.toString()}`, { responseType: 'text', skipCache: true });
-      const html = typeof res.data === 'string' ? res.data : String(res.data || '');
-      const blobUrl = window.URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
-      window.open(blobUrl, '_blank', 'noopener,noreferrer');
-      setTimeout(() => window.URL.revokeObjectURL(blobUrl), 60000);
-      toast.success(`Lembar cetak QR ${batch ? batch.batch_name : 'semua peserta'} (${qrPaperSize}) siap dicetak.`);
+      const res = await api.get(`/admin/print/batch-qr-sheet?${params.toString()}`, { skipCache: true });
+      const html = res.data?.html || '';
+      const cardsCount = Number(res.data?.cardsCount || 0);
+      if (batch && cardsCount === 0) {
+        toast.warning(`Batch "${batch.batch_name}" belum memiliki peserta yang ditugaskan. Gunakan tombol "Cetak QR (${qrPaperSize})" di atas untuk mencetak semua peserta.`);
+        return;
+      }
+      if (!html) {
+        toast.error('Gagal membentuk lembar QR cetak.');
+        return;
+      }
+      setQrPreview({
+        open: true,
+        title: `Lembar Cetak QR ${batch ? batch.batch_name : 'Semua Peserta'} (${qrPaperSize})`,
+        subtitle: `${cardsCount} Kartu ID Badge siap cetak • Format ${qrPaperSize} dengan Crop Marks`,
+        html,
+        filename: `QR_Batch_${batch ? batch.batch_id : 'Semua'}_${qrPaperSize}.html`
+      });
     } catch (err) {
       toast.error(err.response?.data?.message || 'Gagal membuat lembar cetak QR Batch.');
     } finally {
@@ -640,6 +654,14 @@ function AdminBatchManagement() {
           </div>,
           document.body
         )}
+        <HtmlDocumentPreviewModal
+          isOpen={qrPreview.open}
+          onClose={() => setQrPreview((prev) => ({ ...prev, open: false }))}
+          title={qrPreview.title}
+          subtitle={qrPreview.subtitle}
+          htmlContent={qrPreview.html}
+          downloadFilename={qrPreview.filename}
+        />
       </div>
     </Layout>
   );

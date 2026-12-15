@@ -457,7 +457,7 @@ const UserManagement = () => {
                           </span>
                         </div>
                         <p className="text-[11px] text-[#A1A1AA]">
-                          Skor kemiripan: {Math.round(Number(c.similarity_score || 0) * 100)}% • {c.resolution_notes || '-'}
+                          Skor kemiripan: {Number(c.match_score ?? (Number(c.similarity_score || 0) * 100)).toFixed(1)}% • {c.resolution_notes || '-'}
                         </p>
                       </div>
                       {isPending && (

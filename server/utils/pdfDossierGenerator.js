@@ -151,6 +151,7 @@ export async function compileEvaluationDossier(userId) {
 <head>
   <meta charset="utf-8">
   <title>DOSSIER PENILAIAN MAGANG RESMI - ${escapeHtml(intern.full_name)}</title>
+  <link rel="stylesheet" href="/assets/print-document.css">
   <style>
     body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; margin: 40px; color: #1e293b; }
     .header { border-bottom: 3px solid #059669; padding-bottom: 15px; margin-bottom: 25px; }

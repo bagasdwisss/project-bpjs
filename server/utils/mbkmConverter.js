@@ -2,6 +2,7 @@
 import { query } from '../db.js';
 import crypto from 'crypto';
 import { getJakartaNow } from './jakartaTime.js';
+import { syncUserProgressFromDb, getGradingSettings, calculateGrade } from './progressSync.js';
 
 const escapeHtml = (val) => String(val ?? '')
   .replace(/&/g, '&amp;')
@@ -46,11 +47,11 @@ export async function generateMbkmDossier(userId) {
 
   const intern = userRes.rows[0];
 
-  // 2. Fetch attendance hours
+  // 2. Fetch attendance hours (count Hadir + Terlambat as effective attendance days)
   const attRes = await query(`
     SELECT 
       COUNT(*) as total_days,
-      COUNT(*) FILTER (WHERE status = 'Hadir') as hadir_days
+      COUNT(*) FILTER (WHERE status IN ('Hadir', 'Terlambat')) as hadir_days
     FROM attendance_records
     WHERE user_id = $1
   `, [userId]);
@@ -60,36 +61,66 @@ export async function generateMbkmDossier(userId) {
   // MBKM Standard: 1 SKS is equivalent to ~45 learning/internship hours. Max 20 SKS per semester.
   const recommendedSks = totalHours === 0 ? 0 : Math.min(20, Math.max(1, Math.round(totalHours / 45)));
 
-  // 3. Fetch module competencies & grades + institution grading thresholds
-  const [scoresRes, gradingRes] = await Promise.all([
+  // 3. Fetch authoritative 6-KPI progress + grading settings + optional module scores
+  const [progSynced, gSettings, scoresRes] = await Promise.all([
+    syncUserProgressFromDb(userId).catch(() => null),
+    getGradingSettings(),
     query(`
       SELECT s.score_id, s.module_id, m.module_name, s.score_value, s.comments, s.graded_at
       FROM scores s
       LEFT JOIN modules m ON s.module_id = m.module_id
       WHERE s.user_id = $1
       ORDER BY s.graded_at ASC
-    `, [userId]),
-    query(`SELECT grade_a_cutoff, grade_b_cutoff, grade_c_cutoff FROM grading_settings LIMIT 1`).catch(() => ({ rows: [] }))
+    `, [userId])
   ]);
 
-  const scores = scoresRes.rows;
-  let avgScore = 0;
-  if (scores.length > 0) {
-    avgScore = Number((scores.reduce((acc, s) => acc + parseFloat(s.score_value || 0), 0) / scores.length).toFixed(1));
-  }
+  const p = progSynced || {};
+  const tAbpu = parseInt(gSettings.target_akuisisi_bpu, 10) || 20;
+  const tKbpu = parseInt(gSettings.target_kunjungan_bpu, 10) || 30;
+  const tKpu = parseInt(gSettings.target_kunjungan_pu, 10) || 7;
+  const tVid = parseInt(gSettings.target_video, 10) || 1;
+  const tSem = parseInt(gSettings.target_seminar, 10) || 2;
+  const tSos = parseInt(gSettings.target_sosialisasi, 10) || 1;
 
-  const thresholds = gradingRes.rows[0] || {};
-  const minA = parseFloat(thresholds.grade_a_cutoff ?? 85);
-  const minB = parseFloat(thresholds.grade_b_cutoff ?? 75);
-  const minC = parseFloat(thresholds.grade_c_cutoff ?? 60);
+  const kpiRows = [
+    {
+      module_name: `Akuisisi BPU Terverifikasi (Bobot ${Math.round((parseFloat(gSettings.weight_akuisisi_bpu) || 0.30) * 100)}%)`,
+      score_value: Math.round(Math.min(100, ((Number(p.hasil_akuisisi_bpu) || 0) / tAbpu) * 100)),
+      comments: `Capaian ${Number(p.hasil_akuisisi_bpu) || 0} / ${tAbpu} peserta BPU lunas terverifikasi`
+    },
+    {
+      module_name: `Kunjungan Lapangan BPU (Bobot ${Math.round((parseFloat(gSettings.weight_kunjungan_bpu) || 0.20) * 100)}%)`,
+      score_value: Math.round(Math.min(100, ((Number(p.kunjungan_bpu) || 0) / tKbpu) * 100)),
+      comments: `Capaian ${Number(p.kunjungan_bpu) || 0} / ${tKbpu} kunjungan BPU`
+    },
+    {
+      module_name: `Kunjungan Perusahaan PU (Bobot ${Math.round((parseFloat(gSettings.weight_kunjungan_pu) || 0.15) * 100)}%)`,
+      score_value: Math.round(Math.min(100, ((Number(p.kunjungan_pu) || 0) / tKpu) * 100)),
+      comments: `Capaian ${Number(p.kunjungan_pu) || 0} / ${tKpu} perusahaan PU`
+    },
+    {
+      module_name: `Konten Video Viralisasi (Bobot ${Math.round((parseFloat(gSettings.weight_video) || 0.15) * 100)}%)`,
+      score_value: Math.round(Math.min(100, ((Number(p.video_viralisasi) || 0) / tVid) * 100)),
+      comments: `Capaian ${Number(p.video_viralisasi) || 0} / ${tVid} konten edukasi`
+    },
+    {
+      module_name: `Kehadiran Seminar (Bobot ${Math.round((parseFloat(gSettings.weight_seminar) || 0.10) * 100)}%)`,
+      score_value: Math.round(Math.min(100, ((Number(p.kehadiran_seminar) || 0) / tSem) * 100)),
+      comments: `Capaian ${Number(p.kehadiran_seminar) || 0} / ${tSem} sesi seminar`
+    },
+    {
+      module_name: `Kegiatan Sosialisasi (Bobot ${Math.round((parseFloat(gSettings.weight_sosialisasi) || 0.10) * 100)}%)`,
+      score_value: Math.round(Math.min(100, ((Number(p.kehadiran_sosialisasi) || 0) / tSos) * 100)),
+      comments: `Capaian ${Number(p.kehadiran_sosialisasi) || 0} / ${tSos} kegiatan sosialisasi`
+    }
+  ];
 
-  let gradeLetter = 'Belum Dinilai';
-  if (scores.length > 0) {
-    if (avgScore >= minA) gradeLetter = 'A';
-    else if (avgScore >= minB) gradeLetter = 'B';
-    else if (avgScore >= minC) gradeLetter = 'C';
-    else gradeLetter = 'D';
-  }
+  const scores = [...kpiRows, ...(scoresRes.rows || [])];
+  const computedKpi = calculateGrade(p, gSettings);
+  const avgScore = p.nilai !== null && p.nilai !== undefined
+    ? Number(parseFloat(p.nilai).toFixed(1))
+    : Number(computedKpi.finalScore || 0);
+  const gradeLetter = p.grade || computedKpi.grade || 'E';
 
   // 4. Cryptographic MBKM Verification Seal
   const jktNow = getJakartaNow();
@@ -105,6 +136,7 @@ export async function generateMbkmDossier(userId) {
 <head>
   <meta charset="utf-8">
   <title>LOGBOOK &amp; REKOMENDASI KONVERSI SKS MBKM - ${escapeHtml(intern.full_name)}</title>
+  <link rel="stylesheet" href="/assets/print-document.css">
   <style>
     body { font-family: 'Segoe UI', Arial, sans-serif; margin: 40px; color: #1e293b; line-height: 1.5; }
     .header { border-bottom: 3px double #059669; padding-bottom: 12px; margin-bottom: 24px; text-align: center; }

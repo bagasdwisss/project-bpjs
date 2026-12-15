@@ -91,6 +91,7 @@ export async function generatePrintReadySheet({ batchId, paperSize = 'A4' }) {
 <head>
   <meta charset="utf-8">
   <title>LEMBAR CETAK MASSAL ID BADGE BPJS KETENAGAKERJAAN (${safePaperSize})</title>
+  <link rel="stylesheet" href="/assets/print-document.css">
   <style>
     @page {
       size: ${safePaperSize};
@@ -188,8 +189,8 @@ export async function generatePrintReadySheet({ batchId, paperSize = 'A4' }) {
     Format Kertas: ${safePaperSize} (${sheetWidthMm}x${sheetHeightMm} mm) &bull; DPI: 300 High-Resolution &bull; Dilengkapi Crop Marks &amp; Bleed Margins
   </div>
 
-  <div class="grid-container">
-    ${cardBlocks.join('')}
+  <div class="grid-container${isA3 ? ' grid-a3' : ''}">
+    ${cardBlocks.length > 0 ? cardBlocks.join('') : '<div class="empty-sheet-note">Belum ada peserta yang ditugaskan ke batch ini. Tugaskan peserta terlebih dahulu atau pilih Cetak QR Semua Peserta.</div>'}
   </div>
 </body>
 </html>

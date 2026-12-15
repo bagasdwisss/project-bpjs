@@ -8,16 +8,21 @@ import api from '../../services/api';
 import ParticipantDetails from './ParticipantDetails';
 import { TableSkeleton } from '../Common/Skeleton';
 import NeoSelect from '../Common/NeoSelect';
+import HtmlDocumentPreviewModal from '../Common/HtmlDocumentPreviewModal';
+import { useToast } from '../../context/ToastContext';
 import { Users, Search, RefreshCw, Eye, ArrowUpRight, CheckCircle2, FileDown, QrCode, ShieldCheck, XCircle, Camera, X, BookOpen } from 'lucide-react';
 
 const Participants = () => {
   const location = useLocation();
+  const { toast } = useToast();
   const [participants, setParticipants] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [selectedParticipant, setSelectedParticipant] = useState(null);
   const [showDetails, setShowDetails] = useState(false);
   const [progressData, setProgressData] = useState({});
+  const [docPreview, setDocPreview] = useState({ open: false, title: '', subtitle: '', html: '', filename: '' });
+  const [exportingDocKey, setExportingDocKey] = useState(null);
 
   const [search, setSearch] = useState(() => {
     if (typeof window === 'undefined') return '';
@@ -456,41 +461,65 @@ const Participants = () => {
                           <div className="flex items-center justify-end gap-2">
                             <button
                               type="button"
+                              disabled={exportingDocKey === `dossier-${p.user_id}`}
                               onClick={async () => {
                                 try {
-                                  const res = await api.get(`/coordinator/dossier/generate/${p.user_id}?format=html`, { responseType: 'text' });
-                                  const htmlContent = typeof res.data === 'string' ? res.data : String(res.data || '');
-                                  const blobUrl = window.URL.createObjectURL(new Blob([htmlContent], { type: 'text/html;charset=utf-8' }));
-                                  window.open(blobUrl, '_blank', 'noopener,noreferrer');
-                                  setTimeout(() => window.URL.revokeObjectURL(blobUrl), 60000);
+                                  setExportingDocKey(`dossier-${p.user_id}`);
+                                  const res = await api.get(`/coordinator/dossier/generate/${p.user_id}`, { skipCache: true });
+                                  const htmlContent = res.data?.htmlContent;
+                                  if (!htmlContent) {
+                                    toast.error('Konten dossier peserta kosong.');
+                                    return;
+                                  }
+                                  setDocPreview({
+                                    open: true,
+                                    title: `Dossier Penilaian Magang — ${p.full_name}`,
+                                    subtitle: `Serial ${res.data?.dossierSerial || p.unique_id} • Siap Cetak PDF atau Unduh HTML`,
+                                    html: htmlContent,
+                                    filename: `Dossier_${p.unique_id || p.user_id}.html`
+                                  });
                                 } catch (err) {
-                                  setError(err.response?.data?.message || 'Gagal membuka dossier peserta.');
+                                  toast.error(err.response?.data?.message || 'Gagal membuka dossier peserta.');
+                                } finally {
+                                  setExportingDocKey(null);
                                 }
                               }}
-                              className="h-8 px-3 bg-[#18181D] border border-white/[0.08] text-white rounded-full text-[11px] font-bold hover:bg-[#1E1E24] transition-colors inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                              className="h-8 px-3 bg-[#18181D] border border-white/[0.08] text-white rounded-full text-[11px] font-bold hover:bg-[#1E1E24] transition-colors inline-flex items-center gap-1.5 cursor-pointer shrink-0 disabled:opacity-50"
                               title="Cetak Bundel Berkas Penilaian Resmi Magang (Dossier PDF)"
                             >
                               <FileDown className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
-                              <span>Dossier</span>
+                              <span>{exportingDocKey === `dossier-${p.user_id}` ? '...' : 'Dossier'}</span>
                             </button>
                             <button
                               type="button"
+                              disabled={exportingDocKey === `mbkm-${p.user_id}`}
                               onClick={async () => {
                                 try {
-                                  const res = await api.get(`/coordinator/mbkm-export/${p.user_id}?format=html`, { responseType: 'text' });
-                                  const htmlContent = typeof res.data === 'string' ? res.data : String(res.data || '');
-                                  const blobUrl = window.URL.createObjectURL(new Blob([htmlContent], { type: 'text/html;charset=utf-8' }));
-                                  window.open(blobUrl, '_blank', 'noopener,noreferrer');
-                                  setTimeout(() => window.URL.revokeObjectURL(blobUrl), 60000);
+                                  setExportingDocKey(`mbkm-${p.user_id}`);
+                                  const res = await api.get(`/coordinator/mbkm-export/${p.user_id}`, { skipCache: true });
+                                  const htmlContent = res.data?.htmlTemplate;
+                                  if (!htmlContent) {
+                                    toast.error('Konten Logbook MBKM peserta kosong.');
+                                    return;
+                                  }
+                                  setDocPreview({
+                                    open: true,
+                                    title: `Logbook & Konversi SKS MBKM — ${p.full_name}`,
+                                    subtitle: `Rekomendasi ${res.data?.metrics?.recommendedSks ?? 0} SKS • ${res.data?.metrics?.totalHours ?? 0} Jam • Nilai ${res.data?.metrics?.avgScore ?? 0} (Grade ${res.data?.metrics?.gradeLetter || '-'})`,
+                                    html: htmlContent,
+                                    filename: `${res.data?.mbkmSerial || `MBKM_${p.unique_id}`}.html`
+                                  });
                                 } catch (err) {
-                                  setError(err.response?.data?.message || 'Gagal membuka Logbook MBKM peserta.');
+                                  toast.error(err.response?.data?.message || 'Gagal membuka Logbook MBKM peserta.');
+                                } finally {
+                                  setExportingDocKey(null);
                                 }
                               }}
-                              className="h-8 px-3 bg-[#18181D] border border-[#8B5CF6]/30 text-[#A78BFA] rounded-full text-[11px] font-bold hover:bg-[#8B5CF6]/15 transition-colors inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                              className="h-8 px-3 bg-[#18181D] border border-[#8B5CF6]/30 text-[#A78BFA] rounded-full text-[11px] font-bold hover:bg-[#8B5CF6]/15 transition-colors inline-flex items-center gap-1.5 cursor-pointer shrink-0 disabled:opacity-50"
                               title="Ekspor Logbook & Konversi SKS Resmi MBKM (Kemendikbudristek)"
                             >
                               <BookOpen className="w-3.5 h-3.5 shrink-0" />
-                              <span>MBKM</span>
+                              <span>{exportingDocKey === `mbkm-${p.user_id}` ? '...' : 'MBKM'}</span>
                             </button>
                             <button
                               type="button"
@@ -652,6 +681,15 @@ const Participants = () => {
           </div>,
           document.body
         )}
+        {/* Printable Document Preview Modal (Dossier & MBKM) */}
+        <HtmlDocumentPreviewModal
+          isOpen={docPreview.open}
+          onClose={() => setDocPreview((prev) => ({ ...prev, open: false }))}
+          title={docPreview.title}
+          subtitle={docPreview.subtitle}
+          htmlContent={docPreview.html}
+          downloadFilename={docPreview.filename}
+        />
       </div>
     </Layout>
   );

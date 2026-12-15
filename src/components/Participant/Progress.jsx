@@ -10,26 +10,39 @@ import {
 } from 'lucide-react';
 
 import api from '../../services/api';
+import { useToast } from '../../context/ToastContext';
 import { ChartAnalyticsSkeleton } from '../Common/Skeleton';
+import HtmlDocumentPreviewModal from '../Common/HtmlDocumentPreviewModal';
 
 const Progress = () => {
   const { user, coordinator } = useContext(AuthContext);
+  const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [progressData, setProgressData] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(null);
   const [dataFound, setDataFound] = useState(true);
   const [exportingMbkm, setExportingMbkm] = useState(false);
+  const [docPreview, setDocPreview] = useState({ open: false, title: '', subtitle: '', html: '', filename: '' });
 
   const handleExportMbkmLogbook = async () => {
     try {
       setExportingMbkm(true);
-      const res = await api.get('/participant/my-mbkm-logbook?format=html', { responseType: 'text', skipCache: true });
-      const htmlContent = typeof res.data === 'string' ? res.data : String(res.data || '');
-      const blobUrl = window.URL.createObjectURL(new Blob([htmlContent], { type: 'text/html;charset=utf-8' }));
-      window.open(blobUrl, '_blank', 'noopener,noreferrer');
-      setTimeout(() => window.URL.revokeObjectURL(blobUrl), 60000);
+      const res = await api.get('/participant/my-mbkm-logbook', { skipCache: true });
+      const htmlContent = res.data?.htmlTemplate;
+      if (!htmlContent) {
+        toast.error('Konten Logbook MBKM kosong. Silakan coba lagi.');
+        return;
+      }
+      const serial = res.data?.mbkmSerial || `MBKM-${user?.unique_id || 'PESERTA'}`;
+      setDocPreview({
+        open: true,
+        title: `Logbook & Konversi SKS MBKM (${serial})`,
+        subtitle: `Rekomendasi ${res.data?.metrics?.recommendedSks ?? 0} SKS • ${res.data?.metrics?.totalHours ?? 0} Jam • Nilai ${res.data?.metrics?.avgScore ?? 0} (Grade ${res.data?.metrics?.gradeLetter || '-'})`,
+        html: htmlContent,
+        filename: `${serial}.html`
+      });
     } catch (err) {
-      console.error('Gagal mengekspor logbook MBKM:', err);
+      toast.error(err.response?.data?.message || 'Gagal menyiapkan Logbook MBKM. Periksa koneksi Anda.');
     } finally {
       setExportingMbkm(false);
     }
@@ -413,6 +426,15 @@ const Progress = () => {
             </div>
           </div>
         </div>
+        {/* MBKM Logbook Printable Preview & Download Modal */}
+        <HtmlDocumentPreviewModal
+          isOpen={docPreview.open}
+          onClose={() => setDocPreview((prev) => ({ ...prev, open: false }))}
+          title={docPreview.title}
+          subtitle={docPreview.subtitle}
+          htmlContent={docPreview.html}
+          downloadFilename={docPreview.filename}
+        />
       </div>
     </Layout>
   );

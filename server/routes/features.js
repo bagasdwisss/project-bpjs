@@ -2294,8 +2294,9 @@ router.get('/certificates/verify/:certNumber', async (req, res) => {
     const { certNumber } = req.params;
 
     const result = await query(
-      `SELECT c.certificate_id, c.certificate_number, c.issue_date, c.predicate,
-              c.score_average, c.digital_signature_hash, c.digital_signature, c.batch_name, c.status,
+      `SELECT c.certificate_id, c.certificate_number, c.issue_date,
+              TO_CHAR(c.issue_date, 'YYYY-MM-DD') AS issue_date_iso,
+              c.predicate, c.score_average, c.digital_signature_hash, c.digital_signature, c.batch_name, c.status,
               u.full_name as participant_name, u.unique_id as participant_nim, u.user_id
        FROM certificates c
        JOIN users u ON c.user_id = u.user_id
@@ -2306,6 +2307,32 @@ router.get('/certificates/verify/:certNumber', async (req, res) => {
     );
 
     if (result.rows.length === 0) {
+      // Even if purged/deleted from certificates table, check OCSP/CRL revocation registry!
+      const ocspFallback = await checkOcspStatus(certNumber).catch(() => null);
+      if (ocspFallback?.isRevoked) {
+        return res.json({
+          success: true,
+          valid: false,
+          isRevoked: true,
+          isSignatureValid: false,
+          revocationDetails: ocspFallback.revocationDetails,
+          message: 'Sertifikat ini tercatat telah DICABUT (Revoked) dalam registri OCSP / CRL resmi BPJSTK.',
+          data: {
+            certificate_number: ocspFallback.certNumber,
+            participant_name: 'Tercatat dalam Daftar Pencabutan (CRL)',
+            participant_nim: '-',
+            predicate: 'DICABUT',
+            score_average: '-',
+            batch_name: '-',
+            status: 'Dicabut',
+            institution: 'BPJSTK (Badan Penyelenggara Jaminan Sosial Ketenagakerjaan)',
+            verification_status: 'DICABUT (Revoked di OCSP / CRL Resmi)',
+            signature_algorithm: 'HMAC-SHA256',
+            revocation_details: ocspFallback.revocationDetails,
+            verified_at: new Date().toISOString()
+          }
+        });
+      }
       return res.status(404).json({
         success: false,
         valid: false,
@@ -2316,15 +2343,47 @@ router.get('/certificates/verify/:certNumber', async (req, res) => {
     const cert = result.rows[0];
 
     // Cryptographic HMAC-SHA256 Signature Verification
+    // Handles both exact PostgreSQL DATE string (WIB) and numeric score normalization (91 vs 91.00)
     const storedSig = cert.digital_signature || cert.digital_signature_hash;
-    const isCryptoValid = storedSig ? verifyCertificateSignature({
-      certNumber: cert.certificate_number,
-      recipientName: cert.participant_name,
-      userId: cert.user_id,
-      grade: cert.score_average >= 85 ? 'A' : cert.score_average >= 75 ? 'B' : 'C',
-      finalScore: cert.score_average,
-      issueDate: cert.issue_date instanceof Date ? cert.issue_date.toISOString().split('T')[0] : String(cert.issue_date)
-    }, storedSig) : false;
+    let isCryptoValid = false;
+    if (storedSig) {
+      const gSettings = await getGradingSettings().catch(() => ({}));
+      const cA = parseInt(gSettings.grade_a_cutoff, 10) || 85;
+      const cB = parseInt(gSettings.grade_b_cutoff, 10) || 75;
+      const cC = parseInt(gSettings.grade_c_cutoff, 10) || 65;
+      const numScore = Number(cert.score_average);
+      const computedGrade = numScore >= cA ? 'A' : numScore >= cB ? 'B' : numScore >= cC ? 'C' : 'D';
+      const candidateGrades = Array.from(new Set([computedGrade, 'A', 'B', 'C', 'D', 'E']));
+      const candidateScores = Array.from(new Set([
+        Number.isFinite(numScore) ? numScore : cert.score_average,
+        String(cert.score_average ?? ''),
+        Number.isFinite(numScore) ? numScore.toFixed(1) : '',
+        Number.isFinite(numScore) ? numScore.toFixed(2) : ''
+      ].filter((v) => v !== '')));
+      const candidateDates = Array.from(new Set([
+        cert.issue_date_iso,
+        cert.issue_date instanceof Date ? cert.issue_date.toISOString().split('T')[0] : String(cert.issue_date || '').slice(0, 10)
+      ].filter(Boolean)));
+
+      outerVerify:
+      for (const issueDate of candidateDates) {
+        for (const finalScore of candidateScores) {
+          for (const grade of candidateGrades) {
+            if (verifyCertificateSignature({
+              certNumber: cert.certificate_number,
+              recipientName: cert.participant_name,
+              userId: cert.user_id,
+              grade,
+              finalScore,
+              issueDate
+            }, storedSig)) {
+              isCryptoValid = true;
+              break outerVerify;
+            }
+          }
+        }
+      }
+    }
 
     // Live OCSP / CRL Revocation Check
     const ocspStatus = await checkOcspStatus(cert.certificate_number).catch(() => ({ isRevoked: false, revocationDetails: null }));

@@ -1,0 +1,213 @@
+/* Official BPJS Ketenagakerjaan Print & Export Document Stylesheet (Strict CSP style-src 'self' compliant) */
+@page {
+  size: A4;
+  margin: 14mm;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+  margin: 28px auto;
+  max-width: 860px;
+  padding: 0 20px 32px;
+  color: #1e293b;
+  background: #ffffff;
+  line-height: 1.55;
+  font-size: 13px;
+}
+
+h3 {
+  font-size: 14px;
+  font-weight: 700;
+  color: #065f46;
+  margin: 22px 0 8px;
+  letter-spacing: 0.2px;
+}
+
+.header {
+  border-bottom: 3px double #059669;
+  padding-bottom: 14px;
+  margin-bottom: 22px;
+  text-align: center;
+}
+
+.inst-name,
+.title {
+  font-size: 18px;
+  font-weight: 800;
+  color: #065f46;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.doc-title,
+.subtitle {
+  font-size: 13.5px;
+  font-weight: 600;
+  margin-top: 4px;
+  color: #334155;
+}
+
+.badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+  font-size: 12.5px;
+}
+
+th,
+td {
+  border: 1px solid #cbd5e1;
+  padding: 8px 12px;
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  background: #f8fafc;
+  font-weight: 700;
+  color: #334155;
+}
+
+.sks-box,
+.summary-card {
+  background: #ecfdf5;
+  border: 1.5px solid #10b981;
+  padding: 15px 18px;
+  border-radius: 10px;
+  margin-top: 20px;
+}
+
+.seal-footer,
+.seal-box {
+  margin-top: 28px;
+  border-top: 1px dashed #94a3b8;
+  padding-top: 12px;
+  font-size: 11px;
+  color: #64748b;
+  word-break: break-all;
+}
+
+/* Batch QR Print Sheet Layout */
+.sheet-info {
+  text-align: center;
+  margin-bottom: 16px;
+  font-size: 11px;
+  color: #475569;
+  border-bottom: 1px dashed #94a3b8;
+  padding-bottom: 10px;
+}
+
+.grid-container {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.grid-container.grid-a3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.empty-sheet-note {
+  grid-column: 1 / -1;
+  padding: 28px;
+  text-align: center;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+  color: #64748b;
+  font-weight: 600;
+  background: #f8fafc;
+}
+
+.card-outer {
+  position: relative;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 12px;
+  outline: 1px dashed #94a3b8;
+  outline-offset: 4px;
+  break-inside: avoid;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 2px solid #059669;
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+}
+
+.inst-title {
+  font-size: 10px;
+  font-weight: 800;
+  color: #065f46;
+  letter-spacing: 0.4px;
+}
+
+.badge-tag {
+  font-size: 8px;
+  font-weight: 700;
+  background: #ecfdf5;
+  color: #047857;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid #a7f3d0;
+}
+
+.card-body {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.info-block {
+  flex: 1;
+  font-size: 10px;
+}
+
+.intern-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: #0f172a;
+  margin-bottom: 2px;
+}
+
+.intern-nim {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #047857;
+  font-weight: 700;
+}
+
+.card-footer {
+  margin-top: 8px;
+  border-top: 1px dotted #e2e8f0;
+  padding-top: 4px;
+  font-size: 8px;
+  color: #64748b;
+  display: flex;
+  justify-content: space-between;
+}
+
+@media print {
+  body {
+    margin: 0;
+    max-width: none;
+    padding: 0;
+  }
+}

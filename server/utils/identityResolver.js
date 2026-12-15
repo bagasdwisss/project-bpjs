@@ -25,7 +25,9 @@ export async function getDuplicateIdentityCases() {
 export async function scanDuplicateIdentities() {
   const dupRes = await query(`
     SELECT u1.user_id AS existing_user_id,
+           u1.unique_id AS existing_unique_id,
            u2.user_id AS conflicting_user_id,
+           u2.unique_id AS conflicting_unique_id,
            CASE
              WHEN u1.email IS NOT NULL AND LOWER(TRIM(u1.email)) = LOWER(TRIM(u2.email)) THEN 'EMAIL_MATCH'
              ELSE 'NAME_MATCH'
@@ -51,12 +53,18 @@ export async function scanDuplicateIdentities() {
     if (exists.rows.length === 0) {
       await query(
         `INSERT INTO identity_duplicate_cases (
-           existing_user_id, conflicting_user_id, similarity_score, resolution_status, resolution_notes
-         ) VALUES ($1, $2, $3, 'PENDING', $4)`,
+           nik, existing_user_id, conflicting_user_id, match_score, conflict_details, resolution_status, resolution_notes
+         ) VALUES ($1, $2, $3, $4, $5, 'PENDING', $6)`,
         [
+          String(row.existing_unique_id || `DUP-${row.existing_user_id}`),
           row.existing_user_id,
           row.conflicting_user_id,
-          row.match_type === 'EMAIL_MATCH' ? 1.0 : 0.92,
+          row.match_type === 'EMAIL_MATCH' ? 100.0 : 92.0,
+          JSON.stringify({
+            matchType: row.match_type,
+            existingUniqueId: row.existing_unique_id,
+            conflictingUniqueId: row.conflicting_unique_id
+          }),
           row.match_type === 'EMAIL_MATCH' ? 'Deteksi otomatis: alamat email identik.' : 'Deteksi otomatis: nama lengkap identik.'
         ]
       );
