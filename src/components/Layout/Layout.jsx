@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense, createContext, useContext } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { ShieldAlert, LogOut } from 'lucide-react';
@@ -10,11 +10,13 @@ import ArchivalAlertModal from '../Admin/ArchivalAlertModal';
 import ScrollToTopButton from '../Common/ScrollToTopButton';
 import CommandPaletteModal from '../Common/CommandPaletteModal';
 
+export const PersistentShellContext = createContext(false);
+
 const TanyaBPJSBot = lazy(() => import('../Common/TanyaBPJSBot'));
 const LiveChatModal = lazy(() => import('../Common/LiveChatModal'));
 const WhistleblowingModal = lazy(() => import('../Common/WhistleblowingModal'));
 
-const Layout = ({ children }) => {
+const LayoutShell = ({ children }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, impersonation, stopImpersonation } = useAuth();
@@ -155,7 +157,8 @@ const Layout = ({ children }) => {
   };
 
   return (
-    <div className="flex h-screen supports-[height:100dvh]:h-dvh bg-[#09090B] text-white overflow-hidden font-sans relative">
+    <PersistentShellContext.Provider value={true}>
+      <div className="flex h-screen supports-[height:100dvh]:h-dvh bg-[#09090B] text-white overflow-hidden font-sans relative">
       {/* Sidebar */}
       <Sidebar isOpen={sidebarOpen} toggleSidebar={toggleSidebar} />
       
@@ -229,7 +232,18 @@ const Layout = ({ children }) => {
       {/* Cold Storage Archival Automated Notification Alert (Admin Only) */}
       <ArchivalAlertModal />
     </div>
+    </PersistentShellContext.Provider>
   );
+};
+
+// Transparent pass-through when already mounted inside the persistent app shell (<Outlet />)
+// so Sidebar and Header stay 100% stationary across all page navigations without unmounting.
+const Layout = ({ children, isPersistentRoot = false }) => {
+  const insidePersistentShell = useContext(PersistentShellContext);
+  if (insidePersistentShell && !isPersistentRoot) {
+    return <>{children}</>;
+  }
+  return <LayoutShell>{children}</LayoutShell>;
 };
 
 export default Layout;

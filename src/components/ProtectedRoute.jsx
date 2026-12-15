@@ -9,6 +9,7 @@ import {
 } from '../services/tokenStore';
 import { ShieldAlert, ArrowLeft, LogIn } from 'lucide-react';
 import PageLoader from './Common/PageLoader';
+import { PersistentShellContext } from './Layout/Layout';
 
 /**
  * Authentication-First, Rendering-Second Route Guard:
@@ -18,6 +19,7 @@ import PageLoader from './Common/PageLoader';
  */
 const ProtectedRoute = ({ children, allowedRoles = [] }) => {
   const { user, isAuthenticated, loading } = useContext(AuthContext);
+  const insidePersistentShell = useContext(PersistentShellContext);
   const location = useLocation();
 
   // 1. Immediate synchronous check: redirect already in progress or idle expired
@@ -79,9 +81,10 @@ const ProtectedRoute = ({ children, allowedRoles = [] }) => {
     );
   }
 
-  // 5. Auth & Role 100% verified -> ONLY NOW mount lazy route chunk & dashboard skeleton Suspense
+  // 5. Auth & Role 100% verified -> ONLY NOW mount lazy route chunk & Suspense
+  // When inside PersistentAppShell, render content-only skeleton so Sidebar & Header stay stationary!
   return (
-    <Suspense fallback={<PageLoader variant="app" />}>
+    <Suspense fallback={<PageLoader variant={insidePersistentShell ? 'content' : 'app'} />}>
       {children}
     </Suspense>
   );

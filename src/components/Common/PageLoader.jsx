@@ -1,5 +1,5 @@
 import React from 'react';
-import { PageShellSkeleton, DetailCardSkeleton } from './Skeleton';
+import { PageShellSkeleton, DetailCardSkeleton, DashboardSkeleton } from './Skeleton';
 
 const PageLoader = ({ variant }) => {
   const path = typeof window !== 'undefined' ? window.location.pathname : '';
@@ -35,6 +35,10 @@ const PageLoader = ({ variant }) => {
         <DetailCardSkeleton />
       </div>
     );
+  }
+
+  if (variant === 'content') {
+    return <DashboardSkeleton />;
   }
 
   return <PageShellSkeleton />;

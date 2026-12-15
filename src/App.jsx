@@ -1,9 +1,10 @@
 import React, { Suspense } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { DashboardProvider } from './context/DashboardContext';
 import { ToastProvider } from './context/ToastContext';
 import ProtectedRoute from './components/ProtectedRoute';
+import Layout from './components/Layout/Layout';
 import PageLoader from './components/Common/PageLoader';
 import MaintenanceOverlay from './components/Common/MaintenanceOverlay';
 import PwaUpdateNudge from './components/Common/PwaUpdateNudge';
@@ -56,6 +57,16 @@ const AdminGradingSettings = lazyRetry(routeLoaders['/admin/grading-settings']);
 const AdminBpuCalculator = lazyRetry(routeLoaders['/admin/bpu-calculator']);
 
 
+// Persistent authenticated app shell: keeps Sidebar & Header completely mounted & stationary
+// while only the inner page content (<Outlet />) transitions between routes.
+const PersistentAppShell = () => (
+  <ProtectedRoute>
+    <Layout isPersistentRoot>
+      <Outlet />
+    </Layout>
+  </ProtectedRoute>
+);
+
 function App() {
   return (
     <AuthProvider>
@@ -86,6 +97,8 @@ function App() {
             />
             <Route path="/" element={<Navigate to="/login" replace />} />
 
+            {/* Authenticated Routes inside Persistent Shell (Sidebar & Header stay stationary) */}
+            <Route element={<PersistentAppShell />}>
             {/* Participant Routes */}
             <Route path="/participant/dashboard" element={
               <ProtectedRoute allowedRoles={['Peserta']}>
@@ -286,6 +299,12 @@ function App() {
                 <DigitalBrochureCatalog />
               </ProtectedRoute>
             } />
+            <Route path="/admin/pu-assignments" element={
+              <ProtectedRoute allowedRoles={['Administrator']}>
+                <PuAssignments />
+              </ProtectedRoute>
+            } />
+            </Route>
 
             {/* 404 Route */}
             <Route path="*" element={<Navigate to="/login" replace />} />
