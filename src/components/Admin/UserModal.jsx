@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { X, User, Lock, Briefcase, Shield, Sparkles } from 'lucide-react';
+import { X, User, Lock, Briefcase, Shield, Sparkles, Loader2 } from 'lucide-react';
 import api from '../../services/api';
 import NeoSelect from '../Common/NeoSelect';
 
@@ -330,9 +330,10 @@ const UserModal = ({ user, onClose, onSave, coordinators, loading = false }) => 
             type="submit"
             form="user-modal-form"
             disabled={loading}
-            className="w-full sm:w-auto px-6 py-2.5 rounded-full bg-[#008F4C] text-white text-xs font-bold hover:bg-[#10B981] transition-colors shadow-sm hover:text-[#09090B] cursor-pointer disabled:opacity-50"
+            className="w-full sm:w-auto px-6 py-2.5 rounded-full bg-[#008F4C] text-white text-xs font-bold hover:bg-[#10B981] transition-colors shadow-sm hover:text-[#09090B] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
           >
-            {loading ? 'Menyimpan...' : (user ? 'Simpan Perubahan' : 'Buat Akun')}
+            {loading && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
+            <span>{loading ? 'Menyimpan...' : (user ? 'Simpan Perubahan' : 'Buat Akun')}</span>
           </button>
         </div>
       </div>

@@ -1,6 +1,6 @@
 import React, { useContext, useState, useEffect, lazy, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Menu, Bell, User, Settings, LogOut, Key, Search, ChevronDown, Check, ChevronRight, Clock, Sparkles, X, ShieldCheck, RefreshCw, AlertTriangle, Command } from 'lucide-react';
+import { Menu, Bell, User, Settings, LogOut, Key, Search, ChevronDown, Check, ChevronRight, Clock, Sparkles, X, ShieldCheck, RefreshCw, AlertTriangle, Command, Loader2 } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 import api from '../../services/api';
 import authService from '../../services/authService';
@@ -14,6 +14,7 @@ const Header = ({ toggleSidebar }) => {
   const navigate = useNavigate();
   const { user, coordinator, isParticipant, logout } = useContext(AuthContext);
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [showNotifDropdown, setShowNotifDropdown] = useState(false);
   const [showChangePasswordModal, setShowChangePasswordModal] = useState(false);
   const [activeFilter, setActiveFilter] = useState('Semua');
@@ -123,9 +124,15 @@ const Header = ({ toggleSidebar }) => {
     }
   };
 
-  const handleLogout = () => {
-    logout();
-    setShowProfileDropdown(false);
+  const handleLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await logout();
+    } finally {
+      setLoggingOut(false);
+      setShowProfileDropdown(false);
+    }
   };
 
   const handleChangePassword = () => {
@@ -442,7 +449,7 @@ const Header = ({ toggleSidebar }) => {
                   <>
                     <div
                       className="fixed inset-0 z-40"
-                      onClick={() => setShowProfileDropdown(false)}
+                      onClick={() => { if (!loggingOut) setShowProfileDropdown(false); }}
                     />
                     <div className="absolute right-0 mt-3 w-56 max-w-[calc(100vw-1.5rem)] bg-[#121216] rounded-[18px] shadow-2xl border border-white/[0.1] p-2 z-50 animate-in fade-in zoom-in-95 duration-150">
                       <div className="px-3 py-2.5 border-b border-white/[0.08]">
@@ -476,11 +483,20 @@ const Header = ({ toggleSidebar }) => {
                       <div className="border-t border-white/[0.08] pt-1">
                         <button
                           type="button"
+                          disabled={loggingOut}
                           onClick={handleLogout}
-                          className="flex items-center w-full px-3 py-2 text-xs font-semibold text-[#E85432] hover:bg-[#E85432]/10 rounded-xl transition-colors cursor-pointer"
+                          className={`flex items-center w-full px-3 py-2 text-xs font-semibold rounded-xl transition-all ${
+                            loggingOut
+                              ? 'text-[#FCA5A5] bg-[#E85432]/15 cursor-wait'
+                              : 'text-[#E85432] hover:bg-[#E85432]/10 cursor-pointer'
+                          }`}
                         >
-                          <LogOut className="w-3.5 h-3.5 mr-2.5 shrink-0" />
-                          Keluar
+                          {loggingOut ? (
+                            <Loader2 className="w-3.5 h-3.5 mr-2.5 animate-spin shrink-0" />
+                          ) : (
+                            <LogOut className="w-3.5 h-3.5 mr-2.5 shrink-0" />
+                          )}
+                          <span>{loggingOut ? 'Sedang keluar...' : 'Keluar'}</span>
                         </button>
                       </div>
                     </div>

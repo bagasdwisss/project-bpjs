@@ -14,7 +14,8 @@ import {
   Clock, 
   Calendar, 
   AlertCircle,
-  Inbox
+  Inbox,
+  Loader2
 } from 'lucide-react';
 
 const Notifications = () => {
@@ -23,6 +24,9 @@ const Notifications = () => {
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [deletingId, setDeletingId] = useState(null);
+  const [clearingRead, setClearingRead] = useState(false);
+  const [clearingAll, setClearingAll] = useState(false);
 
   useEffect(() => {
     loadNotifications();
@@ -84,6 +88,7 @@ const Notifications = () => {
 
   const handleDeleteNotification = async (id, e) => {
     e.stopPropagation();
+    if (deletingId) return;
     const ok = await confirm({
       title: 'Hapus Notifikasi',
       message: 'Hapus notifikasi ini dari akun Anda?',
@@ -93,6 +98,7 @@ const Notifications = () => {
     });
     if (!ok) return;
     try {
+      setDeletingId(id);
       const response = await notificationService.delete(id);
       if (response.data?.success) {
         setNotifications(prev => prev.filter(n => n.notification_id !== id));
@@ -103,10 +109,13 @@ const Notifications = () => {
     } catch (error) {
       console.error('Error deleting notification:', error);
       toast.error('Gagal menghapus notifikasi: ' + (error.response?.data?.message || error.message));
+    } finally {
+      setDeletingId(null);
     }
   };
 
   const handleClearAllRead = async () => {
+    if (clearingRead) return;
     const ok = await confirm({
       title: 'Bersihkan Notifikasi',
       message: 'Hapus seluruh notifikasi yang sudah Anda baca?',
@@ -116,6 +125,7 @@ const Notifications = () => {
     });
     if (!ok) return;
     try {
+      setClearingRead(true);
       const response = await notificationService.clearAllRead();
       if (response.data?.success) {
         setNotifications(prev => prev.filter(n => !n.is_read));
@@ -125,10 +135,13 @@ const Notifications = () => {
     } catch (error) {
       console.error('Error clearing read notifications:', error);
       toast.error('Gagal membersihkan notifikasi: ' + (error.response?.data?.message || error.message));
+    } finally {
+      setClearingRead(false);
     }
   };
 
   const handleClearAll = async () => {
+    if (clearingAll) return;
     const ok = await confirm({
       title: 'Hapus Semua Notifikasi',
       message: 'Apakah Anda yakin ingin menghapus SEMUA notifikasi di akun Anda? Tindakan ini tidak dapat dibatalkan.',
@@ -138,6 +151,7 @@ const Notifications = () => {
     });
     if (!ok) return;
     try {
+      setClearingAll(true);
       const response = await notificationService.clearAll();
       if (response.data?.success) {
         setNotifications([]);
@@ -148,6 +162,8 @@ const Notifications = () => {
     } catch (error) {
       console.error('Error clearing all notifications:', error);
       toast.error('Gagal membersihkan semua notifikasi: ' + (error.response?.data?.message || error.message));
+    } finally {
+      setClearingAll(false);
     }
   };
 
@@ -220,24 +236,34 @@ const Notifications = () => {
             {hasReadNotifications && (
               <button
                 type="button"
+                disabled={clearingRead}
                 onClick={handleClearAllRead}
-                className="px-3.5 py-2 bg-[#121216] border border-white/[0.08] text-white rounded-2xl text-xs font-black hover:bg-[#E85432]/15 hover:text-[#E85432] active:translate-y-0.5 transition-all inline-flex items-center gap-1.5 cursor-pointer"
+                className="px-3.5 py-2 bg-[#121216] border border-white/[0.08] text-white rounded-2xl text-xs font-black hover:bg-[#E85432]/15 hover:text-[#E85432] active:translate-y-0.5 transition-all inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 title="Hapus notifikasi yang telah dibaca"
               >
-                <Trash2 className="w-3.5 h-3.5 shrink-0" />
-                Hapus Terbaca
+                {clearingRead ? (
+                  <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin" />
+                ) : (
+                  <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                )}
+                <span>{clearingRead ? 'Membersihkan...' : 'Hapus Terbaca'}</span>
               </button>
             )}
 
             {notifications.length > 0 && (
               <button
                 type="button"
+                disabled={clearingAll}
                 onClick={handleClearAll}
-                className="px-3.5 py-2 bg-[#121216] border border-white/[0.08] text-[#E85432] rounded-2xl text-xs font-black hover:bg-[#E85432]/15 active:translate-y-0.5 transition-all inline-flex items-center gap-1.5 cursor-pointer"
+                className="px-3.5 py-2 bg-[#121216] border border-white/[0.08] text-[#E85432] rounded-2xl text-xs font-black hover:bg-[#E85432]/15 active:translate-y-0.5 transition-all inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 title="Hapus seluruh riwayat notifikasi"
               >
-                <Trash2 className="w-3.5 h-3.5 shrink-0" />
-                Hapus Semua
+                {clearingAll ? (
+                  <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin" />
+                ) : (
+                  <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                )}
+                <span>{clearingAll ? 'Menghapus...' : 'Hapus Semua'}</span>
               </button>
             )}
 
@@ -366,12 +392,17 @@ const Notifications = () => {
                     <div className="flex items-center gap-2 shrink-0 self-end sm:self-start pt-1 sm:pt-0">
                       <button
                         type="button"
+                        disabled={deletingId === notification.notification_id}
                         onClick={(e) => handleDeleteNotification(notification.notification_id, e)}
-                        className="w-9 h-9 rounded-xl bg-[#121216] hover:bg-[#E85432]/15 text-[#63636E] hover:text-[#E85432] border border-white/[0.08] hover:border-[#E85432]/40 flex items-center justify-center transition shadow-sm touch-target cursor-pointer"
+                        className="w-9 h-9 rounded-xl bg-[#121216] hover:bg-[#E85432]/15 text-[#63636E] hover:text-[#E85432] border border-white/[0.08] hover:border-[#E85432]/40 flex items-center justify-center transition shadow-sm touch-target cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                         title="Hapus notifikasi ini"
                         aria-label="Hapus notifikasi"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        {deletingId === notification.notification_id ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <Trash2 className="w-4 h-4" />
+                        )}
                       </button>
                     </div>
                   </div>

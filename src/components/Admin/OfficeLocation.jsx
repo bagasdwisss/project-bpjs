@@ -20,7 +20,8 @@ import {
   Edit3,
   Trash2,
   Power,
-  X
+  X,
+  Loader2
 } from 'lucide-react';
 
 const GEOFENCE_CATEGORIES = [
@@ -50,6 +51,7 @@ const OfficeLocation = () => {
   const [geoModalOpen, setGeoModalOpen] = useState(false);
   const [editingGeo, setEditingGeo] = useState(null);
   const [savingGeo, setSavingGeo] = useState(false);
+  const [deletingGeoId, setDeletingGeoId] = useState(null);
   const [geoForm, setGeoForm] = useState({
     name: '',
     category: 'lapangan',
@@ -166,6 +168,7 @@ const OfficeLocation = () => {
   };
 
   const handleDeleteGeoPoint = async (g) => {
+    if (deletingGeoId) return;
     const ok = await confirm({
       title: 'Hapus Titik Geofence',
       message: `Hapus titik lokasi "${g.name}" dari daftar geofence presensi? Peserta tidak lagi dapat memilih lokasi ini saat presensi.`,
@@ -175,6 +178,7 @@ const OfficeLocation = () => {
     });
     if (!ok) return;
     try {
+      setDeletingGeoId(g.id);
       const res = await api.delete(`/admin/geofences/${g.id}`);
       if (res.data?.success) {
         toast.success(res.data.message || 'Titik lokasi berhasil dihapus.');
@@ -182,6 +186,8 @@ const OfficeLocation = () => {
       }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Gagal menghapus titik lokasi.');
+    } finally {
+      setDeletingGeoId(null);
     }
   };
 
@@ -594,11 +600,16 @@ const OfficeLocation = () => {
                             {!isPrimary && (
                               <button
                                 type="button"
+                                disabled={deletingGeoId === g.id}
                                 onClick={() => handleDeleteGeoPoint(g)}
-                                className="w-8 h-8 rounded-full bg-[#18181D] border border-white/[0.08] hover:bg-[#E85432]/20 text-[#E85432] inline-flex items-center justify-center transition cursor-pointer"
+                                className="w-8 h-8 rounded-full bg-[#18181D] border border-white/[0.08] hover:bg-[#E85432]/20 text-[#E85432] inline-flex items-center justify-center transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                                 title="Hapus Titik Lokasi"
                               >
-                                <Trash2 className="w-3.5 h-3.5" />
+                                {deletingGeoId === g.id ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                ) : (
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                )}
                               </button>
                             )}
                           </div>

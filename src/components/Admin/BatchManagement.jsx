@@ -6,7 +6,7 @@ import batchService from '../../services/batchService';
 import userService from '../../services/userService';
 import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
-import { Calendar, Users, Plus, Edit2, Trash2, UserPlus, CheckCircle, Clock, X, RotateCcw, AlertTriangle, Search, QrCode, Printer } from 'lucide-react';
+import { Calendar, Users, Plus, Edit2, Trash2, UserPlus, CheckCircle, Clock, X, RotateCcw, AlertTriangle, Search, QrCode, Printer, Loader2 } from 'lucide-react';
 import NeoDatePicker from '../Common/NeoDatePicker';
 import NeoSelect from '../Common/NeoSelect';
 import { TableSkeleton } from '../Common/Skeleton';
@@ -35,6 +35,10 @@ function AdminBatchManagement() {
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [selectedBatch, setSelectedBatch] = useState(null);
   const [selectedUsers, setSelectedUsers] = useState([]);
+  const [savingBatch, setSavingBatch] = useState(false);
+  const [deletingBatchId, setDeletingBatchId] = useState(null);
+  const [resettingBatchId, setResettingBatchId] = useState(null);
+  const [assigningBatch, setAssigningBatch] = useState(false);
   const [printingBatchId, setPrintingBatchId] = useState(null);
   const [qrPaperSize, setQrPaperSize] = useState('A4');
   const [qrPreview, setQrPreview] = useState({ open: false, title: '', subtitle: '', html: '', filename: '' });
@@ -142,7 +146,9 @@ function AdminBatchManagement() {
 
   const handleSaveBatch = async (e) => {
     e.preventDefault();
+    if (savingBatch) return;
     try {
+      setSavingBatch(true);
       if (selectedBatch) {
         await batchService.update(selectedBatch.batch_id, formData);
         toast.success('Batch berhasil diperbarui!');
@@ -151,13 +157,16 @@ function AdminBatchManagement() {
         toast.success('Batch baru berhasil dibuat!');
       }
       setShowModal(false);
-      loadData();
+      await loadData();
     } catch (err) {
       toast.error('Gagal menyimpan batch: ' + (err.response?.data?.message || err.message));
+    } finally {
+      setSavingBatch(false);
     }
   };
 
   const handleDeleteBatch = async (id, name) => {
+    if (deletingBatchId) return;
     const ok = await confirm({
       title: 'Hapus Batch',
       message: `Apakah Anda yakin ingin menghapus "${name}"? Tindakan ini tidak dapat dibatalkan.`,
@@ -167,15 +176,19 @@ function AdminBatchManagement() {
     });
     if (!ok) return;
     try {
+      setDeletingBatchId(id);
       await batchService.delete(id);
       toast.success(`Batch "${name}" berhasil dihapus.`);
-      loadData();
+      await loadData();
     } catch (err) {
       toast.error('Gagal menghapus batch: ' + (err.response?.data?.message || err.message));
+    } finally {
+      setDeletingBatchId(null);
     }
   };
 
   const handleStartFreshBatch = async (batch) => {
+    if (resettingBatchId) return;
     const ok = await confirm({
       title: 'Mulai Batch Baru (Reset Akun)',
       message: `PERHATIAN: Memulai "${batch.batch_name}" akan menetapkannya sebagai Batch AKTIF dan mereset SELURUH akun peserta magang lama. Seluruh riwayat presensi, penilaian, progres bimbingan peserta sebelumnya akan dibersihkan untuk periode baru. Akun Administrator dan Koordinator tetap aman. Apakah Anda yakin ingin memulai periode baru sekarang?`,
@@ -186,11 +199,14 @@ function AdminBatchManagement() {
     if (!ok) return;
 
     try {
+      setResettingBatchId(batch.batch_id);
       const res = await batchService.startFresh(batch.batch_id);
       toast.success(res.data?.message || `Batch ${batch.batch_name} berhasil diaktifkan dan akun peserta telah direset.`);
-      loadData();
+      await loadData();
     } catch (err) {
       toast.error('Gagal memulai batch: ' + (err.response?.data?.message || err.message));
+    } finally {
+      setResettingBatchId(null);
     }
   };
 
@@ -216,14 +232,17 @@ function AdminBatchManagement() {
   };
 
   const handleSaveAssignment = async () => {
-    if (!selectedBatch) return;
+    if (!selectedBatch || assigningBatch) return;
     try {
+      setAssigningBatch(true);
       await batchService.assignParticipants(selectedBatch.batch_id, selectedUsers);
       toast.success(`Daftar peserta untuk "${selectedBatch.batch_name}" berhasil diperbarui.`);
       setShowAssignModal(false);
-      loadData();
+      await loadData();
     } catch (err) {
       toast.error('Gagal menugaskan peserta: ' + (err.response?.data?.message || err.message));
+    } finally {
+      setAssigningBatch(false);
     }
   };
 
@@ -276,9 +295,13 @@ function AdminBatchManagement() {
               type="button"
               disabled={printingBatchId === 'all'}
               onClick={() => handlePrintBatchQrSheet(null)}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#121216] border border-white/[0.08] text-white rounded-full text-xs font-bold hover:bg-[#1E1E24] transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#121216] border border-white/[0.08] text-white rounded-full text-xs font-bold hover:bg-[#1E1E24] transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <Printer className="w-3.5 h-3.5 text-[#A78BFA] shrink-0" />
+              {printingBatchId === 'all' ? (
+                <Loader2 className="w-3.5 h-3.5 text-[#A78BFA] animate-spin shrink-0" />
+              ) : (
+                <Printer className="w-3.5 h-3.5 text-[#A78BFA] shrink-0" />
+              )}
               <span>{printingBatchId === 'all' ? 'Menyiapkan...' : `Cetak QR (${qrPaperSize})`}</span>
             </button>
             <button
@@ -428,18 +451,27 @@ function AdminBatchManagement() {
                             onClick={() => handlePrintBatchQrSheet(batch)}
                             title={`Cetak Lembar QR Batch (${qrPaperSize})`}
                             aria-label={`Cetak Lembar QR ${batch.batch_name}`}
-                            className="w-8 h-8 rounded-full bg-[#18181D] hover:bg-[#8B5CF6]/20 text-[#A78BFA] border border-white/[0.08] transition-colors inline-flex items-center justify-center cursor-pointer disabled:opacity-50"
+                            className="w-8 h-8 rounded-full bg-[#18181D] hover:bg-[#8B5CF6]/20 text-[#A78BFA] border border-white/[0.08] transition-colors inline-flex items-center justify-center cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                           >
-                            <QrCode className="w-3.5 h-3.5" />
+                            {printingBatchId === batch.batch_id ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <QrCode className="w-3.5 h-3.5" />
+                            )}
                           </button>
                           <button
                             type="button"
+                            disabled={resettingBatchId === batch.batch_id}
                             onClick={() => handleStartFreshBatch(batch)}
                             title="Mulai Batch Ini & Reset Akun Peserta Magang"
                             aria-label={`Mulai ulang ${batch.batch_name}`}
-                            className="w-8 h-8 rounded-full bg-[#18181D] hover:bg-[#E85432]/20 text-[#E85432] border border-white/[0.08] transition-colors inline-flex items-center justify-center cursor-pointer"
+                            className="w-8 h-8 rounded-full bg-[#18181D] hover:bg-[#E85432]/20 text-[#E85432] border border-white/[0.08] transition-colors inline-flex items-center justify-center cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                           >
-                            <RotateCcw className="w-3.5 h-3.5" />
+                            {resettingBatchId === batch.batch_id ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <RotateCcw className="w-3.5 h-3.5" />
+                            )}
                           </button>
                           <button
                             type="button"
@@ -461,12 +493,17 @@ function AdminBatchManagement() {
                           </button>
                           <button
                             type="button"
+                            disabled={deletingBatchId === batch.batch_id}
                             onClick={() => handleDeleteBatch(batch.batch_id, batch.batch_name)}
                             title="Hapus Batch"
                             aria-label={`Hapus ${batch.batch_name}`}
-                            className="w-8 h-8 rounded-full bg-[#18181D] hover:bg-[#E85432]/20 text-[#E85432] border border-white/[0.08] transition-colors inline-flex items-center justify-center cursor-pointer"
+                            className="w-8 h-8 rounded-full bg-[#18181D] hover:bg-[#E85432]/20 text-[#E85432] border border-white/[0.08] transition-colors inline-flex items-center justify-center cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            {deletingBatchId === batch.batch_id ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Trash2 className="w-3.5 h-3.5" />
+                            )}
                           </button>
                         </div>
                       </td>
@@ -553,17 +590,20 @@ function AdminBatchManagement() {
               <div className="shrink-0 px-4 sm:px-6 py-4 border-t border-white/[0.08] bg-[#121216] flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
                 <button
                   type="button"
+                  disabled={savingBatch}
                   onClick={() => setShowModal(false)}
-                  className="w-full sm:w-auto px-5 py-2.5 rounded-full bg-[#18181D] border border-white/[0.08] text-xs font-bold text-white hover:bg-[#1E1E24] cursor-pointer"
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-full bg-[#18181D] border border-white/[0.08] text-xs font-bold text-white hover:bg-[#1E1E24] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   form="batch-save-form"
-                  className="w-full sm:w-auto px-6 py-2.5 rounded-full bg-[#008F4C] text-white text-xs font-bold hover:bg-[#10B981] shadow-sm hover:text-[#09090B] cursor-pointer"
+                  disabled={savingBatch}
+                  className="w-full sm:w-auto px-6 py-2.5 rounded-full bg-[#008F4C] text-white text-xs font-bold hover:bg-[#10B981] shadow-sm hover:text-[#09090B] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
                 >
-                  Simpan Batch
+                  {savingBatch && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
+                  <span>{savingBatch ? 'Menyimpan...' : 'Simpan Batch'}</span>
                 </button>
               </div>
             </div>
@@ -636,17 +676,20 @@ function AdminBatchManagement() {
                 <div className="flex flex-col-reverse sm:flex-row gap-2 w-full sm:w-auto">
                   <button
                     type="button"
+                    disabled={assigningBatch}
                     onClick={() => setShowAssignModal(false)}
-                    className="w-full sm:w-auto px-4 py-2.5 rounded-full bg-[#18181D] border border-white/[0.08] text-xs font-bold text-white hover:bg-[#1E1E24] cursor-pointer"
+                    className="w-full sm:w-auto px-4 py-2.5 rounded-full bg-[#18181D] border border-white/[0.08] text-xs font-bold text-white hover:bg-[#1E1E24] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Batal
                   </button>
                   <button
                     type="button"
+                    disabled={assigningBatch}
                     onClick={handleSaveAssignment}
-                    className="w-full sm:w-auto px-5 py-2.5 rounded-full bg-[#008F4C] text-white text-xs font-bold hover:bg-[#10B981] shadow-sm hover:text-[#09090B] cursor-pointer"
+                    className="w-full sm:w-auto px-5 py-2.5 rounded-full bg-[#008F4C] text-white text-xs font-bold hover:bg-[#10B981] shadow-sm hover:text-[#09090B] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
                   >
-                    Tugaskan
+                    {assigningBatch && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
+                    <span>{assigningBatch ? 'Menyimpan...' : 'Tugaskan'}</span>
                   </button>
                 </div>
               </div>

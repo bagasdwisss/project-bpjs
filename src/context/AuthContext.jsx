@@ -15,9 +15,6 @@ import {
   resetRedirectGuard,
   mapAuthErrorToReason,
   terminateSessionAndRedirect,
-  enterImpersonationInMemory,
-  getImpersonationMeta,
-  restoreAdminFromImpersonation,
   LOGOUT_SIGNAL_KEY,
   SESSION_HINT_KEY,
   TAB_INSTANCE_ID
@@ -61,7 +58,6 @@ export const AuthProvider = ({ children }) => {
 
   const [authSubmitting, setAuthSubmitting] = useState(false);
   const [error, setError] = useState(null);
-  const [impersonation, setImpersonation] = useState(() => getImpersonationMeta());
   const eventSourceRef = useRef(null);
   const lastLiveCheckRef = useRef(0);
   const resumeCheckInFlightRef = useRef(false);
@@ -559,42 +555,7 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const startImpersonation = useCallback((sessionData) => {
-    if (!sessionData?.impersonationToken || !sessionData?.targetUser) return false;
-    const meta = {
-      sessionId: sessionData.sessionId,
-      expiresAt: sessionData.expiresAt,
-      ttlMinutes: sessionData.ttlMinutes || 15,
-      targetUser: sessionData.targetUser
-    };
-    enterImpersonationInMemory(sessionData.impersonationToken, sessionData.targetUser, meta);
-    clearApiCache();
-    setImpersonation(meta);
-    setUser(sessionData.targetUser);
-    setCoordinator(null);
-    return true;
-  }, []);
-
-  const stopImpersonation = useCallback(async () => {
-    const currentMeta = impersonation || getImpersonationMeta();
-    if (currentMeta?.sessionId) {
-      await api.post('/admin/impersonate/terminate', { sessionId: currentMeta.sessionId }).catch(() => {});
-    }
-    let restoredUser = restoreAdminFromImpersonation();
-    clearApiCache();
-    setImpersonation(null);
-    if (!restoredUser) {
-      // Fallback: refresh original admin session via HttpOnly cookie
-      const refreshed = await authService.refreshSession().catch(() => null);
-      restoredUser = refreshed?.user || authService.getCurrentUser();
-    }
-    setUser(restoredUser || null);
-    return restoredUser;
-  }, [impersonation]);
-
   const logout = async (reason = null) => {
-    setImpersonation(null);
-    restoreAdminFromImpersonation();
     closeActiveEventSource();
     setError(null);
     try {
@@ -630,9 +591,6 @@ export const AuthProvider = ({ children }) => {
     error,
     loading,
     authSubmitting,
-    impersonation,
-    startImpersonation,
-    stopImpersonation,
     login,
     verifyMfa,
     completeMfaSession: finalizeAuthenticatedUser,

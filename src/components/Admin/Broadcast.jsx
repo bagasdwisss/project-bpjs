@@ -16,7 +16,8 @@ import {
   Trash2,
   Repeat,
   Info,
-  Eye
+  Eye,
+  Loader2
 } from 'lucide-react';
 import NeoDatePicker from '../Common/NeoDatePicker';
 import NeoSelect from '../Common/NeoSelect';
@@ -51,6 +52,7 @@ const Broadcast = () => {
   const [showOnLogin, setShowOnLogin] = useState(true);
 
   const [loading, setLoading] = useState(false);
+  const [deletingBroadcastId, setDeletingBroadcastId] = useState(null);
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [history, setHistory] = useState([]);
   const [alertMsg, setAlertMsg] = useState(null);
@@ -153,6 +155,7 @@ const Broadcast = () => {
 
   const handleDeleteBroadcast = async (broadcastId, e) => {
     e.stopPropagation();
+    if (deletingBroadcastId) return;
     const ok = await confirm({
       title: 'Hapus Siaran Pengumuman',
       message: 'Apakah Anda yakin ingin menghapus siaran pengumuman ini? Pop-up tidak akan ditampilkan lagi ke pengguna.',
@@ -163,6 +166,7 @@ const Broadcast = () => {
     if (!ok) return;
 
     try {
+      setDeletingBroadcastId(broadcastId);
       const res = await api.delete(`/notifications/admin/broadcast/${broadcastId}`);
       if (res.data?.success) {
         setAlertMsg({ type: 'success', text: 'Pesan siaran pengumuman berhasil dihapus.' });
@@ -171,6 +175,7 @@ const Broadcast = () => {
     } catch (err) {
       setAlertMsg({ type: 'error', text: 'Gagal menghapus broadcast: ' + (err.response?.data?.message || err.message) });
     } finally {
+      setDeletingBroadcastId(null);
       setTimeout(() => setAlertMsg(null), 5000);
     }
   };
@@ -526,12 +531,17 @@ const Broadcast = () => {
                       {/* Working Delete Button */}
                       <button
                         type="button"
+                        disabled={deletingBroadcastId === item.broadcast_id}
                         onClick={(e) => handleDeleteBroadcast(item.broadcast_id, e)}
-                        className="w-8 h-8 rounded-xl bg-[#121216] hover:bg-[#E85432]/15 text-[#A1A1AA] hover:text-[#E85432] border border-white/[0.08] hover:border-[#E85432]/40 transition inline-flex items-center justify-center shrink-0 cursor-pointer"
+                        className="w-8 h-8 rounded-xl bg-[#121216] hover:bg-[#E85432]/15 text-[#A1A1AA] hover:text-[#E85432] border border-white/[0.08] hover:border-[#E85432]/40 transition inline-flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                         title="Hapus Broadcast Ini"
                         aria-label="Hapus Broadcast"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        {deletingBroadcastId === item.broadcast_id ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin text-[#E85432]" />
+                        ) : (
+                          <Trash2 className="w-3.5 h-3.5" />
+                        )}
                       </button>
                     </div>
 

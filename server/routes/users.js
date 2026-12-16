@@ -736,13 +736,53 @@ router.put('/:id', authenticateToken, requireRole('Administrator'), async (req, 
 
 /**
  * DELETE /api/users/:id
+ * Memerlukan otorisasi ulang kata sandi Administrator untuk mencegah penghapusan akun secara tidak sengaja.
  */
 router.delete('/:id', authenticateToken, requireRole('Administrator'), async (req, res) => {
   try {
     const { id } = req.params;
+    const rawPassword = req.body?.password ?? req.headers['x-confirm-password'];
+    const password = typeof rawPassword === 'string' ? rawPassword : '';
 
     if (parseInt(id, 10) === req.user.user_id) {
       return res.status(400).json({ success: false, message: 'Anda tidak dapat menghapus akun Anda sendiri.' });
+    }
+
+    if (!password.trim()) {
+      return res.status(400).json({
+        success: false,
+        code: 'PASSWORD_REQUIRED',
+        message: 'Kata sandi Administrator wajib dimasukkan untuk mengonfirmasi penghapusan akun.'
+      });
+    }
+
+    const adminAuthRes = await query(
+      `SELECT password_hash FROM users WHERE user_id = $1 LIMIT 1`,
+      [req.user.user_id]
+    );
+    const storedHash = adminAuthRes.rows[0]?.password_hash;
+    let isPasswordValid = false;
+    if (storedHash) {
+      if (storedHash.startsWith('$2a$') || storedHash.startsWith('$2b$')) {
+        isPasswordValid = await bcrypt.compare(password, storedHash);
+      } else {
+        isPasswordValid = password.trim() === storedHash.trim();
+      }
+    }
+
+    if (!isPasswordValid) {
+      await logActivity({
+        userId: req.user.user_id,
+        action: 'USER_DELETE_AUTH_FAIL',
+        details: `Percobaan penghapusan akun pengguna #${id} ditolak karena kata sandi otorisasi Administrator salah.`,
+        req,
+        isAnomaly: true
+      }).catch(() => {});
+      return res.status(403).json({
+        success: false,
+        code: 'INVALID_CONFIRMATION_PASSWORD',
+        message: 'Kata sandi Administrator salah. Penghapusan akun dibatalkan demi keamanan.'
+      });
     }
 
     const userToDelete = await query(
@@ -752,7 +792,10 @@ router.delete('/:id', authenticateToken, requireRole('Administrator'), async (re
        WHERE u.user_id = $1`,
       [id]
     );
-    const targetDeleted = userToDelete.rows[0] || { user_id: id, full_name: String(id), unique_id: '' };
+    if (userToDelete.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Pengguna tidak ditemukan.' });
+    }
+    const targetDeleted = userToDelete.rows[0];
 
     await query(`DELETE FROM users WHERE user_id = $1`, [id]);
 

@@ -51,7 +51,6 @@ import {
 import { getTimeBankBalance, recordOvertimeHours, claimCompTimeLeave, getTimeBankLedger } from '../utils/timeBankManager.js';
 import { generateMbkmDossier } from '../utils/mbkmConverter.js';
 import { checkOcspStatus, revokeCertificate, getCrlList } from '../utils/ocspManager.js';
-import { startImpersonationSession, terminateImpersonationSession, getActiveImpersonationSessions } from '../utils/ephemeralImpersonation.js';
 import { getEmailComplianceProfile, generateVerifiedEmailHeaders } from '../utils/emailBimiManager.js';
 import { verifyWhatsAppWebhookChallenge, dispatchWhatsAppTemplate, handleWhatsAppIncomingWebhook, getWhatsAppDispatches } from '../utils/whatsappNotifier.js';
 import { getDuplicateIdentityCases, resolveDuplicateCase, scanDuplicateIdentities } from '../utils/identityResolver.js';
@@ -4959,57 +4958,26 @@ router.get('/certificates/crl', async (req, res) => {
 });
 
 // =========================================================================
-// 59. ZERO-TRUST EPHEMERAL IMPERSONATION SESSIONS
+// 59. IMPERSONATION FEATURE REMOVED (410 GONE)
 // =========================================================================
-router.post(['/admin/impersonate/start', '/impersonate/start'], authenticateToken, requireRole('Administrator'), async (req, res) => {
-  try {
-    const { targetUserId, reason } = req.body;
-    const session = await startImpersonationSession({
-      adminUserId: req.user.user_id,
-      targetUserId: parseInt(targetUserId, 10),
-      reason
+router.all(
+  [
+    '/admin/impersonate/start',
+    '/impersonate/start',
+    '/admin/impersonate/terminate',
+    '/impersonate/terminate',
+    '/admin/impersonate/active',
+    '/impersonate/active'
+  ],
+  authenticateToken,
+  (req, res) => {
+    return res.status(410).json({
+      success: false,
+      code: 'FEATURE_REMOVED',
+      message: 'Fitur Masuk Sebagai Pengguna telah dihapus dari sistem.'
     });
-    await logActivity({
-      userId: req.user.user_id,
-      action: 'IMPERSONATION_STARTED',
-      details: `Memulai sesi impersonasi (${session.sessionId}) sebagai ${session.targetUser.full_name} (${session.targetUser.unique_id}). Alasan: ${reason}`,
-      req
-    }).catch(() => {});
-    return res.json(session);
-  } catch (err) {
-    return res.status(400).json({ success: false, message: err.message });
   }
-});
-
-router.post(['/admin/impersonate/terminate', '/impersonate/terminate'], authenticateToken, async (req, res) => {
-  try {
-    const { sessionId } = req.body;
-    const isAdmin = req.user.role === 'Administrator' || req.user.role_id === 3;
-    const isSelfImpersonated = req.user.impersonation?.sessionId && req.user.impersonation.sessionId === sessionId;
-    if (!isAdmin && !isSelfImpersonated) {
-      return res.status(403).json({ success: false, message: 'Akses dilarang untuk mengakhiri sesi impersonasi ini.' });
-    }
-    const result = await terminateImpersonationSession(sessionId);
-    await logActivity({
-      userId: req.user.impersonation?.adminUserId || req.user.user_id,
-      action: 'IMPERSONATION_TERMINATED',
-      details: `Mengakhiri sesi impersonasi (${sessionId}).`,
-      req
-    }).catch(() => {});
-    return res.json(result);
-  } catch (err) {
-    return res.status(500).json({ success: false, message: err.message });
-  }
-});
-
-router.get(['/admin/impersonate/active', '/impersonate/active'], authenticateToken, requireRole('Administrator'), async (req, res) => {
-  try {
-    const sessions = await getActiveImpersonationSessions();
-    return res.json({ success: true, count: sessions.length, data: sessions });
-  } catch (err) {
-    return res.status(500).json({ success: false, message: err.message });
-  }
-});
+);
 
 // =========================================================================
 // 60. VERIFIED EMAIL DMARC, DKIM & BIMI BRAND AVATAR INTEGRATION

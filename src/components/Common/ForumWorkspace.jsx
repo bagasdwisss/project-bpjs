@@ -9,7 +9,7 @@ import Modal from './Modal';
 import { CardSkeleton, ChatSkeleton } from './Skeleton';
 import {
   MessageSquare, Search, Plus, Pin, Send, Clock, User,
-  ArrowLeft, Trash2, RefreshCw, ShieldCheck
+  ArrowLeft, Trash2, RefreshCw, ShieldCheck, Loader2
 } from 'lucide-react';
 
 const ForumWorkspace = ({ subtitle }) => {
@@ -31,6 +31,8 @@ const ForumWorkspace = ({ subtitle }) => {
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [sendingReply, setSendingReply] = useState(false);
   const [creatingTopic, setCreatingTopic] = useState(false);
+  const [deletingTopicId, setDeletingTopicId] = useState(null);
+  const [deletingMessageId, setDeletingMessageId] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [topicFilter, setTopicFilter] = useState('all'); // 'all' | 'pinned' | 'mine'
   const [newTopicTitle, setNewTopicTitle] = useState('');
@@ -172,6 +174,7 @@ const ForumWorkspace = ({ subtitle }) => {
 
   const handleDeleteTopic = async (topic, e) => {
     if (e) e.stopPropagation();
+    if (deletingTopicId) return;
     const ok = await confirm({
       title: 'Hapus Topik Diskusi',
       message: `Hapus topik "${topic.topic_name}" beserta seluruh balasan di dalamnya?`,
@@ -182,18 +185,22 @@ const ForumWorkspace = ({ subtitle }) => {
     if (!ok) return;
 
     try {
+      setDeletingTopicId(topic.topic_id);
       await api.delete(`/forum/topics/${topic.topic_id}`);
       toast.success('Topik diskusi dihapus.');
       if (selectedTopic?.topic_id === topic.topic_id) {
         setSelectedTopic(null);
       }
-      loadTopics(true);
+      await loadTopics(true);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Gagal menghapus topik.');
+    } finally {
+      setDeletingTopicId(null);
     }
   };
 
   const handleDeleteMessage = async (msg) => {
+    if (deletingMessageId) return;
     const ok = await confirm({
       title: 'Hapus Pesan',
       message: 'Hapus pesan ini dari riwayat diskusi?',
@@ -204,11 +211,14 @@ const ForumWorkspace = ({ subtitle }) => {
     if (!ok) return;
 
     try {
+      setDeletingMessageId(msg.message_id);
       await api.delete(`/forum/messages/${msg.message_id}`);
       setMessages((prev) => prev.filter((m) => m.message_id !== msg.message_id));
       toast.success('Pesan dihapus.');
     } catch (err) {
       toast.error(err.response?.data?.message || 'Gagal menghapus pesan.');
+    } finally {
+      setDeletingMessageId(null);
     }
   };
 
@@ -335,11 +345,16 @@ const ForumWorkspace = ({ subtitle }) => {
                 {(isModerator || Number(selectedTopic.created_by) === Number(user?.user_id)) && (
                   <button
                     type="button"
+                    disabled={deletingTopicId === selectedTopic.topic_id}
                     onClick={(e) => handleDeleteTopic(selectedTopic, e)}
                     title="Hapus Topik"
-                    className="w-8 h-8 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-300 hover:bg-rose-500/25 flex items-center justify-center cursor-pointer"
+                    className="w-8 h-8 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-300 hover:bg-rose-500/25 flex items-center justify-center cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    {deletingTopicId === selectedTopic.topic_id ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Trash2 className="w-3.5 h-3.5" />
+                    )}
                   </button>
                 )}
                 <span className="text-[10px] font-bold bg-[#121216] border border-white/[0.08] text-white px-2.5 py-1 rounded-full shrink-0 tabular-nums">
@@ -392,11 +407,16 @@ const ForumWorkspace = ({ subtitle }) => {
                             {canDelMsg && (
                               <button
                                 type="button"
+                                disabled={deletingMessageId === msg.message_id}
                                 onClick={() => handleDeleteMessage(msg)}
                                 title="Hapus pesan"
-                                className="text-[#71717A] hover:text-rose-300 cursor-pointer p-0.5"
+                                className="text-[#71717A] hover:text-rose-300 cursor-pointer p-0.5 disabled:opacity-50 disabled:cursor-not-allowed"
                               >
-                                <Trash2 className="w-3 h-3" />
+                                {deletingMessageId === msg.message_id ? (
+                                  <Loader2 className="w-3 h-3 animate-spin text-rose-300" />
+                                ) : (
+                                  <Trash2 className="w-3 h-3" />
+                                )}
                               </button>
                             )}
                           </div>
@@ -512,11 +532,16 @@ const ForumWorkspace = ({ subtitle }) => {
                             {canDel && (
                               <button
                                 type="button"
+                                disabled={deletingTopicId === topic.topic_id}
                                 onClick={(e) => handleDeleteTopic(topic, e)}
                                 title="Hapus Topik"
-                                className="p-1.5 rounded-lg bg-[#18181D] border border-white/[0.06] text-[#71717A] hover:text-rose-300 hover:border-rose-500/30 transition cursor-pointer"
+                                className="p-1.5 rounded-lg bg-[#18181D] border border-white/[0.06] text-[#71717A] hover:text-rose-300 hover:border-rose-500/30 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                               >
-                                <Trash2 className="w-3.5 h-3.5" />
+                                {deletingTopicId === topic.topic_id ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin text-rose-300" />
+                                ) : (
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                )}
                               </button>
                             )}
                           </div>

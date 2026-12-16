@@ -1,32 +1,54 @@
 import React, { useState, useRef, useEffect, lazy, Suspense } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import Layout from '../Layout/Layout';
 import userService from '../../services/userService';
 import api from '../../services/api';
-import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 
 const UserModal = lazy(() => import('./UserModal'));
 import { TableSkeleton } from '../Common/Skeleton';
 import { 
-  Users, UserPlus, Upload, Search, Filter, 
-  Edit3, Trash2, CheckCircle2, AlertCircle, X, Shield, Sparkles, KeyRound, UserCheck, GitMerge, RefreshCw
+  UserPlus, Upload, Search, 
+  Edit3, Trash2, AlertCircle, X, KeyRound, GitMerge, RefreshCw, Lock, Eye, EyeOff, Loader2
 } from 'lucide-react';
 import { filterWithTypoTolerance } from '../../utils/fuzzySearch';
 
-// Confirm Delete Modal
-const ConfirmDeleteModal = ({ isOpen, onClose, onConfirm, userName }) => {
+// Confirm Delete Modal with Mandatory Admin Password Verification & Loading Guard
+const ConfirmDeleteModal = ({ isOpen, onClose, onConfirm, targetUser, deleting, errorMessage, onClearError }) => {
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setPassword('');
+      setShowPassword(false);
+      setTimeout(() => inputRef.current?.focus(), 60);
+    }
+  }, [isOpen, targetUser?.user_id]);
+
   useEffect(() => {
     if (!isOpen) return;
     const onKey = (e) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && !deleting) onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, deleting]);
 
-  if (!isOpen) return null;
+  if (!isOpen || !targetUser) return null;
+
+  const roleLabel =
+    targetUser.role_id === 1 ? 'Peserta' :
+    targetUser.role_id === 2 ? 'Koordinator' :
+    targetUser.role_id === 3 ? 'Administrator' : 'Pengguna';
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (deleting || !password.trim()) return;
+    onConfirm(password);
+  };
 
   const modalNode = (
     <div
@@ -34,36 +56,125 @@ const ConfirmDeleteModal = ({ isOpen, onClose, onConfirm, userName }) => {
       role="dialog"
       aria-modal="true"
       aria-label="Konfirmasi Hapus Pengguna"
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      onClick={(e) => { if (e.target === e.currentTarget && !deleting) onClose(); }}
     >
-      <div className="bg-[#121216] rounded-[22px] border border-white/[0.08] shadow-2xl max-w-sm w-full max-h-[90dvh] flex flex-col overflow-hidden">
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 sm:p-6 text-center space-y-3">
-          <div className="w-12 h-12 bg-[#E85432]/15 border border-[#E85432]/30 text-[#E85432] rounded-full flex items-center justify-center mx-auto">
-            <Trash2 className="w-5 h-5" />
+      <div className="bg-[#121216] rounded-[22px] border border-[#E85432]/30 shadow-2xl max-w-md w-full max-h-[90dvh] flex flex-col overflow-hidden">
+        <div className="shrink-0 px-5 py-4 border-b border-white/[0.08] flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 bg-[#E85432]/15 border border-[#E85432]/30 text-[#E85432] rounded-xl flex items-center justify-center shrink-0">
+              <Trash2 className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-sm sm:text-base font-extrabold text-white truncate">Otorisasi Hapus Akun</h3>
+              <p className="text-[11px] text-[#A1A1AA] truncate">Tindakan permanen • Wajib verifikasi kata sandi</p>
+            </div>
           </div>
-          <div>
-            <h3 className="text-base font-bold text-white">Hapus Pengguna</h3>
-            <p className="text-xs text-[#A1A1AA] mt-1 leading-relaxed break-words">
-              Yakin ingin menghapus akun <span className="font-bold text-white">{userName}</span>? Tindakan ini tidak dapat dibatalkan.
-            </p>
-          </div>
-        </div>
-        <div className="shrink-0 px-5 py-4 border-t border-white/[0.08] bg-[#121216] flex flex-col-reverse sm:flex-row gap-2.5">
           <button
             type="button"
+            disabled={deleting}
             onClick={onClose}
-            className="flex-1 py-2.5 px-4 rounded-full bg-[#18181D] border border-white/[0.08] text-xs font-bold text-white hover:bg-[#1E1E24] transition-colors cursor-pointer"
+            aria-label="Tutup dialog"
+            className="w-8 h-8 rounded-full bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] hover:text-white flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           >
-            Batal
-          </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            className="flex-1 py-2.5 px-4 rounded-full bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 transition-colors shadow-sm cursor-pointer"
-          >
-            Hapus Akun
+            <X className="w-4 h-4" />
           </button>
         </div>
+
+        <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 space-y-4">
+            <div className="p-3.5 rounded-2xl bg-[#E85432]/10 border border-[#E85432]/25 space-y-1.5">
+              <p className="text-xs text-[#FCA5A5] leading-relaxed">
+                Anda akan menghapus akun berikut secara <span className="font-bold text-white">permanen</span>. Tindakan ini tidak dapat dibatalkan:
+              </p>
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <span className="text-xs font-extrabold text-white">{targetUser.full_name}</span>
+                {targetUser.unique_id && (
+                  <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-[#121216] border border-white/[0.1] text-[#A1A1AA]">
+                    {targetUser.unique_id}
+                  </span>
+                )}
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/[0.08] text-white">
+                  {roleLabel}
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="admin-delete-password" className="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-white">
+                <span className="inline-flex items-center gap-1.5">
+                  <Lock className="w-3.5 h-3.5 text-[#E85432]" />
+                  Kata Sandi Administrator
+                </span>
+                <span className="text-[10px] font-bold text-[#FCA5A5] bg-[#E85432]/15 border border-[#E85432]/30 px-2 py-0.5 rounded-full normal-case">
+                  Wajib
+                </span>
+              </label>
+              <div className="relative">
+                <input
+                  id="admin-delete-password"
+                  ref={inputRef}
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  disabled={deleting}
+                  autoComplete="current-password"
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (errorMessage && onClearError) onClearError();
+                  }}
+                  placeholder="Masukkan kata sandi login Anda..."
+                  className="w-full min-h-[42px] pl-3.5 pr-10 py-2.5 rounded-xl bg-[#18181D] border border-white/[0.1] text-xs font-semibold text-white placeholder-[#63636E] focus:outline-none focus:border-[#E85432]/60 disabled:opacity-50 transition-colors"
+                />
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#A1A1AA] hover:text-white transition-colors cursor-pointer disabled:opacity-40"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+              <p className="text-[11px] text-[#A1A1AA]">
+                Verifikasi kata sandi mencegah penghapusan akun akibat ketidaksengajaan.
+              </p>
+            </div>
+
+            {errorMessage && (
+              <div className="p-3 rounded-xl bg-[#E85432]/15 border border-[#E85432]/35 flex items-start gap-2 text-xs text-[#FCA5A5]">
+                <AlertCircle className="w-4 h-4 text-[#E85432] shrink-0 mt-0.5" />
+                <span className="font-semibold leading-relaxed">{errorMessage}</span>
+              </div>
+            )}
+          </div>
+
+          <div className="shrink-0 px-5 py-4 border-t border-white/[0.08] bg-[#121216] flex flex-col-reverse sm:flex-row gap-2.5">
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={onClose}
+              className="flex-1 py-2.5 px-4 rounded-full bg-[#18181D] border border-white/[0.08] text-xs font-bold text-white hover:bg-[#1E1E24] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={deleting || !password.trim()}
+              className="flex-1 py-2.5 px-4 rounded-full bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 transition-all shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
+            >
+              {deleting ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                  <span>Menghapus Akun...</span>
+                </>
+              ) : (
+                <>
+                  <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>Konfirmasi Hapus</span>
+                </>
+              )}
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );
@@ -73,8 +184,6 @@ const ConfirmDeleteModal = ({ isOpen, onClose, onConfirm, userName }) => {
 
 const UserManagement = () => {
   const location = useLocation();
-  const navigate = useNavigate();
-  const { startImpersonation } = useAuth();
   const [users, setUsers] = useState([]);
   const [coordinators, setCoordinators] = useState([]);
   const [roleFilter, setRoleFilter] = useState('all');
@@ -87,6 +196,9 @@ const UserManagement = () => {
   });
   const [loading, setLoading] = useState(true);
   const [savingUser, setSavingUser] = useState(false);
+  const [deletingUser, setDeletingUser] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const [importingUsers, setImportingUsers] = useState(false);
   const [resettingMfaId, setResettingMfaId] = useState(null);
 
   // Duplicate Identity Resolution State (#49)
@@ -94,12 +206,6 @@ const UserManagement = () => {
   const [duplicateCases, setDuplicateCases] = useState([]);
   const [scanningDuplicates, setScanningDuplicates] = useState(false);
   const [resolvingCaseId, setResolvingCaseId] = useState(null);
-
-  // Ephemeral Admin Impersonation State (#52)
-  const [impersonateTarget, setImpersonateTarget] = useState(null);
-  const [impersonateReason, setImpersonateReason] = useState('');
-  const [startingImpersonation, setStartingImpersonation] = useState(false);
-  const [activeImpersonations, setActiveImpersonations] = useState([]);
 
   const { showToast, confirm } = useToast();
   const [deleteModal, setDeleteModal] = useState({ isOpen: false, user: null });
@@ -115,7 +221,6 @@ const UserManagement = () => {
   useEffect(() => {
     loadUsers();
     loadDuplicates();
-    loadActiveImpersonations();
   }, []);
 
   const loadDuplicates = async () => {
@@ -162,58 +267,6 @@ const UserManagement = () => {
       setResolvingCaseId(null);
     }
   };
-
-  const loadActiveImpersonations = async () => {
-    try {
-      const res = await api.get('/admin/impersonate/active', { skipCache: true });
-      if (res.data?.success) {
-        setActiveImpersonations(res.data.data || []);
-      }
-    } catch {
-      // non-fatal
-    }
-  };
-
-  const handleStartImpersonation = async (e) => {
-    e.preventDefault();
-    if (!impersonateTarget || impersonateReason.trim().length < 5) {
-      showToast('Alasan audit impersonasi minimal 5 karakter.', 'warning');
-      return;
-    }
-    try {
-      setStartingImpersonation(true);
-      const res = await api.post('/admin/impersonate/start', {
-        targetUserId: impersonateTarget.user_id,
-        reason: impersonateReason.trim()
-      });
-      if (res.data?.success && res.data?.impersonationToken) {
-        startImpersonation(res.data);
-        showToast(res.data.message || 'Mode impersonasi aktif (15 menit).', 'success');
-        setImpersonateTarget(null);
-        setImpersonateReason('');
-        const targetRole = res.data.targetUser?.role_id;
-        navigate(targetRole === 2 ? '/coordinator/dashboard' : '/participant/dashboard', { replace: true });
-      }
-    } catch (err) {
-      showToast(err.response?.data?.message || 'Gagal memulai sesi impersonasi.', 'error');
-    } finally {
-      setStartingImpersonation(false);
-    }
-  };
-
-  const handleTerminateImpersonation = async (sessionId) => {
-    try {
-      const res = await api.post('/admin/impersonate/terminate', { sessionId });
-      if (res.data?.success) {
-        showToast('Sesi impersonasi berhasil diakhiri.', 'success');
-        await loadActiveImpersonations();
-      }
-    } catch (err) {
-      showToast(err.response?.data?.message || 'Gagal mengakhiri sesi impersonasi.', 'error');
-    }
-  };
-
-
 
   const loadUsers = async () => {
     try {
@@ -273,20 +326,26 @@ const UserManagement = () => {
   };
 
   const handleDeleteClick = (user) => {
+    setDeleteError('');
     setDeleteModal({ isOpen: true, user });
   };
 
-  const handleDeleteConfirm = async () => {
-    if (!deleteModal.user) return;
+  const handleDeleteConfirm = async (adminPassword) => {
+    if (!deleteModal.user || deletingUser) return;
     try {
-      await userService.deleteUser(deleteModal.user.user_id);
+      setDeletingUser(true);
+      setDeleteError('');
+      await userService.deleteUser(deleteModal.user.user_id, adminPassword);
+      setDeleteModal({ isOpen: false, user: null });
       await loadUsers();
       showToast('Pengguna berhasil dihapus!', 'success');
     } catch (error) {
       console.error('Error deleting user:', error);
-      showToast('Gagal menghapus pengguna', 'error');
+      const msg = error.response?.data?.message || 'Gagal menghapus pengguna.';
+      setDeleteError(msg);
+      showToast(msg, 'error');
     } finally {
-      setDeleteModal({ isOpen: false, user: null });
+      setDeletingUser(false);
     }
   };
 
@@ -314,13 +373,17 @@ const UserManagement = () => {
     }
   };
 
-  const handleImportClick = () => fileInputRef.current.click();
+  const handleImportClick = () => {
+    if (importingUsers) return;
+    fileInputRef.current?.click();
+  };
 
   const handleFileImport = async (e) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file || importingUsers) return;
 
     try {
+      setImportingUsers(true);
       const result = await userService.importUsers(file);
       showToast(result.data.message || 'Data pengguna berhasil diimpor!', 'success');
       await loadUsers();
@@ -328,6 +391,7 @@ const UserManagement = () => {
       console.error('Error importing users:', error);
       showToast(error.response?.data?.message || error.message || 'Gagal mengimpor pengguna', 'error');
     } finally {
+      setImportingUsers(false);
       e.target.value = '';
     }
   };
@@ -392,11 +456,16 @@ const UserManagement = () => {
             </button>
             <button
               type="button"
+              disabled={importingUsers}
               onClick={handleImportClick}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#121216] border border-white/[0.08] rounded-full text-xs font-bold text-white hover:bg-[#1E1E24] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#121216] border border-white/[0.08] rounded-full text-xs font-bold text-white hover:bg-[#1E1E24] transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <Upload className="w-3.5 h-3.5 shrink-0" />
-              <span>Import Excel</span>
+              {importingUsers ? (
+                <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin" />
+              ) : (
+                <Upload className="w-3.5 h-3.5 shrink-0" />
+              )}
+              <span>{importingUsers ? 'Mengimpor...' : 'Import Excel'}</span>
             </button>
             <button
               type="button"
@@ -466,25 +535,28 @@ const UserManagement = () => {
                             type="button"
                             disabled={resolvingCaseId === c.case_id}
                             onClick={() => handleResolveDuplicate(c.case_id, 'MERGED')}
-                            className="px-3 py-1.5 rounded-full bg-[#10B981]/15 hover:bg-[#10B981]/30 text-[#10B981] border border-[#10B981]/30 text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#10B981]/15 hover:bg-[#10B981]/30 text-[#10B981] border border-[#10B981]/30 text-[11px] font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                           >
-                            Gabungkan
+                            {resolvingCaseId === c.case_id && <Loader2 className="w-3 h-3 animate-spin" />}
+                            <span>Gabungkan</span>
                           </button>
                           <button
                             type="button"
                             disabled={resolvingCaseId === c.case_id}
                             onClick={() => handleResolveDuplicate(c.case_id, 'SPLIT_CONFIRMED')}
-                            className="px-3 py-1.5 rounded-full bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/30 text-[#A78BFA] border border-[#8B5CF6]/30 text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/30 text-[#A78BFA] border border-[#8B5CF6]/30 text-[11px] font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                           >
-                            Orang Berbeda
+                            {resolvingCaseId === c.case_id && <Loader2 className="w-3 h-3 animate-spin" />}
+                            <span>Orang Berbeda</span>
                           </button>
                           <button
                             type="button"
                             disabled={resolvingCaseId === c.case_id}
                             onClick={() => handleResolveDuplicate(c.case_id, 'REJECTED')}
-                            className="px-3 py-1.5 rounded-full bg-[#E85432]/15 hover:bg-[#E85432]/30 text-[#FCA5A5] border border-[#E85432]/30 text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#E85432]/15 hover:bg-[#E85432]/30 text-[#FCA5A5] border border-[#E85432]/30 text-[11px] font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                           >
-                            Abaikan
+                            {resolvingCaseId === c.case_id && <Loader2 className="w-3 h-3 animate-spin" />}
+                            <span>Abaikan</span>
                           </button>
                         </div>
                       )}
@@ -493,31 +565,6 @@ const UserManagement = () => {
                 })}
               </div>
             )}
-          </div>
-        )}
-
-        {/* Active Impersonation Sessions Bar (#52) */}
-        {activeImpersonations.length > 0 && (
-          <div className="bg-[#E85432]/10 border border-[#E85432]/30 rounded-2xl p-3.5 space-y-2">
-            <div className="text-xs font-extrabold text-[#FCA5A5] flex items-center gap-2">
-              <Shield className="w-4 h-4 text-[#E85432] shrink-0" />
-              <span>Sesi Impersonasi Aktif ({activeImpersonations.length})</span>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {activeImpersonations.map((s) => (
-                <div key={s.session_id} className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#121216] border border-[#E85432]/30 text-[11px] text-white">
-                  <span className="font-bold">{s.target_name} ({s.target_id})</span>
-                  <span className="text-[#A1A1AA]">• {s.reason}</span>
-                  <button
-                    type="button"
-                    onClick={() => handleTerminateImpersonation(s.session_id)}
-                    className="text-[#FCA5A5] hover:text-white font-black ml-1 cursor-pointer"
-                  >
-                    Akhiri
-                  </button>
-                </div>
-              ))}
-            </div>
           </div>
         )}
 
@@ -678,30 +725,20 @@ const UserManagement = () => {
                       </td>
                       <td className="px-5 py-4 whitespace-nowrap text-right text-xs">
                         <div className="flex items-center justify-end gap-1.5">
-                          {u.role_id !== 3 && (u.status === 'Aktif' || !u.status) && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setImpersonateTarget(u);
-                                setImpersonateReason('');
-                              }}
-                              className="w-8 h-8 rounded-full bg-[#18181D] border border-white/[0.08] hover:bg-[#8B5CF6]/20 text-[#A78BFA] inline-flex items-center justify-center transition-colors cursor-pointer"
-                              title="Masuk Sebagai Pengguna (Audit Impersonation 15m)"
-                              aria-label={`Masuk sebagai ${u.full_name}`}
-                            >
-                              <UserCheck className="w-3.5 h-3.5" />
-                            </button>
-                          )}
                           {(u.role_id === 2 || u.role_id === 3) && u.totp_enabled && (
                             <button
                               type="button"
                               disabled={resettingMfaId === u.user_id}
                               onClick={() => handleResetMfa(u)}
-                              className="w-8 h-8 rounded-full bg-[#18181D] border border-white/[0.08] hover:bg-[#F59E0B]/20 text-[#F59E0B] inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50"
+                              className="w-8 h-8 rounded-full bg-[#18181D] border border-white/[0.08] hover:bg-[#F59E0B]/20 text-[#F59E0B] inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                               title="Reset TOTP MFA"
                               aria-label={`Reset MFA ${u.full_name}`}
                             >
-                              <KeyRound className="w-3.5 h-3.5" />
+                              {resettingMfaId === u.user_id ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <KeyRound className="w-3.5 h-3.5" />
+                              )}
                             </button>
                           )}
                           <button
@@ -748,81 +785,18 @@ const UserManagement = () => {
 
         <ConfirmDeleteModal
           isOpen={deleteModal.isOpen}
-          onClose={() => setDeleteModal({ isOpen: false, user: null })}
+          onClose={() => {
+            if (!deletingUser) {
+              setDeleteError('');
+              setDeleteModal({ isOpen: false, user: null });
+            }
+          }}
           onConfirm={handleDeleteConfirm}
-          userName={deleteModal.user?.full_name || ''}
+          targetUser={deleteModal.user}
+          deleting={deletingUser}
+          errorMessage={deleteError}
+          onClearError={() => setDeleteError('')}
         />
-
-        {/* Ephemeral Impersonation Modal (#52) */}
-        {impersonateTarget && typeof document !== 'undefined' && createPortal(
-          <div
-            className="fixed inset-0 z-[120] bg-[#09090B]/78 backdrop-blur-[8px] flex items-center justify-center p-3 sm:p-4 overflow-hidden overscroll-contain"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Mulai Sesi Impersonasi Pengguna"
-            onClick={(e) => { if (e.target === e.currentTarget && !startingImpersonation) setImpersonateTarget(null); }}
-          >
-            <div className="bg-[#121216] border border-[#8B5CF6]/45 rounded-[22px] max-w-md w-full max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl">
-              <div className="shrink-0 px-5 py-4 border-b border-white/[0.08] flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-[#8B5CF6]/15 border border-[#8B5CF6]/30 text-[#A78BFA] flex items-center justify-center shrink-0">
-                    <UserCheck className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="text-sm sm:text-base font-extrabold text-white truncate">Masuk Sebagai Pengguna</h3>
-                    <p className="text-[11px] text-[#A1A1AA] truncate">Sesi sementara 15 menit • Diawasi Audit Forensik</p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  disabled={startingImpersonation}
-                  onClick={() => setImpersonateTarget(null)}
-                  className="w-9 h-9 rounded-full bg-[#18181D] border border-white/[0.08] text-[#A1A1AA] hover:text-white flex items-center justify-center shrink-0 cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <form onSubmit={handleStartImpersonation} className="p-5 space-y-4">
-                <div className="p-3 rounded-xl bg-[#18181D] border border-white/[0.08] text-xs space-y-1">
-                  <p className="text-[#A1A1AA]">Target Akun:</p>
-                  <p className="font-bold text-white">{impersonateTarget.full_name} ({impersonateTarget.unique_id})</p>
-                </div>
-                <div className="space-y-1.5">
-                  <label className="block text-[11px] font-extrabold uppercase text-white">
-                    Alasan Audit / Dukungan Teknis (Wajib)
-                  </label>
-                  <textarea
-                    rows={3}
-                    required
-                    minLength={5}
-                    value={impersonateReason}
-                    onChange={(e) => setImpersonateReason(e.target.value)}
-                    placeholder="Contoh: Investigasi kendala tampilan progres BPU atau verifikasi akses menu peserta..."
-                    className="w-full p-3 rounded-xl bg-[#18181D] border border-white/[0.08] text-xs font-medium text-white placeholder-[#63636E] focus:outline-none focus:border-[#8B5CF6]"
-                  />
-                </div>
-                <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-1">
-                  <button
-                    type="button"
-                    disabled={startingImpersonation}
-                    onClick={() => setImpersonateTarget(null)}
-                    className="w-full sm:w-auto px-5 py-2.5 rounded-full bg-[#18181D] border border-white/[0.08] text-xs font-bold text-white hover:bg-[#1E1E24] cursor-pointer"
-                  >
-                    Batal
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={startingImpersonation || impersonateReason.trim().length < 5}
-                    className="w-full sm:w-auto px-5 py-2.5 rounded-full bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-black transition cursor-pointer disabled:opacity-50"
-                  >
-                    {startingImpersonation ? 'Memulai Sesi...' : 'Masuk Sebagai Pengguna'}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>,
-          document.body
-        )}
       </div>
     </Layout>
   );

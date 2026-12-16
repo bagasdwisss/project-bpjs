@@ -50,30 +50,17 @@ export const authenticateToken = async (req, res, next) => {
 
     const user = userRes.rows[0];
 
-    // Ephemeral Admin Impersonation Verification (#52)
-    let impersonationMeta = null;
+    // Reject any legacy/forged impersonation tokens (feature disabled)
     if (decoded.impersonation_session_id) {
-      const impRes = await query(
-        `SELECT session_id, admin_user_id, target_user_id, expires_at
-         FROM ephemeral_impersonation_sessions
-         WHERE session_id = $1 AND is_active = TRUE AND expires_at > CURRENT_TIMESTAMP
-         LIMIT 1`,
-        [decoded.impersonation_session_id]
-      );
-      if (impRes.rows.length === 0 || Number(impRes.rows[0].target_user_id) !== Number(user.user_id)) {
-        return res.status(401).json({
-          success: false,
-          code: 'IMPERSONATION_EXPIRED',
-          message: 'Sesi impersonasi telah berakhir atau dicabut oleh Administrator.'
-        });
-      }
-      impersonationMeta = {
-        sessionId: impRes.rows[0].session_id,
-        adminUserId: impRes.rows[0].admin_user_id,
-        expiresAt: impRes.rows[0].expires_at
-      };
-    } else if (decoded.session_token && (!user.current_session_token || decoded.session_token !== user.current_session_token)) {
-      // Single Session Protection: invalidate logged-out tokens or concurrent logins
+      return res.status(401).json({
+        success: false,
+        code: 'IMPERSONATION_DISABLED',
+        message: 'Fitur masuk sebagai pengguna telah dinonaktifkan.'
+      });
+    }
+
+    // Single Session Protection: invalidate logged-out tokens or concurrent logins
+    if (decoded.session_token && (!user.current_session_token || decoded.session_token !== user.current_session_token)) {
       return res.status(401).json({
         success: false,
         code: user.current_session_token ? 'CONCURRENT_LOGIN_DETECTED' : 'SESSION_REVOKED',
@@ -93,8 +80,7 @@ export const authenticateToken = async (req, res, next) => {
     req.user = {
       ...user,
       role: user.role_name,
-      mfa_verified: Boolean(decoded.mfa_verified),
-      impersonation: impersonationMeta
+      mfa_verified: Boolean(decoded.mfa_verified)
     };
 
     // Bind strict PostgreSQL Row-Level Security (RLS) context for the entire downstream request chain

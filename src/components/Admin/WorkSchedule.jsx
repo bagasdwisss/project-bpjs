@@ -21,7 +21,8 @@ import {
   X,
   Search,
   Check,
-  CalendarOff
+  CalendarOff,
+  Loader2
 } from 'lucide-react';
 import NeoDatePicker from '../Common/NeoDatePicker';
 import HolidayDetailCard from '../Common/HolidayDetailCard';
@@ -32,6 +33,7 @@ const WorkSchedule = () => {
   const [activeTab, setActiveTab] = useState('jam-kerja'); // 'jam-kerja' | 'hari-libur'
   const [loadingSettings, setLoadingSettings] = useState(true);
   const [savingSettings, setSavingSettings] = useState(false);
+  const [deletingHolidayId, setDeletingHolidayId] = useState(null);
 
   // Settings State
   const [settings, setSettings] = useState({
@@ -245,6 +247,7 @@ const WorkSchedule = () => {
 
   // Delete Holiday
   const handleDeleteHoliday = async (holiday) => {
+    if (deletingHolidayId) return;
     const isConfirmed = await confirm({
       title: 'Hapus Hari Libur Nasional?',
       message: `Apakah Anda yakin ingin menghapus hari libur "${holiday.holiday_name}" (${new Date(holiday.holiday_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })})? Peserta akan diizinkan absen di tanggal tersebut.`,
@@ -256,14 +259,17 @@ const WorkSchedule = () => {
     if (!isConfirmed) return;
 
     try {
+      setDeletingHolidayId(holiday.holiday_id);
       const res = await api.delete(`/admin/holidays/${holiday.holiday_id}`);
       if (res.data?.success) {
         toast.success(`Hari libur "${holiday.holiday_name}" berhasil dihapus.`);
-        fetchHolidays();
+        await fetchHolidays();
       }
     } catch (err) {
       console.error('Error deleting holiday:', err);
       toast.error('Gagal menghapus hari libur: ' + (err.response?.data?.message || err.message));
+    } finally {
+      setDeletingHolidayId(null);
     }
   };
 
@@ -859,12 +865,17 @@ const WorkSchedule = () => {
                                 </button>
                                 <button
                                   type="button"
+                                  disabled={deletingHolidayId === holiday.holiday_id}
                                   onClick={() => handleDeleteHoliday(holiday)}
                                   aria-label={`Hapus ${holiday.holiday_name}`}
-                                  className="w-8 h-8 rounded-lg border border-[#E85432]/25 bg-[#E85432]/15 hover:bg-[#E85432]/25 active:scale-95 text-[#E85432] inline-flex items-center justify-center transition-all cursor-pointer"
+                                  className="w-8 h-8 rounded-lg border border-[#E85432]/25 bg-[#E85432]/15 hover:bg-[#E85432]/25 active:scale-95 text-[#E85432] inline-flex items-center justify-center transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                                   title="Hapus Hari Libur"
                                 >
-                                  <Trash2 className="w-3.5 h-3.5" />
+                                  {deletingHolidayId === holiday.holiday_id ? (
+                                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                  ) : (
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  )}
                                 </button>
                               </div>
                             </td>

@@ -11,7 +11,7 @@ import { BrochureGridSkeleton } from './Skeleton';
 import {
   FileText, Download, Share2, Search, ExternalLink, BookOpen,
   Plus, Edit2, Trash2, Upload, ShieldCheck, CheckCircle2,
-  Sparkles, RefreshCw, Layers, Award, Users, Paperclip
+  Sparkles, RefreshCw, Layers, Award, Users, Paperclip, Loader2
 } from 'lucide-react';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -80,6 +80,7 @@ const DigitalBrochureCatalog = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('Semua');
   const [downloadingId, setDownloadingId] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
 
   // Reader modal
   const [readerItem, setReaderItem] = useState(null);
@@ -281,6 +282,7 @@ const DigitalBrochureCatalog = () => {
   };
 
   const handleDeleteMaterial = async (item) => {
+    if (deletingId) return;
     const ok = await confirm({
       title: 'Hapus Materi BPU',
       message: `Hapus materi "${item.title}" dari Katalog Brosur BPU?`,
@@ -291,12 +293,15 @@ const DigitalBrochureCatalog = () => {
     if (!ok) return;
 
     try {
+      setDeletingId(item.brochure_id);
       await api.delete(`/brochures/${item.brochure_id}`);
       toast.success('Materi dihapus dari katalog.');
       if (readerItem?.brochure_id === item.brochure_id) setReaderItem(null);
       await loadBrochures();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Gagal menghapus materi.');
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -476,11 +481,16 @@ const DigitalBrochureCatalog = () => {
                           </button>
                           <button
                             type="button"
+                            disabled={deletingId === item.brochure_id}
                             onClick={() => handleDeleteMaterial(item)}
                             title="Hapus Materi"
-                            className="w-7 h-7 rounded-lg bg-[#09090B]/70 border border-rose-500/30 text-rose-300 hover:bg-rose-500/20 flex items-center justify-center cursor-pointer"
+                            className="w-7 h-7 rounded-lg bg-[#09090B]/70 border border-rose-500/30 text-rose-300 hover:bg-rose-500/20 flex items-center justify-center cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            {deletingId === item.brochure_id ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Trash2 className="w-3.5 h-3.5" />
+                            )}
                           </button>
                         </div>
                       )}

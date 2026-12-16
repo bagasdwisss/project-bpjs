@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import {
   User, Lock, Eye, EyeOff, ArrowRight, ShieldCheck,
   AlertTriangle, Clock, ShieldAlert, Info, KeyRound,
-  Smartphone, Copy, Check, ArrowLeft
+  Smartphone, Copy, Check, ArrowLeft, Loader2
 } from 'lucide-react';
 
 export const LoginFormCard = ({
@@ -218,12 +218,21 @@ export const LoginFormCard = ({
                       autoFocus
                       required
                       value={totpCode}
-                      onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      onChange={(e) => {
+                        const clean = e.target.value.replace(/\D/g, '').slice(0, 6);
+                        setTotpCode(clean);
+                        if (clean.length === 6 && !loading) {
+                          handleMfaSubmit(null, clean);
+                        }
+                      }}
                       placeholder="000000"
                       disabled={loading}
-                      className="block w-full px-9 sm:px-10 py-3 bg-[#18181D] hover:bg-[#1E1E24] focus:bg-[#1E1E24] border border-white/[0.12] focus:border-[#10B981] rounded-xl text-center text-lg font-mono font-bold tracking-[0.28em] sm:tracking-[0.45em] text-white placeholder:text-[#63636E] placeholder:tracking-[0.24em] sm:placeholder:tracking-[0.35em] focus:outline-none focus:ring-2 focus:ring-[#10B981]/20 transition-all"
+                      className="block w-full px-9 sm:px-10 py-3 bg-[#18181D] hover:bg-[#1E1E24] focus:bg-[#1E1E24] border border-white/[0.12] focus:border-[#10B981] rounded-xl text-center text-lg font-mono font-bold tracking-[0.28em] sm:tracking-[0.45em] text-white placeholder:text-[#63636E] placeholder:tracking-[0.24em] sm:placeholder:tracking-[0.35em] focus:outline-none focus:ring-2 focus:ring-[#10B981]/20 transition-all disabled:opacity-60"
                     />
                   </div>
+                  <p className="text-[11px] text-[#63636E] mt-1.5 text-center">
+                    Otomatis diverifikasi setelah 6 digit dimasukkan, atau klik tombol di bawah.
+                  </p>
                 </div>
               ) : (
                 <div>
@@ -251,10 +260,19 @@ export const LoginFormCard = ({
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full h-12 rounded-full bg-gradient-to-r from-[#008F4C] to-[#10B981] hover:brightness-110 active:scale-[0.98] disabled:opacity-75 text-white font-semibold text-xs sm:text-sm font-heading uppercase tracking-wider shadow-[0_0_20px_rgba(16,185,129,0.28)] transition-all flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full h-12 rounded-full bg-gradient-to-r from-[#008F4C] to-[#10B981] hover:brightness-110 active:scale-[0.98] disabled:opacity-75 disabled:cursor-not-allowed text-white font-semibold text-xs sm:text-sm font-heading uppercase tracking-wider shadow-[0_0_20px_rgba(16,185,129,0.28)] transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
-                <span>{loading ? 'Memverifikasi...' : isSetup ? 'Aktifkan MFA & Masuk' : 'Verifikasi & Masuk'}</span>
-                <ArrowRight className="w-4 h-4" />
+                {loading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                    <span>Memverifikasi Kode...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>{isSetup ? 'Aktifkan MFA & Masuk' : 'Verifikasi & Masuk'}</span>
+                    <ArrowRight className="w-4 h-4 shrink-0" />
+                  </>
+                )}
               </button>
 
               {!isSetup && (

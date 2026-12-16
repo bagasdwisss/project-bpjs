@@ -20,7 +20,8 @@ import {
   Layers,
   Upload,
   RefreshCw,
-  Folder
+  Folder,
+  Loader2
 } from 'lucide-react';
 
 const MAX_UPLOAD_BYTES = 3 * 1024 * 1024; // 3 MB limit for reliable serverless base64 transport
@@ -40,6 +41,7 @@ const Templates = () => {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [downloadingId, setDownloadingId] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
 
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -194,6 +196,7 @@ const Templates = () => {
   };
 
   const handleDeleteTemplate = async (template) => {
+    if (deletingId) return;
     const ok = await confirm({
       title: 'Hapus Template Dokumen',
       message: `Apakah Anda yakin ingin menghapus template "${template.name}" secara permanen dari database?`,
@@ -204,6 +207,7 @@ const Templates = () => {
     if (!ok) return;
 
     try {
+      setDeletingId(template.id);
       const res = await api.delete(`/documents/${template.id}`);
       if (res.data?.success) {
         setTemplates((prev) => prev.filter((t) => t.id !== template.id));
@@ -213,6 +217,8 @@ const Templates = () => {
       }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Tidak dapat menghapus template ini.');
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -419,12 +425,17 @@ const Templates = () => {
                         {canDelete && (
                           <button
                             type="button"
+                            disabled={deletingId === template.id}
                             onClick={() => handleDeleteTemplate(template)}
                             aria-label={`Hapus template ${template.name}`}
-                            className="w-10 h-10 inline-flex items-center justify-center text-[#E85432] bg-[#E85432]/10 hover:bg-[#E85432]/20 rounded-full border border-[#E85432]/25 transition-colors shrink-0 cursor-pointer"
+                            className="w-10 h-10 inline-flex items-center justify-center text-[#E85432] bg-[#E85432]/10 hover:bg-[#E85432]/20 rounded-full border border-[#E85432]/25 transition-colors shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                             title="Hapus template"
                           >
-                            <Trash2 className="w-4 h-4" />
+                            {deletingId === template.id ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              <Trash2 className="w-4 h-4" />
+                            )}
                           </button>
                         )}
                       </div>

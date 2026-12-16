@@ -11,7 +11,7 @@ import { ListSkeleton } from './Skeleton';
 import {
   Building2, MapPin, FileText, Calendar, Upload, Download,
   Plus, Search, CheckCircle2, Clock, AlertCircle, Users,
-  Trash2, Edit2, Send, Check, X, Sparkles, RefreshCw, Paperclip
+  Trash2, Edit2, Send, Check, X, Sparkles, RefreshCw, Paperclip, Loader2
 } from 'lucide-react';
 
 const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -90,6 +90,7 @@ const PuAssignments = () => {
   const [verifying, setVerifying] = useState(false);
 
   const [downloadingDocId, setDownloadingDocId] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -240,6 +241,7 @@ const PuAssignments = () => {
   };
 
   const handleDeleteAssignment = async (item) => {
+    if (deletingId) return;
     const ok = await confirm({
       title: 'Hapus Penugasan PU',
       message: `Hapus penugasan kunjungan ke "${item.company_name}"?`,
@@ -249,11 +251,14 @@ const PuAssignments = () => {
     });
     if (!ok) return;
     try {
+      setDeletingId(item.id);
       await api.delete(`/pu-assignments/${item.id}`);
       toast.success('Penugasan PU dihapus.');
       await loadData();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Gagal menghapus penugasan PU.');
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -607,11 +612,16 @@ const PuAssignments = () => {
                           </button>
                           <button
                             type="button"
+                            disabled={deletingId === item.id}
                             onClick={() => handleDeleteAssignment(item)}
-                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs font-medium text-rose-300 hover:bg-rose-500/20 transition-all cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs font-medium text-rose-300 hover:bg-rose-500/20 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            <span>Hapus</span>
+                            {deletingId === item.id ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Trash2 className="w-3.5 h-3.5" />
+                            )}
+                            <span>{deletingId === item.id ? 'Menghapus...' : 'Hapus'}</span>
                           </button>
                         </>
                       ) : (

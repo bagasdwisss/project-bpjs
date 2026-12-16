@@ -1,4 +1,4 @@
-import React, { useState, useContext, useEffect } from 'react';
+import React, { useState, useContext, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import { prefetchRoute } from '../../utils/routePrefetch';
@@ -25,6 +25,7 @@ const Login = () => {
   const [useRecoveryMode, setUseRecoveryMode] = useState(false);
   const [recoveryCodesDisplay, setRecoveryCodesDisplay] = useState(null);
   const [pendingMfaUser, setPendingMfaUser] = useState(null);
+  const mfaSubmittingRef = useRef(false);
 
   const { user, login, verifyMfa, completeMfaSession, error, clearError, isAuthenticated } = useContext(AuthContext);
   const navigate = useNavigate();
@@ -104,8 +105,11 @@ const Login = () => {
     }
   };
 
-  const handleMfaSubmit = async (e) => {
-    e.preventDefault();
+  const handleMfaSubmit = async (e, codeOverride = null) => {
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    if (mfaSubmittingRef.current || loading) return;
+
+    const activeTotpCode = (codeOverride !== null ? String(codeOverride) : totpCode).trim();
     setFormError('');
     clearError();
 
@@ -120,17 +124,18 @@ const Login = () => {
         setFormError('Masukkan salah satu kode pemulihan (format XXXX-XXXX).');
         return;
       }
-    } else if (!/^\d{6}$/.test(totpCode.trim())) {
+    } else if (!/^\d{6}$/.test(activeTotpCode)) {
       setFormError('Masukkan 6 digit kode dari aplikasi Authenticator Anda.');
       return;
     }
 
+    mfaSubmittingRef.current = true;
     setLoading(true);
     try {
       const isFirstSetup = Boolean(mfaChallenge.mfaSetupRequired);
       const result = await verifyMfa({
         mfaToken: mfaChallenge.mfaToken,
-        code: useRecoveryMode ? undefined : totpCode.trim(),
+        code: useRecoveryMode ? undefined : activeTotpCode,
         recoveryCode: useRecoveryMode ? recoveryCodeInput.trim() : undefined,
         deferRedirect: isFirstSetup
       });
@@ -147,6 +152,7 @@ const Login = () => {
     } catch (err) {
       setFormError(err.message || 'Gagal memverifikasi kode MFA.');
     } finally {
+      mfaSubmittingRef.current = false;
       setLoading(false);
     }
   };

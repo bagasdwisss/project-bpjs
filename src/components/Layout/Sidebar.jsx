@@ -1,11 +1,11 @@
-import React, { useContext, useEffect } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { 
   Home, Calendar, FileText, ClipboardList, TrendingUp, 
   FolderOpen, Bell, Users, Award, 
   BarChart3, Download, Clock,
   Database, Radio, LogOut, X, ChevronRight, Sparkles, MessageSquare,
-  MapPin, Target, Calculator, ShieldCheck, Compass, Building2
+  MapPin, Target, Calculator, ShieldCheck, Compass, Building2, Loader2
 } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 import { prefetchRoute } from '../../utils/routePrefetch';
@@ -15,6 +15,7 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useContext(AuthContext);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -28,7 +29,13 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
   }, [isOpen, toggleSidebar]);
 
   const handleLogout = async () => {
-    await logout();
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await logout();
+    } finally {
+      setLoggingOut(false);
+    }
   };
 
   const role = user?.role || '';
@@ -255,14 +262,23 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
         <div className="p-3.5 border-t border-white/[0.08]">
           <button
             type="button"
+            disabled={loggingOut}
             onClick={handleLogout}
-            className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold text-[#A1A1AA] hover:text-[#E85432] hover:bg-[#E85432]/10 border border-transparent hover:border-[#E85432]/25 transition-all duration-200 cursor-pointer"
+            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold border transition-all duration-200 ${
+              loggingOut
+                ? 'text-[#FCA5A5] bg-[#E85432]/15 border-[#E85432]/35 cursor-wait opacity-90'
+                : 'text-[#A1A1AA] hover:text-[#E85432] hover:bg-[#E85432]/10 border-transparent hover:border-[#E85432]/25 cursor-pointer'
+            }`}
           >
             <div className="flex items-center space-x-2.5">
-              <LogOut className="w-4 h-4" />
-              <span>Keluar (Log out)</span>
+              {loggingOut ? (
+                <Loader2 className="w-4 h-4 text-[#E85432] animate-spin shrink-0" />
+              ) : (
+                <LogOut className="w-4 h-4 shrink-0" />
+              )}
+              <span>{loggingOut ? 'Sedang keluar...' : 'Keluar (Log out)'}</span>
             </div>
-            <ChevronRight className="w-3.5 h-3.5 opacity-50" />
+            {!loggingOut && <ChevronRight className="w-3.5 h-3.5 opacity-50" />}
           </button>
         </div>
       </aside>

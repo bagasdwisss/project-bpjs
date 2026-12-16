@@ -7,7 +7,7 @@ import { useToast } from '../../context/ToastContext';
 import {
   Bell, Plus, Trash2, Clock, Users, Calendar as CalendarIcon,
   Send, AlertCircle, Megaphone, CheckCircle2, RefreshCw, X,
-  Search, Settings, Check, MailOpen
+  Search, Settings, Check, MailOpen, Loader2
 } from 'lucide-react';
 import NeoDatePicker from '../Common/NeoDatePicker';
 import NeoSelect from '../Common/NeoSelect';
@@ -19,6 +19,7 @@ const Reminders = () => {
   const [mentees, setMentees] = useState([]);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [showSettingsPanel, setShowSettingsPanel] = useState(false);
 
@@ -180,6 +181,7 @@ const Reminders = () => {
   };
 
   const handleDelete = async (id) => {
+    if (deletingId) return;
     const ok = await confirm({
       title: 'Hapus Notifikasi',
       message: 'Apakah Anda yakin ingin menghapus notifikasi pengingat ini?',
@@ -190,6 +192,7 @@ const Reminders = () => {
     if (!ok) return;
 
     try {
+      setDeletingId(id);
       const response = await notificationService.coordinatorDelete(id);
       if (response.data?.success) {
         toast.success('Notifikasi berhasil dihapus.');
@@ -197,6 +200,8 @@ const Reminders = () => {
       }
     } catch (error) {
       toast.error(error.response?.data?.message || 'Gagal menghapus notifikasi.');
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -748,12 +753,17 @@ const Reminders = () => {
                   <div className="flex items-center gap-2 self-end md:self-center shrink-0">
                     <button
                       type="button"
+                      disabled={deletingId === notification.notification_id}
                       onClick={() => handleDelete(notification.notification_id)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#E85432]/10 text-[#E85432] hover:bg-[#E85432]/20 border border-[#E85432]/30 text-xs font-bold transition cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#E85432]/10 text-[#E85432] hover:bg-[#E85432]/20 border border-[#E85432]/30 text-xs font-bold transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                       title="Hapus Notifikasi"
                     >
-                      <Trash2 className="w-3.5 h-3.5 shrink-0" />
-                      <span>Hapus</span>
+                      {deletingId === notification.notification_id ? (
+                        <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin" />
+                      ) : (
+                        <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                      )}
+                      <span>{deletingId === notification.notification_id ? 'Menghapus...' : 'Hapus'}</span>
                     </button>
                   </div>
                 </div>

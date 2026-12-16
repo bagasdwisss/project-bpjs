@@ -44,12 +44,13 @@ const updateUser = (id, userData) => {
 };
 
 /**
- * Menghapus pengguna.
+ * Menghapus pengguna dengan verifikasi kata sandi Administrator.
  * @param {number} id - ID pengguna yang akan dihapus
+ * @param {string} password - Kata sandi login Administrator untuk otorisasi
  * @returns {Promise}
  */
-const deleteUser = (id) => {
-  return api.delete(`/users/${id}`);
+const deleteUser = (id, password) => {
+  return api.delete(`/users/${id}`, { data: { password } });
 };
 
 /**
