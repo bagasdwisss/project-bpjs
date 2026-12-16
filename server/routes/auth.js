@@ -47,12 +47,66 @@ const router = Router();
 const ACCESS_TOKEN_TTL = '15m';
 const ACCESS_TOKEN_TTL_SECONDS = 15 * 60; // 900 seconds
 const MFA_CHALLENGE_TTL = '5m';
+const REFRESH_GRACE_WINDOW_SECONDS = 30; // Concurrency grace window for multi-tab/retry refresh without false reuse revocation
 
 // Dummy hash for constant-time comparison against user enumeration timing attacks
 const DUMMY_HASH = '$2a$10$w8T9c0l12F4tU2bO0wT3teqO64h3x4n0s8a1v5y8g3j2k1l9m0n1o';
 
 function hashOpaqueToken(token) {
   return crypto.createHash('sha256').update(String(token || ''), 'utf8').digest('hex');
+}
+
+function safeHashEqual(a, b) {
+  const bufA = Buffer.from(String(a || ''), 'utf8');
+  const bufB = Buffer.from(String(b || ''), 'utf8');
+  return bufA.length > 0 && bufA.length === bufB.length && crypto.timingSafeEqual(bufA, bufB);
+}
+
+/**
+ * Unpacks refresh_token_families.current_jti (VARCHAR(128)) supporting both:
+ * - Legacy 64-char SHA-256 hex: "<curHash64>"
+ * - Grace-aware packed format (124 chars): "<curHash64>|<prevHash48>|<rotatedAtSec>"
+ */
+function parseStoredJtiState(storedValue) {
+  const raw = String(storedValue || '').trim();
+  if (!raw.includes('|')) {
+    return { currentHash: raw, prevPrefix: null, rotatedAtSec: 0 };
+  }
+  const [currentHash = '', prevPrefix = '', rotatedStr = '0'] = raw.split('|');
+  const rotatedAtSec = parseInt(rotatedStr, 10) || 0;
+  return {
+    currentHash,
+    prevPrefix: prevPrefix || null,
+    rotatedAtSec
+  };
+}
+
+function packStoredJtiState(nextHash64, prevHash64, nowSec = Math.floor(Date.now() / 1000)) {
+  const prevPrefix48 = String(prevHash64 || '').slice(0, 48);
+  return `${nextHash64}|${prevPrefix48}|${nowSec}`;
+}
+
+function isWithinGraceMatch(jtiState, incomingHash64, nowSec = Math.floor(Date.now() / 1000)) {
+  if (!jtiState.prevPrefix || !jtiState.rotatedAtSec) return false;
+  const elapsedSec = nowSec - jtiState.rotatedAtSec;
+  if (elapsedSec < 0 || elapsedSec > REFRESH_GRACE_WINDOW_SECONDS) return false;
+  return safeHashEqual(jtiState.prevPrefix, String(incomingHash64 || '').slice(0, 48));
+}
+
+function signFreshAccessToken(row) {
+  const accessPayload = {
+    type: 'access',
+    user_id: row.user_id,
+    unique_id: row.unique_id,
+    role_id: row.role_id,
+    role: row.role_name,
+    session_token: row.session_token || row.current_session_token,
+    mfa_verified: isMfaRequiredRole(row) ? Boolean(row.totp_enabled) : false
+  };
+  return jwt.sign(accessPayload, JWT_SECRET, {
+    algorithm: 'HS256',
+    expiresIn: ACCESS_TOKEN_TTL
+  });
 }
 
 function getClientIp(req) {
@@ -706,12 +760,31 @@ router.post('/refresh', async (req, res) => {
       });
     }
 
-    // Reuse detection: if presented refresh token does not match current rotated JTI -> revoke entire family!
-    const storedBuf = Buffer.from(String(row.current_jti || ''), 'utf8');
-    const incomingBuf = Buffer.from(incomingJtiHash, 'utf8');
-    const isJtiMatch = storedBuf.length === incomingBuf.length && crypto.timingSafeEqual(storedBuf, incomingBuf);
+    // Reuse detection with 30-second concurrency grace window (same device):
+    // Prevents false-positive self-revocation when 2 tabs or a brief network retry present the just-rotated JTI.
+    const jtiState = parseStoredJtiState(row.current_jti);
+    const isCurrentMatch = safeHashEqual(jtiState.currentHash, incomingJtiHash);
+    const incomingFp = String(req.headers['x-device-fingerprint'] || '').trim();
+    const storedFp = String(row.device_fingerprint || '').trim();
+    const sameDeviceOrUnbound = !storedFp || !incomingFp || storedFp === incomingFp;
+    const isGraceMatch = !isCurrentMatch && sameDeviceOrUnbound && isWithinGraceMatch(jtiState, incomingJtiHash);
 
-    if (!isJtiMatch) {
+    if (isGraceMatch) {
+      // Another tab in this browser just rotated the cookie within <= 30s.
+      // Return a fresh access token WITHOUT revoking the family or overwriting the winning tab's newer cookie.
+      const accessToken = signFreshAccessToken(row);
+      return res.json({
+        success: true,
+        data: {
+          token: accessToken,
+          expiresIn: ACCESS_TOKEN_TTL_SECONDS,
+          user: serializePublicUser(row),
+          graceRetry: true
+        }
+      });
+    }
+
+    if (!isCurrentMatch) {
       await Promise.all([
         query(
           `UPDATE refresh_token_families
@@ -735,42 +808,48 @@ router.post('/refresh', async (req, res) => {
       });
     }
 
-    // Atomic compare-and-swap rotation
+    // Atomic compare-and-swap rotation (preserving previous JTI prefix for the 30s grace window)
     const nextRawJti = `rt_${crypto.randomBytes(32).toString('hex')}`;
     const nextHashJti = hashOpaqueToken(nextRawJti);
+    const nextPackedJti = packStoredJtiState(nextHashJti, jtiState.currentHash);
 
     const rotRes = await query(
       `UPDATE refresh_token_families
        SET current_jti = $1, updated_at = CURRENT_TIMESTAMP
        WHERE family_id = $2 AND current_jti = $3 AND is_revoked = FALSE
        RETURNING family_id`,
-      [nextHashJti, familyId, row.current_jti]
+      [nextPackedJti, familyId, row.current_jti]
     );
 
     if (rotRes.rows.length === 0) {
-      clearRefreshCookie(res);
-      return res.status(401).json({
+      // Simultaneous rotation race: check if a sibling tab just won rotation and satisfy via grace window
+      // NEVER clearRefreshCookie() here because the winning tab already wrote the valid newer cookie!
+      const latestRes = await query(
+        `SELECT current_jti, is_revoked FROM refresh_token_families WHERE family_id = $1 LIMIT 1`,
+        [familyId]
+      );
+      const latest = latestRes.rows[0];
+      if (latest && !latest.is_revoked && sameDeviceOrUnbound && isWithinGraceMatch(parseStoredJtiState(latest.current_jti), incomingJtiHash)) {
+        const accessToken = signFreshAccessToken(row);
+        return res.json({
+          success: true,
+          data: {
+            token: accessToken,
+            expiresIn: ACCESS_TOKEN_TTL_SECONDS,
+            user: serializePublicUser(row),
+            graceRetry: true
+          }
+        });
+      }
+      return res.status(409).json({
         success: false,
         code: 'REFRESH_RACE_CONFLICT',
-        message: 'Token sedang diperbarui di permintaan lain. Silakan coba lagi.'
+        message: 'Token sedang diperbarui di tab lain. Mengulang secara otomatis...'
       });
     }
 
     // Issue fresh 15-minute access token + rotated HttpOnly; Secure; SameSite=Strict cookie
-    const accessPayload = {
-      type: 'access',
-      user_id: row.user_id,
-      unique_id: row.unique_id,
-      role_id: row.role_id,
-      role: row.role_name,
-      session_token: row.session_token || row.current_session_token,
-      mfa_verified: isMfaRequiredRole(row) ? Boolean(row.totp_enabled) : false
-    };
-
-    const accessToken = jwt.sign(accessPayload, JWT_SECRET, {
-      algorithm: 'HS256',
-      expiresIn: ACCESS_TOKEN_TTL
-    });
+    const accessToken = signFreshAccessToken(row);
 
     const remainingSec = Math.max(60, Math.floor((new Date(row.expires_at).getTime() - Date.now()) / 1000));
     setRefreshCookie(res, `${familyId}.${nextRawJti}`, remainingSec);
@@ -1119,19 +1198,23 @@ router.get('/session-stream', async (req, res) => {
           [familyId]
         );
         const fam = famRes.rows[0];
-        if (fam && !fam.is_revoked && new Date(fam.expires_at).getTime() > Date.now() && fam.current_jti === jtiHash) {
-          const rawIdleMinutes = fam.inactivity_timeout_minutes;
-          const parsedIdleMinutes = rawIdleMinutes === null || rawIdleMinutes === undefined ? 15 : Number(rawIdleMinutes);
-          const isIdleEnforced = Number.isFinite(parsedIdleMinutes) ? parsedIdleMinutes > 0 : true;
-          const idleMinutes = isIdleEnforced ? Math.max(1, parsedIdleMinutes) : 0;
-          const serverMaxIdleMs = isIdleEnforced
-            ? (idleMinutes + Math.ceil(ACCESS_TOKEN_TTL_SECONDS / 60) + 5) * 60 * 1000
-            : Infinity;
-          const lastActivityMs = new Date(fam.updated_at || fam.created_at).getTime();
-          const sessionMatches = !fam.session_token || (fam.current_session_token && fam.current_session_token === fam.session_token);
-          const withinIdleWindow = !isIdleEnforced || (Number.isFinite(lastActivityMs) && (Date.now() - lastActivityMs <= serverMaxIdleMs));
-          if (sessionMatches && withinIdleWindow) {
-            userId = fam.user_id;
+        if (fam && !fam.is_revoked && new Date(fam.expires_at).getTime() > Date.now()) {
+          const famJtiState = parseStoredJtiState(fam.current_jti);
+          const jtiValid = safeHashEqual(famJtiState.currentHash, jtiHash) || isWithinGraceMatch(famJtiState, jtiHash);
+          if (jtiValid) {
+            const rawIdleMinutes = fam.inactivity_timeout_minutes;
+            const parsedIdleMinutes = rawIdleMinutes === null || rawIdleMinutes === undefined ? 15 : Number(rawIdleMinutes);
+            const isIdleEnforced = Number.isFinite(parsedIdleMinutes) ? parsedIdleMinutes > 0 : true;
+            const idleMinutes = isIdleEnforced ? Math.max(1, parsedIdleMinutes) : 0;
+            const serverMaxIdleMs = isIdleEnforced
+              ? (idleMinutes + Math.ceil(ACCESS_TOKEN_TTL_SECONDS / 60) + 5) * 60 * 1000
+              : Infinity;
+            const lastActivityMs = new Date(fam.updated_at || fam.created_at).getTime();
+            const sessionMatches = !fam.session_token || (fam.current_session_token && fam.current_session_token === fam.session_token);
+            const withinIdleWindow = !isIdleEnforced || (Number.isFinite(lastActivityMs) && (Date.now() - lastActivityMs <= serverMaxIdleMs));
+            if (sessionMatches && withinIdleWindow) {
+              userId = fam.user_id;
+            }
           }
         }
       }

@@ -4,13 +4,15 @@ import { enqueueFailedTransaction } from '../utils/deadLetterQueue.js';
 import {
   getAccessToken,
   setAccessToken,
+  getMemoryUser,
   setMemoryUser,
   isAccessTokenExpired,
   isIdleExpired,
   hasActiveSessionHint,
   isSessionTerminating,
   mapAuthErrorToReason,
-  terminateSessionAndRedirect
+  terminateSessionAndRedirect,
+  broadcastCrossTabTokenSync
 } from './tokenStore.js';
 import { beginBusyOperation, endBusyOperation } from '../utils/busyOperationTracker.js';
 
@@ -74,37 +76,99 @@ const isPublicApiUrl = (url = '') => (
 
 let refreshInFlight = null;
 
-export function executeSilentRefresh() {
+function isTransientRefreshError(err) {
+  if (!err?.response) return true; // Offline, laptop waking from sleep, DNS blip, or timeout
+  const status = err.response.status;
+  return status >= 500 || status === 408 || status === 429;
+}
+
+async function runWithCrossTabRefreshLock(task) {
+  if (typeof navigator !== 'undefined' && navigator.locks && typeof navigator.locks.request === 'function') {
+    try {
+      return await navigator.locks.request('bpjstk_auth_refresh_lock', task);
+    } catch {
+      return await task();
+    }
+  }
+  return await task();
+}
+
+async function performRefreshRequestOnce() {
+  const res = await refreshClient.post('/auth/refresh', {}, {
+    headers: {
+      'x-device-fingerprint': getDeviceFingerprint()
+    }
+  });
+  if (res.data?.success && res.data?.data?.token) {
+    const { token, user } = res.data.data;
+    setAccessToken(token);
+    if (user) setMemoryUser(user);
+    broadcastCrossTabTokenSync(token, user || null);
+    return { success: true, token, user };
+  }
+  return { success: false, transient: false, status: res.status, code: res.data?.code || 'REFRESH_FAILED' };
+}
+
+export function executeSilentRefresh({ force = false } = {}) {
   if (refreshInFlight) return refreshInFlight;
 
   // Never attempt refresh if local inactivity deadline is already exceeded
   if (isIdleExpired()) {
-    return Promise.resolve({ success: false, code: 'SESSION_IDLE_EXPIRED' });
+    return Promise.resolve({ success: false, transient: false, status: 401, code: 'SESSION_IDLE_EXPIRED' });
   }
 
-  refreshInFlight = refreshClient
-    .post('/auth/refresh', {}, {
-      headers: {
-        'x-device-fingerprint': getDeviceFingerprint()
+  refreshInFlight = runWithCrossTabRefreshLock(async () => {
+    if (isIdleExpired()) {
+      return { success: false, transient: false, status: 401, code: 'SESSION_IDLE_EXPIRED' };
+    }
+
+    // Check if a sibling tab already refreshed & broadcast a fresh access token while we waited for the lock
+    if (!force && getAccessToken() && !isAccessTokenExpired(45000)) {
+      return {
+        success: true,
+        token: getAccessToken(),
+        user: getMemoryUser(),
+        syncedFromSiblingTab: true
+      };
+    }
+
+    try {
+      return await performRefreshRequestOnce();
+    } catch (err) {
+      // If a simultaneous multi-tab race returned 409 REFRESH_RACE_CONFLICT, wait briefly for cookie/broadcast sync & retry once
+      if (err.response?.status === 409 || err.response?.data?.code === 'REFRESH_RACE_CONFLICT') {
+        await new Promise((r) => setTimeout(r, 280));
+        if (!force && getAccessToken() && !isAccessTokenExpired(45000)) {
+          return {
+            success: true,
+            token: getAccessToken(),
+            user: getMemoryUser(),
+            syncedFromSiblingTab: true
+          };
+        }
+        try {
+          return await performRefreshRequestOnce();
+        } catch (retryErr) {
+          return {
+            success: false,
+            transient: isTransientRefreshError(retryErr),
+            status: retryErr.response?.status,
+            code: retryErr.response?.data?.code || (isTransientRefreshError(retryErr) ? 'NETWORK_ERROR' : 'REFRESH_FAILED')
+          };
+        }
       }
-    })
-    .then((res) => {
-      if (res.data?.success && res.data?.data?.token) {
-        const { token, user } = res.data.data;
-        setAccessToken(token);
-        if (user) setMemoryUser(user);
-        return { success: true, token, user };
-      }
-      return { success: false, code: res.data?.code || 'REFRESH_FAILED' };
-    })
-    .catch((err) => ({
-      success: false,
-      status: err.response?.status,
-      code: err.response?.data?.code || 'REFRESH_FAILED'
-    }))
-    .finally(() => {
-      refreshInFlight = null;
-    });
+
+      const transient = isTransientRefreshError(err);
+      return {
+        success: false,
+        transient,
+        status: err.response?.status,
+        code: err.response?.data?.code || (transient ? 'NETWORK_ERROR' : 'REFRESH_FAILED')
+      };
+    }
+  }).finally(() => {
+    refreshInFlight = null;
+  });
 
   return refreshInFlight;
 }
@@ -155,9 +219,12 @@ api.interceptors.request.use(
         return Promise.reject(new axios.CanceledError('Sesi tidak ditemukan.'));
       }
 
-      // Single-flight transparent refresh before dispatching protected request
+      // Single-flight cross-tab transparent refresh before dispatching protected request
       const refreshRes = await executeSilentRefresh();
       if (!refreshRes.success || !refreshRes.token) {
+        if (refreshRes.transient) {
+          return Promise.reject(new Error('Koneksi ke server sedang terganggu. Sesi Anda tetap aktif — silakan coba lagi.'));
+        }
         const reason = mapAuthErrorToReason(refreshRes.code);
         terminateSessionAndRedirect(reason, { notifyBackend: false });
         return Promise.reject(new axios.CanceledError('Gagal memperbarui sesi autentikasi.'));
@@ -220,13 +287,31 @@ api.interceptors.response.use(
         // Attempt transparent token refresh once if access token expired (15m TTL)
         if (!isHardRevocation && !originalConfig._retriedRefresh) {
           originalConfig._retriedRefresh = true;
-          const refreshRes = await executeSilentRefresh();
+          const sentAuth = originalConfig.headers?.Authorization || '';
+          const sentToken = sentAuth.startsWith('Bearer ') ? sentAuth.slice(7).trim() : '';
+          const currentToken = getAccessToken();
+
+          // If a sibling tab already refreshed to a newer token, retry directly without hitting /auth/refresh
+          if (currentToken && currentToken !== sentToken && !isAccessTokenExpired(10000)) {
+            originalConfig.headers = {
+              ...(originalConfig.headers || {}),
+              Authorization: `Bearer ${currentToken}`
+            };
+            return api(originalConfig);
+          }
+
+          const refreshRes = await executeSilentRefresh({ force: true });
           if (refreshRes.success && refreshRes.token) {
             originalConfig.headers = {
               ...(originalConfig.headers || {}),
               Authorization: `Bearer ${refreshRes.token}`
             };
             return api(originalConfig);
+          }
+
+          // Never force-logout on transient network/sleep errors
+          if (refreshRes.transient) {
+            return Promise.reject(error);
           }
 
           clearApiCache();

@@ -1,10 +1,12 @@
-import React, { useContext, Suspense } from 'react';
+import React, { useContext, useState, useEffect, Suspense } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import authService from '../services/authService';
 import {
   isIdleExpired,
+  hasActiveSessionHint,
   isSessionTerminating,
+  mapAuthErrorToReason,
   terminateSessionAndRedirect
 } from '../services/tokenStore';
 import { ShieldAlert, ArrowLeft, LogIn } from 'lucide-react';
@@ -14,13 +16,52 @@ import { PersistentShellContext } from './Layout/Layout';
 /**
  * Authentication-First, Rendering-Second Route Guard:
  * 1. Verifies session validity, inactivity deadline, and JWT expiry BEFORE mounting children.
- * 2. Owns the React.Suspense boundary for protected lazy chunks so dashboard JS chunks and
- *    PageShellSkeleton are NEVER triggered until authentication & authorization succeed.
+ * 2. If an active user's 15m access token expired while inactivity is still valid (or disabled),
+ *    holds the minimal auth gate while transparently rotating via HttpOnly refresh cookie
+ *    instead of falsely kicking them to /login.
+ * 3. Owns the React.Suspense boundary for protected lazy chunks so dashboard JS chunks and
+ *    skeletons are NEVER triggered until authentication & authorization succeed.
  */
 const ProtectedRoute = ({ children, allowedRoles = [] }) => {
   const { user, isAuthenticated, loading } = useContext(AuthContext);
   const insidePersistentShell = useContext(PersistentShellContext);
   const location = useLocation();
+  const [refreshAttemptState, setRefreshAttemptState] = useState('idle'); // 'idle' | 'refreshing' | 'failed'
+
+  const needsSilentAccessRefresh = Boolean(
+    !loading &&
+    !isSessionTerminating() &&
+    !isIdleExpired() &&
+    user &&
+    hasActiveSessionHint() &&
+    !authService.hasValidAccessToken(0)
+  );
+
+  useEffect(() => {
+    if (!needsSilentAccessRefresh) {
+      if (refreshAttemptState !== 'idle') setRefreshAttemptState('idle');
+      return;
+    }
+
+    let active = true;
+    setRefreshAttemptState('refreshing');
+    authService.refreshSession().then((res) => {
+      if (!active) return;
+      if (res.success && res.token) {
+        setRefreshAttemptState('idle');
+      } else if (res.transient) {
+        // Keep current session alive across brief offline/wake blips; let retry succeed when online
+        setRefreshAttemptState('idle');
+      } else {
+        setRefreshAttemptState('failed');
+        terminateSessionAndRedirect(mapAuthErrorToReason(res.code), { notifyBackend: false });
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [needsSilentAccessRefresh, location.pathname]);
 
   // 1. Immediate synchronous check: redirect already in progress or idle expired
   if (isSessionTerminating()) {
@@ -32,13 +73,22 @@ const ProtectedRoute = ({ children, allowedRoles = [] }) => {
     return <PageLoader variant="auth" />;
   }
 
-  // 2. Auth bootstrap/refresh still running -> minimal auth gate (ZERO dashboard skeleton)
-  if (loading) {
+  // 2. Auth bootstrap or silent access-token renewal running -> minimal auth gate (ZERO dashboard skeleton)
+  if (loading || (needsSilentAccessRefresh && refreshAttemptState !== 'failed')) {
     return <PageLoader variant="auth" />;
   }
 
   // 3. No valid authenticated session -> instant redirect without mounting dashboard children
-  if (!isAuthenticated || !user || !authService.hasValidAccessToken(0)) {
+  const hasValidSession = Boolean(
+    user &&
+    !isSessionTerminating() &&
+    !isIdleExpired() &&
+    authService.hasValidAccessToken(0)
+  );
+  if (!hasValidSession && !isAuthenticated) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+  if (!hasValidSession) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 

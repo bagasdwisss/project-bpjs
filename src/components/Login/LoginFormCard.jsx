@@ -345,6 +345,20 @@ export const LoginFormCard = ({
           </div>
         )}
 
+        {reason === 'security_revoked' && (
+          <div className="mb-3.5 bg-[#E85432]/15 border border-[#E85432]/35 text-[#FCA5A5] rounded-xl p-3 flex items-start gap-2.5 text-left animate-in fade-in duration-200 relative z-10">
+            <div className="w-7 h-7 rounded-lg bg-[#E85432]/20 text-[#E85432] flex items-center justify-center shrink-0 mt-0.5">
+              <ShieldAlert className="w-4 h-4" />
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-white">Sesi Ditutup Demi Keamanan</p>
+              <p className="text-[11px] text-[#FCA5A5]/90 leading-snug mt-0.5">
+                Terdeteksi penggunaan ulang token keamanan. Seluruh sesi ditutup — silakan login kembali.
+              </p>
+            </div>
+          </div>
+        )}
+
         {reason === 'session_expired' && (
           <div className="mb-3.5 bg-[#18181D] border border-white/[0.1] text-[#A1A1AA] rounded-xl p-3 flex items-start gap-2.5 text-left animate-in fade-in duration-200 relative z-10">
             <div className="w-7 h-7 rounded-lg bg-[#1E1E24] text-white flex items-center justify-center shrink-0 mt-0.5">

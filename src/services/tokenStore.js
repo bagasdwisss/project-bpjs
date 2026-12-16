@@ -250,8 +250,60 @@ export function mapAuthErrorToReason(code) {
     case 'SESSION_IDLE_EXPIRED':
     case 'IDLE_TIMEOUT_EXCEEDED':
       return 'idle_timeout';
+    case 'TOKEN_REUSE_THEFT_DETECTED':
+      return 'security_revoked';
     default:
       return 'session_expired';
+  }
+}
+
+/**
+ * Broadcasts a freshly rotated in-memory access token to sibling tabs in the same browser
+ * so sibling tabs reuse the new token without firing competing /auth/refresh requests.
+ * Pure in-memory BroadcastChannel message (ZERO localStorage/sessionStorage token persistence).
+ */
+export function broadcastCrossTabTokenSync(token, user = null) {
+  if (typeof window === 'undefined' || !token) return;
+  try {
+    if (typeof window.BroadcastChannel === 'function') {
+      const channel = new window.BroadcastChannel('bpjs_session_channel');
+      channel.postMessage({
+        type: 'TOKEN_REFRESHED',
+        token,
+        user,
+        senderId: TAB_INSTANCE_ID,
+        timestamp: Date.now()
+      });
+      setTimeout(() => {
+        try {
+          channel.close();
+        } catch {}
+      }, 150);
+    }
+  } catch {
+    // ignore BroadcastChannel errors
+  }
+}
+
+// Background receiver so sibling tabs immediately adopt newly rotated in-memory tokens
+if (typeof window !== 'undefined' && typeof window.BroadcastChannel === 'function') {
+  try {
+    const tokenSyncChannel = new window.BroadcastChannel('bpjs_session_channel');
+    tokenSyncChannel.onmessage = (event) => {
+      const data = event?.data;
+      if (!data || data.senderId === TAB_INSTANCE_ID) return;
+      if (data.type === 'TOKEN_REFRESHED' && typeof data.token === 'string' && data.token.length > 0) {
+        if (!redirectInProgress) {
+          setAccessToken(data.token);
+          if (data.user && typeof data.user === 'object') {
+            setMemoryUser(data.user);
+          }
+          markSessionActive();
+        }
+      }
+    };
+  } catch {
+    // ignore BroadcastChannel restrictions
   }
 }
 

@@ -170,8 +170,16 @@ export const AuthProvider = ({ children }) => {
       }
 
       // Case 4: 'needs_refresh' — session hint is fresh; exchange HttpOnly refresh cookie before rendering dashboard
-      const res = await authService.refreshSession();
+      let res = await authService.refreshSession();
       if (!active) return;
+
+      // On cold reload transient network hiccup (e.g., laptop waking from sleep), retry once before redirecting
+      if (!res.success && res.transient) {
+        await new Promise((r) => setTimeout(r, 1200));
+        if (!active) return;
+        res = await authService.refreshSession();
+        if (!active) return;
+      }
 
       if (res.success && res.user) {
         markSessionActive();
@@ -297,11 +305,14 @@ export const AuthProvider = ({ children }) => {
       resumeCheckInFlightRef.current = true;
 
       try {
-        // Step 3: Synchronous JWT access token `exp` check (e.g. tab inactive > 15m while idle policy is longer)
+        // Step 3: Synchronous JWT access token `exp` check (e.g. tab inactive > 15m while idle policy is longer/disabled)
         if (!authService.getToken() || isAccessTokenExpired(30000)) {
           const refreshRes = await authService.refreshSession();
           if (!refreshRes.success || !refreshRes.token) {
-            performKickout(mapAuthErrorToReason(refreshRes.code), { notifyBackend: false });
+            // Do NOT kick user out on transient network/sleep disconnect; retry automatically when online
+            if (!refreshRes.transient) {
+              performKickout(mapAuthErrorToReason(refreshRes.code), { notifyBackend: false });
+            }
             return;
           }
           if (refreshRes.user) {
@@ -369,7 +380,7 @@ export const AuthProvider = ({ children }) => {
         resumeCheckInFlightRef.current = true;
         authService.refreshSession()
           .then((refreshRes) => {
-            if (!refreshRes.success) {
+            if (!refreshRes.success && !refreshRes.transient) {
               performKickout(mapAuthErrorToReason(refreshRes.code), { notifyBackend: false });
             }
           })
@@ -444,7 +455,12 @@ export const AuthProvider = ({ children }) => {
       channel.onmessage = (event) => {
         // Ignore messages originating from this same tab instance
         if (event.data?.senderId && event.data.senderId === TAB_INSTANCE_ID) return;
-        if (event.data?.type === 'CONCURRENT_LOGIN') {
+        if (event.data?.type === 'TOKEN_REFRESHED' && event.data?.token) {
+          lastLiveCheckRef.current = Date.now();
+          if (event.data?.user) {
+            setUser(event.data.user);
+          }
+        } else if (event.data?.type === 'CONCURRENT_LOGIN') {
           performKickout('concurrent_session', { notifyBackend: false });
         } else if (event.data?.type === 'LOGOUT') {
           const reason = event.data?.reason === 'manual_logout' ? '' : (event.data?.reason || '');
