@@ -311,7 +311,7 @@ export const ChatSkeleton = ({ items = 4 }) => (
   </div>
 );
 
-export const PageShellSkeleton = () => (
+export const PageShellSkeleton = ({ children }) => (
   <div className="flex h-screen supports-[height:100dvh]:h-dvh bg-[#09090B] text-white overflow-hidden">
     {/* Desktop Sidebar Skeleton (Full-height match to Sidebar.jsx) */}
     <aside className="hidden lg:flex w-64 shrink-0 h-full bg-[#121216] border-r border-white/[0.08] flex-col justify-between overflow-hidden">
@@ -390,9 +390,9 @@ export const PageShellSkeleton = () => (
           <Skeleton className="w-24 h-9 rounded-full" />
         </div>
       </header>
-      <main className="flex-1 overflow-hidden p-4 sm:p-6">
-        <div className="max-w-[1440px] mx-auto w-full">
-          <DashboardSkeleton />
+      <main className="flex-1 overflow-hidden px-3 sm:px-6 pt-4 sm:pt-6 pb-24">
+        <div className="max-w-[1440px] mx-auto w-full min-w-0">
+          {children || <DashboardSkeleton />}
         </div>
       </main>
     </div>

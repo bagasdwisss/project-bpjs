@@ -9,7 +9,7 @@ import {
 
 import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
-import { TablePageSkeleton } from '../Common/Skeleton';
+import { ParticipantDocumentsSkeleton } from '../Common/PageSkeletons';
 
 const Documents = () => {
   const { user } = useContext(AuthContext);
@@ -223,7 +223,7 @@ const Documents = () => {
   if (loading) {
     return (
       <Layout>
-        <TablePageSkeleton stats={3} rows={6} cols={5} />
+        <ParticipantDocumentsSkeleton />
       </Layout>
     );
   }

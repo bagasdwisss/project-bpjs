@@ -18,7 +18,7 @@ import QRCodeModal from '../Common/QRCodeModal';
 import NeoDatePicker from '../Common/NeoDatePicker';
 import NeoSelect from '../Common/NeoSelect';
 import HolidayDetailCard from '../Common/HolidayDetailCard';
-import { AttendanceSkeleton } from '../Common/Skeleton';
+import { ParticipantAttendanceSkeleton } from '../Common/PageSkeletons';
 import { sanitizeAndWatermarkSelfie, SensorMotionChecker } from '../../utils/photoSanitizer';
 import { analyzeVideoFrameForFace } from '../../utils/faceValidator';
 import { saveOfflineAttendance, getOfflineAttendances, syncOfflineAttendanceQueue } from '../../utils/offlineQueue';
@@ -876,7 +876,7 @@ const Attendance = () => {
   if (initialLoading) {
     return (
       <Layout>
-        <AttendanceSkeleton />
+        <ParticipantAttendanceSkeleton />
       </Layout>
     );
   }

@@ -9,7 +9,7 @@ import api from '../../services/api';
 import NeoDatePicker from '../Common/NeoDatePicker';
 import NeoSelect from '../Common/NeoSelect';
 import HolidayDetailCard from '../Common/HolidayDetailCard';
-import { CalendarSkeleton } from '../Common/Skeleton';
+import { ParticipantCalendarSkeleton } from '../Common/PageSkeletons';
 import { 
   Calendar as CalendarIcon, 
   CalendarOff,
@@ -693,7 +693,7 @@ const Calendar = () => {
   if (loading) {
     return (
       <Layout>
-        <CalendarSkeleton />
+        <ParticipantCalendarSkeleton />
       </Layout>
     );
   }

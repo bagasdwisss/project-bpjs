@@ -4,7 +4,7 @@ import Layout from '../Layout/Layout';
 import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import SignatureCaptureInput from './SignatureCaptureInput';
-import { FormPageSkeleton } from '../Common/Skeleton';
+import { AdminGradingSettingsSkeleton } from '../Common/PageSkeletons';
 import { 
   Target, 
   Award, 
@@ -229,7 +229,7 @@ const GradingSettings = () => {
   if (loading || loadingInst) {
     return (
       <Layout>
-        <FormPageSkeleton sections={2} fieldsPerSection={6} />
+        <AdminGradingSettingsSkeleton />
       </Layout>
     );
   }

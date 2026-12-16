@@ -4,7 +4,7 @@ import Layout from '../Layout/Layout';
 import reportService from '../../services/reportService';
 import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
-import { TableSkeleton } from '../Common/Skeleton';
+import { DataTableRowsSkeleton } from '../Common/PageSkeletons';
 import { encryptZeroKnowledgeBackup, decryptZeroKnowledgeBackup } from '../../utils/cryptoBackup';
 import { 
   Database, 
@@ -738,9 +738,7 @@ const Backup = () => {
           </div>
 
           {fetching ? (
-            <div className="p-4 sm:p-6">
-              <TableSkeleton rows={4} cols={5} title="Memuat riwayat backup..." />
-            </div>
+            <DataTableRowsSkeleton rows={4} cols={5} minWidthClass="min-w-[680px]" title="Memuat riwayat backup..." />
           ) : backups.length === 0 ? (
             <div className="p-12 text-center">
               <div className="w-12 h-12 rounded-full bg-[#18181D] border border-white/[0.08] flex items-center justify-center mx-auto mb-3 text-[#63636E]">

@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import api from '../../services/api';
 import { generateQrDataUrl } from '../../utils/qrMatrix';
-import { DetailCardSkeleton } from '../Common/Skeleton';
+import { OfficialIdCardSkeleton } from '../Common/PageSkeletons';
 import logo from '../../assets/27102023_091008_dorong_universal.png';
 
 // ISO/IEC 15417 Code 128-B Pure JS/SVG Barcode Generator with Modulo-103 Checksum Digit
@@ -147,7 +147,7 @@ export default function DigitalIdCard() {
   };
 
   if (loading) {
-    return <DetailCardSkeleton />;
+    return <OfficialIdCardSkeleton />;
   }
 
   if (error || !cardData) {

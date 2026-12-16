@@ -6,7 +6,8 @@ import { AuthContext } from '../../context/AuthContext';
 import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import Modal from './Modal';
-import { CardSkeleton, ChatSkeleton } from './Skeleton';
+import { ChatSkeleton } from './Skeleton';
+import { ForumTopicCardsSkeleton } from './PageSkeletons';
 import {
   MessageSquare, Search, Plus, Pin, Send, Clock, User,
   ArrowLeft, Trash2, RefreshCw, ShieldCheck, Loader2
@@ -506,7 +507,7 @@ const ForumWorkspace = ({ subtitle }) => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               {loading ? (
-                Array.from({ length: 6 }).map((_, i) => <CardSkeleton key={i} />)
+                <ForumTopicCardsSkeleton count={6} />
               ) : filteredTopics.length === 0 ? (
                 <div className="col-span-full text-center py-12 bg-[#121216] rounded-[20px] border border-white/[0.08] text-[#A1A1AA] text-xs">
                   Belum ada topik diskusi yang sesuai filter. Klik tombol di atas untuk memulai diskusi baru.

@@ -9,7 +9,7 @@ import { useToast } from '../../context/ToastContext';
 import { Calendar, Users, Plus, Edit2, Trash2, UserPlus, CheckCircle, Clock, X, RotateCcw, AlertTriangle, Search, QrCode, Printer, Loader2 } from 'lucide-react';
 import NeoDatePicker from '../Common/NeoDatePicker';
 import NeoSelect from '../Common/NeoSelect';
-import { TableSkeleton } from '../Common/Skeleton';
+import { DataTableRowsSkeleton } from '../Common/PageSkeletons';
 import HtmlDocumentPreviewModal from '../Common/HtmlDocumentPreviewModal';
 
 function AdminBatchManagement() {
@@ -408,9 +408,7 @@ function AdminBatchManagement() {
           </div>
 
           {loading ? (
-            <div className="p-4 sm:p-6">
-              <TableSkeleton rows={5} cols={5} title="Memuat data batch..." />
-            </div>
+            <DataTableRowsSkeleton rows={5} cols={5} minWidthClass="min-w-[680px]" title="Memuat data batch..." />
           ) : filteredBatches.length === 0 ? (
             <div className="p-12 text-center text-xs text-[#A1A1AA]">
               {batchSearch ? `Tidak ada batch yang cocok dengan "${batchSearch}".` : 'Belum ada batch terdaftar. Silakan buat batch baru.'}

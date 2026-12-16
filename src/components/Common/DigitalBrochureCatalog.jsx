@@ -7,7 +7,7 @@ import { useToast } from '../../context/ToastContext';
 import api from '../../services/api';
 import Modal from './Modal';
 import NeoSelect from './NeoSelect';
-import { BrochureGridSkeleton } from './Skeleton';
+import { BrochureCardsSkeleton } from './PageSkeletons';
 import {
   FileText, Download, Share2, Search, ExternalLink, BookOpen,
   Plus, Edit2, Trash2, Upload, ShieldCheck, CheckCircle2,
@@ -442,7 +442,7 @@ const DigitalBrochureCatalog = () => {
 
         {/* Catalog Grid */}
         {loading ? (
-          <BrochureGridSkeleton count={6} />
+          <BrochureCardsSkeleton count={6} />
         ) : filtered.length === 0 ? (
           <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-12 text-center">
             <BookOpen className="w-12 h-12 text-[#63636E] mx-auto mb-3" />

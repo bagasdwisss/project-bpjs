@@ -82,9 +82,9 @@ const ProtectedRoute = ({ children, allowedRoles = [] }) => {
   }
 
   // 5. Auth & Role 100% verified -> ONLY NOW mount lazy route chunk & Suspense
-  // When inside PersistentAppShell, render content-only skeleton so Sidebar & Header stay stationary!
+  // When inside PersistentAppShell, render route-matched 1:1 content skeleton so Sidebar & Header stay stationary!
   return (
-    <Suspense fallback={<PageLoader variant={insidePersistentShell ? 'content' : 'app'} />}>
+    <Suspense fallback={<PageLoader variant={insidePersistentShell ? 'content' : 'app'} path={location.pathname} />}>
       {children}
     </Suspense>
   );

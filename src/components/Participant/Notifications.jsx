@@ -5,7 +5,7 @@ import Layout from '../Layout/Layout';
 import { notificationService } from '../../services/notificationService';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { ListSkeleton } from '../Common/Skeleton';
+import { NotificationRowsSkeleton } from '../Common/PageSkeletons';
 import { 
   Bell, 
   Trash2, 
@@ -22,7 +22,7 @@ const Notifications = () => {
   const { user } = useAuth();
   const { toast, confirm } = useToast();
   const [notifications, setNotifications] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [unreadCount, setUnreadCount] = useState(0);
   const [deletingId, setDeletingId] = useState(null);
   const [clearingRead, setClearingRead] = useState(false);
@@ -340,9 +340,7 @@ const Notifications = () => {
           </div>
           
           {loading ? (
-            <div className="p-4">
-              <ListSkeleton items={5} />
-            </div>
+            <NotificationRowsSkeleton items={5} />
           ) : notifications.length === 0 ? (
             <div className="py-16 text-center space-y-3 px-4">
               <div className="w-12 h-12 rounded-full bg-[#18181D] border border-white/[0.08] flex items-center justify-center mx-auto text-[#63636E]">

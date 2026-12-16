@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import Layout from '../Layout/Layout';
 import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
-import { ChartAnalyticsSkeleton } from '../Common/Skeleton';
+import { AdminMonitoringSkeleton } from '../Common/PageSkeletons';
 import NeoSelect from '../Common/NeoSelect';
 import { 
   Activity, Server, Users, RefreshCw, Clock, ShieldCheck, 
@@ -344,7 +344,7 @@ const Monitoring = () => {
   if (loading && logs.length === 0 && !telemetry) {
     return (
       <Layout>
-        <ChartAnalyticsSkeleton />
+        <AdminMonitoringSkeleton />
       </Layout>
     );
   }

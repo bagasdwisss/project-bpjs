@@ -7,7 +7,7 @@ import { useToast } from '../../context/ToastContext';
 import api from '../../services/api';
 import Modal from './Modal';
 import NeoDatePicker from './NeoDatePicker';
-import { ListSkeleton } from './Skeleton';
+import { PuAssignmentCardsSkeleton } from './PageSkeletons';
 import {
   Building2, MapPin, FileText, Calendar, Upload, Download,
   Plus, Search, CheckCircle2, Clock, AlertCircle, Users,
@@ -534,7 +534,7 @@ const PuAssignments = () => {
 
         {/* Assignment Cards */}
         {loading ? (
-          <ListSkeleton items={3} />
+          <PuAssignmentCardsSkeleton count={3} />
         ) : filteredAssignments.length === 0 ? (
           <div className="rounded-[20px] bg-[#121216] border border-white/[0.08] p-10 text-center">
             <Building2 className="w-10 h-10 text-[#52525B] mx-auto mb-3" />

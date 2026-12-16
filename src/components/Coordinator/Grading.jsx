@@ -7,7 +7,8 @@ import api from '../../services/api';
 import { AuthContext } from '../../context/AuthContext';
 import axios from 'axios';
 import { FileText, Users, X, Lock, Unlock, Database, ShieldCheck, KeyRound, Eye, EyeOff, AlertTriangle, History, Loader2, RefreshCw } from 'lucide-react';
-import { TablePageSkeleton, ListSkeleton } from '../Common/Skeleton';
+import { ListSkeleton } from '../Common/Skeleton';
+import { CoordinatorGradingSkeleton } from '../Common/PageSkeletons';
 import Modal from '../Common/Modal';
 import NeoSelect from '../Common/NeoSelect';
 
@@ -573,7 +574,7 @@ const Grading = () => {
   if (loading) {
     return (
       <Layout>
-        <TablePageSkeleton stats={0} rows={6} cols={6} />
+        <CoordinatorGradingSkeleton />
       </Layout>
     );
   }

@@ -8,7 +8,7 @@ import {
   CheckCircle2, Sparkles, ExternalLink, ShieldCheck, QrCode, Eye, X, Loader2
 } from 'lucide-react';
 import api from '../../services/api';
-import { StatRowSkeleton, TableSkeleton } from '../Common/Skeleton';
+import { ParticipantScoresSkeleton } from '../Common/PageSkeletons';
 import CompanyCertificateModal from '../Common/CompanyCertificateModal';
 import NeoSelect from '../Common/NeoSelect';
 import { downloadCertificateDirectly } from '../../utils/certificateDownloader';
@@ -200,14 +200,7 @@ const Scores = () => {
   if (loading) {
     return (
       <Layout>
-        <div className="space-y-6">
-          <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-6 shadow-sm animate-pulse space-y-2">
-            <div className="h-6 w-48 bg-[#1E1E24] rounded-md"></div>
-            <div className="h-4 w-72 bg-[#1E1E24] rounded-md"></div>
-          </div>
-          <StatRowSkeleton count={4} />
-          <TableSkeleton rows={5} cols={5} />
-        </div>
+        <ParticipantScoresSkeleton />
       </Layout>
     );
   }

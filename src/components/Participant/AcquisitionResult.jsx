@@ -6,7 +6,7 @@ import { useDashboard } from '../../context/DashboardContext';
 import Layout from '../Layout/Layout';
 import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
-import { TableSkeleton } from '../Common/Skeleton';
+import { DataTableRowsSkeleton } from '../Common/PageSkeletons';
 import NeoDatePicker from '../Common/NeoDatePicker';
 import NeoSelect from '../Common/NeoSelect';
 import { extractReceiptData, prepareUploadFileDataUrl } from '../../utils/clientOcrExtractor';
@@ -842,7 +842,7 @@ const AcquisitionResult = () => {
         {/* Data Table */}
         <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] shadow-sm overflow-hidden">
         {loading ? (
-          <TableSkeleton rows={5} cols={7} />
+          <DataTableRowsSkeleton rows={6} cols={10} minWidthClass="min-w-[1040px]" title="Memuat data akuisisi BPU..." />
         ) : (
           <div className="overflow-x-auto overscroll-x-contain focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Tabel Hasil Akuisisi BPU">
             <table className="min-w-full divide-y divide-white/[0.06] text-xs">

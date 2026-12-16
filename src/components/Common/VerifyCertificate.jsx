@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { ShieldCheck, AlertCircle, Award, CheckCircle2, Lock, ArrowLeft, Building2, Calendar, FileText, XCircle, Search, Loader2 } from 'lucide-react';
 import api from '../../services/api';
-import { DetailCardSkeleton } from './Skeleton';
+import { VerifyCertificateResultSkeleton } from './PageSkeletons';
 
 const VerifyCertificate = () => {
   const { certNumber } = useParams();
@@ -105,7 +105,7 @@ const VerifyCertificate = () => {
         </form>
 
         {loading ? (
-          <DetailCardSkeleton className="max-w-2xl" />
+          <VerifyCertificateResultSkeleton />
         ) : error ? (
           <div className="bg-[#121216] border border-[#E85432]/30 rounded-[20px] p-5 sm:p-8 text-center space-y-4">
             <div className="w-14 h-14 rounded-2xl bg-[#E85432]/15 border border-[#E85432]/30 flex items-center justify-center mx-auto">

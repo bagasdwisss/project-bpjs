@@ -13,7 +13,7 @@ import userService from '../../services/userService';
 import api from '../../services/api';
 import { getAccessToken } from '../../services/tokenStore';
 import { buildAttendancePrintHtml, triggerIframeDocumentPrint } from '../../utils/attendancePrintBuilder';
-import { TableSkeleton } from '../Common/Skeleton';
+import { DataTableRowsSkeleton } from '../Common/PageSkeletons';
 import NeoSelect from '../Common/NeoSelect';
 import ProofPreviewModal from '../Common/ProofPreviewModal';
 
@@ -889,9 +889,7 @@ export default function MenteeAttendance() {
           {/* ATTENDANCE RECORDS TABLE */}
           <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] overflow-hidden">
             {loading ? (
-              <div className="p-4 sm:p-6">
-                <TableSkeleton rows={8} cols={7} />
-              </div>
+              <DataTableRowsSkeleton rows={8} cols={7} minWidthClass="min-w-[820px]" title="Memuat riwayat presensi anak didik..." />
             ) : filteredRecords.length === 0 ? (
               <div className="p-12 text-center text-[#A1A1AA] space-y-2">
                 <Calendar className="w-10 h-10 text-[#63636E] mx-auto" />

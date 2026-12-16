@@ -7,7 +7,7 @@ import dashboardService from '../../services/DashboardService';
 import api from '../../services/api';
 import SecurityPinModal from '../Common/SecurityPinModal';
 import AnimatedNumber from '../Common/AnimatedNumber';
-import { DashboardSkeleton } from '../Common/Skeleton';
+import { AdminDashboardSkeleton } from '../Common/PageSkeletons';
 import { getTimeGreeting } from '../../utils/trueTime';
 import {
   GlowingLineChart,
@@ -246,7 +246,7 @@ const AdminDashboard = () => {
   if (loading && !dashboardData) {
     return (
       <Layout>
-        <DashboardSkeleton />
+        <AdminDashboardSkeleton />
       </Layout>
     );
   }

@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 import NeoDatePicker from '../Common/NeoDatePicker';
 import HolidayDetailCard from '../Common/HolidayDetailCard';
-import { TableSkeleton, FormPageSkeleton } from '../Common/Skeleton';
+import { AdminWorkScheduleSkeleton, DataTableRowsSkeleton } from '../Common/PageSkeletons';
 
 const WorkSchedule = () => {
   const { toast, confirm } = useToast();
@@ -413,7 +413,7 @@ const WorkSchedule = () => {
   if (loadingSettings) {
     return (
       <Layout>
-        <FormPageSkeleton sections={2} fieldsPerSection={4} />
+        <AdminWorkScheduleSkeleton />
       </Layout>
     );
   }
@@ -1015,9 +1015,7 @@ const WorkSchedule = () => {
               </div>
 
               {loadingHolidays ? (
-                <div className="p-4 sm:p-6">
-                  <TableSkeleton rows={5} cols={6} title="Memuat daftar hari libur..." />
-                </div>
+                <DataTableRowsSkeleton rows={6} cols={6} minWidthClass="min-w-[740px]" title="Memuat daftar hari libur..." />
               ) : filteredHolidays.length === 0 ? (
                 <div className="p-12 text-center space-y-3">
                   <CalendarOff className="w-10 h-10 text-[#63636E] mx-auto" />

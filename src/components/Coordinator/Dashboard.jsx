@@ -8,7 +8,7 @@ import dashboardService from '../../services/DashboardService';
 import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import { getTimeGreeting } from '../../utils/trueTime';
-import { DashboardSkeleton } from '../Common/Skeleton';
+import { CoordinatorDashboardSkeleton } from '../Common/PageSkeletons';
 import AnimatedNumber from '../Common/AnimatedNumber';
 import {
   GlowingLineChart,
@@ -256,7 +256,7 @@ const CoordinatorDashboard = () => {
   if (loading && participants.length === 0) {
     return (
       <Layout>
-        <DashboardSkeleton />
+        <CoordinatorDashboardSkeleton />
       </Layout>
     );
   }

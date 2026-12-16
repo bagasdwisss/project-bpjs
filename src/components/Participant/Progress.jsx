@@ -11,7 +11,7 @@ import {
 
 import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
-import { ChartAnalyticsSkeleton } from '../Common/Skeleton';
+import { ParticipantProgressSkeleton } from '../Common/PageSkeletons';
 import HtmlDocumentPreviewModal from '../Common/HtmlDocumentPreviewModal';
 
 const Progress = () => {
@@ -160,7 +160,7 @@ const Progress = () => {
   if (loading) {
     return (
       <Layout>
-        <ChartAnalyticsSkeleton />
+        <ParticipantProgressSkeleton />
       </Layout>
     );
   }

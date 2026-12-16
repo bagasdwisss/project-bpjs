@@ -7,7 +7,7 @@ import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 
 const UserModal = lazy(() => import('./UserModal'));
-import { TableSkeleton } from '../Common/Skeleton';
+import { DataTableRowsSkeleton } from '../Common/PageSkeletons';
 import { 
   UserPlus, Upload, Search, 
   Edit3, Trash2, AlertCircle, X, KeyRound, GitMerge, RefreshCw, Lock, Eye, EyeOff, Loader2
@@ -652,9 +652,7 @@ const UserManagement = () => {
 
         {/* Users Table Card */}
         {loading ? (
-          <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6">
-            <TableSkeleton rows={7} cols={7} />
-          </div>
+          <DataTableRowsSkeleton withCardWrapper rows={7} cols={7} minWidthClass="min-w-[780px]" title="Memuat daftar pengguna..." />
         ) : (
           <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] overflow-hidden">
           <div className="overflow-x-auto overscroll-x-contain focus:outline-none focus:ring-2 focus:ring-[#10B981]/40" tabIndex={0} role="region" aria-label="Daftar Pengguna Sistem">

@@ -8,7 +8,7 @@ import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import CompanyCertificateModal from '../Common/CompanyCertificateModal';
 import NeoSelect from '../Common/NeoSelect';
-import { TableSkeleton } from '../Common/Skeleton';
+import { DataTableRowsSkeleton } from '../Common/PageSkeletons';
 import { downloadCertificateDirectly } from '../../utils/certificateDownloader';
 import { 
   Award, 
@@ -517,9 +517,7 @@ const Certificates = () => {
           </div>
 
           {loading ? (
-            <div className="p-4">
-              <TableSkeleton rows={5} cols={6} title="Memuat basis data sertifikat..." />
-            </div>
+            <DataTableRowsSkeleton rows={5} cols={6} minWidthClass="min-w-[880px]" title="Memuat basis data sertifikat..." />
           ) : filteredCertificates.length === 0 ? (
             <div className="p-12 text-center">
               <div className="w-12 h-12 rounded-full bg-[#18181D] border border-white/[0.08] flex items-center justify-center mx-auto mb-3 text-[#63636E]">

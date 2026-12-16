@@ -5,7 +5,7 @@ import { AuthContext } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import api from '../../services/api';
 import NeoSelect from '../Common/NeoSelect';
-import { BrochureGridSkeleton } from '../Common/Skeleton';
+import { TemplateCardsSkeleton } from '../Common/PageSkeletons';
 import {
   FileText,
   Download,
@@ -349,7 +349,7 @@ const Templates = () => {
 
         {/* Templates Grid */}
         {loading ? (
-          <BrochureGridSkeleton count={6} />
+          <TemplateCardsSkeleton count={6} />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5 items-stretch">
             {filteredTemplates.length === 0 ? (

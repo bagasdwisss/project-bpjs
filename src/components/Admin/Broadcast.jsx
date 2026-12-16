@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import NeoDatePicker from '../Common/NeoDatePicker';
 import NeoSelect from '../Common/NeoSelect';
-import { ListSkeleton } from '../Common/Skeleton';
+import { BroadcastHistoryListSkeleton } from '../Common/PageSkeletons';
 import { useAutoSaveForm } from '../../hooks/useAutoSaveForm';
 
 const formatLocalDatetime = (date) => {
@@ -508,7 +508,7 @@ const Broadcast = () => {
 
             <div className="space-y-3 max-h-[640px] overflow-y-auto overscroll-contain pr-1">
               {loadingHistory ? (
-                <ListSkeleton items={4} />
+                <BroadcastHistoryListSkeleton items={4} />
               ) : history.length === 0 ? (
                 <div className="py-16 text-center">
                   <div className="w-12 h-12 rounded-full bg-[#18181D] border border-white/[0.08] flex items-center justify-center mx-auto mb-2 text-[#63636E]">

@@ -1,9 +1,11 @@
 import React from 'react';
-import { PageShellSkeleton, DetailCardSkeleton, DashboardSkeleton } from './Skeleton';
+import { PageShellSkeleton } from './Skeleton';
+import { RoutePageSkeleton, VerifyCertificatePageSkeleton } from './PageSkeletons';
 
-const PageLoader = ({ variant }) => {
-  const path = typeof window !== 'undefined' ? window.location.pathname : '';
-  const isLoginPath = path === '/login' || path === '/';
+const PageLoader = ({ variant, path }) => {
+  const resolvedPath =
+    path || (typeof window !== 'undefined' ? window.location.pathname : '');
+  const isLoginPath = resolvedPath === '/login' || resolvedPath === '/';
 
   // Minimal dark auth-verification gate (ZERO dashboard skeleton before session is confirmed)
   if (variant === 'auth') {
@@ -29,19 +31,21 @@ const PageLoader = ({ variant }) => {
     return <div className="min-h-screen supports-[min-height:100dvh]:min-h-dvh bg-[#09090B]" />;
   }
 
-  if (variant === 'public' || path.startsWith('/verify-certificate')) {
-    return (
-      <div className="min-h-screen supports-[min-height:100dvh]:min-h-dvh bg-[#09090B] flex items-center justify-center p-4">
-        <DetailCardSkeleton />
-      </div>
-    );
+  if (variant === 'public' || resolvedPath.startsWith('/verify-certificate')) {
+    return <VerifyCertificatePageSkeleton />;
   }
 
+  // Inside PersistentAppShell: render exact 1:1 page skeleton matching the target route
   if (variant === 'content') {
-    return <DashboardSkeleton />;
+    return <RoutePageSkeleton path={resolvedPath} />;
   }
 
-  return <PageShellSkeleton />;
+  // Full page shell load: sidebar + header + exact 1:1 page skeleton for current route
+  return (
+    <PageShellSkeleton>
+      <RoutePageSkeleton path={resolvedPath} />
+    </PageShellSkeleton>
+  );
 };
 
 export default PageLoader;

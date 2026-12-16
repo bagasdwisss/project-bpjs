@@ -5,7 +5,7 @@ import Layout from '../Layout/Layout';
 import { AuthContext } from '../../context/AuthContext';
 import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
-import { TableSkeleton } from '../Common/Skeleton';
+import { DataTableRowsSkeleton } from '../Common/PageSkeletons';
 import NeoSelect from '../Common/NeoSelect';
 import ProofPreviewModal from '../Common/ProofPreviewModal';
 import { 
@@ -304,9 +304,7 @@ const BpuAcquisitions = () => {
         {/* Table List */}
         <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] overflow-hidden">
           {loading ? (
-            <div className="p-6">
-              <TableSkeleton rows={5} cols={6} />
-            </div>
+            <DataTableRowsSkeleton rows={6} cols={6} minWidthClass="min-w-[820px]" title="Memuat verifikasi akuisisi BPU..." />
           ) : filteredData.length === 0 ? (
             <div className="text-center py-16 px-4">
               <Users className="w-12 h-12 text-[#A1A1AA] mx-auto mb-3" />

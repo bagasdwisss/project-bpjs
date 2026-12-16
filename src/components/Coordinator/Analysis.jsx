@@ -3,7 +3,7 @@ import React, { useState, useEffect, useContext } from 'react';
 import Layout from '../Layout/Layout';
 import gradingService from '../../services/gradingService';
 import { AuthContext } from '../../context/AuthContext';
-import { ChartAnalyticsSkeleton } from '../Common/Skeleton';
+import { CoordinatorAnalysisSkeleton } from '../Common/PageSkeletons';
 import {
   Bar,
   Pie,
@@ -248,7 +248,7 @@ const Analysis = () => {
   if (loading) {
     return (
       <Layout>
-        <ChartAnalyticsSkeleton />
+        <CoordinatorAnalysisSkeleton />
       </Layout>
     );
   }

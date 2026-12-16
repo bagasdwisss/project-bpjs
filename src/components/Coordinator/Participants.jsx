@@ -6,7 +6,7 @@ import userService from '../../services/userService';
 import progressService from '../../services/progressService';
 import api from '../../services/api';
 import ParticipantDetails from './ParticipantDetails';
-import { TableSkeleton } from '../Common/Skeleton';
+import { DataTableRowsSkeleton } from '../Common/PageSkeletons';
 import NeoSelect from '../Common/NeoSelect';
 import HtmlDocumentPreviewModal from '../Common/HtmlDocumentPreviewModal';
 import { useToast } from '../../context/ToastContext';
@@ -378,9 +378,7 @@ const Participants = () => {
 
         {/* Participants Bento Table */}
         {loading ? (
-          <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] p-4 sm:p-6">
-            <TableSkeleton rows={6} cols={7} />
-          </div>
+          <DataTableRowsSkeleton withCardWrapper rows={6} cols={7} minWidthClass="min-w-[860px]" title="Memuat daftar anak didik..." />
         ) : (
           <div className="bg-[#121216] rounded-[20px] border border-white/[0.08] shadow-sm overflow-hidden">
             {sortedAndFilteredParticipants.length === 0 ? (

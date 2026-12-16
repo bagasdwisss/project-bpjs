@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import Layout from '../Layout/Layout';
 import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
-import { FormPageSkeleton } from '../Common/Skeleton';
+import { AdminOfficeLocationSkeleton } from '../Common/PageSkeletons';
 import NeoSelect from '../Common/NeoSelect';
 import { 
   MapPin, 
@@ -238,7 +238,7 @@ const OfficeLocation = () => {
   if (loading) {
     return (
       <Layout>
-        <FormPageSkeleton sections={2} fieldsPerSection={4} />
+        <AdminOfficeLocationSkeleton />
       </Layout>
     );
   }

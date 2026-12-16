@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import NeoDatePicker from '../Common/NeoDatePicker';
 import NeoSelect from '../Common/NeoSelect';
-import { TablePageSkeleton } from '../Common/Skeleton';
+import { AdminReportsSkeleton } from '../Common/PageSkeletons';
 
 const Reports = () => {
   const { toast } = useToast();
@@ -126,7 +126,7 @@ const Reports = () => {
   if (loading && history.length === 0) {
     return (
       <Layout>
-        <TablePageSkeleton stats={4} rows={5} cols={5} />
+        <AdminReportsSkeleton />
       </Layout>
     );
   }

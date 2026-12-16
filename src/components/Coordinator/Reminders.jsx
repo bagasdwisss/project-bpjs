@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import NeoDatePicker from '../Common/NeoDatePicker';
 import NeoSelect from '../Common/NeoSelect';
-import { ListSkeleton } from '../Common/Skeleton';
+import { ReminderCardsSkeleton } from '../Common/PageSkeletons';
 
 const Reminders = () => {
   const { toast, confirm } = useToast();
@@ -693,9 +693,7 @@ const Reminders = () => {
           </div>
 
           {loading ? (
-            <div className="p-2">
-              <ListSkeleton items={5} />
-            </div>
+            <ReminderCardsSkeleton items={4} />
           ) : filteredNotifications.length === 0 ? (
             <div className="py-12 text-center">
               <div className="w-12 h-12 rounded-full bg-[#18181D] border border-white/[0.08] flex items-center justify-center mx-auto mb-3 text-[#63636E]">

@@ -12,7 +12,7 @@ import {
 import dashboardService from '../../services/DashboardService.js';
 import api from '../../services/api';
 import { getTimeGreeting, getAuthoritativeTime } from '../../utils/trueTime';
-import { DashboardSkeleton } from '../Common/Skeleton';
+import { ParticipantDashboardSkeleton } from '../Common/PageSkeletons';
 import CompanyCertificateModal from '../Common/CompanyCertificateModal';
 import AnimatedNumber from '../Common/AnimatedNumber';
 import { downloadCertificateDirectly } from '../../utils/certificateDownloader';
@@ -355,7 +355,7 @@ const ParticipantDashboard = () => {
   if (loading) {
     return (
       <Layout>
-        <DashboardSkeleton />
+        <ParticipantDashboardSkeleton />
       </Layout>
     );
   }
