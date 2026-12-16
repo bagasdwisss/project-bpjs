@@ -1,7 +1,7 @@
 // src/components/Common/SecurityPinModal.jsx - Two-Person Rule & Master Security PIN Modal (Portal + Danger Accent)
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { ShieldAlert, X, Lock, AlertTriangle } from 'lucide-react';
+import { ShieldAlert, X, Lock, AlertTriangle, Loader2 } from 'lucide-react';
 import api from '../../services/api';
 
 const SecurityPinModal = ({
@@ -35,6 +35,7 @@ const SecurityPinModal = ({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (loading) return;
     if (pin.length < 6) {
       setErrorMsg('Masukkan minimal 6-digit PIN Keamanan Master.');
       return;
@@ -139,9 +140,10 @@ const SecurityPinModal = ({
             <button
               type="submit"
               disabled={loading || pin.length < 6}
-              className="w-full sm:flex-1 py-2.5 px-4 rounded-xl font-semibold text-xs text-white bg-[#E85432] hover:bg-[#d64524] shadow-[0_0_16px_rgba(232,84,50,0.35)] disabled:opacity-45 transition-all cursor-pointer"
+              className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl font-semibold text-xs text-white bg-[#E85432] hover:bg-[#d64524] shadow-[0_0_16px_rgba(232,84,50,0.35)] disabled:opacity-45 disabled:cursor-not-allowed transition-all cursor-pointer"
             >
-              {loading ? 'Memverifikasi...' : 'Otorisasi Tindakan'}
+              {loading && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
+              <span>{loading ? 'Memverifikasi...' : 'Otorisasi Tindakan'}</span>
             </button>
           </div>
         </form>

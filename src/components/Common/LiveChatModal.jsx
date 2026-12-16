@@ -11,7 +11,8 @@ import {
   ArrowLeft, 
   ShieldCheck, 
   GraduationCap, 
-  UserCheck 
+  UserCheck,
+  Loader2 
 } from 'lucide-react';
 import api from '../../services/api';
 import authService from '../../services/authService';
@@ -365,10 +366,14 @@ const LiveChatModal = ({ isOpen, onClose, defaultRecipientId = null }) => {
                   <button
                     type="submit"
                     disabled={sending || !messageInput.trim()}
-                    className="px-4 py-2.5 rounded-xl bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] disabled:opacity-45 text-white font-semibold text-xs transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
+                    className="px-4 py-2.5 rounded-xl bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] disabled:opacity-45 disabled:cursor-not-allowed text-white font-semibold text-xs transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
                   >
-                    <Send className="w-3.5 h-3.5 shrink-0" />
-                    <span className="hidden sm:inline">Kirim</span>
+                    {sending ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                    ) : (
+                      <Send className="w-3.5 h-3.5 shrink-0" />
+                    )}
+                    <span className="hidden sm:inline">{sending ? 'Mengirim...' : 'Kirim'}</span>
                   </button>
                 </form>
               </>

@@ -6,7 +6,7 @@ import gradingService from '../../services/gradingService';
 import api from '../../services/api';
 import { AuthContext } from '../../context/AuthContext';
 import axios from 'axios';
-import { FileText, Users, X, Lock, Unlock, Database, ShieldCheck, KeyRound, Eye, EyeOff, AlertTriangle, History } from 'lucide-react';
+import { FileText, Users, X, Lock, Unlock, Database, ShieldCheck, KeyRound, Eye, EyeOff, AlertTriangle, History, Loader2, RefreshCw } from 'lucide-react';
 import { TablePageSkeleton, ListSkeleton } from '../Common/Skeleton';
 import Modal from '../Common/Modal';
 import NeoSelect from '../Common/NeoSelect';
@@ -63,6 +63,7 @@ const Grading = () => {
   }, [showDetailModal, selectedParticipant]);
 
   const handleLoadCdcHistory = async (scoreId) => {
+    if (loadingCdcScoreId) return;
     if (cdcHistoryByScore[scoreId]) {
       setCdcHistoryByScore((prev) => {
         const next = { ...prev };
@@ -84,6 +85,9 @@ const Grading = () => {
     }
   };
   const [showGradeModal, setShowGradeModal] = useState(false);
+  const [savingGrade, setSavingGrade] = useState(false);
+  const [addingParticipants, setAddingParticipants] = useState(false);
+  const [loadingDetailId, setLoadingDetailId] = useState(null);
   const [selectedAssignment, setSelectedAssignment] = useState(null);
   const [showAddParticipantModal, setShowAddParticipantModal] = useState(false);
   const [availableParticipants, setAvailableParticipants] = useState([]);
@@ -317,11 +321,13 @@ const Grading = () => {
 
   // Add multiple participants to grading
   const addMultipleParticipantsToGrading = async () => {
+    if (addingParticipants) return;
     if (selectedParticipants.length === 0) {
       setError('Silakan pilih setidaknya satu peserta untuk ditambahkan ke grading');
       return;
     }
 
+    setAddingParticipants(true);
     try {
       setError(null);
       let successCount = 0;
@@ -350,6 +356,8 @@ const Grading = () => {
       }
     } catch (err) {
       setError(err.message || 'Gagal menambahkan peserta');
+    } finally {
+      setAddingParticipants(false);
     }
   };
 
@@ -376,6 +384,8 @@ const Grading = () => {
 
   // Save all data (Option 1: BPU metrics from DB, Nilai & Grade auto-calculated on server)
   const saveAllData = async () => {
+    if (savingGrade) return;
+    setSavingGrade(true);
     try {
       setError(null);
       // Always pass unambiguous user_id to prevent progress.id vs user_id collisions
@@ -411,6 +421,8 @@ const Grading = () => {
       setTimeout(() => setSuccessMessage(''), 3500);
     } catch (err) {
       setError(err.response?.data?.message || err.message || 'Gagal memperbarui data');
+    } finally {
+      setSavingGrade(false);
     }
   };
 
@@ -454,6 +466,7 @@ const Grading = () => {
 
   const submitLockAuth = async (e) => {
     e.preventDefault();
+    if (togglingLockId) return;
     if (!lockAuthPassword.trim()) {
       setLockAuthError('Masukkan kata sandi akun Koordinator terlebih dahulu.');
       return;
@@ -492,6 +505,8 @@ const Grading = () => {
 
   // View details
   const viewDetails = async (participantId) => {
+    if (loadingDetailId) return;
+    setLoadingDetailId(participantId);
     try {
       const response = await gradingService.getParticipantDetail(participantId);
       if (response.success && response.data) {
@@ -522,6 +537,8 @@ const Grading = () => {
       }
     } catch (err) {
       setError(err.response?.data?.message || err.message || 'Gagal memuat detail peserta');
+    } finally {
+      setLoadingDetailId(null);
     }
   };
 
@@ -577,14 +594,17 @@ const Grading = () => {
           <div className="flex items-center gap-2.5 flex-wrap shrink-0">
             <button 
               type="button"
+              disabled={loading}
               onClick={() => {
+                if (loading) return;
                 if (cancelTokenRef.current) cancelTokenRef.current.cancel('Refresh');
                 setSearchDebounced(search);
                 fetchData();
               }} 
-              className="px-4 py-2 bg-[#121216] border border-white/[0.08] text-white rounded-full text-xs font-bold hover:bg-[#1E1E24] shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#121216] border border-white/[0.08] text-white rounded-full text-xs font-bold hover:bg-[#1E1E24] shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Segarkan
+              <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${loading ? 'animate-spin text-[#10B981]' : ''}`} />
+              <span>{loading ? 'Menyegarkan...' : 'Segarkan'}</span>
             </button>
             <button 
               type="button"
@@ -761,10 +781,12 @@ const Grading = () => {
                               )}
                               <button 
                                 type="button"
+                                disabled={loadingDetailId === targetRowId}
                                 onClick={() => viewDetails(targetRowId)} 
-                                className="px-3 py-1.5 bg-[#18181D] border border-white/[0.08] text-white font-bold rounded-full hover:bg-[#1E1E24] transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#18181D] border border-white/[0.08] text-white font-bold rounded-full hover:bg-[#1E1E24] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                               >
-                                Detail
+                                {loadingDetailId === targetRowId && <Loader2 className="w-3 h-3 animate-spin shrink-0" />}
+                                <span>{loadingDetailId === targetRowId ? 'Memuat...' : 'Detail'}</span>
                               </button>
                             </div>
                           </td>
@@ -897,22 +919,29 @@ const Grading = () => {
                 </button>
                 <button 
                   type="button"
+                  disabled={loadingParticipants || addingParticipants}
                   onClick={fetchAvailableParticipants} 
-                  className="w-full sm:w-auto px-5 py-2.5 rounded-full border border-white/[0.08] bg-[#121216] text-xs font-bold text-white hover:bg-[#1E1E24] transition cursor-pointer"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full border border-white/[0.08] bg-[#121216] text-xs font-bold text-white hover:bg-[#1E1E24] transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Segarkan
+                  <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${loadingParticipants ? 'animate-spin' : ''}`} />
+                  <span>{loadingParticipants ? 'Memuat...' : 'Segarkan'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={addMultipleParticipantsToGrading}
-                  disabled={selectedParticipants.length === 0}
-                  className={`w-full sm:w-auto px-6 py-2.5 rounded-full text-xs font-bold transition shadow-sm ${
-                    selectedParticipants.length === 0
+                  disabled={selectedParticipants.length === 0 || addingParticipants}
+                  className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full text-xs font-bold transition shadow-sm ${
+                    selectedParticipants.length === 0 || addingParticipants
                       ? 'bg-white/[0.08] text-[#63636E] cursor-not-allowed'
                       : 'bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] cursor-pointer'
                   }`}
                 >
-                  Tambahkan {selectedParticipants.length > 0 ? `(${selectedParticipants.length})` : ''} Peserta
+                  {addingParticipants && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
+                  <span>
+                    {addingParticipants
+                      ? 'Menambahkan...'
+                      : `Tambahkan ${selectedParticipants.length > 0 ? `(${selectedParticipants.length})` : ''} Peserta`}
+                  </span>
                 </button>
               </div>
             </div>
@@ -1118,17 +1147,20 @@ const Grading = () => {
               <div className="shrink-0 px-4 py-3.5 sm:px-6 sm:py-4 bg-[#18181D] border-t border-white/[0.08] flex flex-col-reverse sm:flex-row sm:justify-end items-stretch sm:items-center gap-2.5">
                 <button 
                   type="button"
+                  disabled={savingGrade}
                   onClick={() => setShowGradeModal(false)} 
-                  className="w-full sm:w-auto px-5 py-2.5 rounded-full border border-white/[0.08] bg-[#121216] text-xs font-bold text-white hover:bg-[#1E1E24] transition cursor-pointer"
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-full border border-white/[0.08] bg-[#121216] text-xs font-bold text-white hover:bg-[#1E1E24] transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Batal
                 </button>
                 <button 
                   type="button"
+                  disabled={savingGrade}
                   onClick={saveAllData} 
-                  className="w-full sm:w-auto px-6 py-2.5 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white text-xs font-bold transition shadow-sm hover:text-[#09090B] cursor-pointer"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white text-xs font-bold transition shadow-sm hover:text-[#09090B] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Simpan Perubahan Nilai
+                  {savingGrade && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
+                  <span>{savingGrade ? 'Menyimpan...' : 'Simpan Perubahan Nilai'}</span>
                 </button>
               </div>
             </div>
@@ -1252,9 +1284,13 @@ const Grading = () => {
                                 type="button"
                                 disabled={loadingCdcScoreId === sc.score_id}
                                 onClick={() => handleLoadCdcHistory(sc.score_id)}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/30 text-[#A78BFA] text-[11px] font-bold transition cursor-pointer shrink-0"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/30 text-[#A78BFA] text-[11px] font-bold transition cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
                               >
-                                <History className="w-3 h-3 shrink-0" />
+                                {loadingCdcScoreId === sc.score_id ? (
+                                  <Loader2 className="w-3 h-3 animate-spin shrink-0" />
+                                ) : (
+                                  <History className="w-3 h-3 shrink-0" />
+                                )}
                                 <span>{loadingCdcScoreId === sc.score_id ? 'Memuat...' : isOpen ? 'Tutup Diff' : 'Lihat Riwayat CDC'}</span>
                               </button>
                             </div>
@@ -1330,7 +1366,13 @@ const Grading = () => {
                     : 'bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B]'
                 }`}
               >
-                {lockAuthModal.nextLocked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                {togglingLockId ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                ) : lockAuthModal.nextLocked ? (
+                  <Lock className="w-3.5 h-3.5 shrink-0" />
+                ) : (
+                  <Unlock className="w-3.5 h-3.5 shrink-0" />
+                )}
                 <span>
                   {togglingLockId
                     ? 'Memverifikasi...'

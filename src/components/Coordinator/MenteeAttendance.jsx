@@ -5,7 +5,7 @@ import {
   Users, Calendar, Clock, MapPin, CheckCircle2, AlertTriangle, 
   XCircle, Filter, Search, Download, Printer, RefreshCw, Eye, 
   Check, X, FileText, ChevronDown, Award, TrendingUp, Sparkles, 
-  ShieldCheck, Info, Radio, UserCheck, ArrowUpRight, MessageSquare
+  ShieldCheck, Info, Radio, UserCheck, ArrowUpRight, MessageSquare, Loader2
 } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 import attendanceService from '../../services/attendanceService';
@@ -75,6 +75,11 @@ export default function MenteeAttendance() {
 
   // Data states
   const [loading, setLoading] = useState(true);
+  const [loadingLeaves, setLoadingLeaves] = useState(false);
+  const [runningAutoAlfa, setRunningAutoAlfa] = useState(false);
+  const [printingRecap, setPrintingRecap] = useState(false);
+  const [verifyingAttendance, setVerifyingAttendance] = useState(false);
+  const [reviewingLeaveKey, setReviewingLeaveKey] = useState(null);
   const [attendanceRecords, setAttendanceRecords] = useState([]);
   const [menteesList, setMenteesList] = useState([]);
   const [leaveRequests, setLeaveRequests] = useState([]);
@@ -192,6 +197,7 @@ export default function MenteeAttendance() {
 
   const handleRecordOvertime = async (e) => {
     e.preventDefault();
+    if (tbSaving) return;
     if (!tbSelectedMentee || !tbHours || !tbDesc.trim()) {
       showToast('Pilih anak didik, jumlah jam lembur, dan keterangan kegiatan.', 'warning');
       return;
@@ -227,8 +233,9 @@ export default function MenteeAttendance() {
   }, []);
 
   const handleTriggerAutoAbsence = async () => {
+    if (runningAutoAlfa) return;
     try {
-      setProcessingAction(true);
+      setRunningAutoAlfa(true);
       const res = await api.post('/attendance/trigger-auto-absence');
       if (res.data?.success) {
         showToast(res.data.message || 'Evaluasi auto-absence selesai dijalankan.');
@@ -239,7 +246,7 @@ export default function MenteeAttendance() {
     } catch (err) {
       showToast(err.response?.data?.message || 'Gagal menjalankan evaluasi auto-absence.', 'error');
     } finally {
-      setProcessingAction(false);
+      setRunningAutoAlfa(false);
     }
   };
 
@@ -293,23 +300,27 @@ export default function MenteeAttendance() {
 
   // Load Leave / Izin data
   const loadLeavesData = async () => {
+    if (loadingLeaves) return;
     try {
+      setLoadingLeaves(true);
       const res = await attendanceService.getMenteeLeaves();
       if (res.success) {
         setLeaveRequests(res.data || []);
       }
     } catch (err) {
       console.error('Error loading leaves:', err);
+    } finally {
+      setLoadingLeaves(false);
     }
   };
 
   // Handle verify attendance
   const handleVerifySubmit = async (e) => {
     e.preventDefault();
-    if (!verifyModalRecord) return;
+    if (!verifyModalRecord || verifyingAttendance) return;
 
     try {
-      setProcessingAction(true);
+      setVerifyingAttendance(true);
       const res = await attendanceService.verifyAttendanceRecord(verifyModalRecord.attendance_id, {
         status: verifyStatus,
         notes: verifyNotes
@@ -330,14 +341,15 @@ export default function MenteeAttendance() {
     } catch (err) {
       showToast('Terjadi kesalahan saat memverifikasi.', 'error');
     } finally {
-      setProcessingAction(false);
+      setVerifyingAttendance(false);
     }
   };
 
   // Handle Approve / Reject Leave
   const handleReviewLeave = async (leaveId, status) => {
+    if (reviewingLeaveKey) return;
     try {
-      setProcessingAction(true);
+      setReviewingLeaveKey(`${leaveId}:${status}`);
       const res = await attendanceService.reviewLeaveRequest(leaveId, status);
       if (res.success) {
         showToast(`Permohonan izin berhasil di-${status.toLowerCase()}!`);
@@ -349,7 +361,7 @@ export default function MenteeAttendance() {
     } catch (err) {
       showToast(err.response?.data?.message || 'Gagal memproses perizinan.', 'error');
     } finally {
-      setProcessingAction(false);
+      setReviewingLeaveKey(null);
     }
   };
 
@@ -427,8 +439,9 @@ export default function MenteeAttendance() {
 
   // Print Official A4 Recap via isolated srcdoc iframe
   const handlePrint = async () => {
+    if (printingRecap) return;
     try {
-      setProcessingAction(true);
+      setPrintingRecap(true);
       const instRes = await api.get('/system/institution').catch(() => null);
       const institution = instRes?.data?.data || {};
 
@@ -471,7 +484,7 @@ export default function MenteeAttendance() {
     } catch (err) {
       showToast('Gagal menyiapkan dokumen cetak rekap presensi.', 'error');
     } finally {
-      setProcessingAction(false);
+      setPrintingRecap(false);
     }
   };
 
@@ -580,20 +593,29 @@ export default function MenteeAttendance() {
             <button
               type="button"
               onClick={handleTriggerAutoAbsence}
-              disabled={processingAction}
+              disabled={runningAutoAlfa}
               title="Pindai manual & tandai 'Alfa' otomatis bagi anak didik yang belum presensi atau izin melewati batas jam masuk/kerja hari ini (WIB)"
-              className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-2xl bg-[#F59E0B]/15 hover:bg-[#F59E0B]/25 text-[#F59E0B] border border-[#F59E0B]/30 text-xs font-bold transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-2xl bg-[#F59E0B]/15 hover:bg-[#F59E0B]/25 text-[#F59E0B] border border-[#F59E0B]/30 text-xs font-bold transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
             >
-              <Clock className="w-3.5 h-3.5 shrink-0" />
-              <span>Evaluasi Auto-Alfa</span>
+              {runningAutoAlfa ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+              ) : (
+                <Clock className="w-3.5 h-3.5 shrink-0" />
+              )}
+              <span>{runningAutoAlfa ? 'Mengevaluasi...' : 'Evaluasi Auto-Alfa'}</span>
             </button>
             <button
               type="button"
-              onClick={() => { loadAttendanceData(); showToast('Data presensi berhasil diperbarui!'); }}
-              className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-2xl bg-[#18181D] hover:bg-[#1E1E24] text-[#D4D4D8] border border-white/[0.08] text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0"
+              disabled={loading}
+              onClick={async () => {
+                if (loading) return;
+                await loadAttendanceData();
+                showToast('Data presensi berhasil diperbarui!');
+              }}
+              className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-2xl bg-[#18181D] hover:bg-[#1E1E24] text-[#D4D4D8] border border-white/[0.08] text-xs font-bold transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
             >
               <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${loading ? 'animate-spin text-[#10B981]' : ''}`} />
-              <span>Segarkan</span>
+              <span>{loading ? 'Menyegarkan...' : 'Segarkan'}</span>
             </button>
             <button
               type="button"
@@ -606,11 +628,15 @@ export default function MenteeAttendance() {
             <button
               type="button"
               onClick={handlePrint}
-              disabled={processingAction}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-bold shadow-sm transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+              disabled={printingRecap}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-bold shadow-sm transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
             >
-              <Printer className="w-3.5 h-3.5 shrink-0" />
-              <span>{processingAction ? 'Menyiapkan Cetak...' : 'Cetak Rekap'}</span>
+              {printingRecap ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+              ) : (
+                <Printer className="w-3.5 h-3.5 shrink-0" />
+              )}
+              <span>{printingRecap ? 'Menyiapkan Cetak...' : 'Cetak Rekap'}</span>
             </button>
           </div>
         </div>
@@ -975,11 +1001,12 @@ export default function MenteeAttendance() {
             </div>
             <button
               type="button"
+              disabled={loadingLeaves}
               onClick={loadLeavesData}
               aria-label="Segarkan daftar izin"
-              className="w-9 h-9 rounded-xl bg-[#18181D] hover:bg-[#1E1E24] border border-white/[0.08] text-[#A1A1AA] hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              className="w-9 h-9 rounded-xl bg-[#18181D] hover:bg-[#1E1E24] border border-white/[0.08] text-[#A1A1AA] hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <RefreshCw className="w-4 h-4" />
+              <RefreshCw className={`w-4 h-4 ${loadingLeaves ? 'animate-spin text-[#10B981]' : ''}`} />
             </button>
           </div>
 
@@ -1038,21 +1065,29 @@ export default function MenteeAttendance() {
                       <>
                         <button
                           type="button"
-                          disabled={processingAction}
+                          disabled={Boolean(reviewingLeaveKey)}
                           onClick={() => handleReviewLeave(targetLeaveId, 'Disetujui')}
-                          className="px-3.5 py-2 rounded-xl bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] font-bold text-xs transition-all inline-flex items-center gap-1.5 cursor-pointer"
+                          className="px-3.5 py-2 rounded-xl bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] font-bold text-xs transition-all inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                          <Check className="w-3.5 h-3.5 shrink-0" />
-                          <span>Setujui</span>
+                          {reviewingLeaveKey === `${targetLeaveId}:Disetujui` ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                          ) : (
+                            <Check className="w-3.5 h-3.5 shrink-0" />
+                          )}
+                          <span>{reviewingLeaveKey === `${targetLeaveId}:Disetujui` ? 'Menyetujui...' : 'Setujui'}</span>
                         </button>
                         <button
                           type="button"
-                          disabled={processingAction}
+                          disabled={Boolean(reviewingLeaveKey)}
                           onClick={() => handleReviewLeave(targetLeaveId, 'Ditolak')}
-                          className="px-3.5 py-2 rounded-xl bg-[#E85432]/10 hover:bg-[#E85432]/20 text-[#E85432] border border-[#E85432]/25 font-bold text-xs transition-all inline-flex items-center gap-1.5 cursor-pointer"
+                          className="px-3.5 py-2 rounded-xl bg-[#E85432]/10 hover:bg-[#E85432]/20 text-[#E85432] border border-[#E85432]/25 font-bold text-xs transition-all inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                          <X className="w-3.5 h-3.5 shrink-0" />
-                          <span>Tolak</span>
+                          {reviewingLeaveKey === `${targetLeaveId}:Ditolak` ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                          ) : (
+                            <X className="w-3.5 h-3.5 shrink-0" />
+                          )}
+                          <span>{reviewingLeaveKey === `${targetLeaveId}:Ditolak` ? 'Menolak...' : 'Tolak'}</span>
                         </button>
                       </>
                     ) : (
@@ -1291,10 +1326,11 @@ export default function MenteeAttendance() {
               <button
                 type="submit"
                 form="verify-attendance-form"
-                disabled={processingAction}
-                className="w-full sm:w-auto px-5 py-2.5 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-bold transition-colors shadow-xs cursor-pointer disabled:opacity-50"
+                disabled={verifyingAttendance}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-bold transition-colors shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {processingAction ? 'Menyimpan...' : 'Simpan Verifikasi'}
+                {verifyingAttendance && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
+                <span>{verifyingAttendance ? 'Menyimpan...' : 'Simpan Verifikasi'}</span>
               </button>
             </div>
           </div>
@@ -1357,9 +1393,10 @@ export default function MenteeAttendance() {
               <button
                 type="submit"
                 disabled={tbSaving || !tbSelectedMentee}
-                className="w-full py-2.5 px-4 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-black transition cursor-pointer disabled:opacity-50"
+                className="w-full py-2.5 px-4 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-black transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
               >
-                {tbSaving ? 'Menyimpan...' : 'Catat Jam Lembur'}
+                {tbSaving && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
+                <span>{tbSaving ? 'Menyimpan...' : 'Catat Jam Lembur'}</span>
               </button>
             </form>
           </div>

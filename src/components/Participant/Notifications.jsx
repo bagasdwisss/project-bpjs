@@ -27,6 +27,7 @@ const Notifications = () => {
   const [deletingId, setDeletingId] = useState(null);
   const [clearingRead, setClearingRead] = useState(false);
   const [clearingAll, setClearingAll] = useState(false);
+  const [markingAllRead, setMarkingAllRead] = useState(false);
 
   useEffect(() => {
     loadNotifications();
@@ -74,7 +75,9 @@ const Notifications = () => {
   };
 
   const handleMarkAllAsRead = async () => {
+    if (markingAllRead) return;
     try {
+      setMarkingAllRead(true);
       const response = await notificationService.markAllAsRead();
       if (response.data?.success) {
         setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
@@ -83,6 +86,8 @@ const Notifications = () => {
       }
     } catch (error) {
       console.error('Error marking all as read:', error);
+    } finally {
+      setMarkingAllRead(false);
     }
   };
 
@@ -225,11 +230,16 @@ const Notifications = () => {
             {unreadCount > 0 && (
               <button
                 type="button"
+                disabled={markingAllRead}
                 onClick={handleMarkAllAsRead}
-                className="px-3.5 py-2 bg-[#008F4C] text-white rounded-2xl border border-white/[0.08] text-xs font-black hover:bg-[#10B981] active:translate-y-0.5 transition-all inline-flex items-center gap-1.5 cursor-pointer hover:text-[#09090B]"
+                className="px-3.5 py-2 bg-[#008F4C] text-white rounded-2xl border border-white/[0.08] text-xs font-black hover:bg-[#10B981] active:translate-y-0.5 transition-all inline-flex items-center gap-1.5 cursor-pointer hover:text-[#09090B] disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <CheckCheck className="w-3.5 h-3.5 text-current shrink-0" />
-                Tandai Semua Dibaca ({unreadCount})
+                {markingAllRead ? (
+                  <Loader2 className="w-3.5 h-3.5 text-current animate-spin shrink-0" />
+                ) : (
+                  <CheckCheck className="w-3.5 h-3.5 text-current shrink-0" />
+                )}
+                <span>{markingAllRead ? 'Memproses...' : `Tandai Semua Dibaca (${unreadCount})`}</span>
               </button>
             )}
 
@@ -269,12 +279,14 @@ const Notifications = () => {
 
             <button
               type="button"
+              disabled={loading}
               onClick={() => {
+                if (loading) return;
                 loadNotifications();
                 loadUnreadCount();
               }}
               aria-label="Segarkan Notifikasi"
-              className="p-2 bg-[#121216] border border-white/[0.08] text-white rounded-2xl hover:bg-[#1E1E24] active:translate-y-0.5 transition-all cursor-pointer"
+              className="p-2 bg-[#121216] border border-white/[0.08] text-white rounded-2xl hover:bg-[#1E1E24] active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               title="Segarkan Notifikasi"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />

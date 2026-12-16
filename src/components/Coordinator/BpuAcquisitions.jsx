@@ -11,7 +11,7 @@ import ProofPreviewModal from '../Common/ProofPreviewModal';
 import { 
   Users, Search, RefreshCw, Eye, CheckCircle2, 
   Clock, ShieldAlert, FileText, ExternalLink, X, 
-  Check, Phone, IdCard, Briefcase, DollarSign, Shield, RotateCcw
+  Check, Phone, IdCard, Briefcase, DollarSign, Shield, RotateCcw, Loader2
 } from 'lucide-react';
 import { maskNIK, maskPhone } from '../../utils/pdpMasking';
 
@@ -80,6 +80,7 @@ const BpuAcquisitions = () => {
   }, []);
 
   const handleVerifyPayment = async (item) => {
+    if (verifyingId) return;
     const ok = await confirm({
       title: 'Verifikasi Akuisisi BPU',
       message: `Konfirmasi bahwa calon peserta BPU "${item.nama_peserta}" telah melunasi iuran pertama (otomatis dihitung sebagai Akuisisi BPU)?`,
@@ -112,6 +113,7 @@ const BpuAcquisitions = () => {
   };
 
   const handleRejectPayment = async (item) => {
+    if (verifyingId) return;
     const ok = await confirm({
       title: 'Kembalikan ke Percobaan Daftar',
       message: `Tolak bukti untuk "${item.nama_peserta}" dan minta peserta mengunggah ulang bukti pembayaran? Data tetap dihitung sebagai Kunjungan BPU.`,
@@ -387,22 +389,30 @@ const BpuAcquisitions = () => {
                                 type="button"
                                 onClick={() => handleVerifyPayment(item)}
                                 disabled={verifyingId === item.peserta_id}
-                                className="h-8 inline-flex items-center gap-1 px-3 bg-[#008F4C] hover:bg-[#10B981] border border-white/[0.08] rounded-xl text-[11px] font-black text-white transition-all disabled:opacity-50 hover:text-[#09090B] cursor-pointer"
+                                className="h-8 inline-flex items-center gap-1 px-3 bg-[#008F4C] hover:bg-[#10B981] border border-white/[0.08] rounded-xl text-[11px] font-black text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed hover:text-[#09090B] cursor-pointer"
                                 title="Setujui sebagai Sudah Daftar (Akuisisi BPU)"
                               >
-                                <Check className="w-3.5 h-3.5 shrink-0" />
-                                Setujui
+                                {verifyingId === item.peserta_id ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                                ) : (
+                                  <Check className="w-3.5 h-3.5 shrink-0" />
+                                )}
+                                <span>{verifyingId === item.peserta_id ? 'Memproses...' : 'Setujui'}</span>
                               </button>
                               {item.status_pendaftaran === 'MENUNGGU VERIFIKASI' && (
                                 <button
                                   type="button"
                                   onClick={() => handleRejectPayment(item)}
                                   disabled={verifyingId === item.peserta_id}
-                                  className="h-8 inline-flex items-center gap-1 px-2.5 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 rounded-xl text-[11px] font-bold text-rose-300 transition-all disabled:opacity-50 cursor-pointer"
+                                  className="h-8 inline-flex items-center gap-1 px-2.5 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 rounded-xl text-[11px] font-bold text-rose-300 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                                   title="Tolak Bukti & Minta Upload Ulang"
                                 >
-                                  <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-                                  Tolak
+                                  {verifyingId === item.peserta_id ? (
+                                    <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                                  ) : (
+                                    <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                                  )}
+                                  <span>{verifyingId === item.peserta_id ? 'Memproses...' : 'Tolak'}</span>
                                 </button>
                               )}
                             </>
@@ -581,20 +591,28 @@ const BpuAcquisitions = () => {
                         type="button"
                         onClick={() => handleRejectPayment(selectedItem)}
                         disabled={verifyingId === selectedItem.peserta_id}
-                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 rounded-full text-xs font-bold text-rose-300 transition-all disabled:opacity-50 cursor-pointer"
+                        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 rounded-full text-xs font-bold text-rose-300 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                       >
-                        <RotateCcw className="w-4 h-4 shrink-0" />
-                        Tolak / Minta Upload Ulang
+                        {verifyingId === selectedItem.peserta_id ? (
+                          <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                        ) : (
+                          <RotateCcw className="w-4 h-4 shrink-0" />
+                        )}
+                        <span>{verifyingId === selectedItem.peserta_id ? 'Memproses...' : 'Tolak / Minta Upload Ulang'}</span>
                       </button>
                     )}
                     <button
                       type="button"
                       onClick={() => handleVerifyPayment(selectedItem)}
                       disabled={verifyingId === selectedItem.peserta_id}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#008F4C] hover:bg-[#10B981] border border-white/[0.08] rounded-full text-xs font-black text-white transition-all disabled:opacity-50 hover:text-[#09090B] cursor-pointer"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#008F4C] hover:bg-[#10B981] border border-white/[0.08] rounded-full text-xs font-black text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed hover:text-[#09090B] cursor-pointer"
                     >
-                      <Check className="w-4 h-4 shrink-0" />
-                      Setujui Lunas (Akuisisi BPU)
+                      {verifyingId === selectedItem.peserta_id ? (
+                        <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                      ) : (
+                        <Check className="w-4 h-4 shrink-0" />
+                      )}
+                      <span>{verifyingId === selectedItem.peserta_id ? 'Menyetujui...' : 'Setujui Lunas (Akuisisi BPU)'}</span>
                     </button>
                   </>
                 )}

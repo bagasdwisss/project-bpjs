@@ -39,11 +39,13 @@ function AdminBatchManagement() {
   const [deletingBatchId, setDeletingBatchId] = useState(null);
   const [resettingBatchId, setResettingBatchId] = useState(null);
   const [assigningBatch, setAssigningBatch] = useState(false);
+  const [openingAssignId, setOpeningAssignId] = useState(null);
   const [printingBatchId, setPrintingBatchId] = useState(null);
   const [qrPaperSize, setQrPaperSize] = useState('A4');
   const [qrPreview, setQrPreview] = useState({ open: false, title: '', subtitle: '', html: '', filename: '' });
 
   const handlePrintBatchQrSheet = async (batch = null) => {
+    if (printingBatchId) return;
     const key = batch ? batch.batch_id : 'all';
     try {
       setPrintingBatchId(key);
@@ -211,7 +213,9 @@ function AdminBatchManagement() {
   };
 
   const handleOpenAssign = async (batch) => {
+    if (openingAssignId) return;
     setSelectedBatch(batch);
+    setOpeningAssignId(batch.batch_id);
     try {
       const res = await batchService.getParticipants(batch.batch_id);
       if (res.data?.success) {
@@ -224,11 +228,14 @@ function AdminBatchManagement() {
       } else {
         setSelectedUsers([]);
       }
+      setShowAssignModal(true);
     } catch (err) {
       console.error('Error getting batch participants:', err);
       setSelectedUsers([]);
+      setShowAssignModal(true);
+    } finally {
+      setOpeningAssignId(null);
     }
-    setShowAssignModal(true);
   };
 
   const handleSaveAssignment = async () => {
@@ -475,12 +482,17 @@ function AdminBatchManagement() {
                           </button>
                           <button
                             type="button"
+                            disabled={openingAssignId === batch.batch_id}
                             onClick={() => handleOpenAssign(batch)}
                             title="Tugaskan Peserta"
                             aria-label={`Tugaskan peserta ke ${batch.batch_name}`}
-                            className="w-8 h-8 rounded-full bg-[#18181D] hover:bg-[#1E1E24] text-white border border-white/[0.08] transition-colors inline-flex items-center justify-center cursor-pointer"
+                            className="w-8 h-8 rounded-full bg-[#18181D] hover:bg-[#1E1E24] text-white border border-white/[0.08] transition-colors inline-flex items-center justify-center cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                           >
-                            <UserPlus className="w-3.5 h-3.5" />
+                            {openingAssignId === batch.batch_id ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <UserPlus className="w-3.5 h-3.5" />
+                            )}
                           </button>
                           <button
                             type="button"

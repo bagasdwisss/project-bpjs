@@ -10,7 +10,7 @@ import {
   XCircle, AlertCircle, RefreshCw, X, ShieldCheck,
   Camera, Upload, FileText, QrCode, Calculator, Navigation,
   Sparkles, Check, AlertTriangle, Eye, ArrowRight, CalendarOff,
-  WifiOff, CloudUpload, Shield, ZoomIn
+  WifiOff, CloudUpload, Shield, ZoomIn, Loader2
 } from 'lucide-react';
 import api from '../../services/api';
 import CalculatorModal from '../Common/CalculatorModal';
@@ -88,6 +88,7 @@ const Attendance = () => {
   const [initialLoading, setInitialLoading] = useState(true);
   const [loading, setLoading] = useState(false);
   const [checkingLocation, setCheckingLocation] = useState(false);
+  const [capturingPhoto, setCapturingPhoto] = useState(false);
   const [notes, setNotes] = useState('');
   const [attendanceStatus, setAttendanceStatus] = useState(null);
   const [currentTime, setCurrentTime] = useState(() => getAuthoritativeTime());
@@ -130,6 +131,7 @@ const Attendance = () => {
 
   const handleClaimTimeBankLeave = async (e) => {
     e.preventDefault();
+    if (claimingTimeBank) return;
     const parsed = parseFloat(claimHours);
     if (!Number.isFinite(parsed) || parsed <= 0 || !claimReason.trim()) {
       showToast('Masukkan jumlah jam klaim dan alasan cuti kompensasi.', 'warning');
@@ -533,22 +535,24 @@ const Attendance = () => {
   };
 
   const capturePhoto = async () => {
+    if (capturingPhoto) return;
     const video = videoRef.current;
     if (!video || !video.videoWidth || video.readyState < 2) {
       showToast('Stream kamera belum siap. Mohon tunggu sebentar.', 'warning');
       return;
     }
 
-    // Final synchronous frame check right at capture moment (blocks dark/covered lens!)
-    const finalCheck = await analyzeVideoFrameForFace(video);
-    if (!finalCheck.valid) {
-      setFaceDetected(false);
-      setFaceFeedback({ status: finalCheck.status, message: finalCheck.message });
-      showToast(finalCheck.message || 'Wajah belum terdeteksi dengan jelas di kamera.', 'warning');
-      return;
-    }
-
+    setCapturingPhoto(true);
     try {
+      // Final synchronous frame check right at capture moment (blocks dark/covered lens!)
+      const finalCheck = await analyzeVideoFrameForFace(video);
+      if (!finalCheck.valid) {
+        setFaceDetected(false);
+        setFaceFeedback({ status: finalCheck.status, message: finalCheck.message });
+        showToast(finalCheck.message || 'Wajah belum terdeteksi dengan jelas di kamera.', 'warning');
+        return;
+      }
+
       const sanitized = await sanitizeAndWatermarkSelfie({
         imageSource: video,
         userName: user?.full_name || 'Peserta',
@@ -565,11 +569,14 @@ const Attendance = () => {
     } catch (e) {
       console.error('Sanitization error:', e);
       showToast('Gagal memproses frame kamera.', 'error');
+    } finally {
+      setCapturingPhoto(false);
     }
   };
 
   // Check In Execution with Anti-Mock & Offline Sync Support (Features 1 & 20)
   const handleCheckIn = async () => {
+    if (loading) return;
     if (attendanceStatus && attendanceStatus.status !== 'pending' && attendanceStatus.status !== 'Alfa') {
       showToast('Anda sudah melakukan absensi hari ini.', 'error');
       return;
@@ -802,6 +809,7 @@ const Attendance = () => {
   // Leave submission handler
   const handleLeaveSubmit = async (e) => {
     e.preventDefault();
+    if (submittingLeave) return;
     if (!leaveStartDate || !leaveEndDate || !leaveReason.trim()) {
       showToast('Mohon lengkapi semua kolom permohonan.', 'error');
       return;
@@ -929,6 +937,7 @@ const Attendance = () => {
             {offlineCount > 0 && isOnline && (
               <button
                 onClick={async () => {
+                  if (syncingOffline) return;
                   setSyncingOffline(true);
                   try {
                     const res = await syncOfflineAttendanceQueue(api);
@@ -1273,14 +1282,15 @@ const Attendance = () => {
                         <button
                           type="button"
                           onClick={capturePhoto}
-                          disabled={!faceDetected}
-                          className={`px-4 py-2 font-black text-xs border rounded-xl transition-colors ${
-                            faceDetected
+                          disabled={!faceDetected || capturingPhoto}
+                          className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 font-black text-xs border rounded-xl transition-colors ${
+                            faceDetected && !capturingPhoto
                               ? 'bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] border-[#10B981]/40 cursor-pointer'
                               : 'bg-[#27272A] text-[#A1A1AA] border-white/[0.08] cursor-not-allowed'
                           }`}
                         >
-                          {faceDetected ? 'Ambil Foto Sekarang' : 'Menunggu Deteksi Wajah...'}
+                          {capturingPhoto && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
+                          <span>{capturingPhoto ? 'Memproses Foto...' : faceDetected ? 'Ambil Foto Sekarang' : 'Menunggu Deteksi Wajah...'}</span>
                         </button>
                         <button
                           type="button"
@@ -1584,13 +1594,14 @@ const Attendance = () => {
                     <button
                       type="submit"
                       disabled={isLeaveSubmitDisabled}
-                      className={`multiline whitespace-normal text-center w-full py-3 px-4 font-black rounded-xl text-xs border transition-all ${
+                      className={`multiline whitespace-normal text-center inline-flex items-center justify-center gap-2 w-full py-3 px-4 font-black rounded-xl text-xs border transition-all ${
                         isLeaveSubmitDisabled
                           ? 'bg-[#27272A] text-[#A1A1AA] border-white/[0.1] cursor-not-allowed'
                           : 'bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] border-[#10B981]/40 cursor-pointer'
                       }`}
                     >
-                      {submitLabel}
+                      {submittingLeave && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
+                      <span>{submitLabel}</span>
                     </button>
                   );
                 })()}
@@ -1698,9 +1709,10 @@ const Attendance = () => {
                   <button
                     type="submit"
                     disabled={claimingTimeBank || timeBankBalance <= 0 || !claimHours || !claimReason.trim()}
-                    className="w-full py-2.5 px-4 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-black transition cursor-pointer disabled:opacity-45"
+                    className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-black transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                   >
-                    {claimingTimeBank ? 'Memproses Klaim...' : timeBankBalance <= 0 ? 'Saldo Time-Bank 0 Jam' : 'Ajukan Klaim Cuti Pengganti'}
+                    {claimingTimeBank && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
+                    <span>{claimingTimeBank ? 'Memproses Klaim...' : timeBankBalance <= 0 ? 'Saldo Time-Bank 0 Jam' : 'Ajukan Klaim Cuti Pengganti'}</span>
                   </button>
                 </form>
 

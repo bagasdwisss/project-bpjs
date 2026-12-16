@@ -138,6 +138,7 @@ const GradingSettings = () => {
 
   const handleSaveGrading = async (e) => {
     e.preventDefault();
+    if (saving) return;
 
     if (totalBobot !== 100) {
       toast.error(`Total akumulasi bobot harus tepat 100%! Saat ini bernilai: ${totalBobot}%`);
@@ -180,6 +181,7 @@ const GradingSettings = () => {
 
   const handleSaveInstitution = async (e) => {
     e.preventDefault();
+    if (savingInst) return;
     try {
       setSavingInst(true);
       const payload = {

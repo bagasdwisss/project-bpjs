@@ -10,7 +10,7 @@ import { TableSkeleton } from '../Common/Skeleton';
 import NeoSelect from '../Common/NeoSelect';
 import HtmlDocumentPreviewModal from '../Common/HtmlDocumentPreviewModal';
 import { useToast } from '../../context/ToastContext';
-import { Users, Search, RefreshCw, Eye, ArrowUpRight, CheckCircle2, FileDown, QrCode, ShieldCheck, XCircle, Camera, X, BookOpen } from 'lucide-react';
+import { Users, Search, RefreshCw, Eye, ArrowUpRight, CheckCircle2, FileDown, QrCode, ShieldCheck, XCircle, Camera, X, BookOpen, Loader2 } from 'lucide-react';
 
 const Participants = () => {
   const location = useLocation();
@@ -69,6 +69,7 @@ const Participants = () => {
   }, [showQrVerifier]);
 
   const handleVerifyQrPayload = async (payloadOverride) => {
+    if (qrVerifying) return;
     const raw = String(payloadOverride !== undefined ? payloadOverride : qrInput).trim();
     if (!raw) {
       setQrResult({ valid: false, message: 'Masukkan atau pindai payload QR Kartu ID Digital peserta terlebih dahulu.' });
@@ -363,13 +364,14 @@ const Participants = () => {
             {/* Refresh */}
             <button
               type="button"
+              disabled={loading}
               onClick={loadParticipants}
               aria-label="Segarkan data peserta"
-              className="min-h-[42px] px-3.5 py-2.5 rounded-xl border border-white/[0.08] bg-[#18181D] text-white hover:bg-[#1E1E24] transition-all inline-flex items-center justify-center gap-2 shrink-0 touch-target cursor-pointer"
+              className="min-h-[42px] px-3.5 py-2.5 rounded-xl border border-white/[0.08] bg-[#18181D] text-white hover:bg-[#1E1E24] transition-all inline-flex items-center justify-center gap-2 shrink-0 touch-target cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               title="Segarkan Data"
             >
               <RefreshCw className={`w-4 h-4 shrink-0 ${loading ? 'animate-spin' : ''}`} />
-              <span className="text-xs font-bold lg:hidden">Segarkan</span>
+              <span className="text-xs font-bold lg:hidden">{loading ? 'Menyegarkan...' : 'Segarkan'}</span>
             </button>
           </div>
         </div>
@@ -461,8 +463,9 @@ const Participants = () => {
                           <div className="flex items-center justify-end gap-2">
                             <button
                               type="button"
-                              disabled={exportingDocKey === `dossier-${p.user_id}`}
+                              disabled={Boolean(exportingDocKey)}
                               onClick={async () => {
+                                if (exportingDocKey) return;
                                 try {
                                   setExportingDocKey(`dossier-${p.user_id}`);
                                   const res = await api.get(`/coordinator/dossier/generate/${p.user_id}`, { skipCache: true });
@@ -484,16 +487,21 @@ const Participants = () => {
                                   setExportingDocKey(null);
                                 }
                               }}
-                              className="h-8 px-3 bg-[#18181D] border border-white/[0.08] text-white rounded-full text-[11px] font-bold hover:bg-[#1E1E24] transition-colors inline-flex items-center gap-1.5 cursor-pointer shrink-0 disabled:opacity-50"
+                              className="h-8 px-3 bg-[#18181D] border border-white/[0.08] text-white rounded-full text-[11px] font-bold hover:bg-[#1E1E24] transition-colors inline-flex items-center gap-1.5 cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
                               title="Cetak Bundel Berkas Penilaian Resmi Magang (Dossier PDF)"
                             >
-                              <FileDown className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
-                              <span>{exportingDocKey === `dossier-${p.user_id}` ? '...' : 'Dossier'}</span>
+                              {exportingDocKey === `dossier-${p.user_id}` ? (
+                                <Loader2 className="w-3.5 h-3.5 text-[#10B981] animate-spin shrink-0" />
+                              ) : (
+                                <FileDown className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
+                              )}
+                              <span>{exportingDocKey === `dossier-${p.user_id}` ? 'Memuat...' : 'Dossier'}</span>
                             </button>
                             <button
                               type="button"
-                              disabled={exportingDocKey === `mbkm-${p.user_id}`}
+                              disabled={Boolean(exportingDocKey)}
                               onClick={async () => {
+                                if (exportingDocKey) return;
                                 try {
                                   setExportingDocKey(`mbkm-${p.user_id}`);
                                   const res = await api.get(`/coordinator/mbkm-export/${p.user_id}`, { skipCache: true });
@@ -515,11 +523,15 @@ const Participants = () => {
                                   setExportingDocKey(null);
                                 }
                               }}
-                              className="h-8 px-3 bg-[#18181D] border border-[#8B5CF6]/30 text-[#A78BFA] rounded-full text-[11px] font-bold hover:bg-[#8B5CF6]/15 transition-colors inline-flex items-center gap-1.5 cursor-pointer shrink-0 disabled:opacity-50"
+                              className="h-8 px-3 bg-[#18181D] border border-[#8B5CF6]/30 text-[#A78BFA] rounded-full text-[11px] font-bold hover:bg-[#8B5CF6]/15 transition-colors inline-flex items-center gap-1.5 cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
                               title="Ekspor Logbook & Konversi SKS Resmi MBKM (Kemendikbudristek)"
                             >
-                              <BookOpen className="w-3.5 h-3.5 shrink-0" />
-                              <span>{exportingDocKey === `mbkm-${p.user_id}` ? '...' : 'MBKM'}</span>
+                              {exportingDocKey === `mbkm-${p.user_id}` ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                              ) : (
+                                <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                              )}
+                              <span>{exportingDocKey === `mbkm-${p.user_id}` ? 'Memuat...' : 'MBKM'}</span>
                             </button>
                             <button
                               type="button"
@@ -672,9 +684,10 @@ const Participants = () => {
                   type="button"
                   disabled={qrVerifying || !qrInput.trim()}
                   onClick={() => handleVerifyQrPayload()}
-                  className="w-full sm:w-auto px-5 py-2.5 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-black transition cursor-pointer disabled:opacity-50"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-black transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {qrVerifying ? 'Memverifikasi...' : 'Verifikasi Sekarang'}
+                  {qrVerifying && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
+                  <span>{qrVerifying ? 'Memverifikasi...' : 'Verifikasi Sekarang'}</span>
                 </button>
               </div>
             </div>

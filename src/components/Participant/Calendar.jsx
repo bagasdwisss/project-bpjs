@@ -27,7 +27,8 @@ import {
   Plus,
   Trash2,
   Edit2,
-  X
+  X,
+  Loader2
 } from 'lucide-react';
 
 const Calendar = () => {
@@ -205,6 +206,7 @@ const Calendar = () => {
   }, [isPrivileged]);
 
   const handleRefresh = () => {
+    if (refreshing) return;
     setRefreshing(true);
     fetchEvents();
     fetchHolidays();
@@ -212,6 +214,7 @@ const Calendar = () => {
 
   const handleCreateEvent = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (!formData.event_title || !formData.start_datetime || !formData.end_datetime) {
       toast.error('Judul agenda, waktu mulai, dan waktu selesai wajib diisi.');
       return;
@@ -260,6 +263,7 @@ const Calendar = () => {
   };
 
   const handleDeleteEvent = async (eventId, eventTitle) => {
+    if (isDeleting) return;
     const ok = await confirm({
       title: 'Hapus Agenda Kegiatan',
       message: `Apakah Anda yakin ingin menghapus agenda "${eventTitle}"? Tindakan ini tidak dapat dibatalkan.`,
@@ -1011,10 +1015,14 @@ const Calendar = () => {
                       type="button"
                       onClick={() => handleDeleteEvent(selectedEvent.event_id, selectedEvent.event_title)}
                       disabled={isDeleting}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#E85432]/10 text-[#E85432] border border-[#E85432]/30 rounded-full text-xs font-bold hover:bg-[#E85432]/20 transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#E85432]/10 text-[#E85432] border border-[#E85432]/30 rounded-full text-xs font-bold hover:bg-[#E85432]/20 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                     >
-                      <Trash2 className="w-3.5 h-3.5 shrink-0" />
-                      {isDeleting ? 'Menghapus...' : 'Hapus Agenda'}
+                      {isDeleting ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                      ) : (
+                        <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                      )}
+                      <span>{isDeleting ? 'Menghapus...' : 'Hapus Agenda'}</span>
                     </button>
                   </div>
                 )}
@@ -1135,9 +1143,10 @@ const Calendar = () => {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full sm:w-auto px-5 py-2.5 bg-[#008F4C] text-white border border-white/[0.08] rounded-full text-xs font-bold hover:bg-[#10B981] transition-all disabled:opacity-50 flex items-center justify-center gap-2 hover:text-[#09090B] cursor-pointer"
+                    className="w-full sm:w-auto px-5 py-2.5 bg-[#008F4C] text-white border border-white/[0.08] rounded-full text-xs font-bold hover:bg-[#10B981] transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 hover:text-[#09090B] cursor-pointer"
                   >
-                    {isSubmitting ? 'Menyimpan...' : editingEventId ? 'Simpan Perubahan' : 'Simpan & Siarkan Agenda'}
+                    {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
+                    <span>{isSubmitting ? 'Menyimpan...' : editingEventId ? 'Simpan Perubahan' : 'Simpan & Siarkan Agenda'}</span>
                   </button>
                 </div>
               </form>

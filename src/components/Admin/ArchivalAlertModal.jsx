@@ -62,10 +62,12 @@ const ArchivalAlertModal = () => {
   }, [isOpen, loading]);
 
   const handleAgree = () => {
+    if (loading) return;
     setPinModalOpen(true);
   };
 
   const executeArchiveWithPin = async (pinToken) => {
+    if (loading) return;
     setLoading(true);
     try {
       const res = await api.post(

@@ -80,6 +80,7 @@ function generateCode128Bars(text) {
 
 export default function DigitalIdCard() {
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [cardData, setCardData] = useState(null);
   const [secondsRemaining, setSecondsRemaining] = useState(60);
   const [codeType, setCodeType] = useState('qr'); // 'qr' or 'barcode'
@@ -87,7 +88,9 @@ export default function DigitalIdCard() {
   const [error, setError] = useState(null);
   const [localQrDataUrl, setLocalQrDataUrl] = useState('');
 
-  const fetchCardData = async () => {
+  const fetchCardData = async (isManual = false) => {
+    if (isManual && refreshing) return;
+    if (isManual) setRefreshing(true);
     try {
       const res = await api.get('/participant/digital-id-card', { skipCache: true });
       if (res.data?.success) {
@@ -98,6 +101,7 @@ export default function DigitalIdCard() {
       setError(err.response?.data?.message || err.message);
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   };
 
@@ -405,10 +409,11 @@ export default function DigitalIdCard() {
           </span>
           <button 
             type="button"
-            onClick={fetchCardData}
-            className="flex items-center gap-1 text-white hover:text-[#10B981] transition-colors bg-white/10 px-2.5 py-1 rounded-lg border border-white/15 cursor-pointer"
+            disabled={refreshing}
+            onClick={() => fetchCardData(true)}
+            className="flex items-center gap-1 text-white hover:text-[#10B981] transition-colors bg-white/10 px-2.5 py-1 rounded-lg border border-white/15 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <RefreshCw className="w-3 h-3" /> Refresh
+            <RefreshCw className={`w-3 h-3 ${refreshing ? 'animate-spin' : ''}`} /> {refreshing ? 'Menyegarkan...' : 'Refresh'}
           </button>
         </div>
 

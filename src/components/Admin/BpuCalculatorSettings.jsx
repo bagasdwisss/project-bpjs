@@ -70,6 +70,7 @@ const BpuCalculatorSettings = () => {
 
   const handleSaveRates = async (e) => {
     e.preventDefault();
+    if (saving) return;
     try {
       setSaving(true);
       const payload = {

@@ -51,6 +51,7 @@ const OfficeLocation = () => {
   const [geoModalOpen, setGeoModalOpen] = useState(false);
   const [editingGeo, setEditingGeo] = useState(null);
   const [savingGeo, setSavingGeo] = useState(false);
+  const [togglingGeoId, setTogglingGeoId] = useState(null);
   const [deletingGeoId, setDeletingGeoId] = useState(null);
   const [geoForm, setGeoForm] = useState({
     name: '',
@@ -123,6 +124,7 @@ const OfficeLocation = () => {
 
   const handleSaveGeoPoint = async (e) => {
     e.preventDefault();
+    if (savingGeo) return;
     if (!geoForm.name.trim()) {
       toast.warning('Nama titik lokasi geofence wajib diisi.');
       return;
@@ -156,7 +158,9 @@ const OfficeLocation = () => {
   };
 
   const handleToggleGeoActive = async (g) => {
+    if (togglingGeoId) return;
     try {
+      setTogglingGeoId(g.id);
       const res = await api.put(`/admin/geofences/${g.id}`, { is_active: !g.is_active });
       if (res.data?.success) {
         toast.success(`Status "${g.name}" diubah menjadi ${!g.is_active ? 'Aktif' : 'Nonaktif'}.`);
@@ -164,6 +168,8 @@ const OfficeLocation = () => {
       }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Gagal mengubah status titik geofence.');
+    } finally {
+      setTogglingGeoId(null);
     }
   };
 
@@ -193,6 +199,7 @@ const OfficeLocation = () => {
 
   const handleSave = async (e) => {
     e.preventDefault();
+    if (saving) return;
     if (!officeGeofence.name.trim()) {
       toast.warning('Nama kantor wajib diisi!');
       return;
@@ -582,11 +589,16 @@ const OfficeLocation = () => {
                             {!isPrimary && (
                               <button
                                 type="button"
+                                disabled={togglingGeoId === g.id}
                                 onClick={() => handleToggleGeoActive(g)}
-                                className="w-8 h-8 rounded-full bg-[#18181D] border border-white/[0.08] hover:bg-[#F59E0B]/20 text-[#F59E0B] inline-flex items-center justify-center transition cursor-pointer"
+                                className="w-8 h-8 rounded-full bg-[#18181D] border border-white/[0.08] hover:bg-[#F59E0B]/20 text-[#F59E0B] inline-flex items-center justify-center transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                                 title={g.is_active !== false ? 'Nonaktifkan Lokasi' : 'Aktifkan Lokasi'}
                               >
-                                <Power className="w-3.5 h-3.5" />
+                                {togglingGeoId === g.id ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                ) : (
+                                  <Power className="w-3.5 h-3.5" />
+                                )}
                               </button>
                             )}
                             <button
@@ -734,9 +746,10 @@ const OfficeLocation = () => {
                   type="submit"
                   form="geo-point-form"
                   disabled={savingGeo}
-                  className="w-full sm:w-auto px-5 py-2.5 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-black transition cursor-pointer disabled:opacity-50"
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-black transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
                 >
-                  {savingGeo ? 'Menyimpan...' : (editingGeo ? 'Simpan Perubahan' : 'Tambahkan Lokasi')}
+                  {savingGeo && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
+                  <span>{savingGeo ? 'Menyimpan...' : (editingGeo ? 'Simpan Perubahan' : 'Tambahkan Lokasi')}</span>
                 </button>
               </div>
             </div>

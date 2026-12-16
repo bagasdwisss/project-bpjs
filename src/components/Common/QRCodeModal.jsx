@@ -1,10 +1,11 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { X, QrCode, Download, Copy, Check, Sparkles } from 'lucide-react';
+import { X, QrCode, Download, Copy, Check, Sparkles, Loader2 } from 'lucide-react';
 import { drawQrToCanvas, generateQrDataUrl } from '../../utils/qrMatrix';
 
 const QRCodeModal = ({ isOpen, onClose, user }) => {
   const [copied, setCopied] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const qrCanvasRef = useRef(null);
 
   const participantName = user?.full_name ||'Peserta Magang';
@@ -37,6 +38,8 @@ const QRCodeModal = ({ isOpen, onClose, user }) => {
   };
 
   const handleDownloadQR = async () => {
+    if (downloading) return;
+    setDownloading(true);
     try {
       const dataUrl = qrCanvasRef.current
         ? qrCanvasRef.current.toDataURL('image/png')
@@ -49,6 +52,8 @@ const QRCodeModal = ({ isOpen, onClose, user }) => {
       document.body.removeChild(link);
     } catch (err) {
       console.error('QR download failed: ', err);
+    } finally {
+      setDownloading(false);
     }
   };
 
@@ -155,11 +160,16 @@ const QRCodeModal = ({ isOpen, onClose, user }) => {
 
           <button
             type="button"
+            disabled={downloading}
             onClick={handleDownloadQR}
-            className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] font-bold text-xs text-white transition-all cursor-pointer"
+            className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] font-bold text-xs text-white transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <Download className="w-4 h-4 shrink-0" />
-            <span>Unduh QR (PNG)</span>
+            {downloading ? (
+              <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+            ) : (
+              <Download className="w-4 h-4 shrink-0" />
+            )}
+            <span>{downloading ? 'Mengunduh...' : 'Unduh QR (PNG)'}</span>
           </button>
         </div>
 

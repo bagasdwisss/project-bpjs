@@ -4,7 +4,7 @@ import { AuthContext } from '../../context/AuthContext';
 import { 
   FileText, Download, Upload, Search, Filter,
   Folder, CheckCircle, Clock, XCircle, Eye,
-  FolderOpen, Archive, BookOpen, Award, Users
+  FolderOpen, Archive, BookOpen, Award, Users, Loader2
 } from 'lucide-react';
 
 import api from '../../services/api';
@@ -19,6 +19,7 @@ const Documents = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [documents, setDocuments] = useState([]);
   const [uploading, setUploading] = useState(false);
+  const [downloadingId, setDownloadingId] = useState(null);
 
   useEffect(() => {
     const fetchDocuments = async () => {
@@ -105,8 +106,10 @@ const Documents = () => {
   };
 
   const handleDownload = async (docItem) => {
+    if (downloadingId) return;
     const docId = docItem.id || docItem.document_id;
     const docName = docItem.name || docItem.file_name || `dokumen-${docId}.pdf`;
+    setDownloadingId(docId);
     try {
       const response = await api.get(`/documents/${docId}/download`, {
         responseType: 'blob'
@@ -133,10 +136,13 @@ const Documents = () => {
     } catch (error) {
       console.error('Error downloading document:', error);
       toast.error(error.response?.data?.message || 'Terjadi kesalahan saat mengunduh dokumen.');
+    } finally {
+      setDownloadingId(null);
     }
   };
 
   const handleFileUpload = async (event) => {
+    if (uploading) return;
     if (user?.role && (user.role.toLowerCase().includes('admin') || user.role.toLowerCase().includes('koordinator'))) {
       const file = event.target.files?.[0];
       if (!file) return;
@@ -290,8 +296,12 @@ const Documents = () => {
 
             {/* Upload Button (if admin/coordinator) */}
             {(user?.role && (user.role.toLowerCase().includes('admin') || user.role.toLowerCase().includes('koordinator'))) && (
-              <label className="cursor-pointer shrink-0 w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#008F4C] hover:bg-[#10B981] text-white rounded-full text-xs font-bold transition-all shadow-sm hover:text-[#09090B]">
-                <Upload className="w-3.5 h-3.5 shrink-0" />
+              <label className={`shrink-0 w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#008F4C] hover:bg-[#10B981] text-white rounded-full text-xs font-bold transition-all shadow-sm hover:text-[#09090B] ${uploading ? 'opacity-50 pointer-events-none cursor-wait' : 'cursor-pointer'}`}>
+                {uploading ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                ) : (
+                  <Upload className="w-3.5 h-3.5 shrink-0" />
+                )}
                 <span>{uploading ? 'Mengunggah...' : 'Unggah File'}</span>
                 <input
                   type="file"
@@ -389,12 +399,17 @@ const Documents = () => {
                         
                         <button
                           type="button"
+                          disabled={downloadingId === (doc.id || doc.document_id)}
                           onClick={() => handleDownload(doc)}
                           aria-label="Unduh berkas"
-                          className="w-9 h-9 bg-[#18181D] hover:bg-[#10B981] hover:text-[#09090B] border border-white/[0.08] text-white rounded-full flex items-center justify-center transition-colors touch-target cursor-pointer shrink-0"
+                          className="w-9 h-9 bg-[#18181D] hover:bg-[#10B981] hover:text-[#09090B] border border-white/[0.08] text-white rounded-full flex items-center justify-center transition-colors touch-target cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
                           title="Unduh Berkas"
                         >
-                          <Download className="w-4 h-4" />
+                          {downloadingId === (doc.id || doc.document_id) ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <Download className="w-4 h-4" />
+                          )}
                         </button>
                       </div>
                     </div>

@@ -169,6 +169,7 @@ const Certificates = () => {
   // Handle single certificate generation
   const handleGenerateCertificate = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (!formData.participant_id) {
       toast.warning('Silakan pilih peserta terlebih dahulu.');
       return;
@@ -208,6 +209,7 @@ const Certificates = () => {
   // Handle bulk certificate generation
   const handleBulkGenerate = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (bulkSelectedIds.length === 0) {
       toast.warning('Pilih minimal satu peserta yang belum memiliki sertifikat.');
       return;
@@ -254,6 +256,7 @@ const Certificates = () => {
   // Handle Re-issue request submission to Admin
   const handleRequestReissue = async (e) => {
     e.preventDefault();
+    if (submittingReissue) return;
     if (!reissueTargetCert || !reissueReason.trim()) {
       toast.warning('Silakan berikan alasan koreksi / pembatalan sertifikat.');
       return;
@@ -282,6 +285,7 @@ const Certificates = () => {
 
   // Direct table download handler
   const handleDirectDownload = async (cert) => {
+    if (downloadingCertId) return;
     try {
       const cId = cert.certificate_id || cert.id;
       setDownloadingCertId(cId);

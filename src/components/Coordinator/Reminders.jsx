@@ -98,6 +98,7 @@ const Reminders = () => {
 
   const handleCreateNotification = async (e) => {
     e.preventDefault();
+    if (sending) return;
     if (!newNotification.title.trim() || !newNotification.message.trim()) {
       toast.warning('Judul dan isi pesan notifikasi wajib diisi.');
       return;
@@ -148,6 +149,7 @@ const Reminders = () => {
   };
 
   const handleRunAutoReminders = async () => {
+    if (runningAutoReminder) return;
     setRunningAutoReminder(true);
     try {
       const res = await notificationService.runAutoReminders();
@@ -166,6 +168,7 @@ const Reminders = () => {
 
   const handleSaveSettings = async (e) => {
     e.preventDefault();
+    if (savingSettings) return;
     setSavingSettings(true);
     try {
       const res = await notificationService.saveReminderSettings(reminderSettings);
@@ -457,17 +460,22 @@ const Reminders = () => {
                 type="button"
                 onClick={handleRunAutoReminders}
                 disabled={runningAutoReminder}
-                className="px-4 py-2.5 rounded-full bg-[#8B5CF6]/20 hover:bg-[#8B5CF6]/35 border border-[#8B5CF6]/40 text-[#C4B5FD] text-xs font-bold cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"
+                className="px-4 py-2.5 rounded-full bg-[#8B5CF6]/20 hover:bg-[#8B5CF6]/35 border border-[#8B5CF6]/40 text-[#C4B5FD] text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
               >
-                <Send className="w-3.5 h-3.5 shrink-0" />
+                {runningAutoReminder ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                ) : (
+                  <Send className="w-3.5 h-3.5 shrink-0" />
+                )}
                 <span>{runningAutoReminder ? 'Mengirim Pengingat...' : 'Kirim Pengingat Presensi Sekarang'}</span>
               </button>
               <button
                 type="submit"
                 disabled={savingSettings}
-                className="px-5 py-2.5 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-bold cursor-pointer disabled:opacity-50"
+                className="px-5 py-2.5 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
               >
-                {savingSettings ? 'Menyimpan...' : 'Simpan Pengaturan'}
+                {savingSettings && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
+                <span>{savingSettings ? 'Menyimpan...' : 'Simpan Pengaturan'}</span>
               </button>
             </div>
           </form>
@@ -628,9 +636,10 @@ const Reminders = () => {
                 <button
                   type="submit"
                   disabled={sending}
-                  className="w-full sm:w-auto px-6 py-2.5 rounded-full bg-[#008F4C] text-white text-xs font-bold hover:bg-[#10B981] transition shadow-sm hover:text-[#09090B] shrink-0 cursor-pointer disabled:opacity-50"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-[#008F4C] text-white text-xs font-bold hover:bg-[#10B981] transition shadow-sm hover:text-[#09090B] shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {sending ? 'Mengirim...' : 'Kirim Pengingat'}
+                  {sending && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
+                  <span>{sending ? 'Mengirim...' : 'Kirim Pengingat'}</span>
                 </button>
               </div>
             </form>

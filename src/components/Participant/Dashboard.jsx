@@ -7,7 +7,7 @@ import {
   Calendar, TrendingUp, Award, Clock, CheckCircle,
   RefreshCw, AlertTriangle, ChevronRight, Check, MapPin,
   Calculator, QrCode, MessageSquare, Download, Sparkles,
-  ShieldCheck, Bot, ArrowUpRight, Radio
+  ShieldCheck, Bot, ArrowUpRight, Radio, Loader2
 } from 'lucide-react';
 import dashboardService from '../../services/DashboardService.js';
 import api from '../../services/api';
@@ -424,9 +424,12 @@ const ParticipantDashboard = () => {
             </button>
             <button
               type="button"
-              onClick={() => fetchDashboardData(true)}
+              disabled={refreshing}
+              onClick={() => {
+                if (!refreshing) fetchDashboardData(true);
+              }}
               aria-label="Segarkan dashboard"
-              className="p-2 bg-[#121216] hover:bg-[#1E1E24] border border-white/[0.08] rounded-full text-[#A1A1AA] hover:text-white transition cursor-pointer shrink-0"
+              className="p-2 bg-[#121216] hover:bg-[#1E1E24] border border-white/[0.08] rounded-full text-[#A1A1AA] hover:text-white transition cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-[#10B981]' : ''}`} />
             </button>
@@ -479,6 +482,7 @@ const ParticipantDashboard = () => {
                     type="button"
                     disabled={downloadingCert}
                     onClick={async () => {
+                      if (downloadingCert) return;
                       try {
                         setDownloadingCert(true);
                         await downloadCertificateDirectly(certificate, {
@@ -492,9 +496,13 @@ const ParticipantDashboard = () => {
                         setDownloadingCert(false);
                       }
                     }}
-                    className="px-4 py-2 rounded-full bg-[#09090B]/45 hover:bg-[#09090B]/70 border border-white/25 text-white font-semibold text-xs transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50 "
+                    className="px-4 py-2 rounded-full bg-[#09090B]/45 hover:bg-[#09090B]/70 border border-white/25 text-white font-semibold text-xs transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    <Download className="w-3.5 h-3.5 text-[#9AE636]" />
+                    {downloadingCert ? (
+                      <Loader2 className="w-3.5 h-3.5 text-[#9AE636] animate-spin shrink-0" />
+                    ) : (
+                      <Download className="w-3.5 h-3.5 text-[#9AE636] shrink-0" />
+                    )}
                     <span>{downloadingCert ? 'Mengunduh...' : 'Unduh PDF/PNG'}</span>
                   </button>
                 </div>

@@ -5,7 +5,7 @@ import { AuthContext } from '../../context/AuthContext';
 import { 
   Award, TrendingUp, FileText, Calendar, 
   Filter, Download, BarChart3, Target, AlertCircle,
-  CheckCircle2, Sparkles, ExternalLink, ShieldCheck, QrCode, Eye, X
+  CheckCircle2, Sparkles, ExternalLink, ShieldCheck, QrCode, Eye, X, Loader2
 } from 'lucide-react';
 import api from '../../services/api';
 import { StatRowSkeleton, TableSkeleton } from '../Common/Skeleton';
@@ -37,7 +37,7 @@ const Scores = () => {
   const [cutoffs, setCutoffs] = useState({ grade_a: 85, grade_b: 75, grade_c: 65 });
 
   const handleDownloadCertificate = async () => {
-    if (!certificate) return;
+    if (!certificate || downloadingCert) return;
     try {
       setDownloadingCert(true);
       await downloadCertificateDirectly(certificate, {
@@ -311,10 +311,14 @@ const Scores = () => {
                   type="button"
                   onClick={handleDownloadCertificate}
                   disabled={downloadingCert}
-                  className="px-5 py-2.5 rounded-full bg-[#F59E0B] hover:bg-[#FBBF24] text-[#09090B] font-extrabold text-xs shadow-md transition-all flex items-center gap-2 cursor-pointer active:scale-95 disabled:opacity-50 whitespace-nowrap shrink-0"
+                  className="px-5 py-2.5 rounded-full bg-[#F59E0B] hover:bg-[#FBBF24] text-[#09090B] font-extrabold text-xs shadow-md transition-all flex items-center gap-2 cursor-pointer active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
                   title="Unduh langsung file sertifikat asli ke disk lokal"
                 >
-                  <Download className="w-4 h-4 shrink-0" />
+                  {downloadingCert ? (
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                  ) : (
+                    <Download className="w-4 h-4 shrink-0" />
+                  )}
                   <span>{downloadingCert ? 'Mengunduh...' : 'Unduh Sertifikat Langsung'}</span>
                 </button>
               </div>

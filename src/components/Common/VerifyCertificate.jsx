@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ShieldCheck, AlertCircle, Award, CheckCircle2, Lock, ArrowLeft, Building2, Calendar, FileText, XCircle, Search } from 'lucide-react';
+import { ShieldCheck, AlertCircle, Award, CheckCircle2, Lock, ArrowLeft, Building2, Calendar, FileText, XCircle, Search, Loader2 } from 'lucide-react';
 import api from '../../services/api';
 import { DetailCardSkeleton } from './Skeleton';
 
@@ -52,6 +52,7 @@ const VerifyCertificate = () => {
 
   const handleManualVerify = (e) => {
     e.preventDefault();
+    if (loading) return;
     const cleaned = manualQuery.trim();
     if (!cleaned) return;
     navigate(`/verify-certificate/${encodeURIComponent(cleaned)}`);
@@ -95,9 +96,11 @@ const VerifyCertificate = () => {
           </div>
           <button
             type="submit"
-            className="px-5 py-2.5 rounded-xl bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-black transition cursor-pointer whitespace-nowrap shrink-0"
+            disabled={loading || !manualQuery.trim()}
+            className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-black transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
           >
-            Verifikasi
+            {loading && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
+            <span>{loading ? 'Memverifikasi...' : 'Verifikasi'}</span>
           </button>
         </form>
 

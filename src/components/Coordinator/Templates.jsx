@@ -119,6 +119,7 @@ const Templates = () => {
 
   const handleCreateTemplate = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (!newTemplate.name.trim()) {
       toast.warning('Nama template wajib diisi.');
       return;
@@ -159,6 +160,7 @@ const Templates = () => {
   };
 
   const handleDownloadTemplate = async (template) => {
+    if (downloadingId) return;
     setDownloadingId(template.id);
     try {
       const response = await api.get(`/documents/${template.id}/download`, {
@@ -417,9 +419,13 @@ const Templates = () => {
                           type="button"
                           onClick={() => handleDownloadTemplate(template)}
                           disabled={downloadingId === template.id}
-                          className="flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 bg-[#008F4C] hover:bg-[#10B981] text-white rounded-full text-xs font-bold transition-all shadow-sm hover:text-[#09090B] cursor-pointer disabled:opacity-50"
+                          className="flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 bg-[#008F4C] hover:bg-[#10B981] text-white rounded-full text-xs font-bold transition-all shadow-sm hover:text-[#09090B] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                          <Download className="w-3.5 h-3.5 shrink-0" />
+                          {downloadingId === template.id ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                          ) : (
+                            <Download className="w-3.5 h-3.5 shrink-0" />
+                          )}
                           <span>{downloadingId === template.id ? 'Mengunduh...' : 'Unduh Dokumen'}</span>
                         </button>
                         {canDelete && (
@@ -546,9 +552,10 @@ const Templates = () => {
                   type="submit"
                   form="create-template-form"
                   disabled={submitting}
-                  className="w-full sm:w-auto px-6 py-2.5 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white text-xs font-bold transition shadow-sm hover:text-[#09090B] cursor-pointer disabled:opacity-50"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white text-xs font-bold transition shadow-sm hover:text-[#09090B] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {submitting ? 'Mengunggah...' : 'Simpan & Publikasikan'}
+                  {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
+                  <span>{submitting ? 'Mengunggah...' : 'Simpan & Publikasikan'}</span>
                 </button>
               </div>
             </div>

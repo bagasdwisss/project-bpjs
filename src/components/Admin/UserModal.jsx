@@ -76,6 +76,7 @@ const UserModal = ({ user, onClose, onSave, coordinators, loading = false }) => 
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (loading) return;
     setPasswordError('');
     if (formData.password && formData.password.length < 6) {
       setPasswordError('Kata sandi minimal 6 karakter.');

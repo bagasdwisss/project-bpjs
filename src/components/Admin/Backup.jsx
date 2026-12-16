@@ -22,13 +22,16 @@ import {
   Key,
   FileCheck,
   Trash2,
-  Plus
+  Plus,
+  Loader2
 } from 'lucide-react';
 
 const Backup = () => {
   const { toast, confirm } = useToast();
   const [backups, setBackups] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [exportingZk, setExportingZk] = useState(false);
+  const [verifyingId, setVerifyingId] = useState(null);
   const [fetching, setFetching] = useState(true);
   const [statusMsg, setStatusMsg] = useState(null);
 
@@ -65,6 +68,7 @@ const Backup = () => {
 
   const handleCreateSandbox = async (e) => {
     e.preventDefault();
+    if (creatingSandbox) return;
     const clean = sandboxName.trim() || `staging_${new Date().toISOString().slice(0, 10).replace(/-/g, '')}`;
     try {
       setCreatingSandbox(true);
@@ -85,6 +89,7 @@ const Backup = () => {
   };
 
   const handleDeleteSandbox = async (sb) => {
+    if (deletingSandboxId) return;
     const ok = await confirm({
       title: 'Hapus Snapshot Sandbox',
       message: `Hapus sandbox staging "${sb.snapshot_name}" secara permanen? Database produksi utama tidak akan terpengaruh.`,
@@ -120,6 +125,7 @@ const Backup = () => {
 
   const handleSaveMasterPin = async (e) => {
     e.preventDefault();
+    if (savingPin) return;
     if (!/^\d{6}$/.test(pinInput)) {
       toast.warning('PIN Keamanan Master harus tepat 6 digit angka.');
       return;
@@ -174,6 +180,7 @@ const Backup = () => {
   }, []);
 
   const handleCreateBackup = async () => {
+    if (loading) return;
     setLoading(true);
     try {
       const res = await reportService.createBackup();
@@ -197,12 +204,13 @@ const Backup = () => {
 
   // Zero-Knowledge Encrypted Backup Export
   const handleExportZeroKnowledge = async () => {
+    if (exportingZk) return;
     if (!zkPassphrase || zkPassphrase.length < 6) {
       toast.warning('Kata sandi enkripsi client minimal harus 6 karakter.');
       return;
     }
 
-    setLoading(true);
+    setExportingZk(true);
     try {
       // 1. Fetch real live database tables payload from server
       const res = await reportService.exportBackupData();
@@ -232,12 +240,13 @@ const Backup = () => {
     } catch (err) {
       toast.error('Gagal ekspor terenkripsi: ' + (err.response?.data?.message || err.message));
     } finally {
-      setLoading(false);
+      setExportingZk(false);
     }
   };
 
   // Zero-Knowledge File Verification
   const handleVerifyZkFile = async (e) => {
+    if (zkDecrypting) return;
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -258,10 +267,12 @@ const Backup = () => {
       setZkVerifiedData(null);
     } finally {
       setZkDecrypting(false);
+      e.target.value = '';
     }
   };
 
   const handleRestoreBackup = async (id, name) => {
+    if (verifyingId) return;
     const ok = await confirm({
       title: 'Verifikasi Integritas Snapshot',
       message: `Verifikasi kesehatan basis data aktif terhadap riwayat snapshot "${name}"? Tindakan ini bersifat audit verifikasi non-destruktif (tidak menimpa data aktif).`,
@@ -271,7 +282,7 @@ const Backup = () => {
     });
     if (!ok) return;
 
-    setLoading(true);
+    setVerifyingId(id);
     try {
       const res = await reportService.restoreBackup(id);
       if (res.data.success) {
@@ -286,7 +297,7 @@ const Backup = () => {
         message: 'Gagal memverifikasi snapshot: ' + (error.response?.data?.message || error.message)
       });
     } finally {
-      setLoading(false);
+      setVerifyingId(null);
       setTimeout(() => setStatusMsg(null), 7000);
     }
   };
@@ -453,11 +464,15 @@ const Backup = () => {
                 <button
                   type="button"
                   onClick={handleExportZeroKnowledge}
-                  disabled={loading || !zkPassphrase}
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] rounded-full text-xs font-black disabled:opacity-50 transition cursor-pointer multiline whitespace-normal text-center"
+                  disabled={exportingZk || !zkPassphrase}
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] rounded-full text-xs font-black disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer multiline whitespace-normal text-center"
                 >
-                  <Lock className="w-3.5 h-3.5 text-current shrink-0" />
-                  <span>{loading ? 'Mengenkripsi...' : 'Enkripsi & Unduh .zkbak'}</span>
+                  {exportingZk ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                  ) : (
+                    <Lock className="w-3.5 h-3.5 text-current shrink-0" />
+                  )}
+                  <span>{exportingZk ? 'Mengenkripsi...' : 'Enkripsi & Unduh .zkbak'}</span>
                 </button>
               </div>
 
@@ -478,6 +493,12 @@ const Backup = () => {
                     disabled={zkDecrypting || !zkPassphrase}
                     className="w-full text-xs text-white file:mr-3 file:py-2 file:px-4 file:rounded-full file:border file:border-[#10B981]/40 file:text-xs file:font-bold file:bg-[#008F4C] file:text-white hover:file:bg-[#10B981] hover:file:text-[#09090B] cursor-pointer disabled:opacity-50"
                   />
+                  {zkDecrypting && (
+                    <p className="text-[11px] font-bold text-[#10B981] inline-flex items-center gap-1.5">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                      <span>Mendekripsi &amp; memverifikasi integritas SHA-256...</span>
+                    </p>
+                  )}
                 </div>
 
                 {zkVerifiedData && (() => {
@@ -600,9 +621,13 @@ const Backup = () => {
                 <button
                   type="submit"
                   disabled={savingPin || pinInput.length !== 6 || pinConfirm.length !== 6 || !adminPasswordForPin}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#E85432] hover:bg-[#d64524] text-white text-xs font-black disabled:opacity-45 transition cursor-pointer whitespace-nowrap shrink-0"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#E85432] hover:bg-[#d64524] text-white text-xs font-black disabled:opacity-45 disabled:cursor-not-allowed transition cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  <Lock className="w-3.5 h-3.5 shrink-0" />
+                  {savingPin ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                  ) : (
+                    <Lock className="w-3.5 h-3.5 shrink-0" />
+                  )}
                   <span>{savingPin ? 'Menyimpan...' : 'Simpan PIN Keamanan Master'}</span>
                 </button>
               </div>
@@ -643,9 +668,13 @@ const Backup = () => {
               <button
                 type="submit"
                 disabled={creatingSandbox}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-black transition cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-black transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
               >
-                <Plus className="w-3.5 h-3.5 shrink-0" />
+                {creatingSandbox ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                ) : (
+                  <Plus className="w-3.5 h-3.5 shrink-0" />
+                )}
                 <span>{creatingSandbox ? 'Mengalokasikan...' : 'Buat Sandbox Baru'}</span>
               </button>
             </form>
@@ -680,9 +709,13 @@ const Backup = () => {
                       type="button"
                       disabled={deletingSandboxId === sb.snapshot_id}
                       onClick={() => handleDeleteSandbox(sb)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#E85432]/15 hover:bg-[#E85432]/30 text-[#FCA5A5] border border-[#E85432]/30 text-[11px] font-bold transition cursor-pointer disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#E85432]/15 hover:bg-[#E85432]/30 text-[#FCA5A5] border border-[#E85432]/30 text-[11px] font-bold transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                      <Trash2 className="w-3 h-3 shrink-0" />
+                      {deletingSandboxId === sb.snapshot_id ? (
+                        <Loader2 className="w-3 h-3 animate-spin shrink-0" />
+                      ) : (
+                        <Trash2 className="w-3 h-3 shrink-0" />
+                      )}
                       <span>{deletingSandboxId === sb.snapshot_id ? 'Menghapus...' : 'Hapus'}</span>
                     </button>
                   </div>
@@ -756,10 +789,11 @@ const Backup = () => {
                         <button
                           type="button"
                           onClick={() => handleRestoreBackup(b.backup_id, b.backup_name)}
-                          disabled={loading}
-                          className="h-8 px-3.5 bg-[#18181D] hover:bg-[#008F4C] border border-white/[0.08] text-white rounded-full text-xs font-bold transition cursor-pointer disabled:opacity-50"
+                          disabled={verifyingId === b.backup_id}
+                          className="h-8 px-3.5 bg-[#18181D] hover:bg-[#008F4C] border border-white/[0.08] text-white rounded-full text-xs font-bold transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
                         >
-                          Verifikasi
+                          {verifyingId === b.backup_id && <Loader2 className="w-3 h-3 animate-spin shrink-0" />}
+                          <span>{verifyingId === b.backup_id ? 'Memverifikasi...' : 'Verifikasi'}</span>
                         </button>
                       </td>
                     </tr>

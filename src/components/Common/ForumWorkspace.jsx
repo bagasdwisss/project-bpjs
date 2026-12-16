@@ -33,6 +33,7 @@ const ForumWorkspace = ({ subtitle }) => {
   const [creatingTopic, setCreatingTopic] = useState(false);
   const [deletingTopicId, setDeletingTopicId] = useState(null);
   const [deletingMessageId, setDeletingMessageId] = useState(null);
+  const [pinningTopicId, setPinningTopicId] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [topicFilter, setTopicFilter] = useState('all'); // 'all' | 'pinned' | 'mine'
   const [newTopicTitle, setNewTopicTitle] = useState('');
@@ -102,6 +103,7 @@ const ForumWorkspace = ({ subtitle }) => {
 
   const handleCreateTopic = async (e) => {
     e.preventDefault();
+    if (creatingTopic) return;
     if (!newTopicTitle.trim()) return;
     setCreatingTopic(true);
     try {
@@ -156,6 +158,8 @@ const ForumWorkspace = ({ subtitle }) => {
 
   const handleTogglePin = async (topic, e) => {
     if (e) e.stopPropagation();
+    if (pinningTopicId) return;
+    setPinningTopicId(topic.topic_id);
     try {
       const res = await api.put(`/forum/topics/${topic.topic_id}/pin`, {
         is_sticky: !topic.is_sticky
@@ -165,10 +169,12 @@ const ForumWorkspace = ({ subtitle }) => {
         if (selectedTopic?.topic_id === topic.topic_id) {
           setSelectedTopic((prev) => ({ ...prev, is_sticky: !topic.is_sticky }));
         }
-        loadTopics(true);
+        await loadTopics(true);
       }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Gagal mengubah sematan topik.');
+    } finally {
+      setPinningTopicId(null);
     }
   };
 
@@ -322,24 +328,30 @@ const ForumWorkspace = ({ subtitle }) => {
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
-                  onClick={() => fetchMessages(selectedTopic.topic_id, false)}
+                  disabled={loadingMessages}
+                  onClick={() => { if (!loadingMessages) fetchMessages(selectedTopic.topic_id, false); }}
                   title="Muat ulang pesan"
-                  className="w-8 h-8 rounded-full bg-[#121216] border border-white/[0.08] text-[#A1A1AA] hover:text-white flex items-center justify-center cursor-pointer"
+                  className="w-8 h-8 rounded-full bg-[#121216] border border-white/[0.08] text-[#A1A1AA] hover:text-white flex items-center justify-center cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${loadingMessages ? 'animate-spin' : ''}`} />
                 </button>
                 {isModerator && (
                   <button
                     type="button"
+                    disabled={pinningTopicId === selectedTopic.topic_id}
                     onClick={(e) => handleTogglePin(selectedTopic, e)}
                     title={selectedTopic.is_sticky ? 'Lepas Sematan' : 'Sematkan Topik'}
-                    className={`w-8 h-8 rounded-full border flex items-center justify-center cursor-pointer ${
+                    className={`w-8 h-8 rounded-full border flex items-center justify-center cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                       selectedTopic.is_sticky
                         ? 'bg-[#F59E0B]/20 border-[#F59E0B]/40 text-[#F59E0B]'
                         : 'bg-[#121216] border-white/[0.08] text-[#A1A1AA] hover:text-white'
                     }`}
                   >
-                    <Pin className="w-3.5 h-3.5" />
+                    {pinningTopicId === selectedTopic.topic_id ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Pin className="w-3.5 h-3.5" />
+                    )}
                   </button>
                 )}
                 {(isModerator || Number(selectedTopic.created_by) === Number(user?.user_id)) && (
@@ -444,9 +456,13 @@ const ForumWorkspace = ({ subtitle }) => {
               <button
                 type="submit"
                 disabled={sendingReply || !replyContent.trim()}
-                className="inline-flex items-center gap-1.5 px-4 sm:px-5 py-2.5 bg-[#008F4C] hover:bg-[#10B981] text-white rounded-full text-xs font-bold shadow-sm transition-colors shrink-0 hover:text-[#09090B] disabled:opacity-45 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 sm:px-5 py-2.5 bg-[#008F4C] hover:bg-[#10B981] text-white rounded-full text-xs font-bold shadow-sm transition-colors shrink-0 hover:text-[#09090B] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
               >
-                <Send className="w-3.5 h-3.5 shrink-0" />
+                {sendingReply ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                ) : (
+                  <Send className="w-3.5 h-3.5 shrink-0" />
+                )}
                 <span className="hidden sm:inline">{sendingReply ? 'Mengirim...' : 'Kirim Balasan'}</span>
               </button>
             </form>
@@ -513,15 +529,20 @@ const ForumWorkspace = ({ subtitle }) => {
                             {isModerator && (
                               <button
                                 type="button"
+                                disabled={pinningTopicId === topic.topic_id}
                                 onClick={(e) => handleTogglePin(topic, e)}
                                 title={topic.is_sticky ? 'Lepas Sematan' : 'Sematkan Topik'}
-                                className={`p-1.5 rounded-lg border transition cursor-pointer ${
+                                className={`p-1.5 rounded-lg border transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                                   topic.is_sticky
                                     ? 'bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/30'
                                     : 'bg-[#18181D] text-[#71717A] border-white/[0.06] hover:text-white'
                                 }`}
                               >
-                                <Pin className="w-3.5 h-3.5" />
+                                {pinningTopicId === topic.topic_id ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                ) : (
+                                  <Pin className="w-3.5 h-3.5" />
+                                )}
                               </button>
                             )}
                             {!isModerator && topic.is_sticky && (
@@ -590,9 +611,10 @@ const ForumWorkspace = ({ subtitle }) => {
               type="submit"
               form="forum-create-topic-form"
               disabled={creatingTopic || !newTopicTitle.trim()}
-              className="px-6 py-2.5 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-black disabled:opacity-45 cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-black disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
             >
-              {creatingTopic ? 'Menerbitkan...' : 'Terbitkan Topik'}
+              {creatingTopic && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
+              <span>{creatingTopic ? 'Menerbitkan...' : 'Terbitkan Topik'}</span>
             </button>
           </>
         }

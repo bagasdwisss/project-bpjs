@@ -14,7 +14,8 @@ import {
   Users, 
   Award, 
   Clock,
-  Sparkles
+  Sparkles,
+  Loader2
 } from 'lucide-react';
 import NeoDatePicker from '../Common/NeoDatePicker';
 import NeoSelect from '../Common/NeoSelect';
@@ -68,6 +69,7 @@ const Reports = () => {
 
   const handleGenerateReport = async (e) => {
     e.preventDefault();
+    if (generating) return;
     setGenerating(true);
     setSuccessMsg('');
     try {
@@ -99,6 +101,7 @@ const Reports = () => {
   };
 
   const handleDownloadReport = async (rep) => {
+    if (downloadingId) return;
     try {
       setDownloadingId(rep.log_id);
       const res = await reportService.downloadCsv(rep.log_id);
@@ -147,11 +150,12 @@ const Reports = () => {
 
           <button
             type="button"
+            disabled={loading}
             onClick={loadReportHistory}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-white/[0.08] bg-[#18181D] text-xs font-bold text-white hover:bg-[#1E1E24] transition shadow-sm self-start lg:self-auto whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-white/[0.08] bg-[#18181D] text-xs font-bold text-white hover:bg-[#1E1E24] transition shadow-sm self-start lg:self-auto whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${loading ? 'animate-spin' : ''}`} />
-            <span>Segarkan Arsip</span>
+            <span>{loading ? 'Menyegarkan...' : 'Segarkan Arsip'}</span>
           </button>
         </div>
 
@@ -327,9 +331,13 @@ const Reports = () => {
                           type="button"
                           onClick={() => handleDownloadReport(rep)}
                           disabled={downloadingId === rep.log_id}
-                          className="h-8 inline-flex items-center gap-1.5 px-3.5 bg-[#008F4C] hover:bg-[#10B981] disabled:opacity-50 text-white hover:text-[#09090B] rounded-full text-xs font-bold transition shadow-sm cursor-pointer"
+                          className="h-8 inline-flex items-center gap-1.5 px-3.5 bg-[#008F4C] hover:bg-[#10B981] disabled:opacity-50 disabled:cursor-not-allowed text-white hover:text-[#09090B] rounded-full text-xs font-bold transition shadow-sm cursor-pointer"
                         >
-                          <Download className="w-3.5 h-3.5 shrink-0" />
+                          {downloadingId === rep.log_id ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                          ) : (
+                            <Download className="w-3.5 h-3.5 shrink-0" />
+                          )}
                           <span>{downloadingId === rep.log_id ? 'Mengunduh...' : 'Unduh'}</span>
                         </button>
                       </td>

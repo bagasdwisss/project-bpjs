@@ -80,6 +80,7 @@ const DigitalBrochureCatalog = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('Semua');
   const [downloadingId, setDownloadingId] = useState(null);
+  const [sharingId, setSharingId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
 
   // Reader modal
@@ -120,6 +121,7 @@ const DigitalBrochureCatalog = () => {
   }, [loadBrochures]);
 
   const handleDownload = async (brochure) => {
+    if (downloadingId) return;
     setDownloadingId(brochure.brochure_id);
     try {
       await api.post(`/brochures/${brochure.brochure_id}/stats`, { type: 'download' }).catch(() => {});
@@ -165,6 +167,8 @@ const DigitalBrochureCatalog = () => {
   };
 
   const handleShareWhatsApp = async (brochure) => {
+    if (sharingId) return;
+    setSharingId(brochure.brochure_id);
     try {
       await api.post(`/brochures/${brochure.brochure_id}/stats`, { type: 'share' }).catch(() => {});
       setBrochures((prev) =>
@@ -195,6 +199,8 @@ const DigitalBrochureCatalog = () => {
       window.open(`https://api.whatsapp.com/send?text=${text}`, '_blank', 'noopener,noreferrer');
     } catch {
       toast.error('Gagal membuka WhatsApp share.');
+    } finally {
+      setSharingId(null);
     }
   };
 
@@ -254,6 +260,7 @@ const DigitalBrochureCatalog = () => {
 
   const handleSaveMaterial = async (e) => {
     e.preventDefault();
+    if (saving) return;
     if (!formState.title.trim()) {
       toast.warning('Judul materi wajib diisi.');
       return;
@@ -554,18 +561,27 @@ const DigitalBrochureCatalog = () => {
                           type="button"
                           onClick={() => handleDownload(item)}
                           disabled={downloadingId === item.brochure_id}
-                          className="w-full py-2 px-2 bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 font-bold text-[11px] text-white rounded-xl border border-[#8B5CF6]/30 flex items-center justify-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+                          className="w-full py-2 px-2 bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 font-bold text-[11px] text-white rounded-xl border border-[#8B5CF6]/30 flex items-center justify-center gap-1 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                          <Download className="w-3.5 h-3.5 shrink-0" />
+                          {downloadingId === item.brochure_id ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                          ) : (
+                            <Download className="w-3.5 h-3.5 shrink-0" />
+                          )}
                           <span>{downloadingId === item.brochure_id ? '...' : 'Unduh'}</span>
                         </button>
 
                         <button
                           type="button"
+                          disabled={sharingId === item.brochure_id}
                           onClick={() => handleShareWhatsApp(item)}
-                          className="w-full py-2 px-2 bg-[#008F4C] hover:bg-[#10B981] font-bold text-[11px] text-white rounded-xl border border-white/[0.08] flex items-center justify-center gap-1 hover:text-[#09090B] transition-colors cursor-pointer"
+                          className="w-full py-2 px-2 bg-[#008F4C] hover:bg-[#10B981] font-bold text-[11px] text-white rounded-xl border border-white/[0.08] flex items-center justify-center gap-1 hover:text-[#09090B] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                          <Share2 className="w-3.5 h-3.5 shrink-0" />
+                          {sharingId === item.brochure_id ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                          ) : (
+                            <Share2 className="w-3.5 h-3.5 shrink-0" />
+                          )}
                           <span>WA</span>
                         </button>
                       </div>
@@ -597,19 +613,33 @@ const DigitalBrochureCatalog = () => {
               </button>
               <button
                 type="button"
+                disabled={sharingId === readerItem.brochure_id}
                 onClick={() => handleShareWhatsApp(readerItem)}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-[#18181D] border border-emerald-500/35 text-xs font-bold text-emerald-300 hover:bg-emerald-500/15 cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-[#18181D] border border-emerald-500/35 text-xs font-bold text-emerald-300 hover:bg-emerald-500/15 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <Share2 className="w-3.5 h-3.5" />
-                <span>Bagikan ke WhatsApp</span>
+                {sharingId === readerItem.brochure_id ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                ) : (
+                  <Share2 className="w-3.5 h-3.5 shrink-0" />
+                )}
+                <span>{sharingId === readerItem.brochure_id ? 'Membuka...' : 'Bagikan ke WhatsApp'}</span>
               </button>
               <button
                 type="button"
+                disabled={downloadingId === readerItem.brochure_id}
                 onClick={() => handleDownload(readerItem)}
-                className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-black cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-black cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <Download className="w-3.5 h-3.5" />
-                <span>{readerItem.file_name ? `Unduh ${readerItem.file_name}` : 'Unduh Panduan'}</span>
+                {downloadingId === readerItem.brochure_id ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                ) : (
+                  <Download className="w-3.5 h-3.5 shrink-0" />
+                )}
+                <span>
+                  {downloadingId === readerItem.brochure_id
+                    ? 'Mengunduh...'
+                    : readerItem.file_name ? `Unduh ${readerItem.file_name}` : 'Unduh Panduan'}
+                </span>
               </button>
             </>
           )
@@ -634,10 +664,12 @@ const DigitalBrochureCatalog = () => {
                 </div>
                 <button
                   type="button"
+                  disabled={downloadingId === readerItem.brochure_id}
                   onClick={() => handleDownload(readerItem)}
-                  className="px-3 py-1.5 rounded-lg bg-[#008F4C] text-white text-xs font-bold cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#008F4C] text-white text-xs font-bold cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Unduh File
+                  {downloadingId === readerItem.brochure_id && <Loader2 className="w-3 h-3 animate-spin shrink-0" />}
+                  <span>{downloadingId === readerItem.brochure_id ? 'Mengunduh...' : 'Unduh File'}</span>
                 </button>
               </div>
             )}
@@ -701,9 +733,10 @@ const DigitalBrochureCatalog = () => {
               type="submit"
               form="brochure-material-form"
               disabled={saving}
-              className="px-6 py-2.5 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-black disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-black disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
-              {saving ? 'Menyimpan...' : editingItem ? 'Simpan Perubahan' : 'Terbitkan Materi'}
+              {saving && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
+              <span>{saving ? 'Menyimpan...' : editingItem ? 'Simpan Perubahan' : 'Terbitkan Materi'}</span>
             </button>
           </>
         }

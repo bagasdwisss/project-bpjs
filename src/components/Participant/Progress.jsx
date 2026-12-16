@@ -6,7 +6,7 @@ import {
   Award, Calendar, Target, BarChart3,
   Users, Star, Rocket, Building, Briefcase,
   Video, Users as UsersIcon, RefreshCw, User,
-  AlertCircle, BookOpen
+  AlertCircle, BookOpen, Loader2
 } from 'lucide-react';
 
 import api from '../../services/api';
@@ -25,6 +25,7 @@ const Progress = () => {
   const [docPreview, setDocPreview] = useState({ open: false, title: '', subtitle: '', html: '', filename: '' });
 
   const handleExportMbkmLogbook = async () => {
+    if (exportingMbkm) return;
     try {
       setExportingMbkm(true);
       const res = await api.get('/participant/my-mbkm-logbook', { skipCache: true });
@@ -220,19 +221,24 @@ const Progress = () => {
               type="button"
               disabled={exportingMbkm}
               onClick={handleExportMbkmLogbook}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/35 rounded-full text-xs font-bold text-[#A78BFA] shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/35 rounded-full text-xs font-bold text-[#A78BFA] shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               title="Cetak & Unduh Lembar Pengesahan Logbook & Konversi SKS MBKM Kemendikbudristek"
             >
-              <BookOpen className="w-3.5 h-3.5 shrink-0" />
+              {exportingMbkm ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+              ) : (
+                <BookOpen className="w-3.5 h-3.5 shrink-0" />
+              )}
               <span>{exportingMbkm ? 'Menyiapkan MBKM...' : 'Ekspor Logbook MBKM'}</span>
             </button>
             <button
               type="button"
+              disabled={loading}
               onClick={fetchDataFromAPI}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-[#121216] border border-white/[0.08] rounded-full text-xs font-bold text-white hover:bg-[#1E1E24] shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-[#121216] border border-white/[0.08] rounded-full text-xs font-bold text-white hover:bg-[#1E1E24] shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <RefreshCw className="w-3.5 h-3.5 shrink-0" />
-              <span>Segarkan</span>
+              <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${loading ? 'animate-spin' : ''}`} />
+              <span>{loading ? 'Menyegarkan...' : 'Segarkan'}</span>
             </button>
             <span className="text-xs font-bold bg-[#008F4C] border border-[#10B981]/30 text-white px-3.5 py-2 rounded-full shadow-sm whitespace-nowrap shrink-0">
               Grade {progressData.userInfo?.grade || '-'}

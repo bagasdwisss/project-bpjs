@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useContext, useMemo } from 'react';
 import {
-  Bot, X, Send, Sparkles, Cpu, RotateCcw, Copy, Check
+  Bot, X, Send, Sparkles, Cpu, RotateCcw, Copy, Check, Loader2
 } from 'lucide-react';
 import api from '../../services/api';
 import { AuthContext } from '../../context/AuthContext';
@@ -414,9 +414,9 @@ const TanyaBPJSBot = () => {
               type="submit"
               disabled={isLoading || !inputQuestion.trim()}
               aria-label="Kirim pertanyaan"
-              className="p-2.5 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] disabled:opacity-40 text-white font-semibold transition-all shrink-0 cursor-pointer"
+              className="p-2.5 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold transition-all shrink-0 cursor-pointer"
             >
-              <Send className="w-4 h-4" />
+              {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             </button>
           </form>
         </div>

@@ -490,11 +490,15 @@ export const LoginFormCard = ({
                     : 'left-2 sm:left-2.5 bg-[#10B981]/25 text-[#10B981]'
                 }`}
               >
-                <ArrowRight
-                  className={`w-4 h-4 transition-transform duration-500 ease-out ${
-                    isClicked || loading ? 'translate-x-0.5' : ''
-                  }`}
-                />
+                {loading ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-[#09090B]" />
+                ) : (
+                  <ArrowRight
+                    className={`w-4 h-4 transition-transform duration-500 ease-out ${
+                      isClicked ? 'translate-x-0.5' : ''
+                    }`}
+                  />
+                )}
               </div>
             </button>
           </div>

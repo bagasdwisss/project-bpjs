@@ -235,6 +235,7 @@ const UserManagement = () => {
   };
 
   const handleScanDuplicates = async () => {
+    if (scanningDuplicates) return;
     try {
       setScanningDuplicates(true);
       const res = await api.post('/admin/identity-duplicates/scan');
@@ -250,6 +251,7 @@ const UserManagement = () => {
   };
 
   const handleResolveDuplicate = async (caseId, action) => {
+    if (resolvingCaseId) return;
     try {
       setResolvingCaseId(caseId);
       const res = await api.post('/admin/identity-duplicates/resolve', {
@@ -299,6 +301,7 @@ const UserManagement = () => {
   };
 
   const handleSaveUser = async (userData) => {
+    if (savingUser) return;
     try {
       setSavingUser(true);
       const processedData = {
@@ -350,6 +353,7 @@ const UserManagement = () => {
   };
 
   const handleResetMfa = async (targetUser) => {
+    if (resettingMfaId) return;
     const ok = await confirm({
       title: 'Reset TOTP MFA Pengguna',
       message: `Reset autentikasi dua faktor (TOTP MFA) untuk ${targetUser.full_name} (${targetUser.unique_id})? Semua sesi aktif akun ini akan dicabut dan pengguna wajib menautkan ulang aplikasi Authenticator saat login berikutnya.`,

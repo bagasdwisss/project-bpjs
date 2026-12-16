@@ -118,7 +118,7 @@ const PuAssignments = () => {
   }, [loadData]);
 
   const handleDownloadAttachment = async (docId, fallbackName = 'lampiran-pu') => {
-    if (!docId) return;
+    if (!docId || downloadingDocId) return;
     setDownloadingDocId(docId);
     try {
       const response = await api.get(`/pu-assignments/attachment/${docId}`, {
@@ -213,6 +213,7 @@ const PuAssignments = () => {
 
   const handleSaveAssignment = async (e) => {
     e.preventDefault();
+    if (savingForm) return;
     if (!formState.company_name.trim() || !formState.company_address.trim() || !formState.subject.trim()) {
       toast.warning('Nama perusahaan, alamat, dan perihal wajib diisi.');
       return;
@@ -287,7 +288,7 @@ const PuAssignments = () => {
 
   const handleSubmitReport = async (e) => {
     e.preventDefault();
-    if (!submitModalItem) return;
+    if (!submitModalItem || submittingReport) return;
     if (!submitNotes.trim() && !submitAttachment) {
       toast.warning('Tuliskan ringkasan hasil kunjungan atau unggah file bukti.');
       return;
@@ -310,7 +311,7 @@ const PuAssignments = () => {
   };
 
   const handleVerifyDecision = async (approved) => {
-    if (!verifyTarget) return;
+    if (!verifyTarget || verifying) return;
     if (!approved && !verifyNotes.trim()) {
       toast.warning('Berikan catatan revisi singkat agar peserta tahu apa yang perlu diperbaiki.');
       return;
@@ -594,9 +595,13 @@ const PuAssignments = () => {
                           type="button"
                           onClick={() => handleDownloadAttachment(item.document_id, item.file_name || 'lampiran-pu.pdf')}
                           disabled={downloadingDocId === item.document_id}
-                          className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[#18181D] border border-white/[0.08] text-xs font-medium text-emerald-300 hover:bg-[#202028] transition-all cursor-pointer"
+                          className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[#18181D] border border-white/[0.08] text-xs font-medium text-emerald-300 hover:bg-[#202028] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                          <Download className="w-3.5 h-3.5" />
+                          {downloadingDocId === item.document_id ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                          ) : (
+                            <Download className="w-3.5 h-3.5 shrink-0" />
+                          )}
                           <span>{downloadingDocId === item.document_id ? 'Mengunduh...' : (item.file_name || 'Unduh Lampiran')}</span>
                         </button>
                       )}
@@ -680,11 +685,16 @@ const PuAssignments = () => {
                           {mySubmission.proof_document_id && (
                             <button
                               type="button"
+                              disabled={downloadingDocId === mySubmission.proof_document_id}
                               onClick={() => handleDownloadAttachment(mySubmission.proof_document_id, mySubmission.proof_file_name || 'bukti-kunjungan.jpg')}
-                              className="inline-flex items-center gap-1.5 text-xs text-emerald-300 hover:underline cursor-pointer"
+                              className="inline-flex items-center gap-1.5 text-xs text-emerald-300 hover:underline cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                             >
-                              <Paperclip className="w-3.5 h-3.5" />
-                              <span>{mySubmission.proof_file_name || 'Lihat Bukti Terlampir'}</span>
+                              {downloadingDocId === mySubmission.proof_document_id ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                              ) : (
+                                <Paperclip className="w-3.5 h-3.5 shrink-0" />
+                              )}
+                              <span>{downloadingDocId === mySubmission.proof_document_id ? 'Mengunduh...' : (mySubmission.proof_file_name || 'Lihat Bukti Terlampir')}</span>
                             </button>
                           )}
                         </div>
@@ -724,11 +734,16 @@ const PuAssignments = () => {
                                 {sub?.proof_document_id && (
                                   <button
                                     type="button"
+                                    disabled={downloadingDocId === sub.proof_document_id}
                                     onClick={() => handleDownloadAttachment(sub.proof_document_id, sub.proof_file_name || 'bukti-pu.jpg')}
-                                    className="px-2.5 py-1.5 rounded-lg bg-white/[0.05] text-xs text-[#D4D4D8] hover:text-white cursor-pointer"
+                                    className="px-2.5 py-1.5 rounded-lg bg-white/[0.05] text-xs text-[#D4D4D8] hover:text-white cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                                     title="Unduh Bukti Peserta"
                                   >
-                                    <Paperclip className="w-3.5 h-3.5" />
+                                    {downloadingDocId === sub.proof_document_id ? (
+                                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                    ) : (
+                                      <Paperclip className="w-3.5 h-3.5" />
+                                    )}
                                   </button>
                                 )}
                                 {sub && (
@@ -777,9 +792,10 @@ const PuAssignments = () => {
               type="submit"
               form="pu-assignment-form"
               disabled={savingForm}
-              className="px-5 py-2.5 rounded-xl bg-[#008F4C] hover:bg-[#059669] disabled:opacity-50 text-white text-sm font-medium cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#008F4C] hover:bg-[#059669] disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium cursor-pointer"
             >
-              {savingForm ? 'Menyimpan...' : (editingItem ? 'Simpan Perubahan' : 'Terbitkan Penugasan PU')}
+              {savingForm && <Loader2 className="w-4 h-4 animate-spin shrink-0" />}
+              <span>{savingForm ? 'Menyimpan...' : (editingItem ? 'Simpan Perubahan' : 'Terbitkan Penugasan PU')}</span>
             </button>
           </>
         }
@@ -974,9 +990,10 @@ const PuAssignments = () => {
               type="submit"
               form="pu-submit-form"
               disabled={submittingReport}
-              className="px-5 py-2.5 rounded-xl bg-[#008F4C] hover:bg-[#059669] disabled:opacity-50 text-white text-sm font-medium cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#008F4C] hover:bg-[#059669] disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium cursor-pointer"
             >
-              {submittingReport ? 'Mengirim...' : 'Kirim Laporan Kunjungan'}
+              {submittingReport && <Loader2 className="w-4 h-4 animate-spin shrink-0" />}
+              <span>{submittingReport ? 'Mengirim...' : 'Kirim Laporan Kunjungan'}</span>
             </button>
           </>
         }
@@ -1032,18 +1049,18 @@ const PuAssignments = () => {
               type="button"
               disabled={verifying}
               onClick={() => handleVerifyDecision(false)}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-rose-500/15 border border-rose-500/35 text-rose-300 hover:bg-rose-500/25 text-sm font-medium cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-rose-500/15 border border-rose-500/35 text-rose-300 hover:bg-rose-500/25 text-sm font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <X className="w-4 h-4" />
-              <span>Minta Revisi</span>
+              {verifying ? <Loader2 className="w-4 h-4 animate-spin shrink-0" /> : <X className="w-4 h-4 shrink-0" />}
+              <span>{verifying ? 'Memproses...' : 'Minta Revisi'}</span>
             </button>
             <button
               type="button"
               disabled={verifying}
               onClick={() => handleVerifyDecision(true)}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#008F4C] hover:bg-[#059669] text-white text-sm font-medium cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#008F4C] hover:bg-[#059669] text-white text-sm font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <Check className="w-4 h-4" />
+              {verifying ? <Loader2 className="w-4 h-4 animate-spin shrink-0" /> : <Check className="w-4 h-4 shrink-0" />}
               <span>{verifying ? 'Memproses...' : 'Setujui (+1 Kunjungan PU)'}</span>
             </button>
           </>
@@ -1059,16 +1076,25 @@ const PuAssignments = () => {
               {verifyTarget.target.submission?.proof_document_id && (
                 <button
                   type="button"
+                  disabled={downloadingDocId === verifyTarget.target.submission.proof_document_id}
                   onClick={() =>
                     handleDownloadAttachment(
                       verifyTarget.target.submission.proof_document_id,
                       verifyTarget.target.submission.proof_file_name || 'bukti-pu.jpg'
                     )
                   }
-                  className="inline-flex items-center gap-1.5 text-xs text-emerald-300 hover:underline cursor-pointer pt-1"
+                  className="inline-flex items-center gap-1.5 text-xs text-emerald-300 hover:underline cursor-pointer pt-1 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Unduh Bukti ({verifyTarget.target.submission.proof_file_name || 'Dokumen'})</span>
+                  {downloadingDocId === verifyTarget.target.submission.proof_document_id ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                  ) : (
+                    <Download className="w-3.5 h-3.5 shrink-0" />
+                  )}
+                  <span>
+                    {downloadingDocId === verifyTarget.target.submission.proof_document_id
+                      ? 'Mengunduh Bukti...'
+                      : `Unduh Bukti (${verifyTarget.target.submission.proof_file_name || 'Dokumen'})`}
+                  </span>
                 </button>
               )}
             </div>

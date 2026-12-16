@@ -20,7 +20,7 @@ import {
 import {
   Users, Award, RefreshCw, ChevronRight, MessageSquare,
   Sparkles, Check, X, ShieldAlert, ArrowUpRight, Bot,
-  Database, ClipboardCheck
+  Database, ClipboardCheck, Loader2
 } from 'lucide-react';
 
 const LiveChatModal = lazy(() => import('../Common/LiveChatModal'));
@@ -190,7 +190,7 @@ const CoordinatorDashboard = () => {
 
   const handleConfirmReview = async (e) => {
     if (e) e.preventDefault();
-    if (!reviewModal.leave) return;
+    if (!reviewModal.leave || reviewModal.submitting) return;
     try {
       setReviewModal((prev) => ({ ...prev, submitting: true }));
       const res = await api.put(`/leaves/${reviewModal.leave.id}/status`, {
@@ -293,15 +293,17 @@ const CoordinatorDashboard = () => {
             </button>
             <button
               type="button"
+              disabled={loading}
               onClick={() => {
+                if (loading) return;
                 loadParticipants();
                 loadEarlyWarnings();
                 loadPendingLeaves();
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#121216] hover:bg-[#1E1E24] border border-white/[0.08] rounded-full text-xs font-medium text-[#A1A1AA] hover:text-white transition cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#121216] hover:bg-[#1E1E24] border border-white/[0.08] rounded-full text-xs font-medium text-[#A1A1AA] hover:text-white transition cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${loading ? 'animate-spin text-[#10B981]' : ''}`} />
-              <span>Segarkan</span>
+              <span>{loading ? 'Menyegarkan...' : 'Segarkan'}</span>
             </button>
             <Link
               to="/coordinator/grading"
@@ -720,11 +722,12 @@ const CoordinatorDashboard = () => {
                   <button
                     type="submit"
                     disabled={reviewModal.submitting}
-                    className={`w-full sm:w-auto px-5 py-2.5 rounded-xl text-white text-xs font-semibold cursor-pointer ${
+                    className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-white text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition ${
                       reviewModal.status === 'Disetujui' ? 'bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B]' : 'bg-[#E85432] hover:bg-[#d64524]'
                     }`}
                   >
-                    {reviewModal.submitting ? 'Menyimpan...' : `Konfirmasi ${reviewModal.status}`}
+                    {reviewModal.submitting && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
+                    <span>{reviewModal.submitting ? 'Menyimpan...' : `Konfirmasi ${reviewModal.status}`}</span>
                   </button>
                 </div>
               </form>

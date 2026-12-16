@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useContext, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { Table, Search, Download, Eye, AlertCircle, Upload, CheckCircle, Plus, Edit, X, Lock, ImagePlus } from 'lucide-react';
+import { Table, Search, Download, Eye, AlertCircle, Upload, CheckCircle, Plus, Edit, X, Lock, ImagePlus, Loader2 } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 import { useDashboard } from '../../context/DashboardContext';
 import Layout from '../Layout/Layout';
@@ -81,6 +81,8 @@ const AcquisitionResult = () => {
   const [socializationProofFile, setSocializationProofFile] = useState(null);
   const [formErrors, setFormErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
+  const [confirmingId, setConfirmingId] = useState(null);
+  const [exportingExcel, setExportingExcel] = useState(false);
   const { user } = useContext(AuthContext);
 
   // Refs to force-clear native <input type="file"> DOM values on reset/cancel
@@ -165,6 +167,7 @@ const AcquisitionResult = () => {
   };
 
   const handleUploadProof = async () => {
+    if (uploading) return;
     if (!uploadFile || !selectedItem) {
       showToast('Pilih file terlebih dahulu', 'warning');
       return;
@@ -240,6 +243,7 @@ const AcquisitionResult = () => {
   };
 
   const handleConfirmPayment = async (pesertaId) => {
+    if (confirmingId) return;
     const ok = await confirm({
       title: 'Ajukan Verifikasi Pembayaran',
       message: 'Kirim bukti pembayaran peserta ini ke Koordinator untuk diverifikasi sebagai lunas?',
@@ -249,25 +253,28 @@ const AcquisitionResult = () => {
     });
     if (!ok) return;
 
+    setConfirmingId(pesertaId);
     try {
-        const response = await api.put(`/participant/acquisition-result/${pesertaId}/confirm-payment`);
+      const response = await api.put(`/participant/acquisition-result/${pesertaId}/confirm-payment`);
 
-        if (response.data?.success) {
-          const nextStatus = response.data.data?.status_pendaftaran || 'MENUNGGU VERIFIKASI';
-          setAcquisitionData(prev => prev.map(item =>
-            item.peserta_id === pesertaId
-              ? { ...item, status_pendaftaran: nextStatus }
-              : item
-          ));
+      if (response.data?.success) {
+        const nextStatus = response.data.data?.status_pendaftaran || 'MENUNGGU VERIFIKASI';
+        setAcquisitionData(prev => prev.map(item =>
+          item.peserta_id === pesertaId
+            ? { ...item, status_pendaftaran: nextStatus }
+            : item
+        ));
 
-          showToast(response.data.message || 'Permintaan verifikasi pembayaran dikirim ke Koordinator!', 'success');
-        } else {
-          showToast(`Gagal mengajukan verifikasi: ${response.data?.message}`, 'error');
-        }
-      } catch (error) {
-        console.error('Error confirming payment:', error);
-        showToast(error.response?.data?.message || 'Terjadi kesalahan saat mengajukan verifikasi pembayaran', 'error');
+        showToast(response.data.message || 'Permintaan verifikasi pembayaran dikirim ke Koordinator!', 'success');
+      } else {
+        showToast(`Gagal mengajukan verifikasi: ${response.data?.message}`, 'error');
       }
+    } catch (error) {
+      console.error('Error confirming payment:', error);
+      showToast(error.response?.data?.message || 'Terjadi kesalahan saat mengajukan verifikasi pembayaran', 'error');
+    } finally {
+      setConfirmingId(null);
+    }
   };
 
   const handleInputChange = (e) => {
@@ -458,6 +465,7 @@ const AcquisitionResult = () => {
 
   const handleFormSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
 
     if (!validateForm()) {
       return;
@@ -783,7 +791,10 @@ const AcquisitionResult = () => {
           <div className="flex items-center gap-2 shrink-0">
             <button 
               type="button"
+              disabled={exportingExcel}
               onClick={async () => {
+                if (exportingExcel) return;
+                setExportingExcel(true);
                 try {
                   const XLSX = await import('xlsx');
                   const rows = filteredData.map(item => ({
@@ -812,12 +823,18 @@ const AcquisitionResult = () => {
                   showToast('Data akuisisi BPU berhasil diekspor ke Excel!', 'success');
                 } catch (err) {
                   showToast('Gagal mengekspor Excel: ' + err.message, 'error');
+                } finally {
+                  setExportingExcel(false);
                 }
               }}
-              className="w-full sm:w-auto flex items-center justify-center px-4 py-2.5 bg-[#18181D] border border-white/[0.08] text-white rounded-full text-xs font-bold hover:bg-[#1E1E24] transition-colors cursor-pointer"
+              className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#18181D] border border-white/[0.08] text-white rounded-full text-xs font-bold hover:bg-[#1E1E24] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <Download className="w-3.5 h-3.5 mr-1.5 shrink-0" />
-              Export Data
+              {exportingExcel ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+              ) : (
+                <Download className="w-3.5 h-3.5 shrink-0" />
+              )}
+              <span>{exportingExcel ? 'Mengekspor...' : 'Export Data'}</span>
             </button>
           </div>
         </div>
@@ -986,12 +1003,16 @@ const AcquisitionResult = () => {
                           {(item.status_pendaftaran === 'BARU DAFTAR' || item.status_pendaftaran === 'MENUNGGU PEMBAYARAN') && item.bukti_pembayaran_link && (
                             <button
                               type="button"
-                              disabled={Boolean(bpuLock?.locked)}
+                              disabled={Boolean(bpuLock?.locked) || confirmingId === item.peserta_id}
                               className="w-8 h-8 rounded-xl flex items-center justify-center bg-[#10B981]/12 border border-[#10B981]/30 text-[#10B981] hover:bg-[#10B981] hover:text-[#09090B] disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
                               onClick={() => handleConfirmPayment(item.peserta_id)}
                               title="Ajukan Verifikasi Pembayaran ke Koordinator"
                             >
-                              <CheckCircle className="w-3.5 h-3.5" />
+                              {confirmingId === item.peserta_id ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <CheckCircle className="w-3.5 h-3.5" />
+                              )}
                             </button>
                           )}
                           <button
@@ -1107,13 +1128,14 @@ const AcquisitionResult = () => {
                 type="button"
                 onClick={handleUploadProof}
                 disabled={!uploadFile || uploading}
-                className={`w-full sm:w-auto px-6 py-2.5 rounded-full text-xs font-bold transition shadow-sm ${
+                className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full text-xs font-bold transition shadow-sm ${
                   !uploadFile || uploading
                     ? 'bg-white/[0.08] text-[#63636E] cursor-not-allowed'
                     : 'bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] cursor-pointer'
                 }`}
               >
-                {uploading ? 'Mengunggah...' : 'Unggah File'}
+                {uploading && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
+                <span>{uploading ? 'Mengunggah...' : 'Unggah File'}</span>
               </button>
             </div>
           </div>
@@ -1477,13 +1499,14 @@ const AcquisitionResult = () => {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className={`w-full sm:w-auto px-6 py-2.5 rounded-2xl border border-white/[0.08] text-xs font-black transition-all ${
+                  className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-2xl border border-white/[0.08] text-xs font-black transition-all ${
                     submitting
                       ? 'bg-[#1E1E24] text-[#63636E] cursor-not-allowed shadow-none'
                       : 'bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] cursor-pointer'
                   }`}
                 >
-                  {submitting ? 'Menyimpan...' : isEditMode ? 'Perbarui Data' : 'Simpan Data'}
+                  {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
+                  <span>{submitting ? 'Menyimpan...' : isEditMode ? 'Perbarui Data' : 'Simpan Data'}</span>
                 </button>
               </div>
             </form>

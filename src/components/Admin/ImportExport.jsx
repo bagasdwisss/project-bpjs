@@ -12,7 +12,8 @@ import {
   FileText,
   Database,
   ShieldCheck,
-  Sparkles
+  Sparkles,
+  Loader2
 } from 'lucide-react';
 
 const ImportExport = () => {
@@ -21,16 +22,21 @@ const ImportExport = () => {
   const [exportType, setExportType] = useState('all');
   const [loading, setLoading] = useState(false);
   const [exportLoading, setExportLoading] = useState(false);
+  const [downloadingTemplate, setDownloadingTemplate] = useState(false);
   const [statusMsg, setStatusMsg] = useState(null);
 
   const handleImport = async (e) => {
     e.preventDefault();
-    if (!importFile) return;
+    if (!importFile || loading) return;
 
     setLoading(true);
     setStatusMsg(null);
 
     const reader = new FileReader();
+    reader.onerror = () => {
+      setStatusMsg({ type: 'error', message: 'Gagal membaca berkas dari perangkat.' });
+      setLoading(false);
+    };
     reader.onload = async (evt) => {
       try {
         const XLSX = await import('xlsx');
@@ -64,6 +70,7 @@ const ImportExport = () => {
   };
 
   const handleExport = async () => {
+    if (exportLoading) return;
     setExportLoading(true);
     setStatusMsg(null);
     try {
@@ -103,28 +110,36 @@ const ImportExport = () => {
   };
 
   const handleDownloadTemplate = async () => {
-    const XLSX = await import('xlsx');
-    const templateData = [
-      {
-        unique_id: 'PES999',
-        full_name: 'Nama Peserta Contoh',
-        role_id: 1,
-        status: 'Aktif',
-        penempatan: 'Kantor'
-      },
-      {
-        unique_id: 'KO999',
-        full_name: 'Nama Koordinator Contoh',
-        role_id: 2,
-        status: 'Aktif',
-        penempatan: 'Lapangan'
-      }
-    ];
+    if (downloadingTemplate) return;
+    try {
+      setDownloadingTemplate(true);
+      const XLSX = await import('xlsx');
+      const templateData = [
+        {
+          unique_id: 'PES999',
+          full_name: 'Nama Peserta Contoh',
+          role_id: 1,
+          status: 'Aktif',
+          penempatan: 'Kantor'
+        },
+        {
+          unique_id: 'KO999',
+          full_name: 'Nama Koordinator Contoh',
+          role_id: 2,
+          status: 'Aktif',
+          penempatan: 'Lapangan'
+        }
+      ];
 
-    const ws = XLSX.utils.json_to_sheet(templateData);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Template');
-    XLSX.writeFile(wb, 'Template_Import_Pengguna_BPJSTK.xlsx');
+      const ws = XLSX.utils.json_to_sheet(templateData);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Template');
+      XLSX.writeFile(wb, 'Template_Import_Pengguna_BPJSTK.xlsx');
+    } catch (err) {
+      toast.error('Gagal mengunduh template: ' + err.message);
+    } finally {
+      setDownloadingTemplate(false);
+    }
   };
 
   return (
@@ -146,11 +161,16 @@ const ImportExport = () => {
 
           <button
             type="button"
+            disabled={downloadingTemplate}
             onClick={handleDownloadTemplate}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full border border-[#F59E0B]/35 bg-[#F59E0B]/15 text-xs font-bold text-[#F59E0B] hover:bg-[#F59E0B]/25 transition self-start lg:self-auto cursor-pointer active:scale-95 whitespace-nowrap shrink-0"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full border border-[#F59E0B]/35 bg-[#F59E0B]/15 text-xs font-bold text-[#F59E0B] hover:bg-[#F59E0B]/25 transition self-start lg:self-auto cursor-pointer active:scale-95 whitespace-nowrap shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <Download className="w-3.5 h-3.5 shrink-0" />
-            <span>Unduh Template Excel</span>
+            {downloadingTemplate ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+            ) : (
+              <Download className="w-3.5 h-3.5 shrink-0" />
+            )}
+            <span>{downloadingTemplate ? 'Menyiapkan...' : 'Unduh Template Excel'}</span>
           </button>
         </div>
 
@@ -214,9 +234,13 @@ const ImportExport = () => {
             <button
               type="submit"
               disabled={!importFile || loading}
-              className="w-full py-3 px-4 rounded-full text-xs font-black text-white bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] disabled:opacity-40 transition-all cursor-pointer inline-flex items-center justify-center gap-2"
+              className="w-full py-3 px-4 rounded-full text-xs font-black text-white bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer inline-flex items-center justify-center gap-2"
             >
-              <Upload className="w-3.5 h-3.5 shrink-0" />
+              {loading ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+              ) : (
+                <Upload className="w-3.5 h-3.5 shrink-0" />
+              )}
               <span>{loading ? 'Mengimpor Data...' : 'Mulai Proses Impor'}</span>
             </button>
           </form>
@@ -256,9 +280,13 @@ const ImportExport = () => {
               type="button"
               onClick={handleExport}
               disabled={exportLoading}
-              className="w-full py-3 px-4 rounded-full text-xs font-black text-white bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] disabled:opacity-40 transition-all shadow-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3 px-4 rounded-full text-xs font-black text-white bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm inline-flex items-center justify-center gap-2 cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5 shrink-0" />
+              {exportLoading ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+              ) : (
+                <Download className="w-3.5 h-3.5 shrink-0" />
+              )}
               <span>{exportLoading ? 'Sedang Mengekspor...' : 'Unduh Berkas Excel (.xlsx)'}</span>
             </button>
           </div>

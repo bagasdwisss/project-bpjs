@@ -11,7 +11,7 @@ import {
   Activity, Server, Users, RefreshCw, Clock, ShieldCheck, 
   Database, Cpu, AlertTriangle, Globe, BarChart3, Building,
   ShieldAlert, Smartphone, Laptop, CheckCircle, Sparkles,
-  Award, Trash2, XCircle, FileEdit, Check, AlertOctagon, Search, X, BookOpen, Plus, Shield
+  Award, Trash2, XCircle, FileEdit, Check, AlertOctagon, Search, X, BookOpen, Plus, Shield, Loader2
 } from 'lucide-react';
 
 const Monitoring = () => {
@@ -53,6 +53,8 @@ const Monitoring = () => {
   const [whistleResponseModal, setWhistleResponseModal] = useState(null);
   const [whistleResponseText, setWhistleResponseText] = useState('');
   const [whistleStatus, setWhistleStatus] = useState('DITINDAKLANJUTI');
+  const [unbanningIp, setUnbanningIp] = useState(null);
+  const [savingWhistle, setSavingWhistle] = useState(false);
 
   // Certificate Monitoring & Anti-Fraud States
   const [certLogs, setCertLogs] = useState([]);
@@ -86,6 +88,7 @@ const Monitoring = () => {
   const [indexingKb, setIndexingKb] = useState(false);
 
   const loadKnowledgeBase = async (queryText = kbQuery, cat = kbCategory) => {
+    if (kbLoading) return;
     try {
       setKbLoading(true);
       const params = new URLSearchParams({ limit: '25' });
@@ -104,6 +107,7 @@ const Monitoring = () => {
 
   const handleIndexKbDocument = async (e) => {
     e.preventDefault();
+    if (indexingKb) return;
     if (!kbForm.title.trim() || !kbForm.content.trim()) {
       toast.warning('Judul dan isi materi regulasi wajib diisi.');
       return;
@@ -129,6 +133,7 @@ const Monitoring = () => {
 
   const handleCreateApprovalTicket = async (e) => {
     e.preventDefault();
+    if (submittingApproval) return;
     if (!approvalForm.action_title.trim()) {
       toast.warning('Judul tindakan berisiko tinggi wajib diisi.');
       return;
@@ -154,6 +159,7 @@ const Monitoring = () => {
   };
 
   const handleReviewApproval = async (approvalId, decision) => {
+    if (reviewingApprovalId) return;
     try {
       setReviewingApprovalId(approvalId);
       const res = await api.post(`/admin/approvals/${approvalId}/review`, {
@@ -217,19 +223,26 @@ const Monitoring = () => {
   };
 
   const handleUnbanIp = async (ip) => {
+    if (unbanningIp) return;
     try {
+      setUnbanningIp(ip);
       const res = await api.post('/admin/security/unban-ip', { ip });
       if (res.data?.success) {
         setJailedIps(prev => prev.filter(item => item.ip !== ip));
+        toast.success(`Blokir IP ${ip} berhasil dicabut.`);
       }
     } catch (err) {
       console.error('Failed to unban IP:', err);
+      toast.error(err.response?.data?.message || 'Gagal mencabut blokir IP.');
+    } finally {
+      setUnbanningIp(null);
     }
   };
 
   const handleSaveWhistleResponse = async () => {
-    if (!whistleResponseModal) return;
+    if (!whistleResponseModal || savingWhistle) return;
     try {
+      setSavingWhistle(true);
       const res = await api.put(`/admin/whistleblowing/${whistleResponseModal.report_id}/status`, {
         status: whistleStatus,
         admin_response: whistleResponseText
@@ -239,13 +252,18 @@ const Monitoring = () => {
           prev.map(r => r.report_id === whistleResponseModal.report_id ? res.data.data : r)
         );
         setWhistleResponseModal(null);
+        toast.success('Tanggapan pengaduan berhasil disimpan.');
       }
     } catch (err) {
       console.error('Failed to update whistleblowing report:', err);
+      toast.error(err.response?.data?.message || 'Gagal menyimpan tanggapan.');
+    } finally {
+      setSavingWhistle(false);
     }
   };
 
   const handleApproveReissue = async (certificateId) => {
+    if (approvingId) return;
     try {
       setApprovingId(certificateId);
       const res = await api.post('/admin/certificates/approve-reissue', { certificate_id: certificateId });
@@ -262,7 +280,7 @@ const Monitoring = () => {
   };
 
   const handleRejectReissue = async () => {
-    if (!rejectModalTarget) return;
+    if (!rejectModalTarget || rejectingId) return;
     try {
       setRejectingId(rejectModalTarget.certificate_id);
       const res = await api.post('/admin/certificates/reject-reissue', { 
@@ -283,6 +301,7 @@ const Monitoring = () => {
   };
 
   const handleRevokeCertificate = async () => {
+    if (revokingCert) return;
     if (!revokeModalTarget || !revokeReasonText.trim()) {
       toast.warning('Alasan pencabutan sertifikat wajib diisi.');
       return;
@@ -347,11 +366,12 @@ const Monitoring = () => {
           <div className="flex items-center gap-2 flex-wrap shrink-0">
             <button
               type="button"
+              disabled={loading}
               onClick={fetchMonitoringData}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#121216] border border-white/[0.08] rounded-full text-xs font-bold text-white hover:bg-[#1E1E24] transition-all cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#121216] border border-white/[0.08] rounded-full text-xs font-bold text-white hover:bg-[#1E1E24] transition-all cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${loading ? 'animate-spin' : ''}`} />
-              <span>Segarkan Data Forensik</span>
+              <span>{loading ? 'Menyegarkan...' : 'Segarkan Data Forensik'}</span>
             </button>
           </div>
         </div>
@@ -837,10 +857,12 @@ const Monitoring = () => {
                           <td className="px-4 py-3 text-right whitespace-nowrap">
                             <button
                               type="button"
+                              disabled={unbanningIp === j.ip}
                               onClick={() => handleUnbanIp(j.ip)}
-                              className="px-3 py-1.5 bg-[#18181D] hover:bg-[#1E1E24] text-white border border-white/[0.08] rounded-lg text-xs font-bold transition cursor-pointer"
+                              className="px-3 py-1.5 bg-[#18181D] hover:bg-[#1E1E24] text-white border border-white/[0.08] rounded-lg text-xs font-bold transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
                             >
-                              Cabut Blokir
+                              {unbanningIp === j.ip && <Loader2 className="w-3 h-3 animate-spin shrink-0" />}
+                              <span>{unbanningIp === j.ip ? 'Mencabut...' : 'Cabut Blokir'}</span>
                             </button>
                           </td>
                         </tr>
@@ -1026,17 +1048,20 @@ const Monitoring = () => {
                   <div className="shrink-0 px-4 sm:px-6 py-4 border-t border-white/[0.08] bg-[#121216] flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
                     <button
                       type="button"
+                      disabled={savingWhistle}
                       onClick={() => setWhistleResponseModal(null)}
-                      className="w-full sm:w-auto px-5 py-2.5 bg-[#18181D] hover:bg-[#1E1E24] border border-white/[0.08] text-white rounded-full text-xs font-bold cursor-pointer"
+                      className="w-full sm:w-auto px-5 py-2.5 bg-[#18181D] hover:bg-[#1E1E24] border border-white/[0.08] text-white rounded-full text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       Tutup
                     </button>
                     <button
                       type="button"
+                      disabled={savingWhistle}
                       onClick={handleSaveWhistleResponse}
-                      className="w-full sm:w-auto px-5 py-2.5 bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] rounded-full text-xs font-bold cursor-pointer transition"
+                      className="w-full sm:w-auto px-5 py-2.5 bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] rounded-full text-xs font-bold cursor-pointer transition disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
                     >
-                      Simpan Tanggapan
+                      {savingWhistle && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
+                      <span>{savingWhistle ? 'Menyimpan...' : 'Simpan Tanggapan'}</span>
                     </button>
                   </div>
                 </div>
@@ -1713,9 +1738,10 @@ const Monitoring = () => {
                     <button
                       type="submit"
                       disabled={submittingApproval}
-                      className="px-4 py-2.5 rounded-xl bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-black transition cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+                      className="px-4 py-2.5 rounded-xl bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-black transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-1.5"
                     >
-                      {submittingApproval ? '...' : 'Ajukan'}
+                      {submittingApproval && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
+                      <span>{submittingApproval ? 'Mengajukan...' : 'Ajukan'}</span>
                     </button>
                   </div>
                 </div>
@@ -1760,17 +1786,19 @@ const Monitoring = () => {
                             type="button"
                             disabled={reviewingApprovalId === ticket.approval_id}
                             onClick={() => handleReviewApproval(ticket.approval_id, 'APPROVE')}
-                            className="px-3.5 py-1.5 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-black transition cursor-pointer disabled:opacity-50"
+                            className="px-3.5 py-1.5 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-black transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
                           >
-                            Setujui
+                            {reviewingApprovalId === ticket.approval_id && <Loader2 className="w-3 h-3 animate-spin shrink-0" />}
+                            <span>Setujui</span>
                           </button>
                           <button
                             type="button"
                             disabled={reviewingApprovalId === ticket.approval_id}
                             onClick={() => handleReviewApproval(ticket.approval_id, 'REJECT')}
-                            className="px-3.5 py-1.5 rounded-full bg-[#E85432]/20 hover:bg-[#E85432]/35 text-[#FCA5A5] border border-[#E85432]/35 text-xs font-bold transition cursor-pointer disabled:opacity-50"
+                            className="px-3.5 py-1.5 rounded-full bg-[#E85432]/20 hover:bg-[#E85432]/35 text-[#FCA5A5] border border-[#E85432]/35 text-xs font-bold transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
                           >
-                            Tolak
+                            {reviewingApprovalId === ticket.approval_id && <Loader2 className="w-3 h-3 animate-spin shrink-0" />}
+                            <span>Tolak</span>
                           </button>
                         </div>
                       )}
@@ -1833,9 +1861,10 @@ const Monitoring = () => {
                 <button
                   type="submit"
                   disabled={indexingKb}
-                  className="w-full py-2.5 px-4 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-black transition cursor-pointer disabled:opacity-50"
+                  className="w-full py-2.5 px-4 rounded-full bg-[#008F4C] hover:bg-[#10B981] text-white hover:text-[#09090B] text-xs font-black transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
                 >
-                  {indexingKb ? 'Mengindeks...' : 'Indeks ke Basis Pengetahuan AI'}
+                  {indexingKb && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
+                  <span>{indexingKb ? 'Mengindeks...' : 'Indeks ke Basis Pengetahuan AI'}</span>
                 </button>
               </form>
             </div>
@@ -1866,9 +1895,10 @@ const Monitoring = () => {
                   <button
                     type="submit"
                     disabled={kbLoading}
-                    className="px-4 py-2 rounded-full bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                    className="px-4 py-2 rounded-full bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
                   >
-                    Cari
+                    {kbLoading && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
+                    <span>{kbLoading ? 'Mencari...' : 'Cari'}</span>
                   </button>
                 </form>
               </div>
@@ -2033,9 +2063,10 @@ const Monitoring = () => {
                   type="button"
                   disabled={Boolean(rejectingId)}
                   onClick={handleRejectReissue}
-                  className="w-full sm:w-auto px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-full text-xs font-bold transition cursor-pointer disabled:opacity-50"
+                  className="w-full sm:w-auto px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-full text-xs font-bold transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
                 >
-                  {rejectingId ? 'Menolak...' : 'Tolak Permohonan'}
+                  {Boolean(rejectingId) && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
+                  <span>{rejectingId ? 'Menolak...' : 'Tolak Permohonan'}</span>
                 </button>
               </div>
             </div>
@@ -2097,9 +2128,10 @@ const Monitoring = () => {
                   type="button"
                   disabled={revokingCert || !revokeReasonText.trim()}
                   onClick={handleRevokeCertificate}
-                  className="w-full sm:w-auto px-5 py-2.5 bg-[#E85432] hover:bg-[#d64524] text-white rounded-full text-xs font-black transition cursor-pointer disabled:opacity-50"
+                  className="w-full sm:w-auto px-5 py-2.5 bg-[#E85432] hover:bg-[#d64524] text-white rounded-full text-xs font-black transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
                 >
-                  {revokingCert ? 'Mencabut...' : 'Cabut Sertifikat Sekarang'}
+                  {revokingCert && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
+                  <span>{revokingCert ? 'Mencabut...' : 'Cabut Sertifikat Sekarang'}</span>
                 </button>
               </div>
             </div>

@@ -135,6 +135,7 @@ const WorkSchedule = () => {
   // Save Settings
   const handleSaveSettings = async (e) => {
     e.preventDefault();
+    if (savingSettings) return;
     try {
       setSavingSettings(true);
       const payload = {
@@ -199,6 +200,7 @@ const WorkSchedule = () => {
   // Submit Holiday Form
   const handleSubmitHoliday = async (e) => {
     e.preventDefault();
+    if (submittingHoliday) return;
     if (!holidayForm.holiday_date || !holidayForm.holiday_name.trim()) {
       toast.warning('Tanggal libur dan nama hari libur wajib diisi!');
       return;
@@ -231,6 +233,7 @@ const WorkSchedule = () => {
 
   // Sync Official SKB 3 Menteri Holidays
   const handleSyncOfficialHolidays = async () => {
+    if (syncingOfficial) return;
     try {
       setSyncingOfficial(true);
       const res = await api.post('/admin/holidays/sync-official');
@@ -312,14 +315,15 @@ const WorkSchedule = () => {
             <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
+                disabled={loadingSettings || loadingHolidays}
                 onClick={() => {
                   fetchSettings();
                   fetchHolidays();
                 }}
-                className="px-4 py-2.5 rounded-full border border-white/[0.08] bg-[#121216] hover:bg-[#1E1E24] active:scale-95 text-xs font-bold text-white flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0"
+                className="px-4 py-2.5 rounded-full border border-white/[0.08] bg-[#121216] hover:bg-[#1E1E24] active:scale-95 text-xs font-bold text-white flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <RefreshCw className="w-3.5 h-3.5 text-white shrink-0" />
-                <span>Segarkan Data</span>
+                <RefreshCw className={`w-3.5 h-3.5 text-white shrink-0 ${(loadingSettings || loadingHolidays) ? 'animate-spin' : ''}`} />
+                <span>{(loadingSettings || loadingHolidays) ? 'Menyegarkan...' : 'Segarkan Data'}</span>
               </button>
             </div>
           </div>

@@ -24,6 +24,7 @@ export default function KtmScannerModal({ isOpen, onClose, onAutofill }) {
   if (!isOpen) return null;
 
   const handleFileUpload = async (e) => {
+    if (processing) return;
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -32,6 +33,7 @@ export default function KtmScannerModal({ isOpen, onClose, onAutofill }) {
 
     const extraction = await extractKtmMetadata(file);
     setProcessing(false);
+    e.target.value = '';
 
     if (extraction.success) {
       setResult(extraction.extractedData);
@@ -83,20 +85,24 @@ export default function KtmScannerModal({ isOpen, onClose, onAutofill }) {
             <div className="text-center">
               <button
                 type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="w-full multiline whitespace-normal border-2 border-dashed border-[#8B5CF6]/40 rounded-2xl p-5 sm:p-8 bg-[#18181D] hover:bg-[#8B5CF6]/10 cursor-pointer transition-colors flex flex-col items-center justify-center gap-3"
+                disabled={processing}
+                onClick={() => { if (!processing) fileInputRef.current?.click(); }}
+                className="w-full multiline whitespace-normal border-2 border-dashed border-[#8B5CF6]/40 rounded-2xl p-5 sm:p-8 bg-[#18181D] hover:bg-[#8B5CF6]/10 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex flex-col items-center justify-center gap-3"
               >
                 <div className="w-12 h-12 rounded-full bg-[#8B5CF6]/20 border border-[#8B5CF6]/40 text-[#A78BFA] flex items-center justify-center">
-                  <Upload className="w-5 h-5" />
+                  {processing ? <RefreshCw className="w-5 h-5 animate-spin" /> : <Upload className="w-5 h-5" />}
                 </div>
                 <div>
-                  <p className="text-xs font-semibold text-white">Unggah Foto Kartu Tanda Mahasiswa (KTM)</p>
+                  <p className="text-xs font-semibold text-white">
+                    {processing ? 'Memindai Foto KTM...' : 'Unggah Foto Kartu Tanda Mahasiswa (KTM)'}
+                  </p>
                   <p className="text-[11px] text-[#A1A1AA] mt-0.5">Mendukung format JPG, PNG, atau WebP</p>
                 </div>
               </button>
               <input
                 type="file"
                 ref={fileInputRef}
+                disabled={processing}
                 accept="image/*"
                 className="hidden"
                 onChange={handleFileUpload}

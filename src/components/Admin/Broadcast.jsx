@@ -95,6 +95,7 @@ const Broadcast = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (loading) return;
     if (!message.trim() || !title.trim()) return;
 
     if (startType === 'custom' && endType === 'custom' && startAt && endAt) {
@@ -454,9 +455,13 @@ const Broadcast = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full sm:w-auto px-6 py-2.5 bg-[#008F4C] hover:bg-[#10B981] disabled:opacity-50 text-white hover:text-[#09090B] rounded-full text-xs font-bold transition-all inline-flex items-center justify-center gap-2 active:scale-95 cursor-pointer multiline whitespace-normal text-center"
+                  className="w-full sm:w-auto px-6 py-2.5 bg-[#008F4C] hover:bg-[#10B981] disabled:opacity-50 disabled:cursor-not-allowed text-white hover:text-[#09090B] rounded-full text-xs font-bold transition-all inline-flex items-center justify-center gap-2 active:scale-95 cursor-pointer multiline whitespace-normal text-center"
                 >
-                  <Send className="w-3.5 h-3.5 text-current shrink-0" />
+                  {loading ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                  ) : (
+                    <Send className="w-3.5 h-3.5 text-current shrink-0" />
+                  )}
                   <span>{loading ? 'Mengirim Siaran...' : 'Kirim Siaran Sekarang'}</span>
                 </button>
 

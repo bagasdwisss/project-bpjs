@@ -1,7 +1,7 @@
 // src/components/Common/WhistleblowingModal.jsx - Pusat Konseling & Pengaduan Anonim Terisolasi (Portal)
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Shield, EyeOff, Send, CheckCircle2, Copy, Search, AlertCircle, X, HelpCircle } from 'lucide-react';
+import { Shield, EyeOff, Send, CheckCircle2, Copy, Search, AlertCircle, X, HelpCircle, Loader2 } from 'lucide-react';
 import api from '../../services/api';
 import NeoSelect from './NeoSelect';
 
@@ -39,6 +39,7 @@ export const WhistleblowingModal = ({ isOpen, onClose }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setSubmitError('');
     setSubmitting(true);
 
@@ -67,6 +68,7 @@ export const WhistleblowingModal = ({ isOpen, onClose }) => {
 
   const handleTrack = async (e) => {
     e.preventDefault();
+    if (tracking) return;
     setTrackError('');
     setTrackedReport(null);
     if (!trackCode.trim()) return;
@@ -281,9 +283,13 @@ export const WhistleblowingModal = ({ isOpen, onClose }) => {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full sm:w-auto multiline whitespace-normal px-5 py-2.5 bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] text-white rounded-xl text-xs font-semibold transition inline-flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                    className="w-full sm:w-auto multiline whitespace-normal px-5 py-2.5 bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] text-white rounded-xl text-xs font-semibold transition inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                   >
-                    <Send className="w-3.5 h-3.5 shrink-0" />
+                    {submitting ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                    ) : (
+                      <Send className="w-3.5 h-3.5 shrink-0" />
+                    )}
                     <span>{submitting ? 'Mengirimkan...' : 'Kirim Pengaduan Rahasia'}</span>
                   </button>
                 </div>
@@ -306,9 +312,13 @@ export const WhistleblowingModal = ({ isOpen, onClose }) => {
               <button
                 type="submit"
                 disabled={tracking}
-                className="px-4 py-2.5 bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] text-white rounded-xl text-xs font-semibold transition inline-flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0 cursor-pointer"
+                className="px-4 py-2.5 bg-[#008F4C] hover:bg-[#10B981] hover:text-[#09090B] text-white rounded-xl text-xs font-semibold transition inline-flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed shrink-0 cursor-pointer"
               >
-                <Search className="w-3.5 h-3.5 shrink-0" />
+                {tracking ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                ) : (
+                  <Search className="w-3.5 h-3.5 shrink-0" />
+                )}
                 <span>{tracking ? 'Mencari...' : 'Periksa'}</span>
               </button>
             </form>
