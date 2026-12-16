@@ -15,6 +15,7 @@ import {
   resetRedirectGuard,
   mapAuthErrorToReason,
   terminateSessionAndRedirect,
+  syncInactivitySettingsToStorage,
   LOGOUT_SIGNAL_KEY,
   SESSION_HINT_KEY,
   TAB_INSTANCE_ID
@@ -209,13 +210,15 @@ export const AuthProvider = ({ children }) => {
     if (!user || isSessionTerminating() || isIdleExpired() || !authService.isAuthenticated()) return;
 
     const tasks = [
-      api.get('/participant/attendance/settings')
+      api.get('/participant/attendance/settings', { skipCache: true })
         .then((setRes) => {
-          if (setRes.data?.data?.settings?.inactivity_timeout_minutes) {
-            localStorage.setItem(
-              'sys_inactivity_minutes',
-              setRes.data.data.settings.inactivity_timeout_minutes.toString()
-            );
+          const s = setRes.data?.data?.settings;
+          if (s && s.inactivity_timeout_minutes !== undefined && s.inactivity_timeout_minutes !== null) {
+            const mins = Math.max(0, parseInt(s.inactivity_timeout_minutes, 10) || 0);
+            const enabled = typeof s.inactivity_timeout_enabled === 'boolean'
+              ? s.inactivity_timeout_enabled && mins > 0
+              : mins > 0;
+            syncInactivitySettingsToStorage(mins, enabled);
           }
         })
         .catch(() => {})

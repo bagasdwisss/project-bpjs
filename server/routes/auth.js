@@ -648,11 +648,17 @@ router.post('/refresh', async (req, res) => {
     }
 
     // Authoritative server-side inactivity enforcement:
-    // Reject stale refresh tokens if no rotation/activity occurred beyond (inactivity_timeout + access TTL + 5m grace)
-    const idleMinutes = Math.max(1, Number(row.inactivity_timeout_minutes) || 15);
-    const serverMaxIdleMs = (idleMinutes + Math.ceil(ACCESS_TOKEN_TTL_SECONDS / 60) + 5) * 60 * 1000;
+    // Reject stale refresh tokens if inactivity auto-logout is enabled (> 0) and no rotation/activity occurred
+    // beyond (inactivity_timeout + access TTL + 5m grace). When set to 0, inactivity auto-logout is disabled.
+    const rawIdleMinutes = row.inactivity_timeout_minutes;
+    const parsedIdleMinutes = rawIdleMinutes === null || rawIdleMinutes === undefined ? 15 : Number(rawIdleMinutes);
+    const isIdleEnforced = Number.isFinite(parsedIdleMinutes) ? parsedIdleMinutes > 0 : true;
+    const idleMinutes = isIdleEnforced ? Math.max(1, parsedIdleMinutes) : 0;
+    const serverMaxIdleMs = isIdleEnforced
+      ? (idleMinutes + Math.ceil(ACCESS_TOKEN_TTL_SECONDS / 60) + 5) * 60 * 1000
+      : Infinity;
     const lastFamilyActivityMs = new Date(row.updated_at || row.created_at).getTime();
-    if (Number.isFinite(lastFamilyActivityMs) && (Date.now() - lastFamilyActivityMs > serverMaxIdleMs)) {
+    if (isIdleEnforced && Number.isFinite(lastFamilyActivityMs) && (Date.now() - lastFamilyActivityMs > serverMaxIdleMs)) {
       await Promise.all([
         query(
           `UPDATE refresh_token_families
@@ -1114,11 +1120,17 @@ router.get('/session-stream', async (req, res) => {
         );
         const fam = famRes.rows[0];
         if (fam && !fam.is_revoked && new Date(fam.expires_at).getTime() > Date.now() && fam.current_jti === jtiHash) {
-          const idleMinutes = Math.max(1, Number(fam.inactivity_timeout_minutes) || 15);
-          const serverMaxIdleMs = (idleMinutes + Math.ceil(ACCESS_TOKEN_TTL_SECONDS / 60) + 5) * 60 * 1000;
+          const rawIdleMinutes = fam.inactivity_timeout_minutes;
+          const parsedIdleMinutes = rawIdleMinutes === null || rawIdleMinutes === undefined ? 15 : Number(rawIdleMinutes);
+          const isIdleEnforced = Number.isFinite(parsedIdleMinutes) ? parsedIdleMinutes > 0 : true;
+          const idleMinutes = isIdleEnforced ? Math.max(1, parsedIdleMinutes) : 0;
+          const serverMaxIdleMs = isIdleEnforced
+            ? (idleMinutes + Math.ceil(ACCESS_TOKEN_TTL_SECONDS / 60) + 5) * 60 * 1000
+            : Infinity;
           const lastActivityMs = new Date(fam.updated_at || fam.created_at).getTime();
           const sessionMatches = !fam.session_token || (fam.current_session_token && fam.current_session_token === fam.session_token);
-          if (sessionMatches && Number.isFinite(lastActivityMs) && (Date.now() - lastActivityMs <= serverMaxIdleMs)) {
+          const withinIdleWindow = !isIdleEnforced || (Number.isFinite(lastActivityMs) && (Date.now() - lastActivityMs <= serverMaxIdleMs));
+          if (sessionMatches && withinIdleWindow) {
             userId = fam.user_id;
           }
         }

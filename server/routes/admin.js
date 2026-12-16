@@ -553,6 +553,29 @@ router.get(['/reports/:id/download', '/:id/download'], authenticateToken, requir
 // PENGATURAN JAM KERJA & HARI LIBUR NASIONAL (DINAMIS)
 // =========================================================================
 
+const formatAttendanceSettingsRow = (row) => {
+  if (!row) return row;
+  const rawTimeout = row.inactivity_timeout_minutes;
+  const parsedTimeout =
+    rawTimeout === null || rawTimeout === undefined
+      ? 15
+      : Math.max(0, Number.isFinite(parseInt(rawTimeout, 10)) ? parseInt(rawTimeout, 10) : 15);
+  return {
+    ...row,
+    inactivity_timeout_minutes: parsedTimeout,
+    inactivity_timeout_enabled: parsedTimeout > 0
+  };
+};
+
+const normalizeTimeParam = (val) => {
+  if (val === undefined || val === null) return null;
+  const trimmed = String(val).trim();
+  if (!trimmed) return null;
+  if (/^\d{2}:\d{2}$/.test(trimmed)) return `${trimmed}:00`;
+  if (/^\d{2}:\d{2}:\d{2}$/.test(trimmed)) return trimmed;
+  return trimmed;
+};
+
 /**
  * GET /api/admin/attendance-settings
  */
@@ -561,16 +584,17 @@ router.get('/attendance-settings', authenticateToken, requireRole('Administrator
     const result = await query(`SELECT * FROM attendance_settings WHERE id = 1 LIMIT 1`);
     if (result.rows.length === 0) {
       const defaultInsert = await query(`
-        INSERT INTO attendance_settings (id, work_start_time, work_ontime_limit, work_end_time, work_days, allow_weekend, late_tolerance_minutes, weekend_message, before_start_message, after_end_message)
-        VALUES (1, '07:00:00', '08:00:00', '17:00:00', '1,2,3,4,5', FALSE, 0,
+        INSERT INTO attendance_settings (id, work_start_time, work_ontime_limit, work_end_time, work_days, allow_weekend, late_tolerance_minutes, weekend_message, before_start_message, after_end_message, inactivity_timeout_minutes)
+        VALUES (1, '07:00:00'::time, '08:00:00'::time, '17:00:00'::time, '1,2,3,4,5', FALSE, 0,
                 'Hari ini adalah hari libur akhir pekan (Sabtu/Minggu). Presensi dinonaktifkan.',
                 'Presensi belum dibuka. Jam masuk dimulai pukul {start_time}.',
-                'Presensi hari ini telah ditutup pada pukul {end_time}.')
+                'Presensi hari ini telah ditutup pada pukul {end_time}.',
+                15)
         RETURNING *
       `);
-      return res.json({ success: true, data: defaultInsert.rows[0] });
+      return res.json({ success: true, data: formatAttendanceSettingsRow(defaultInsert.rows[0]) });
     }
-    return res.json({ success: true, data: result.rows[0] });
+    return res.json({ success: true, data: formatAttendanceSettingsRow(result.rows[0]) });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }
@@ -591,8 +615,39 @@ router.put('/attendance-settings', authenticateToken, requireRole('Administrator
       weekend_message,
       before_start_message,
       after_end_message,
-      inactivity_timeout_minutes
+      inactivity_timeout_minutes,
+      inactivity_timeout_enabled
     } = req.body;
+
+    // 0 = Nonaktif (disabled), 1..1440 = Aktif (menit)
+    let normalizedInactivityMinutes = null;
+    if (inactivity_timeout_enabled === false) {
+      normalizedInactivityMinutes = 0;
+    } else if (
+      inactivity_timeout_minutes !== undefined &&
+      inactivity_timeout_minutes !== null &&
+      String(inactivity_timeout_minutes).trim() !== ''
+    ) {
+      const parsed = parseInt(inactivity_timeout_minutes, 10);
+      if (Number.isFinite(parsed)) {
+        if (inactivity_timeout_enabled === true) {
+          normalizedInactivityMinutes = Math.min(1440, Math.max(1, parsed));
+        } else {
+          normalizedInactivityMinutes = Math.min(1440, Math.max(0, parsed));
+        }
+      } else if (inactivity_timeout_enabled === true) {
+        normalizedInactivityMinutes = 15;
+      }
+    } else if (inactivity_timeout_enabled === true) {
+      normalizedInactivityMinutes = 15;
+    }
+
+    const normalizedLateTolerance =
+      late_tolerance_minutes !== undefined &&
+      late_tolerance_minutes !== null &&
+      String(late_tolerance_minutes).trim() !== ''
+        ? Math.min(120, Math.max(0, parseInt(late_tolerance_minutes, 10) || 0))
+        : null;
 
     const result = await query(
       `INSERT INTO attendance_settings (
@@ -602,52 +657,54 @@ router.put('/attendance-settings', authenticateToken, requireRole('Administrator
        )
        VALUES (
          1,
-         COALESCE($1, '07:00:00'),
-         COALESCE($2, '08:00:00'),
-         COALESCE($3, '17:00:00'),
-         COALESCE($4, '1,2,3,4,5'),
-         COALESCE($5, FALSE),
-         COALESCE($6, 0),
-         COALESCE($7, 'Hari ini adalah hari libur akhir pekan (Sabtu/Minggu). Presensi dinonaktifkan.'),
-         COALESCE($8, 'Presensi belum dibuka. Jam masuk dimulai pukul {start_time}.'),
-         COALESCE($9, 'Presensi hari ini telah ditutup pada pukul {end_time}.'),
-         COALESCE($10, 15),
+         COALESCE($1::time, '07:00:00'::time),
+         COALESCE($2::time, '08:00:00'::time),
+         COALESCE($3::time, '17:00:00'::time),
+         COALESCE($4::text, '1,2,3,4,5'),
+         COALESCE($5::boolean, FALSE),
+         COALESCE($6::integer, 0),
+         COALESCE($7::text, 'Hari ini adalah hari libur akhir pekan (Sabtu/Minggu). Presensi dinonaktifkan.'),
+         COALESCE($8::text, 'Presensi belum dibuka. Jam masuk dimulai pukul {start_time}.'),
+         COALESCE($9::text, 'Presensi hari ini telah ditutup pada pukul {end_time}.'),
+         COALESCE($10::integer, 15),
          CURRENT_TIMESTAMP,
-         $11
+         $11::integer
        )
        ON CONFLICT (id) DO UPDATE SET
-         work_start_time = COALESCE($1, attendance_settings.work_start_time),
-         work_ontime_limit = COALESCE($2, attendance_settings.work_ontime_limit),
-         work_end_time = COALESCE($3, attendance_settings.work_end_time),
-         work_days = COALESCE($4, attendance_settings.work_days),
-         allow_weekend = COALESCE($5, attendance_settings.allow_weekend),
-         late_tolerance_minutes = COALESCE($6, attendance_settings.late_tolerance_minutes),
-         weekend_message = COALESCE($7, attendance_settings.weekend_message),
-         before_start_message = COALESCE($8, attendance_settings.before_start_message),
-         after_end_message = COALESCE($9, attendance_settings.after_end_message),
-         inactivity_timeout_minutes = COALESCE($10, attendance_settings.inactivity_timeout_minutes),
+         work_start_time = COALESCE($1::time, attendance_settings.work_start_time),
+         work_ontime_limit = COALESCE($2::time, attendance_settings.work_ontime_limit),
+         work_end_time = COALESCE($3::time, attendance_settings.work_end_time),
+         work_days = COALESCE($4::text, attendance_settings.work_days),
+         allow_weekend = COALESCE($5::boolean, attendance_settings.allow_weekend),
+         late_tolerance_minutes = COALESCE($6::integer, attendance_settings.late_tolerance_minutes),
+         weekend_message = COALESCE($7::text, attendance_settings.weekend_message),
+         before_start_message = COALESCE($8::text, attendance_settings.before_start_message),
+         after_end_message = COALESCE($9::text, attendance_settings.after_end_message),
+         inactivity_timeout_minutes = COALESCE($10::integer, attendance_settings.inactivity_timeout_minutes),
          updated_at = CURRENT_TIMESTAMP,
-         updated_by = $11
+         updated_by = $11::integer
        RETURNING *`,
       [
-        work_start_time ?? null,
-        work_ontime_limit ?? null,
-        work_end_time ?? null,
+        normalizeTimeParam(work_start_time),
+        normalizeTimeParam(work_ontime_limit),
+        normalizeTimeParam(work_end_time),
         work_days ?? null,
         allow_weekend ?? null,
-        late_tolerance_minutes ?? null,
+        normalizedLateTolerance,
         weekend_message ?? null,
         before_start_message ?? null,
         after_end_message ?? null,
-        inactivity_timeout_minutes ?? null,
+        normalizedInactivityMinutes,
         req.user.user_id
       ]
     );
 
+    const saved = formatAttendanceSettingsRow(result.rows[0]);
+
     await logActivity({
       userId: req.user.user_id,
       type: 'ATTENDANCE_SETTINGS_UPDATED',
-      details: `Admin memperbarui jam kerja dan aturan presensi: Masuk ${work_start_time || '07:00'}, Tepat Waktu s.d. ${work_ontime_limit || '08:00'}, Pulang ${work_end_time || '17:00'}, Timeout Inaktivitas ${inactivity_timeout_minutes || 15}m`,
+      details: `Admin memperbarui jam kerja dan aturan presensi: Masuk ${String(saved.work_start_time || '07:00').substring(0, 5)}, Tepat Waktu s.d. ${String(saved.work_ontime_limit || '08:00').substring(0, 5)}, Pulang ${String(saved.work_end_time || '17:00').substring(0, 5)}, Timeout Inaktivitas ${saved.inactivity_timeout_enabled ? `${saved.inactivity_timeout_minutes}m` : 'Nonaktif'}`,
       ip: req.ip,
       userAgent: req.headers['user-agent']
     });
@@ -655,7 +712,7 @@ router.put('/attendance-settings', authenticateToken, requireRole('Administrator
     return res.json({
       success: true,
       message: 'Pengaturan jam kerja dan presensi berhasil diperbarui.',
-      data: result.rows[0]
+      data: saved
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });

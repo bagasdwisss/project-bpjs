@@ -384,13 +384,21 @@ function createAgentTools(user, executionTrace) {
           query(`SELECT max_leave_days_per_batch, allowed_leave_types FROM leave_settings ORDER BY id ASC LIMIT 1`).catch(() => ({ rows: [] }))
         ]);
 
-        const sched = schedRes.rows[0] || {
+        const rawSched = schedRes.rows[0] || {
           work_start_time: '07:00:00',
           work_ontime_limit: '08:00:00',
           work_end_time: '17:00:00',
           work_days: '1,2,3,4,5',
           allow_weekend: false,
-          late_tolerance_minutes: 0
+          late_tolerance_minutes: 0,
+          inactivity_timeout_minutes: 15
+        };
+        const rawTimeout = rawSched.inactivity_timeout_minutes;
+        const parsedTimeout = rawTimeout === null || rawTimeout === undefined ? 15 : Math.max(0, parseInt(rawTimeout, 10) || 0);
+        const sched = {
+          ...rawSched,
+          inactivity_timeout_minutes: parsedTimeout,
+          inactivity_timeout_enabled: parsedTimeout > 0
         };
 
         track('get_attendance_schedule_and_geofence', `${geoRes.rows.length} titik geofence, ${holRes.rows.length} libur`);

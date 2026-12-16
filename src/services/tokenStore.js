@@ -13,6 +13,7 @@ let redirectInProgress = false;
 export const SESSION_HINT_KEY = 'bpjstk_session_active';
 export const LAST_ACTIVE_KEY = 'last_active_time';
 export const INACTIVITY_MINUTES_KEY = 'sys_inactivity_minutes';
+export const INACTIVITY_ENABLED_KEY = 'sys_inactivity_enabled';
 export const LOGOUT_SIGNAL_KEY = 'bpjstk_logout_signal';
 
 // Unique per-tab identifier so same-tab BroadcastChannel messages never self-trigger
@@ -99,18 +100,52 @@ export function setMemoryUser(user) {
   memoryUser = user && typeof user === 'object' ? user : null;
 }
 
+export function isInactivityTimeoutEnabled() {
+  if (typeof window === 'undefined') return true;
+  try {
+    const enabledFlag = window.localStorage.getItem(INACTIVITY_ENABLED_KEY);
+    if (enabledFlag === 'false' || enabledFlag === '0') return false;
+    const rawMinutes = window.localStorage.getItem(INACTIVITY_MINUTES_KEY);
+    if (rawMinutes !== null && rawMinutes !== '') {
+      const parsed = parseInt(rawMinutes, 10);
+      if (Number.isFinite(parsed) && parsed <= 0) return false;
+    }
+    return true;
+  } catch {
+    return true;
+  }
+}
+
 export function getInactivityTimeoutMinutes() {
+  if (!isInactivityTimeoutEnabled()) return 0;
   if (typeof window === 'undefined') return 15;
   try {
-    const parsed = parseInt(window.localStorage.getItem(INACTIVITY_MINUTES_KEY) || '15', 10);
-    return Number.isFinite(parsed) && parsed > 0 ? parsed : 15;
+    const raw = window.localStorage.getItem(INACTIVITY_MINUTES_KEY);
+    if (raw === null || raw === '') return 15;
+    const parsed = parseInt(raw, 10);
+    if (!Number.isFinite(parsed)) return 15;
+    return parsed <= 0 ? 0 : parsed;
   } catch {
     return 15;
   }
 }
 
 export function getInactivityTimeoutMs() {
-  return getInactivityTimeoutMinutes() * 60 * 1000;
+  if (!isInactivityTimeoutEnabled()) return Infinity;
+  const mins = getInactivityTimeoutMinutes();
+  return mins > 0 ? mins * 60 * 1000 : Infinity;
+}
+
+export function syncInactivitySettingsToStorage(minutes, enabled = null) {
+  if (typeof window === 'undefined') return;
+  try {
+    const parsed = Number.isFinite(Number(minutes)) ? Math.max(0, parseInt(minutes, 10) || 0) : 15;
+    const isEnabled = typeof enabled === 'boolean' ? enabled && parsed > 0 : parsed > 0;
+    window.localStorage.setItem(INACTIVITY_ENABLED_KEY, isEnabled ? 'true' : 'false');
+    window.localStorage.setItem(INACTIVITY_MINUTES_KEY, isEnabled ? String(parsed) : '0');
+  } catch {
+    // Ignore restricted storage environments
+  }
 }
 
 export function getLastActiveTime() {
@@ -125,9 +160,11 @@ export function getLastActiveTime() {
 
 /**
  * Pure synchronous check: has the user been inactive longer than the configured timeout?
+ * Returns false immediately when Admin disabled inactivity auto-logout (0 minutes / disabled).
  * Works reliably even when browser tabs were minimized/throttled or the device slept for 1+ days.
  */
 export function isIdleExpired(now = Date.now()) {
+  if (!isInactivityTimeoutEnabled()) return false;
   const storedLastActive = getLastActiveTime();
   if (!storedLastActive) return false;
   return now - storedLastActive > getInactivityTimeoutMs();

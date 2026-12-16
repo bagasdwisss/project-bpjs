@@ -2,7 +2,8 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import Layout from '../Layout/Layout';
-import api from '../../services/api';
+import api, { clearApiCache } from '../../services/api';
+import { syncInactivitySettingsToStorage, markSessionActive } from '../../services/tokenStore';
 import { useToast } from '../../context/ToastContext';
 import NeoSelect from '../Common/NeoSelect';
 import { 
@@ -41,13 +42,24 @@ const WorkSchedule = () => {
     work_ontime_limit: '08:00',
     work_end_time: '17:00',
     allow_weekend: false,
-    late_tolerance_minutes: 0,
-    inactivity_timeout_minutes: 15,
+    late_tolerance_minutes: '0',
+    inactivity_timeout_enabled: true,
+    inactivity_timeout_minutes: '15',
     weekend_message: 'Hari ini adalah hari libur akhir pekan (Sabtu/Minggu). Presensi dinonaktifkan.',
     before_start_message: 'Presensi belum dibuka. Jam masuk dimulai pukul {start_time}.',
     after_end_message: 'Presensi hari ini telah ditutup pada pukul {end_time}.',
-    max_leave_days_per_batch: 3,
+    max_leave_days_per_batch: '3',
     allowed_leave_types: 'Sakit,Izin,Cuti,Keperluan Mendesak'
+  });
+
+  // Remember last active timeout duration so toggling OFF -> ON restores it smoothly
+  const [lastActiveTimeoutMinutes, setLastActiveTimeoutMinutes] = useState(() => {
+    try {
+      const saved = parseInt(localStorage.getItem('bpjstk_last_inactivity_minutes') || '15', 10);
+      return Number.isFinite(saved) && saved >= 1 && saved <= 1440 ? saved : 15;
+    } catch {
+      return 15;
+    }
   });
 
   // Holidays State
@@ -80,19 +92,42 @@ const WorkSchedule = () => {
       const lRaw = leaveRes.data?.data?.raw || leaveRes.data?.data || {};
       if (res.data?.success && res.data?.data) {
         const d = res.data.data;
+        const rawInactivity = d.inactivity_timeout_minutes;
+        const parsedInactivity =
+          rawInactivity === null || rawInactivity === undefined
+            ? 15
+            : Math.max(0, Number.isFinite(parseInt(rawInactivity, 10)) ? parseInt(rawInactivity, 10) : 15);
+        const inactivityEnabled =
+          typeof d.inactivity_timeout_enabled === 'boolean'
+            ? d.inactivity_timeout_enabled && parsedInactivity > 0
+            : parsedInactivity > 0;
+
+        if (inactivityEnabled && parsedInactivity > 0) {
+          setLastActiveTimeoutMinutes(parsedInactivity);
+          try {
+            localStorage.setItem('bpjstk_last_inactivity_minutes', String(parsedInactivity));
+          } catch {}
+        }
+
+        const fallbackDisplayMinutes = inactivityEnabled
+          ? parsedInactivity
+          : lastActiveTimeoutMinutes;
+
         setSettings({
           work_start_time: (d.work_start_time || '07:00').substring(0, 5),
           work_ontime_limit: (d.work_ontime_limit || '08:00').substring(0, 5),
           work_end_time: (d.work_end_time || '17:00').substring(0, 5),
           allow_weekend: Boolean(d.allow_weekend),
-          late_tolerance_minutes: parseInt(d.late_tolerance_minutes, 10) || 0,
-          inactivity_timeout_minutes: parseInt(d.inactivity_timeout_minutes, 10) || 15,
+          late_tolerance_minutes: String(Math.max(0, parseInt(d.late_tolerance_minutes, 10) || 0)),
+          inactivity_timeout_enabled: inactivityEnabled,
+          inactivity_timeout_minutes: String(fallbackDisplayMinutes),
           weekend_message: d.weekend_message || 'Hari ini adalah hari libur akhir pekan (Sabtu/Minggu). Presensi dinonaktifkan.',
           before_start_message: d.before_start_message || 'Presensi belum dibuka. Jam masuk dimulai pukul {start_time}.',
           after_end_message: d.after_end_message || 'Presensi hari ini telah ditutup pada pukul {end_time}.',
-          max_leave_days_per_batch: parseInt(lRaw.max_leave_days_per_batch ?? lRaw.max_monthly_quota, 10) || 3,
+          max_leave_days_per_batch: String(parseInt(lRaw.max_leave_days_per_batch ?? lRaw.max_monthly_quota, 10) || 3),
           allowed_leave_types: lRaw.allowed_leave_types || (Array.isArray(lRaw.allowed_types) ? lRaw.allowed_types.join(',') : 'Sakit,Izin,Cuti,Keperluan Mendesak')
         });
+        syncInactivitySettingsToStorage(parsedInactivity, inactivityEnabled);
       }
     } catch (err) {
       console.error('Error fetching settings:', err);
@@ -132,19 +167,74 @@ const WorkSchedule = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, [isModalOpen, submittingHoliday]);
 
+  // Toggle Inactivity Auto-Logout
+  const handleToggleInactivity = (nextEnabled) => {
+    if (nextEnabled) {
+      const parsedCurrent = parseInt(settings.inactivity_timeout_minutes, 10);
+      const restoredMinutes =
+        Number.isFinite(parsedCurrent) && parsedCurrent >= 1 && parsedCurrent <= 1440
+          ? parsedCurrent
+          : lastActiveTimeoutMinutes;
+      setSettings((prev) => ({
+        ...prev,
+        inactivity_timeout_enabled: true,
+        inactivity_timeout_minutes: String(restoredMinutes)
+      }));
+    } else {
+      const parsedCurrent = parseInt(settings.inactivity_timeout_minutes, 10);
+      if (Number.isFinite(parsedCurrent) && parsedCurrent >= 1 && parsedCurrent <= 1440) {
+        setLastActiveTimeoutMinutes(parsedCurrent);
+        try {
+          localStorage.setItem('bpjstk_last_inactivity_minutes', String(parsedCurrent));
+        } catch {}
+      }
+      setSettings((prev) => ({
+        ...prev,
+        inactivity_timeout_enabled: false
+      }));
+    }
+  };
+
   // Save Settings
   const handleSaveSettings = async (e) => {
     e.preventDefault();
     if (savingSettings) return;
+
+    const parsedLateTolerance =
+      String(settings.late_tolerance_minutes).trim() === ''
+        ? 0
+        : parseInt(settings.late_tolerance_minutes, 10);
+    if (!Number.isFinite(parsedLateTolerance) || parsedLateTolerance < 0 || parsedLateTolerance > 120) {
+      toast.warning('Toleransi keterlambatan harus berupa angka antara 0 hingga 120 menit.');
+      return;
+    }
+
+    const parsedLeaveQuota = parseInt(settings.max_leave_days_per_batch, 10);
+    if (!Number.isFinite(parsedLeaveQuota) || parsedLeaveQuota < 1 || parsedLeaveQuota > 30) {
+      toast.warning('Kuota izin/cuti bulanan harus berupa angka antara 1 hingga 30 hari.');
+      return;
+    }
+
+    let effectiveInactivityMinutes = 0;
+    if (settings.inactivity_timeout_enabled) {
+      const parsedTimeout = parseInt(settings.inactivity_timeout_minutes, 10);
+      if (!Number.isFinite(parsedTimeout) || parsedTimeout < 1 || parsedTimeout > 1440) {
+        toast.warning('Batas waktu inaktivitas harus antara 1 hingga 1440 menit (24 jam) saat diaktifkan.');
+        return;
+      }
+      effectiveInactivityMinutes = parsedTimeout;
+    }
+
     try {
       setSavingSettings(true);
       const payload = {
         work_start_time: settings.work_start_time + ':00',
         work_ontime_limit: settings.work_ontime_limit + ':00',
         work_end_time: settings.work_end_time + ':00',
-        allow_weekend: settings.allow_weekend,
-        late_tolerance_minutes: parseInt(settings.late_tolerance_minutes, 10) || 0,
-        inactivity_timeout_minutes: parseInt(settings.inactivity_timeout_minutes, 10) || 15,
+        allow_weekend: Boolean(settings.allow_weekend),
+        late_tolerance_minutes: parsedLateTolerance,
+        inactivity_timeout_enabled: Boolean(settings.inactivity_timeout_enabled),
+        inactivity_timeout_minutes: effectiveInactivityMinutes,
         weekend_message: settings.weekend_message.trim(),
         before_start_message: settings.before_start_message.trim(),
         after_end_message: settings.after_end_message.trim()
@@ -153,13 +243,48 @@ const WorkSchedule = () => {
       const [res, leaveSaveRes] = await Promise.all([
         api.put('/admin/attendance-settings', payload),
         api.put('/leaves/settings', {
-          max_leave_days_per_batch: Math.max(1, parseInt(settings.max_leave_days_per_batch, 10) || 3),
+          max_leave_days_per_batch: parsedLeaveQuota,
           allowed_leave_types: String(settings.allowed_leave_types || 'Sakit,Izin,Cuti,Keperluan Mendesak').trim()
         })
       ]);
+
       if (res.data?.success && leaveSaveRes.data?.success) {
-        localStorage.setItem('sys_inactivity_minutes', (settings.inactivity_timeout_minutes || 15).toString());
-        toast.success('Pengaturan jam kerja, aturan presensi, & kuota izin bulanan berhasil disimpan!');
+        const saved = res.data.data || {};
+        const savedMinutes =
+          saved.inactivity_timeout_minutes !== undefined && saved.inactivity_timeout_minutes !== null
+            ? Math.max(0, parseInt(saved.inactivity_timeout_minutes, 10) || 0)
+            : effectiveInactivityMinutes;
+        const savedEnabled =
+          typeof saved.inactivity_timeout_enabled === 'boolean'
+            ? saved.inactivity_timeout_enabled && savedMinutes > 0
+            : savedMinutes > 0;
+
+        if (savedEnabled && savedMinutes > 0) {
+          setLastActiveTimeoutMinutes(savedMinutes);
+          try {
+            localStorage.setItem('bpjstk_last_inactivity_minutes', String(savedMinutes));
+          } catch {}
+        }
+
+        setSettings((prev) => ({
+          ...prev,
+          late_tolerance_minutes: String(parsedLateTolerance),
+          max_leave_days_per_batch: String(parsedLeaveQuota),
+          inactivity_timeout_enabled: savedEnabled,
+          inactivity_timeout_minutes: savedEnabled ? String(savedMinutes) : prev.inactivity_timeout_minutes
+        }));
+
+        syncInactivitySettingsToStorage(savedMinutes, savedEnabled);
+        markSessionActive();
+        clearApiCache();
+
+        toast.success(
+          savedEnabled
+            ? `Pengaturan berhasil disimpan! Auto-logout inaktivitas aktif (${savedMinutes} menit).`
+            : 'Pengaturan berhasil disimpan! Auto-logout inaktivitas sesi dinonaktifkan.'
+        );
+      } else {
+        toast.error(res.data?.message || leaveSaveRes.data?.message || 'Sebagian pengaturan gagal disimpan.');
       }
     } catch (err) {
       console.error('Error saving settings:', err);
@@ -425,11 +550,20 @@ const WorkSchedule = () => {
                       </label>
                       <div className="relative">
                         <input
-                          type="number"
-                          min="0"
-                          max="120"
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={3}
                           value={settings.late_tolerance_minutes}
-                          onChange={(e) => setSettings({ ...settings, late_tolerance_minutes: Math.max(0, parseInt(e.target.value, 10) || 0) })}
+                          onChange={(e) => {
+                            const digits = e.target.value.replace(/\D/g, '');
+                            setSettings({ ...settings, late_tolerance_minutes: digits });
+                          }}
+                          onBlur={() => {
+                            const parsed = parseInt(settings.late_tolerance_minutes, 10);
+                            const clamped = Number.isFinite(parsed) ? Math.min(120, Math.max(0, parsed)) : 0;
+                            setSettings((prev) => ({ ...prev, late_tolerance_minutes: String(clamped) }));
+                          }}
+                          placeholder="0"
                           className="w-full min-h-[42px] pl-3.5 pr-16 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-sm font-bold text-white tabular-nums focus:bg-[#1E1E24] focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/40"
                         />
                         <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-[#63636E] pointer-events-none">
@@ -459,27 +593,117 @@ const WorkSchedule = () => {
                       </p>
                     </div>
 
-                    {/* Batas Waktu Inaktivitas Otomatis */}
-                    <div className="space-y-1.5 sm:col-span-2">
-                      <label className="block text-xs font-bold text-white">
-                        Batas Waktu Inaktivitas Sesi Akun (Auto-Logout)
-                      </label>
-                      <div className="relative">
-                        <input
-                          type="number"
-                          min="1"
-                          max="60"
-                          value={settings.inactivity_timeout_minutes || 15}
-                          onChange={(e) => setSettings({ ...settings, inactivity_timeout_minutes: Math.max(1, parseInt(e.target.value, 10) || 15) })}
-                          className="w-full min-h-[42px] pl-3.5 pr-16 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-sm font-bold text-white tabular-nums focus:bg-[#1E1E24] focus:outline-none focus:ring-2 focus:ring-[#F59E0B]/40"
-                        />
-                        <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-[#63636E] pointer-events-none">
-                          Menit
-                        </span>
+                    {/* Batas Waktu Inaktivitas Otomatis + Toggle Aktif/Nonaktif */}
+                    <div className="sm:col-span-2 p-4 rounded-xl bg-[#18181D] border border-white/[0.08] space-y-3.5">
+                      <div className="flex items-start sm:items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <label className="text-xs font-bold text-white">
+                              Batas Waktu Inaktivitas Sesi Akun (Auto-Logout)
+                            </label>
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${
+                                settings.inactivity_timeout_enabled
+                                  ? 'bg-[#10B981]/15 border-[#10B981]/30 text-[#10B981]'
+                                  : 'bg-white/[0.06] border-white/[0.12] text-[#A1A1AA]'
+                              }`}
+                            >
+                              {settings.inactivity_timeout_enabled ? 'Aktif' : 'Tidak Aktif'}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-[#A1A1AA] font-medium mt-0.5 leading-relaxed">
+                            {settings.inactivity_timeout_enabled
+                              ? 'Sesi akun dikeluarkan otomatis bila tidak ada interaksi pengguna selama durasi di bawah.'
+                              : 'Auto-logout inaktivitas dinonaktifkan — akun tetap masuk meski lama tidak berinteraksi.'}
+                          </p>
+                        </div>
+
+                        <label className="relative inline-flex items-center cursor-pointer shrink-0 pt-0.5 sm:pt-0" title={settings.inactivity_timeout_enabled ? 'Nonaktifkan Auto-Logout Inaktivitas' : 'Aktifkan Auto-Logout Inaktivitas'}>
+                          <input
+                            type="checkbox"
+                            role="switch"
+                            aria-label="Aktifkan batas waktu inaktivitas sesi akun"
+                            aria-checked={settings.inactivity_timeout_enabled}
+                            checked={Boolean(settings.inactivity_timeout_enabled)}
+                            onChange={(e) => handleToggleInactivity(e.target.checked)}
+                            className="sr-only peer"
+                          />
+                          <div className="w-11 h-6 bg-[#27272E] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#008F4C] border border-white/[0.08]"></div>
+                        </label>
                       </div>
-                      <p className="text-[11px] text-[#A1A1AA] font-medium leading-relaxed">
-                        Sesi akun otomatis dikeluarkan demi keamanan jika tidak ada interaksi pengguna selama batas waktu ini (Default: 15 menit).
-                      </p>
+
+                      {settings.inactivity_timeout_enabled ? (
+                        <div className="space-y-2.5 pt-1 border-t border-white/[0.06]">
+                          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+                            <div className="relative flex-1">
+                              <input
+                                type="text"
+                                inputMode="numeric"
+                                maxLength={4}
+                                value={settings.inactivity_timeout_minutes}
+                                onChange={(e) => {
+                                  const digits = e.target.value.replace(/\D/g, '');
+                                  setSettings({ ...settings, inactivity_timeout_minutes: digits });
+                                }}
+                                onBlur={() => {
+                                  const parsed = parseInt(settings.inactivity_timeout_minutes, 10);
+                                  if (!Number.isFinite(parsed) || parsed < 1) {
+                                    setSettings((prev) => ({
+                                      ...prev,
+                                      inactivity_timeout_minutes: String(lastActiveTimeoutMinutes)
+                                    }));
+                                  } else {
+                                    const clamped = Math.min(1440, parsed);
+                                    setLastActiveTimeoutMinutes(clamped);
+                                    setSettings((prev) => ({
+                                      ...prev,
+                                      inactivity_timeout_minutes: String(clamped)
+                                    }));
+                                  }
+                                }}
+                                placeholder="15"
+                                className="w-full min-h-[42px] pl-3.5 pr-16 py-2.5 bg-[#121216] border border-white/[0.08] rounded-xl text-sm font-bold text-white tabular-nums focus:bg-[#1E1E24] focus:outline-none focus:ring-2 focus:ring-[#F59E0B]/40"
+                              />
+                              <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-[#63636E] pointer-events-none">
+                                Menit
+                              </span>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {[5, 15, 30, 60, 120].map((preset) => {
+                                const isSelected = parseInt(settings.inactivity_timeout_minutes, 10) === preset;
+                                return (
+                                  <button
+                                    key={preset}
+                                    type="button"
+                                    onClick={() => {
+                                      setLastActiveTimeoutMinutes(preset);
+                                      setSettings({ ...settings, inactivity_timeout_minutes: String(preset) });
+                                    }}
+                                    className={`px-2.5 py-2 rounded-lg text-[11px] font-bold tabular-nums transition-all cursor-pointer border ${
+                                      isSelected
+                                        ? 'bg-[#F59E0B]/20 border-[#F59E0B]/50 text-[#F59E0B]'
+                                        : 'bg-[#121216] border-white/[0.08] text-[#A1A1AA] hover:text-white hover:border-white/[0.18]'
+                                    }`}
+                                  >
+                                    {preset >= 60 ? `${preset / 60}j` : `${preset}m`}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                          <p className="text-[11px] text-[#A1A1AA] font-medium leading-relaxed">
+                            Rentang yang didukung: <span className="text-white font-semibold">1 – 1440 menit</span> (hingga 24 jam). Default: 15 menit.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="p-3 rounded-lg bg-[#F59E0B]/10 border border-[#F59E0B]/30 flex items-start gap-2.5">
+                          <Info className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />
+                          <p className="text-[11px] text-[#D4D4D8] font-medium leading-relaxed">
+                            Timer inaktivitas sedang <span className="text-white font-bold">Nonaktif</span>. Klik tombol <span className="text-white font-bold">Simpan Pengaturan Jam Kerja Dinamis</span> untuk menerapkan perubahan ke seluruh pengguna.
+                          </p>
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -497,6 +721,13 @@ const WorkSchedule = () => {
                       </span>
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#E85432]/15 border border-[#E85432]/30 text-[#E85432]">
                         ✕ Ditutup: &lt; {settings.work_start_time} atau &gt; {settings.work_end_time} WIB
+                      </span>
+                      <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border ${
+                        settings.inactivity_timeout_enabled
+                          ? 'bg-[#8B5CF6]/15 border-[#8B5CF6]/30 text-[#C4B5FD]'
+                          : 'bg-white/[0.05] border-white/[0.12] text-[#A1A1AA]'
+                      }`}>
+                        ⏱ Auto-Logout: {settings.inactivity_timeout_enabled ? `${settings.inactivity_timeout_minutes || 15} Menit` : 'Nonaktif'}
                       </span>
                     </div>
                   </div>
@@ -583,11 +814,20 @@ const WorkSchedule = () => {
                         Maks. Kuota Izin / Cuti per Bulan
                       </label>
                       <input
-                        type="number"
-                        min={1}
-                        max={30}
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={2}
                         value={settings.max_leave_days_per_batch}
-                        onChange={(e) => setSettings({ ...settings, max_leave_days_per_batch: parseInt(e.target.value, 10) || 1 })}
+                        onChange={(e) => {
+                          const digits = e.target.value.replace(/\D/g, '');
+                          setSettings({ ...settings, max_leave_days_per_batch: digits });
+                        }}
+                        onBlur={() => {
+                          const parsed = parseInt(settings.max_leave_days_per_batch, 10);
+                          const clamped = Number.isFinite(parsed) ? Math.min(30, Math.max(1, parsed)) : 3;
+                          setSettings((prev) => ({ ...prev, max_leave_days_per_batch: String(clamped) }));
+                        }}
+                        placeholder="3"
                         className="w-full min-h-[42px] px-3.5 py-2.5 bg-[#18181D] border border-white/[0.08] rounded-xl text-xs font-semibold text-white tabular-nums focus:bg-[#1E1E24] focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/40"
                       />
                       <p className="text-[11px] text-[#63636E]">Berlaku untuk tipe Izin &amp; Cuti (Sakit tidak mengurangi kuota).</p>

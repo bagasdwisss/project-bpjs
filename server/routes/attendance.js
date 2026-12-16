@@ -128,16 +128,27 @@ router.get('/settings', authenticateToken, async (req, res) => {
     const dayOfWeek = jkt.dayOfWeek; // 0 = Minggu, 6 = Sabtu
 
     const settingsRes = await query(`SELECT * FROM attendance_settings WHERE id = 1 LIMIT 1`);
-    const settings = settingsRes.rows[0] || {
+    const rawSettings = settingsRes.rows[0] || {
       work_start_time: '07:00:00',
       work_ontime_limit: '08:00:00',
       work_end_time: '17:00:00',
       work_days: '1,2,3,4,5',
       allow_weekend: false,
       late_tolerance_minutes: 0,
+      inactivity_timeout_minutes: 15,
       weekend_message: 'Hari ini adalah hari libur akhir pekan (Sabtu/Minggu). Presensi dinonaktifkan.',
       before_start_message: 'Presensi belum dibuka. Jam masuk dimulai pukul {start_time}.',
       after_end_message: 'Presensi hari ini telah ditutup pada pukul {end_time}.'
+    };
+    const rawInactivity = rawSettings.inactivity_timeout_minutes;
+    const inactivityTimeoutMinutes =
+      rawInactivity === null || rawInactivity === undefined
+        ? 15
+        : Math.max(0, Number.isFinite(parseInt(rawInactivity, 10)) ? parseInt(rawInactivity, 10) : 15);
+    const settings = {
+      ...rawSettings,
+      inactivity_timeout_minutes: inactivityTimeoutMinutes,
+      inactivity_timeout_enabled: inactivityTimeoutMinutes > 0
     };
 
     const todayHoliday = await getHolidayByDate(today);
@@ -342,16 +353,27 @@ router.post('/check-in', authenticateToken, async (req, res) => {
 
     // 1. Fetch Dynamic Attendance Settings
     const settingsRes = await query(`SELECT * FROM attendance_settings WHERE id = 1 LIMIT 1`);
-    const settings = settingsRes.rows[0] || {
+    const rawSettings = settingsRes.rows[0] || {
       work_start_time: '07:00:00',
       work_ontime_limit: '08:00:00',
       work_end_time: '17:00:00',
       work_days: '1,2,3,4,5',
       allow_weekend: false,
       late_tolerance_minutes: 0,
+      inactivity_timeout_minutes: 15,
       weekend_message: 'Hari ini adalah hari libur akhir pekan (Sabtu/Minggu). Presensi dinonaktifkan.',
       before_start_message: 'Presensi belum dibuka. Jam masuk dimulai pukul {start_time}.',
       after_end_message: 'Presensi hari ini telah ditutup pada pukul {end_time}.'
+    };
+    const rawInactivity = rawSettings.inactivity_timeout_minutes;
+    const inactivityTimeoutMinutes =
+      rawInactivity === null || rawInactivity === undefined
+        ? 15
+        : Math.max(0, Number.isFinite(parseInt(rawInactivity, 10)) ? parseInt(rawInactivity, 10) : 15);
+    const settings = {
+      ...rawSettings,
+      inactivity_timeout_minutes: inactivityTimeoutMinutes,
+      inactivity_timeout_enabled: inactivityTimeoutMinutes > 0
     };
 
     // 2. Check Weekend & Work Days Rule consistently in Asia/Jakarta
